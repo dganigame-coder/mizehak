@@ -26,14 +26,13 @@
       height: 100vh;
       touch-action: none;
     }
-    /* Custom scrollbar for 211+ nations list */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
     ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.8); }
 
     .glass-panel {
-      background: linear-gradient(145deg, rgba(11, 18, 34, 0.90), rgba(7, 12, 24, 0.95));
+      background: linear-gradient(145deg, rgba(11, 18, 34, 0.88), rgba(7, 12, 24, 0.94));
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.11);
@@ -74,78 +73,66 @@
   </style>
 </head>
 <body>
-  <!-- 3D WebGL Viewport -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- TOP BROADCAST HUD BAR (Always accessible) -->
+  <!-- TOP BROADCAST HUD BAR -->
   <div id="topHud" class="fixed top-0 left-0 right-0 z-30 pointer-events-none px-3 pt-2.5 sm:px-5 sm:pt-3.5 flex flex-wrap items-start justify-between gap-2">
-    <!-- Left: TV Broadcast Scorebug -->
     <div id="scorebug" class="pointer-events-auto broadcast-badge rounded-xl overflow-hidden flex items-stretch text-xs sm:text-sm">
       <div class="bg-gradient-to-b from-emerald-500 to-emerald-700 px-2.5 py-1.5 flex flex-col items-center justify-center font-broadcast font-bold text-slate-950 tracking-wider">
         <span class="text-[9px] uppercase leading-none opacity-85">WC 4K</span>
         <span id="hudClock" class="text-sm sm:text-base leading-tight">00:00</span>
       </div>
-      <!-- Home Team -->
       <div class="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 border-r border-white/10">
         <span id="hudHomeColor" class="w-2.5 h-5 rounded-sm border border-white/30"></span>
         <span id="hudHomeFlag" class="text-base sm:text-lg leading-none">🇦🇷</span>
         <span id="hudHomeCode" class="font-broadcast font-bold tracking-wider text-sm sm:text-base">ARG</span>
         <span id="hudHomeScore" class="font-broadcast font-extrabold text-lg sm:text-xl text-amber-400 ml-1">0</span>
       </div>
-      <!-- Away Team -->
       <div class="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5">
         <span id="hudAwayScore" class="font-broadcast font-extrabold text-lg sm:text-xl text-amber-400 mr-1">0</span>
         <span id="hudAwayCode" class="font-broadcast font-bold tracking-wider text-sm sm:text-base">FRA</span>
         <span id="hudAwayFlag" class="text-base sm:text-lg leading-none">🇫🇷</span>
         <span id="hudAwayColor" class="w-2.5 h-5 rounded-sm border border-white/30"></span>
       </div>
-      <!-- Half / Replay Pill -->
       <div id="hudPeriod" class="hidden md:flex items-center px-2.5 bg-slate-900/90 text-[11px] font-semibold text-sky-300 border-l border-white/10">
         1ST HALF
       </div>
     </div>
 
-    <!-- Center: Live Possession / AI Tactical Telemetry Pill -->
     <div id="liveCommentaryPill" class="hidden lg:flex pointer-events-auto glass-panel rounded-full px-4 py-1.5 items-center gap-2.5 text-xs text-slate-200 max-w-md truncate">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
       <span id="liveCommentaryText" class="truncate font-medium">Select nations or launch World Cup kickoff with Rublix AI Scouting.</span>
     </div>
 
-    <!-- Right: Quick Controls + Rublix API Key Drawer Button -->
     <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-      <!-- Resolution Selector -->
       <select id="resSelector" title="WebGL Render Scale" class="glass-panel rounded-xl px-2.5 py-2 text-xs font-semibold text-sky-300 focus:outline-none cursor-pointer">
         <option value="1">1080p HD</option>
         <option value="1.5" selected>1440p QHD</option>
         <option value="2">4K ULTRA</option>
       </select>
 
-      <!-- Camera Angle Switcher -->
       <button id="btnCamera" class="glass-panel hover:bg-slate-800/90 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold flex items-center gap-1.5 text-slate-100 transition">
         <span>🎥</span>
         <span id="camLabel" class="hidden sm:inline">Tele Broadcast</span>
       </button>
 
-      <!-- Sound Toggle -->
       <button id="btnAudio" class="glass-panel hover:bg-slate-800/90 rounded-xl p-2 text-xs font-semibold text-slate-100 transition" title="Toggle Stadium Audio">
         🔊
       </button>
 
-      <!-- Rublix API Key Button -->
       <button id="btnOpenRublix" class="glass-panel hover:border-amber-400/60 border-amber-400/30 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5 text-amber-300 transition shadow-lg">
         <span>🔑</span>
         <span>Rublix AI</span>
         <span id="rublixBadgeDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
       </button>
 
-      <!-- Match Lobby / Pause Button -->
       <button id="btnToggleLobby" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold rounded-xl px-3 py-2 text-xs transition shadow-lg">
         ⚙️ Teams
       </button>
     </div>
   </div>
 
-  <!-- GOAL / REPLAY OVERLAY BANNER -->
+  <!-- GOAL OVERLAY BANNER -->
   <div id="goalOverlay" class="fixed inset-0 z-20 pointer-events-none hidden flex-col items-center justify-center">
     <div id="goalBannerBox" class="px-10 py-6 rounded-3xl bg-gradient-to-r from-amber-500/90 via-yellow-400/95 to-amber-500/90 text-slate-950 shadow-2xl border-2 border-white/70 text-center">
       <div class="text-xs sm:text-sm font-black uppercase tracking-[0.35em] mb-1">WORLD CUP BROADCAST</div>
@@ -162,7 +149,7 @@
     </div>
   </div>
 
-  <!-- SET-PIECE / REFEREE WHISTLE BROADCAST CALLOUT -->
+  <!-- SET-PIECE CALLOUT -->
   <div id="setPieceBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-none">
     <div class="broadcast-badge px-5 py-2 rounded-2xl border border-amber-400/50 flex items-center gap-3 shadow-2xl">
       <span id="setPieceIcon" class="text-xl">🏁</span>
@@ -173,7 +160,7 @@
     </div>
   </div>
 
-  <!-- HALF-TIME & FULL-TIME BROADCAST SUMMARY MODAL -->
+  <!-- HALF-TIME & FULL-TIME MODAL -->
   <div id="matchPeriodModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-lg w-full p-6 border border-white/15 text-center shadow-2xl">
       <div id="periodBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-widest mb-2">
@@ -212,7 +199,7 @@
     </div>
   </div>
 
-  <!-- RUBLIX API KEY & AI ENGINE MODAL DRAWER -->
+  <!-- RUBLIX API KEY & MODEL AUTO-DISCOVERY MODAL -->
   <div id="rublixModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-lg w-full p-6 border border-amber-400/30 relative">
       <div class="flex items-center justify-between mb-4">
@@ -221,8 +208,8 @@
             R
           </div>
           <div>
-            <h2 class="text-lg font-extrabold tracking-tight text-white">API Key Rublix — AI Scouting Engine</h2>
-            <p class="text-xs text-slate-400">Stored securely in browser <code class="text-amber-300">localStorage</code> for real-time nation capability retrieval</p>
+            <h2 class="text-lg font-extrabold tracking-tight text-white">API Key Rublix — Auto Model & Scout Engine</h2>
+            <p class="text-xs text-slate-400">Automatically detects the best active model for your API key & saves in <code class="text-amber-300">localStorage</code></p>
           </div>
         </div>
         <button id="btnCloseRublix" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
@@ -230,10 +217,11 @@
 
       <div class="space-y-3.5 text-xs">
         <form onsubmit="return false;">
-          <label class="block font-bold text-slate-300 mb-1 uppercase tracking-wider">Rublix / OpenRouter / OpenAI API Key</label>
+          <label class="block font-bold text-slate-300 mb-1 uppercase tracking-wider">Rublix / OpenRouter / Groq / OpenAI API Key</label>
           <div class="flex gap-2">
-            <input id="rublixKeyInput" type="password" autocomplete="off" placeholder="sk-or-v1-... or rublix-live-..." class="flex-1 bg-slate-900/90 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+            <input id="rublixKeyInput" type="password" autocomplete="off" placeholder="sk-or-v1-... / gsk_... / sk-..." class="flex-1 bg-slate-900/90 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
             <button type="button" id="btnToggleKeyVis" class="px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Show</button>
+            <button type="button" id="btnAutoDetectModel" class="px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold">Detect Model</button>
           </div>
         </form>
 
@@ -243,17 +231,17 @@
             <input id="rublixEndpointInput" type="text" value="https://openrouter.ai/api/v1/chat/completions" class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-slate-300 mb-1 uppercase tracking-wider">Scouting Model</label>
-            <input id="rublixModelInput" type="text" value="openrouter/auto" class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none" />
+            <label class="block font-bold text-slate-300 mb-1 uppercase tracking-wider">Active Model (Auto-Resolved)</label>
+            <input id="rublixModelInput" type="text" value="openrouter/auto" class="w-full bg-slate-900/90 border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-emerald-300 font-semibold focus:outline-none" />
           </div>
         </div>
 
-        <div id="rublixStatusBox" class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span id="rublixStatusLed" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <span id="rublixStatusText" class="text-slate-300 font-medium">Hybrid Heuristic + Rublix Live Engine Ready</span>
+        <div id="rublixStatusBox" class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="rublixStatusLed" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="rublixStatusText" class="text-slate-300 font-medium truncate">Hybrid Heuristic + Rublix Live Engine Ready</span>
           </div>
-          <span id="rublixSavedTag" class="text-[11px] font-bold text-amber-400">LOCALSTORAGE SYNCED</span>
+          <span id="rublixSavedTag" class="text-[11px] font-bold text-amber-400 shrink-0">LOCALSTORAGE SYNCED</span>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -262,7 +250,7 @@
           </button>
           <div class="flex items-center gap-2">
             <button id="btnTestRublix" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold transition">
-              Test & Scout Now
+              Auto-Select & Scout
             </button>
             <button id="btnSaveRublix" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold shadow-lg transition">
               Save to LocalStorage
@@ -273,13 +261,12 @@
     </div>
   </div>
 
-  <!-- PRE-MATCH WORLD CUP LOBBY & 211+ NATIONS SCOUTING MODAL -->
+  <!-- PRE-MATCH WORLD CUP LOBBY -->
   <div id="lobbyOverlay" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-6xl w-full p-4 sm:p-6 border border-white/15 my-auto max-h-[94vh] flex flex-col">
-      <!-- Lobby Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">211 FIFA NATIONS • 4K WEBGL ENGINE</span>
             <span id="lobbyAiModeBadge" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">RUBLIX AI READY</span>
           </div>
@@ -288,19 +275,17 @@
           </h1>
         </div>
 
-        <!-- Inline Quick Rublix API Key Input -->
         <form onsubmit="return false;" class="flex flex-wrap items-center gap-2 bg-slate-900/90 p-2 rounded-2xl border border-amber-400/25">
           <span class="text-xs font-bold text-amber-300 pl-1">🔑 API Key Rublix:</span>
-          <input id="quickRublixInput" type="password" autocomplete="off" placeholder="Paste API key (auto-saved)..." class="bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-white w-44 sm:w-56 focus:outline-none" />
+          <input id="quickRublixInput" type="password" autocomplete="off" placeholder="Paste API key (auto-activates model)..." class="bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-white w-44 sm:w-56 focus:outline-none" />
           <button type="button" id="btnQuickSaveRublix" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-xl transition">
-            Save
+            Activate
           </button>
         </form>
       </div>
 
-      <!-- Main 3-Column Matchup & Nation Browser -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 py-4 overflow-y-auto flex-1">
-        <!-- HOME NATION CARD (4 cols) -->
+        <!-- HOME NATION CARD -->
         <div class="lg:col-span-4 bg-slate-900/75 rounded-2xl p-4 border border-sky-400/25 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-2">
@@ -323,10 +308,8 @@
               </div>
             </div>
 
-            <!-- 6 Real Capabilities Bars -->
             <div id="homeStatsContainer" class="space-y-2 text-xs my-3"></div>
 
-            <!-- AI Scout Report -->
             <div class="bg-slate-950/80 rounded-xl p-2.5 border border-white/5 text-[11px] text-slate-300 leading-relaxed">
               <div class="font-bold text-amber-300 mb-0.5 flex items-center justify-between">
                 <span>🧠 Rublix AI Tactical Dossier</span>
@@ -341,7 +324,7 @@
           </button>
         </div>
 
-        <!-- CENTER: ALL 211+ COUNTRIES DIRECTORY (4 cols) -->
+        <!-- CENTER: ALL 211 COUNTRIES -->
         <div class="lg:col-span-4 bg-slate-900/75 rounded-2xl p-3.5 border border-white/10 flex flex-col max-h-[430px] lg:max-h-none">
           <div class="flex items-center justify-between gap-2 mb-2">
             <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">All World Nations (<span id="nationCountLabel">211</span>)</span>
@@ -351,7 +334,6 @@
             </div>
           </div>
 
-          <!-- Search & Confederation Filter -->
           <div class="flex gap-1.5 mb-2">
             <input id="countrySearchInput" type="text" placeholder="Search 211 countries (Brazil, Japan, Morocco...)" class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
             <select id="confedFilter" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-200 focus:outline-none">
@@ -365,10 +347,8 @@
             </select>
           </div>
 
-          <!-- Scrollable Countries List -->
           <div id="countriesList" class="flex-1 overflow-y-auto space-y-1 pr-1"></div>
 
-          <!-- Random Matchup & AI Scout Trigger -->
           <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2 border-t border-white/10">
             <button id="btnRandomMatch" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
               🎲 Random Derby
@@ -379,7 +359,7 @@
           </div>
         </div>
 
-        <!-- AWAY NATION CARD (4 cols) -->
+        <!-- AWAY NATION CARD -->
         <div class="lg:col-span-4 bg-slate-900/75 rounded-2xl p-4 border border-rose-400/25 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-2">
@@ -402,10 +382,8 @@
               </div>
             </div>
 
-            <!-- 6 Real Capabilities Bars -->
             <div id="awayStatsContainer" class="space-y-2 text-xs my-3"></div>
 
-            <!-- AI Scout Report -->
             <div class="bg-slate-950/80 rounded-xl p-2.5 border border-white/5 text-[11px] text-slate-300 leading-relaxed">
               <div class="font-bold text-amber-300 mb-0.5 flex items-center justify-between">
                 <span>🧠 Rublix AI Tactical Dossier</span>
@@ -421,7 +399,6 @@
         </div>
       </div>
 
-      <!-- Footer Match Settings & Kickoff CTA -->
       <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-white/10">
@@ -456,50 +433,42 @@
     </div>
   </div>
 
-  <!-- BOTTOM HUD: RADAR MINIMAP, SHOT POWER BAR & CONTROLS -->
+  <!-- BOTTOM HUD -->
   <div id="bottomHud" class="fixed bottom-0 left-0 right-0 z-20 pointer-events-none p-3 sm:p-4 flex items-end justify-between">
-    <!-- Left: Touch Joystick (Mobile/Tablet) or Keyboard Legend (Desktop) -->
     <div class="pointer-events-auto flex items-end gap-3">
-      <!-- Virtual Analog Stick for Touch / Mouse -->
       <div id="virtualStickZone" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-950/55 border-2 border-white/20 backdrop-blur-md relative flex items-center justify-center touch-none">
         <div class="w-10 h-10 rounded-full border border-white/15"></div>
         <div id="virtualStickKnob" class="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 border-2 border-white shadow-lg absolute pointer-events-none"></div>
       </div>
 
-      <!-- Desktop Controls Legend -->
       <div class="hidden xl:flex glass-panel rounded-2xl px-3.5 py-2.5 text-[11px] text-slate-300 gap-4">
         <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">WASD / Arrows</span> Move</div>
         <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">SHIFT</span> Sprint</div>
-        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">X / E</span> Ground Pass</div>
+        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">X / E</span> Pass</div>
         <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">C</span> Through Ball</div>
-        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">SPACE</span> Shoot / Slide</div>
-        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">Q</span> Switch Player</div>
+        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">SPACE</span> Shoot / Lunge</div>
+        <div><span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-bold">Q</span> Switch</div>
       </div>
     </div>
 
-    <!-- Center: Active Player Indicator + Shot Power Gauge + 2D Tactical Radar -->
     <div class="flex flex-col items-center gap-2">
-      <!-- Shot Power Bar -->
       <div id="powerBarWrapper" class="opacity-0 transition-opacity duration-150 bg-slate-950/85 border border-white/20 rounded-full p-1 w-44 sm:w-56 shadow-xl">
         <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
           <div id="powerBarFill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75"></div>
         </div>
       </div>
 
-      <!-- Active Controlled Player Pill -->
       <div class="glass-panel rounded-full px-3.5 py-1 flex items-center gap-2 text-xs font-bold">
-        <span id="activePlayerNum" class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center text-[11px] font-black">10</span>
-        <span id="activePlayerRole" class="text-white">FWD • Striker</span>
+        <span id="activePlayerNum" class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center text-[11px] font-black">9</span>
+        <span id="activePlayerRole" class="text-white">ARG • #9 ST</span>
         <div class="w-14 h-1.5 bg-slate-800 rounded-full overflow-hidden ml-1">
           <div id="activeStaminaBar" class="h-full bg-emerald-400 w-full"></div>
         </div>
       </div>
 
-      <!-- 2D Tactical Radar Minimap -->
       <canvas id="radarCanvas" width="190" height="122" class="hidden sm:block rounded-xl border border-white/20 bg-emerald-950/80 shadow-2xl"></canvas>
     </div>
 
-    <!-- Right: Action Buttons (Touch + Clickable) -->
     <div class="pointer-events-auto grid grid-cols-2 gap-2 sm:gap-2.5">
       <button id="btnTouchSwitch" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-white shadow-xl">
         <span class="text-xs sm:text-sm font-black text-amber-300">SWITCH</span>
@@ -523,11 +492,10 @@
   <script>
     /**
      * ============================================================================
-     * 1. COMPLETE 211+ FIFA COUNTRIES DATABASE & REAL CAPABILITY SYNTHESIS ENGINE
+     * 1. COMPLETE 211+ FIFA COUNTRIES DATABASE
      * ============================================================================
      */
     const RAW_NATIONS_DATA = [
-      // Top Tier & Major World Cup Nations with bespoke tactical profiles
       ["ARG","Argentina","CONMEBOL","🇦🇷","#75aadb","#ffffff",91,92,88,89,84,89,"4-3-3 Attack","Tiki-Taka & Verticality","Fluid short-passing triangles, relentless counter-pressing, and elite low-driven curling shots."],
       ["FRA","France","UEFA","🇫🇷","#002395","#ed2939",92,90,89,94,91,87,"4-2-3-1 Transition","Explosive Counter","Blistering wing sprint transitions, athletic midfield ball-winning, and lethal vertical through-balls."],
       ["ESP","Spain","UEFA","🇪🇸","#aa151b","#f1bf00",90,94,88,88,82,90,"4-3-3 Possession","La Roja Tiki-Taka","High defensive line, 70%+ positional dominance, rapid one-touch wall passes and wide overloads."],
@@ -581,7 +549,6 @@
       ["UZB","Uzbekistan","AFC","🇺🇿","#0099b5","#1eb53a",80,80,80,84,82,80,"3-4-2-1 Technical","White Wolves","Technical young squad with crisp passing and disciplined defensive lines."],
       ["NZL","New Zealand","OFC","🇳🇿","#000000","#ffffff",77,76,77,81,84,78,"4-3-3 Direct","All Whites Physical","Structured buildup, strong aerial presence, and direct wide service."],
 
-      // Remaining 159+ FIFA Member Nations across all 6 Confederations
       ["ALB","Albania","UEFA","🇦🇱","#e41e20","#000000",78,79,80,81,82,79],["AND","Andorra","UEFA","🇦🇩","#10069f","#fedd00",64,65,68,67,70,66],
       ["ARM","Armenia","UEFA","🇦🇲","#d90012","#0033a0",75,76,74,78,75,76],["AZE","Azerbaijan","UEFA","🇦🇿","#00b5e2","#ef3340",73,74,74,76,76,74],
       ["BLR","Belarus","UEFA","🇧🇾","#ce1720","#007c30",73,74,75,75,77,74],["BIH","Bosnia & Herzegovina","UEFA","🇧🇦","#002395","#fecb00",80,79,78,79,83,80],
@@ -600,11 +567,9 @@
       ["ROU","Romania","UEFA","🇷🇴","#fcd116","#002b7f",80,81,80,83,81,81],["SMR","San Marino","UEFA","🇸🇲","#5eb6e4","#ffffff",58,59,62,62,63,60],
       ["SVK","Slovakia","UEFA","🇸🇰","#ffffff","#0b4ea2",80,82,82,81,83,81],["SVN","Slovenia","UEFA","🇸🇮","#ffffff","#005ce6",81,81,82,82,84,81],
 
-      // CONMEBOL remaining
       ["BOL","Bolivia","CONMEBOL","🇧🇴","#007934","#d52b1e",75,76,75,77,77,76],["PAR","Paraguay","CONMEBOL","🇵🇾","#d52b1e","#0038a8",79,79,81,81,84,79],
       ["VEN","Venezuela","CONMEBOL","🇻🇪","#cf142b","#ffcc00",81,81,80,83,82,81],
 
-      // CONCACAF remaining
       ["AIA","Anguilla","CONCACAF","🇦🇮","#012169","#ff9900",58,58,60,64,62,59],["ATG","Antigua & Barbuda","CONCACAF","🇦🇬","#ce1126","#0072c6",66,66,66,73,70,66],
       ["ABW","Aruba","CONCACAF","🇦🇼","#4189dd","#ffd100",65,65,65,71,68,65],["BHS","Bahamas","CONCACAF","🇧🇸","#00778b","#ffc72c",61,61,62,69,66,62],
       ["BRB","Barbados","CONCACAF","🇧🇧","#00267f","#ffc726",65,65,65,72,69,65],["BLZ","Belize","CONCACAF","🇧🇿","#003f87","#d90f19",64,64,65,70,68,64],
@@ -621,7 +586,6 @@
       ["TTO","Trinidad & Tobago","CONCACAF","🇹🇹","#ce1126","#000000",73,73,72,79,77,73],["TCA","Turks & Caicos","CONCACAF","🇹🇨","#00247d","#fcd116",58,58,59,65,62,59],
       ["VIR","US Virgin Islands","CONCACAF","🇻🇮","#ffffff","#fcd116",58,58,59,65,62,59],
 
-      // CAF remaining
       ["AGO","Angola","CAF","🇦🇴","#cc092f","#000000",77,76,76,82,81,76],["BEN","Benin","CAF","🇧🇯","#008751","#fcd116",74,74,75,79,80,74],
       ["BWA","Botswana","CAF","🇧🇼","#75aadb","#000000",70,70,71,75,74,70],["BFA","Burkina Faso","CAF","🇧🇫","#ef2b2d","#009e49",79,79,79,84,84,79],
       ["BDI","Burundi","CAF","🇧🇮","#ce1126","#1eb53a",70,70,70,76,74,70],["CPV","Cape Verde","CAF","🇨🇻","#003893","#cf2027",78,78,77,82,79,78],
@@ -645,7 +609,6 @@
       ["TGO","Togo","CAF","🇹🇬","#006a4e","#ffce00",73,73,73,78,78,73],["UGA","Uganda","CAF","🇺🇬","#fcdc04","#d90000",73,73,74,78,78,73],
       ["ZMB","Zambia","CAF","🇿🇲","#198a00","#ef7d00",76,75,74,82,78,75],["ZWE","Zimbabwe","CAF","🇿🇼","#006400","#ffd200",73,73,73,79,77,73],
 
-      // AFC remaining
       ["AFG","Afghanistan","AFC","🇦🇫","#000000","#d32011",67,67,67,72,70,67],["BHR","Bahrain","AFC","🇧🇭","#ce1126","#ffffff",75,75,75,78,77,75],
       ["BGD","Bangladesh","AFC","🇧🇩","#006a4e","#f42a41",64,64,64,70,66,64],["BTN","Bhutan","AFC","🇧🇹","#ff4e12","#ffd520",62,62,63,68,65,62],
       ["BRN","Brunei","AFC","🇧🇳","#f7e017","#000000",61,61,62,67,65,61],["KHM","Cambodia","AFC","🇰🇭","#032ea1","#e00025",65,65,65,71,67,65],
@@ -666,7 +629,6 @@
       ["TKM","Turkmenistan","AFC","🇹🇲","#00843d","#ffffff",69,69,70,73,73,69],["ARE","United Arab Emirates","AFC","🇦🇪","#ff0000","#00732f",77,77,76,81,77,77],
       ["VNM","Vietnam","AFC","🇻🇳","#da251d","#ffff00",74,75,74,79,73,75],["YEM","Yemen","AFC","🇾🇪","#ce1126","#ffffff",67,67,68,72,70,67],
 
-      // OFC remaining
       ["ASM","American Samoa","OFC","🇦🇸","#002868","#bf0a30",57,57,58,63,62,58],["COK","Cook Islands","OFC","🇨🇰","#00247d","#ffffff",59,59,60,65,64,59],
       ["FJI","Fiji","OFC","🇫🇯","#68bfe5","#ffffff",67,67,67,73,72,67],["NCL","New Caledonia","OFC","🇳🇨","#0035ad","#ed4135",68,68,68,74,72,68],
       ["PNG","Papua New Guinea","OFC","🇵🇬","#ce1126","#000000",66,66,66,73,71,66],["WSM","Samoa","OFC","🇼🇸","#ce1126","#002b7f",60,60,61,66,66,60],
@@ -693,7 +655,7 @@
 
     /**
      * ============================================================================
-     * 2. RUBLIX API KEY & LOCALSTORAGE SCOUTING ENGINE
+     * 2. RUBLIX API KEY, AUTO MODEL ACTIVATOR & LOCALSTORAGE ENGINE
      * ============================================================================
      */
     const STORAGE_KEYS = {
@@ -705,24 +667,135 @@
     const RublixEngine = {
       getKey() { return localStorage.getItem(STORAGE_KEYS.API_KEY) || ""; },
       getEndpoint() { return localStorage.getItem(STORAGE_KEYS.ENDPOINT) || "https://openrouter.ai/api/v1/chat/completions"; },
-      getModel() { return localStorage.getItem(STORAGE_KEYS.MODEL) || "openrouter/auto"; },
+      getModel() { return localStorage.getItem(STORAGE_KEYS.MODEL) || ""; },
+
+      /**
+       * Infers endpoint & selects the best active chat model for a given API key.
+       * Queries /models when supported and ranks fast, capable JSON-friendly models.
+       */
+      async findRightModelForApiKey(apiKey, currentEndpoint = "") {
+        const key = (apiKey || "").trim();
+        let endpoint = (currentEndpoint || "").trim();
+
+        // Infer provider endpoint from key prefix when endpoint is default or empty
+        if (!endpoint || endpoint === "https://openrouter.ai/api/v1/chat/completions") {
+          if (key.startsWith("gsk_")) {
+            endpoint = "https://api.groq.com/openai/v1/chat/completions";
+          } else if (key.startsWith("sk-or-")) {
+            endpoint = "https://openrouter.ai/api/v1/chat/completions";
+          } else if (key.startsWith("sk-")) {
+            endpoint = "https://api.openai.com/v1/chat/completions";
+          } else if (key.startsWith("AIza")) {
+            endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+          } else if (!endpoint) {
+            endpoint = "https://openrouter.ai/api/v1/chat/completions";
+          }
+        }
+
+        if (!key || key.length < 6) {
+          return {
+            endpoint,
+            model: endpoint.includes("groq.com") ? "llama-3.3-70b-versatile" :
+                   endpoint.includes("openai.com") ? "gpt-4o-mini" :
+                   endpoint.includes("googleapis.com") ? "gemini-2.5-flash" : "openrouter/auto",
+            source: "Heuristic Default"
+          };
+        }
+
+        // Derive /models URL from chat completions endpoint
+        const modelsUrl = endpoint.replace(/\/chat\/completions\/?$/, "/models");
+
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4500);
+          const res = await fetch(modelsUrl, {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${key}` },
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+
+          if (res.ok) {
+            const payload = await res.json();
+            const list = Array.isArray(payload.data) ? payload.data : (Array.isArray(payload.models) ? payload.models : []);
+            const ids = list.map(m => m.id || m.name || "").filter(Boolean);
+
+            if (ids.length > 0) {
+              const preferredPatterns = [
+                /llama-3\.3-70b/i,
+                /gpt-4o-mini/i,
+                /gemini-2\.5-flash/i,
+                /gemini-2\.0-flash/i,
+                /claude-3\.5-haiku/i,
+                /qwen.*72b|qwen.*32b/i,
+                /deepseek-chat/i,
+                /flash|mini|instant|8b/i
+              ];
+
+              for (const pat of preferredPatterns) {
+                const match = ids.find(id => pat.test(id) && !/embedding|whisper|tts|dall-e|image|audio|moderation/i.test(id));
+                if (match) {
+                  return { endpoint, model: match, source: "Live /models Discovery" };
+                }
+              }
+
+              const chatCandidate = ids.find(id => !/embedding|whisper|tts|dall-e|image|audio|moderation/i.test(id));
+              if (chatCandidate) {
+                return { endpoint, model: chatCandidate, source: "Live /models Discovery" };
+              }
+            }
+          }
+        } catch (_) {
+          // Fallback to prefix/endpoint heuristic below
+        }
+
+        let fallbackModel = "openrouter/auto";
+        if (endpoint.includes("groq.com") || key.startsWith("gsk_")) {
+          fallbackModel = "llama-3.3-70b-versatile";
+        } else if (endpoint.includes("googleapis.com") || key.startsWith("AIza")) {
+          fallbackModel = "gemini-2.5-flash";
+        } else if (endpoint.includes("openai.com") || key.startsWith("sk-proj-") || key.startsWith("sk-")) {
+          fallbackModel = "gpt-4o-mini";
+        }
+
+        return { endpoint, model: fallbackModel, source: "Key & Endpoint Resolver" };
+      },
+
+      async activateKey(key, endpoint = "", explicitModel = "") {
+        const trimmedKey = (key || "").trim();
+        const resolved = await this.findRightModelForApiKey(trimmedKey, endpoint);
+        const finalModel = (explicitModel && explicitModel.trim() && explicitModel.trim() !== "openrouter/auto")
+          ? explicitModel.trim()
+          : resolved.model;
+
+        localStorage.setItem(STORAGE_KEYS.API_KEY, trimmedKey);
+        localStorage.setItem(STORAGE_KEYS.ENDPOINT, resolved.endpoint);
+        localStorage.setItem(STORAGE_KEYS.MODEL, finalModel);
+        this.syncUI(resolved.source);
+        return { endpoint: resolved.endpoint, model: finalModel, source: resolved.source };
+      },
+
       save(key, endpoint, model) {
         if (key !== null) localStorage.setItem(STORAGE_KEYS.API_KEY, key.trim());
         if (endpoint) localStorage.setItem(STORAGE_KEYS.ENDPOINT, endpoint.trim());
         if (model) localStorage.setItem(STORAGE_KEYS.MODEL, model.trim());
         this.syncUI();
       },
+
       clear() {
         localStorage.removeItem(STORAGE_KEYS.API_KEY);
+        localStorage.removeItem(STORAGE_KEYS.MODEL);
         this.syncUI();
       },
-      syncUI() {
+
+      syncUI(modelNote = "") {
         const key = this.getKey();
         const hasKey = key.length > 4;
+        const activeModel = this.getModel() || "openrouter/auto";
         document.getElementById("rublixKeyInput").value = key;
         document.getElementById("quickRublixInput").value = key;
         document.getElementById("rublixEndpointInput").value = this.getEndpoint();
-        document.getElementById("rublixModelInput").value = this.getModel();
+        document.getElementById("rublixModelInput").value = activeModel;
 
         const dot = document.getElementById("rublixBadgeDot");
         const badge = document.getElementById("lobbyAiModeBadge");
@@ -731,29 +804,33 @@
 
         if (hasKey) {
           dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
-          badge.textContent = "RUBLIX LIVE AI ACTIVE";
+          badge.textContent = `ACTIVE: ${activeModel}`;
           badge.className = "px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider";
           statusLed.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
-          statusText.textContent = `Rublix API Key Active (${key.slice(0, 6)}••••) • Live LLM Scouting Enabled`;
+          statusText.textContent = `Model "${activeModel}" activated (${key.slice(0, 6)}••••)${modelNote ? " • " + modelNote : ""}`;
         } else {
           dot.className = "w-2 h-2 rounded-full bg-amber-400";
           badge.textContent = "HYBRID AI READY (ADD KEY)";
           badge.className = "px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider";
           statusLed.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-          statusText.textContent = "Built-in Tactical Engine Active • Paste Rublix API key for live LLM scouting";
+          statusText.textContent = "Built-in Tactical Engine Active • Paste API key to auto-select model";
         }
       },
 
       async scoutNation(nation) {
         const apiKey = this.getKey();
         if (!apiKey || apiKey.length < 6) {
-          // Deterministic enhanced tactical enrichment when offline/no key
           nation.scoutSource = "Rublix Heuristic AI";
           return nation;
         }
 
         const endpoint = this.getEndpoint();
-        const model = this.getModel();
+        let model = this.getModel();
+        if (!model) {
+          const auto = await this.activateKey(apiKey, endpoint);
+          model = auto.model;
+        }
+
         const prompt = `Analyze the real-world men's national football (soccer) team of ${nation.name} (${nation.code}, ${nation.confed}). Return ONLY valid JSON with keys: atk (55-96), mid (55-96), def (55-96), pace (55-96), phys (55-96), tech (55-96), formation (e.g. "4-3-3 Press"), style (short 2-3 word tactical identity), notes (concise 1-sentence summary of their real-world football strengths and star archetypes).`;
 
         try {
@@ -797,7 +874,7 @@
           if (parsed.formation) nation.formation = String(parsed.formation).slice(0, 24);
           if (parsed.style) nation.style = String(parsed.style).slice(0, 28);
           if (parsed.notes) nation.notes = String(parsed.notes).slice(0, 220);
-          nation.scoutSource = "Rublix Live AI ⚡";
+          nation.scoutSource = `${model} ⚡`;
         } catch (err) {
           console.warn("Rublix AI fallback engaged:", err);
           nation.scoutSource = "Rublix Smart Fallback";
@@ -929,7 +1006,6 @@
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        // Stadium horn + crowd swell
         [220, 277.18, 329.63].forEach(freq => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -948,18 +1024,18 @@
 
     /**
      * ============================================================================
-     * 4. 4K HYPERREALISTIC WEBGL / THREE.JS STADIUM, PITCH & PLAYER ENGINE
+     * 4. 4K HYPERREALISTIC WEBGL / THREE.JS STADIUM, SHADERS & VFX ENGINE
      * ============================================================================
      */
-    const PITCH_W = 105; // FIFA 105m length (X axis: -52.5 to +52.5)
-    const PITCH_H = 68;  // FIFA 68m width (Z axis: -34 to +34)
+    const PITCH_W = 105;
+    const PITCH_H = 68;
     const GOAL_W = 7.32;
     const GOAL_H = 2.44;
     const GOAL_D = 2.4;
 
     const GameState = {
-      homeNation: NATIONS_DB[0], // Argentina
-      awayNation: NATIONS_DB[1], // France
+      homeNation: NATIONS_DB[0],
+      awayNation: NATIONS_DB[1],
       assignMode: "HOME",
       isPlaying: false,
       isGoalCelebration: false,
@@ -967,11 +1043,11 @@
       isPeriodBreak: false,
       matchEnded: false,
       clockRunning: false,
-      setPieceState: null, // { type: 'THROW_IN'|'GOAL_KICK'|'CORNER_KICK'|'FREE_KICK', team: 'HOME'|'AWAY', spot: Vector3, timer: number, executor: Player }
+      setPieceState: null,
       weather: "night",
       teamSize: 11,
       aiDifficulty: 1.0,
-      cameraMode: 0, // 0: Tele Broadcast, 1: Pro Action Cam, 2: End-to-End, 3: Tactical Top
+      cameraMode: 0,
       homeScore: 0,
       awayScore: 0,
       matchSeconds: 0,
@@ -980,14 +1056,16 @@
       shotCharging: false,
       shotCharge: 0,
       replayBuffer: [],
-      replayIndex: 0
+      replayIndex: 0,
+      cameraShake: 0
     };
 
-    // Three.js Core Objects
     let scene, camera, renderer, dirLight, hemiLight, ambientLight;
+    let skyDomeMesh, skyUniforms;
     let pitchMesh, homeNetMesh, awayNetMesh, netDeformTimer = 0, netDeformSide = 0;
-    let crowdInstanced, floodlightCones = [];
-    let ballMesh, ballShadowMesh;
+    let crowdInstanced, floodlightCones = [], ledPanels = [];
+    let ballMesh, ballShadowMesh, ballTrailLine, trailPoints = [];
+    let turfParticles, particleVelocities, particleLife;
     let refereeObj = null, linesmenObjs = [];
     const ballState = {
       pos: new THREE.Vector3(0, 0.22, 0),
@@ -1002,43 +1080,55 @@
     const keys = {};
     const joyVec = { x: 0, y: 0, active: false };
 
-    function createProceduralGrassTexture() {
+    function createProceduralGrassTextures() {
       const canvas = document.createElement("canvas");
       canvas.width = 2048;
       canvas.height = 1024;
       const ctx = canvas.getContext("2d");
 
-      // Mowed alternating turf stripes
+      const bumpCanvas = document.createElement("canvas");
+      bumpCanvas.width = 1024;
+      bumpCanvas.height = 512;
+      const bctx = bumpCanvas.getContext("2d");
+      bctx.fillStyle = "#808080";
+      bctx.fillRect(0, 0, bumpCanvas.width, bumpCanvas.height);
+
       const stripes = 18;
       const stripeW = canvas.width / stripes;
       for (let i = 0; i < stripes; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "#1b6b2f" : "#227d38";
+        ctx.fillStyle = i % 2 === 0 ? "#18662c" : "#227e39";
         ctx.fillRect(i * stripeW, 0, stripeW, canvas.height);
       }
 
-      // Micro turf grain noise for 4K close-up sharpness
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const d = imgData.data;
       for (let i = 0; i < d.length; i += 4) {
-        const grain = (Math.random() - 0.5) * 18;
+        const grain = (Math.random() - 0.5) * 22;
         d[i] = Math.max(0, Math.min(255, d[i] + grain));
-        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + grain * 1.2));
-        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + grain * 0.7));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + grain * 1.25));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + grain * 0.75));
       }
       ctx.putImageData(imgData, 0, 0);
 
-      // Crisp FIFA White Chalk Lines
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      // Micro turf bump grain
+      const bImg = bctx.getImageData(0, 0, bumpCanvas.width, bumpCanvas.height);
+      const bd = bImg.data;
+      for (let i = 0; i < bd.length; i += 4) {
+        const v = Math.max(0, Math.min(255, 128 + (Math.random() - 0.5) * 90));
+        bd[i] = bd[i + 1] = bd[i + 2] = v;
+      }
+      bctx.putImageData(bImg, 0, 0);
+
+      // FIFA White Chalk Lines
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
       ctx.lineWidth = 6;
       const padX = 56;
       const padY = 44;
       const fieldW = canvas.width - padX * 2;
       const fieldH = canvas.height - padY * 2;
 
-      // Outer touchlines & goal lines
       ctx.strokeRect(padX, padY, fieldW, fieldH);
 
-      // Halfway line & center circle
       const midX = canvas.width / 2;
       const midY = canvas.height / 2;
       ctx.beginPath();
@@ -1053,19 +1143,16 @@
       ctx.arc(midX, midY, 9.15 * scaleX, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Center spot
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(midX, midY, 7, 0, Math.PI * 2);
       ctx.fill();
 
-      // Penalty Areas (16.5m deep, 40.32m wide) & Goal Areas (5.5m deep, 18.32m wide)
       const penW = 16.5 * scaleX;
       const penH = 40.32 * scaleY;
       const sixW = 5.5 * scaleX;
       const sixH = 18.32 * scaleY;
 
-      // Left penalty & 6-yard box
       ctx.strokeRect(padX, midY - penH / 2, penW, penH);
       ctx.strokeRect(padX, midY - sixH / 2, sixW, sixH);
       ctx.beginPath();
@@ -1075,7 +1162,6 @@
       ctx.arc(padX + 11 * scaleX, midY, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Right penalty & 6-yard box
       ctx.strokeRect(padX + fieldW - penW, midY - penH / 2, penW, penH);
       ctx.strokeRect(padX + fieldW - sixW, midY - sixH / 2, sixW, sixH);
       ctx.beginPath();
@@ -1085,10 +1171,12 @@
       ctx.arc(padX + fieldW - 11 * scaleX, midY, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.anisotropy = 16;
-      tex.needsUpdate = true;
-      return tex;
+      const map = new THREE.CanvasTexture(canvas);
+      map.anisotropy = 16;
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(18, 12);
+      return { map, bumpMap };
     }
 
     function createSoccerBallTexture() {
@@ -1099,7 +1187,6 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, 512, 256);
 
-      // Modern World Cup geometric panel pattern
       ctx.fillStyle = "#0f172a";
       for (let x = 32; x < 512; x += 64) {
         for (let y = 32; y < 256; y += 64) {
@@ -1136,39 +1223,28 @@
       ctx.fillStyle = pCol;
       ctx.fillRect(0, 0, 256, 256);
 
-      // Authentic national kit pattern variations (stripes, chest sash, hoops, trim)
       const patternType = isGK ? 3 : (nation.code.charCodeAt(0) + nation.code.charCodeAt(1)) % 4;
       ctx.fillStyle = sCol;
       if (patternType === 0) {
-        // Classic vertical stripes (Argentina, Brazil trim, etc.)
-        for (let i = 16; i < 256; i += 44) {
-          ctx.fillRect(i, 0, 18, 256);
-        }
+        for (let i = 16; i < 256; i += 44) ctx.fillRect(i, 0, 18, 256);
       } else if (patternType === 1) {
-        // Diagonal chest sash (Peru, etc.)
         ctx.save();
         ctx.translate(128, 128);
         ctx.rotate(-0.55);
         ctx.fillRect(-180, -24, 360, 48);
         ctx.restore();
       } else if (patternType === 2) {
-        // Horizontal chest band + sleeve cuffs
         ctx.fillRect(0, 68, 256, 42);
         ctx.fillRect(0, 224, 256, 32);
       } else {
-        // Collar & side panels
         ctx.fillRect(0, 0, 26, 256);
         ctx.fillRect(230, 0, 26, 256);
         ctx.fillRect(0, 0, 256, 20);
       }
 
-      // Subtle fabric weave shading
       ctx.fillStyle = "rgba(255,255,255,0.06)";
-      for (let y = 0; y < 256; y += 4) {
-        ctx.fillRect(0, y, 256, 1);
-      }
+      for (let y = 0; y < 256; y += 4) ctx.fillRect(0, y, 256, 1);
 
-      // Back squad number badge
       ctx.fillStyle = "rgba(10, 15, 28, 0.78)";
       ctx.beginPath();
       ctx.arc(128, 134, 42, 0, Math.PI * 2);
@@ -1188,11 +1264,6 @@
       return tex;
     }
 
-    /**
-     * National & Regional Demographic Phenotype Generator
-     * Maps each of the 211 FIFA nations to authentic regional skin tones,
-     * hair colors, and hairstyles with natural squad diversity.
-     */
     function getNationalPlayerAppearance(nation, squadIndex) {
       const code = nation.code;
       const confed = nation.confed;
@@ -1265,30 +1336,31 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.18;
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color("#070d1a");
-      scene.fog = new THREE.FogExp2("#070d1a", 0.0032);
+      scene.fog = new THREE.FogExp2("#070d1a", 0.0028);
 
-      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 600);
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 650);
       camera.position.set(0, 34, 46);
       camera.lookAt(0, 0, 0);
 
-      // Lighting Setup
-      hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x14532d, 0.65);
+      buildSkyDome();
+
+      hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x14532d, 0.72);
       scene.add(hemiLight);
 
-      ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.36);
       scene.add(ambientLight);
 
-      dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
       dirLight.position.set(42, 68, 38);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 2048;
       dirLight.shadow.mapSize.height = 2048;
       dirLight.shadow.camera.near = 10;
-      dirLight.shadow.camera.far = 190;
+      dirLight.shadow.camera.far = 200;
       const d = 68;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
@@ -1298,7 +1370,7 @@
       scene.add(dirLight);
 
       buildStadiumAndPitch();
-      buildBall();
+      buildBallAndEffects();
       buildMatchOfficials();
       spawnTeams();
       applyAtmosphere(GameState.weather);
@@ -1306,44 +1378,78 @@
       window.addEventListener("resize", onWindowResize);
     }
 
+    function buildSkyDome() {
+      skyUniforms = {
+        topColor: { value: new THREE.Color(0x030712) },
+        horizonColor: { value: new THREE.Color(0x0f172a) },
+        bottomColor: { value: new THREE.Color(0x05080f) }
+      };
+      const skyGeo = new THREE.SphereGeometry(320, 32, 24);
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 horizonColor;
+          uniform vec3 bottomColor;
+          varying vec3 vWorldPos;
+          void main() {
+            float h = normalize(vWorldPos).y;
+            vec3 col = h >= 0.0
+              ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.55))
+              : mix(horizonColor, bottomColor, clamp(-h * 3.0, 0.0, 1.0));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      skyDomeMesh = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(skyDomeMesh);
+    }
+
     function buildStadiumAndPitch() {
-      // Main 4K Mowed Turf Pitch (including runoff apron)
-      const grassTex = createProceduralGrassTexture();
+      const { map, bumpMap } = createProceduralGrassTextures();
       const pitchGeo = new THREE.PlaneGeometry(PITCH_W + 12, PITCH_H + 10);
       const pitchMat = new THREE.MeshStandardMaterial({
-        map: grassTex,
-        roughness: 0.82,
-        metalness: 0.04
+        map,
+        bumpMap,
+        bumpScale: 0.035,
+        roughness: 0.78,
+        metalness: 0.05
       });
       pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
       pitchMesh.rotation.x = -Math.PI / 2;
       pitchMesh.receiveShadow = true;
       scene.add(pitchMesh);
 
-      // Dark technical perimeter track
-      const apronGeo = new THREE.PlaneGeometry(160, 120);
-      const apronMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+      const apronGeo = new THREE.PlaneGeometry(170, 130);
+      const apronMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.88 });
       const apron = new THREE.Mesh(apronGeo, apronMat);
       apron.rotation.x = -Math.PI / 2;
       apron.position.y = -0.04;
       scene.add(apron);
 
       // LED Perimeter Advertising Boards
-      const adMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
-      const adAccentMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const adMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.3 });
+      const adAccentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.3 });
       const northAd = new THREE.Mesh(new THREE.BoxGeometry(PITCH_W + 6, 1.05, 0.35), adMat);
       northAd.position.set(0, 0.52, -PITCH_H / 2 - 3.2);
-      scene.add(northAd);
-
       const southAd = new THREE.Mesh(new THREE.BoxGeometry(PITCH_W + 6, 1.05, 0.35), adAccentMat);
       southAd.position.set(0, 0.52, PITCH_H / 2 + 3.2);
-      scene.add(southAd);
+      scene.add(northAd, southAd);
+      ledPanels.push(northAd, southAd);
 
-      // 3D Goals + Billowing Nets
       homeNetMesh = createGoalStructure(-PITCH_W / 2, 1);
       awayNetMesh = createGoalStructure(PITCH_W / 2, -1);
 
-      // Corner Flags
       const flagGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
       const clothMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, side: THREE.DoubleSide });
@@ -1361,9 +1467,8 @@
         scene.add(cloth);
       });
 
-      // Tiered World Cup Stadium Bowl
-      const bowlMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
-      const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.4 });
+      const bowlMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.5 });
       const standConfigs = [
         { w: 145, h: 18, d: 22, x: 0, y: 8.5, z: -52, rx: 0.38, ry: 0 },
         { w: 145, h: 18, d: 22, x: 0, y: 8.5, z: 52, rx: -0.38, ry: 0 },
@@ -1382,7 +1487,6 @@
         scene.add(roof);
       });
 
-      // Instanced Animated Stadium Crowd (2,400 spectators)
       const crowdCount = 2400;
       const specGeo = new THREE.BoxGeometry(0.55, 0.95, 0.45);
       const specMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -1411,16 +1515,13 @@
       if (crowdInstanced.instanceColor) crowdInstanced.instanceColor.needsUpdate = true;
       scene.add(crowdInstanced);
 
-      // 4 Stadium Floodlight Towers + Volumetric Cones
-      const towerPositions = [
-        [-64, -46], [64, -46], [-64, 46], [64, 46]
-      ];
+      const towerPositions = [[-64, -46], [64, -46], [-64, 46], [64, 46]];
       const towerMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 });
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
       const coneMat = new THREE.MeshBasicMaterial({
         color: 0xe0f2fe,
         transparent: true,
-        opacity: 0.045,
+        opacity: 0.05,
         side: THREE.DoubleSide,
         depthWrite: false
       });
@@ -1446,91 +1547,161 @@
 
     function createGoalStructure(xPos, dirSign) {
       const group = new THREE.Group();
-      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.3 });
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.35 });
       const postRadius = 0.08;
 
       const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(postRadius, postRadius, GOAL_H, 12), postMat);
       leftPost.position.set(xPos, GOAL_H / 2, -GOAL_W / 2);
       leftPost.castShadow = true;
-      group.add(leftPost);
 
       const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(postRadius, postRadius, GOAL_H, 12), postMat);
       rightPost.position.set(xPos, GOAL_H / 2, GOAL_W / 2);
       rightPost.castShadow = true;
-      group.add(rightPost);
 
       const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(postRadius, postRadius, GOAL_W + postRadius * 2, 12), postMat);
       crossbar.rotation.x = Math.PI / 2;
       crossbar.position.set(xPos, GOAL_H, 0);
       crossbar.castShadow = true;
-      group.add(crossbar);
 
-      // Billowing Net Mesh
       const netGeo = new THREE.BoxGeometry(GOAL_D, GOAL_H, GOAL_W, 6, 6, 10);
       const netMat = new THREE.MeshBasicMaterial({
-        color: 0xe2e8f0,
+        color: 0xf1f5f9,
         wireframe: true,
         transparent: true,
-        opacity: 0.42
+        opacity: 0.45
       });
       const netMesh = new THREE.Mesh(netGeo, netMat);
       netMesh.position.set(xPos - dirSign * (GOAL_D / 2), GOAL_H / 2, 0);
-      group.add(netMesh);
 
+      group.add(leftPost, rightPost, crossbar, netMesh);
       scene.add(group);
       return netMesh;
     }
 
-    function buildBall() {
-      const ballGeo = new THREE.SphereGeometry(ballState.radius, 24, 24);
+    function buildBallAndEffects() {
+      const ballGeo = new THREE.SphereGeometry(ballState.radius, 32, 32);
       const ballMat = new THREE.MeshStandardMaterial({
         map: createSoccerBallTexture(),
-        roughness: 0.35,
-        metalness: 0.08
+        roughness: 0.28,
+        metalness: 0.12
       });
       ballMesh = new THREE.Mesh(ballGeo, ballMat);
       ballMesh.castShadow = true;
       ballMesh.position.copy(ballState.pos);
       scene.add(ballMesh);
 
-      // Ground contact shadow ring for crisp depth perception
-      const shGeo = new THREE.CircleGeometry(0.32, 16);
-      const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42 });
+      const shGeo = new THREE.CircleGeometry(0.34, 20);
+      const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 });
       ballShadowMesh = new THREE.Mesh(shGeo, shMat);
       ballShadowMesh.rotation.x = -Math.PI / 2;
-      ballShadowMesh.position.y = 0.02;
+      ballShadowMesh.position.y = 0.025;
       scene.add(ballShadowMesh);
+
+      // 3D Ball Shot Trail
+      const maxTrail = 24;
+      for (let i = 0; i < maxTrail; i++) trailPoints.push(ballState.pos.clone());
+      const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPoints);
+      const trailMat = new THREE.LineBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.65
+      });
+      ballTrailLine = new THREE.Line(trailGeo, trailMat);
+      scene.add(ballTrailLine);
+
+      // Turf Spray / Kick Particle System
+      const pCount = 90;
+      const pGeo = new THREE.BufferGeometry();
+      const pPositions = new Float32Array(pCount * 3);
+      particleVelocities = new Float32Array(pCount * 3);
+      particleLife = new Float32Array(pCount);
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x86efac,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.85
+      });
+      turfParticles = new THREE.Points(pGeo, pMat);
+      scene.add(turfParticles);
+    }
+
+    function spawnTurfBurst(origin, count = 16, colorHex = 0x86efac) {
+      if (!turfParticles) return;
+      turfParticles.material.color.setHex(colorHex);
+      const posAttr = turfParticles.geometry.getAttribute("position");
+      let spawned = 0;
+      for (let i = 0; i < particleLife.length && spawned < count; i++) {
+        if (particleLife[i] <= 0) {
+          posAttr.array[i * 3] = origin.x;
+          posAttr.array[i * 3 + 1] = Math.max(0.08, origin.y);
+          posAttr.array[i * 3 + 2] = origin.z;
+
+          particleVelocities[i * 3] = (Math.random() - 0.5) * 8;
+          particleVelocities[i * 3 + 1] = 2.5 + Math.random() * 5.5;
+          particleVelocities[i * 3 + 2] = (Math.random() - 0.5) * 8;
+          particleLife[i] = 0.45 + Math.random() * 0.35;
+          spawned++;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    function updateParticles(dt) {
+      if (!turfParticles) return;
+      const posAttr = turfParticles.geometry.getAttribute("position");
+      for (let i = 0; i < particleLife.length; i++) {
+        if (particleLife[i] > 0) {
+          particleLife[i] -= dt;
+          particleVelocities[i * 3 + 1] -= 15 * dt;
+          posAttr.array[i * 3] += particleVelocities[i * 3] * dt;
+          posAttr.array[i * 3 + 1] = Math.max(0.02, posAttr.array[i * 3 + 1] + particleVelocities[i * 3 + 1] * dt);
+          posAttr.array[i * 3 + 2] += particleVelocities[i * 3 + 2] * dt;
+        } else {
+          posAttr.array[i * 3 + 1] = -10;
+        }
+      }
+      posAttr.needsUpdate = true;
     }
 
     function applyAtmosphere(mode) {
       GameState.weather = mode;
       if (mode === "night") {
         scene.background = new THREE.Color("#060b16");
-        scene.fog = new THREE.FogExp2("#060b16", 0.0032);
+        scene.fog = new THREE.FogExp2("#060b16", 0.0028);
+        skyUniforms.topColor.value.setHex(0x020617);
+        skyUniforms.horizonColor.value.setHex(0x0f172a);
+        skyUniforms.bottomColor.value.setHex(0x05080f);
         dirLight.color.setHex(0xf8fafc);
-        dirLight.intensity = 1.38;
-        hemiLight.intensity = 0.65;
+        dirLight.intensity = 1.45;
+        hemiLight.intensity = 0.72;
         floodlightCones.forEach(c => c.visible = true);
       } else if (mode === "sunset") {
         scene.background = new THREE.Color("#3b1d36");
-        scene.fog = new THREE.FogExp2("#3b1d36", 0.003);
+        scene.fog = new THREE.FogExp2("#3b1d36", 0.0026);
+        skyUniforms.topColor.value.setHex(0x1e1b4b);
+        skyUniforms.horizonColor.value.setHex(0xf97316);
+        skyUniforms.bottomColor.value.setHex(0x4c1d95);
         dirLight.color.setHex(0xfb923c);
-        dirLight.intensity = 1.55;
-        hemiLight.intensity = 0.72;
+        dirLight.intensity = 1.6;
+        hemiLight.intensity = 0.78;
         floodlightCones.forEach(c => c.visible = true);
       } else {
         scene.background = new THREE.Color("#38bdf8");
-        scene.fog = new THREE.FogExp2("#7dd3fc", 0.0022);
+        scene.fog = new THREE.FogExp2("#7dd3fc", 0.002);
+        skyUniforms.topColor.value.setHex(0x0284c7);
+        skyUniforms.horizonColor.value.setHex(0xbae6fd);
+        skyUniforms.bottomColor.value.setHex(0x0f172a);
         dirLight.color.setHex(0xffffff);
-        dirLight.intensity = 1.65;
-        hemiLight.intensity = 0.92;
+        dirLight.intensity = 1.7;
+        hemiLight.intensity = 0.95;
         floodlightCones.forEach(c => c.visible = false);
       }
     }
 
     /**
      * ============================================================================
-     * 5. ANATOMICALLY REALISTIC 3D PLAYERS & MATCH OFFICIALS (REFEREE + LINESMEN)
+     * 5. ANATOMICALLY ARTICULATED 3D PLAYERS & MATCH OFFICIALS
      * ============================================================================
      */
     function createAnatomicalHumanFigure({
@@ -1548,36 +1719,30 @@
     }) {
       const group = new THREE.Group();
 
-      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.52, metalness: 0.04 });
-      const shortsMat = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.65 });
-      const sockMat = new THREE.MeshStandardMaterial({ color: sockColor, roughness: 0.68 });
-      const bootMat = new THREE.MeshStandardMaterial({ color: bootColor, roughness: 0.28, metalness: 0.25 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.78 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.48, metalness: 0.04 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.62 });
+      const sockMat = new THREE.MeshStandardMaterial({ color: sockColor, roughness: 0.65 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: bootColor, roughness: 0.25, metalness: 0.28 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.75 });
 
-      // Sculpted Upper Torso (wider shoulders tapering to waist)
-      const chestGeo = new THREE.CylinderGeometry(0.24, 0.19, 0.56, 14);
+      const chestGeo = new THREE.CylinderGeometry(0.24, 0.19, 0.56, 16);
       chestGeo.scale(1.18, 1, 0.76);
       const torso = new THREE.Mesh(chestGeo, jerseyMat);
       torso.position.y = 1.18;
       torso.castShadow = true;
       group.add(torso);
 
-      // Shoulders
       const shoulderGeo = new THREE.SphereGeometry(0.11, 10, 10);
       const lShoulder = new THREE.Mesh(shoulderGeo, jerseyMat);
       lShoulder.position.set(-0.27, 1.40, 0);
-      group.add(lShoulder);
-
       const rShoulder = new THREE.Mesh(shoulderGeo, jerseyMat);
       rShoulder.position.set(0.27, 1.40, 0);
-      group.add(rShoulder);
+      group.add(lShoulder, rShoulder);
 
-      // Neck
       const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.14, 10), skinMat);
       neck.position.y = 1.50;
       group.add(neck);
 
-      // Anatomically Sculpted Head + Jaw + Nose + Ears + Hair
       const headGroup = new THREE.Group();
       headGroup.position.y = 1.68;
 
@@ -1596,7 +1761,6 @@
       nose.position.set(0, -0.01, 0.145);
       headGroup.add(nose);
 
-      // Eyes
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
       const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), eyeMat);
       lEye.position.set(-0.048, 0.02, 0.132);
@@ -1611,7 +1775,6 @@
         headGroup.add(beard);
       }
 
-      // Authentic Hairstyles
       if (hairStyle === "afro") {
         const afro = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 14), hairMat);
         afro.position.set(0, 0.045, -0.02);
@@ -1641,14 +1804,12 @@
 
       group.add(headGroup);
 
-      // Pelvis & Athletic Shorts
       const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.21, 0.24, 14), shortsMat);
       pelvis.scale.set(1.16, 1, 0.78);
       pelvis.position.y = 0.80;
       pelvis.castShadow = true;
       group.add(pelvis);
 
-      // Articulated Left & Right Legs (Shorts leg + Knee + Calf Sock + Studded Boot)
       const buildLeg = (sideSign) => {
         const legPivot = new THREE.Group();
         legPivot.position.set(sideSign * 0.125, 0.72, 0);
@@ -1656,22 +1817,19 @@
         const thighShort = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.086, 0.24, 12), shortsMat);
         thighShort.position.y = -0.10;
         thighShort.castShadow = true;
-        legPivot.add(thighShort);
 
         const knee = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.072, 0.10, 10), skinMat);
         knee.position.y = -0.25;
-        legPivot.add(knee);
 
         const sockCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.056, 0.32, 12), sockMat);
         sockCalf.position.y = -0.45;
         sockCalf.castShadow = true;
-        legPivot.add(sockCalf);
 
         const boot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.085, 0.24), bootMat);
         boot.position.set(0, -0.64, 0.045);
         boot.castShadow = true;
-        legPivot.add(boot);
 
+        legPivot.add(thighShort, knee, sockCalf, boot);
         return legPivot;
       };
 
@@ -1679,7 +1837,6 @@
       const rightLeg = buildLeg(1);
       group.add(leftLeg, rightLeg);
 
-      // Articulated Left & Right Arms (Sleeve + Forearm + Hand)
       const buildArm = (sideSign) => {
         const armPivot = new THREE.Group();
         armPivot.position.set(sideSign * 0.30, 1.38, 0);
@@ -1687,18 +1844,16 @@
         const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.068, 0.20, 10), jerseyMat);
         sleeve.position.y = -0.09;
         sleeve.castShadow = true;
-        armPivot.add(sleeve);
 
         const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.050, 0.28, 10), skinMat);
         forearm.position.y = -0.31;
         forearm.castShadow = true;
-        armPivot.add(forearm);
 
         const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), skinMat);
         hand.position.y = -0.46;
-        armPivot.add(hand);
 
-        // Linesman Checkered Flag
+        armPivot.add(sleeve, forearm, hand);
+
         if (isLinesman && sideSign === 1) {
           const stick = new THREE.Mesh(
             new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8),
@@ -1714,7 +1869,6 @@
           armPivot.add(stick, flagCloth);
         }
 
-        // Referee Yellow/Red Card in raised right hand
         if (isReferee && sideSign === 1) {
           const cardMesh = new THREE.Mesh(
             new THREE.BoxGeometry(0.085, 0.12, 0.012),
@@ -1738,7 +1892,6 @@
     }
 
     function buildMatchOfficials() {
-      // Main FIFA Referee ("Judge") in official neon-yellow & black kit
       const refJersey = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
       const refFig = createAnatomicalHumanFigure({
         jerseyMat: refJersey,
@@ -1760,10 +1913,9 @@
         vel: new THREE.Vector3(0, 0, 0),
         animPhase: 0,
         gestureTimer: 0,
-        gestureType: null // 'WHISTLE' | 'CARD' | 'POINT_LEFT' | 'POINT_RIGHT'
+        gestureType: null
       };
 
-      // Two Touchline Assistant Referees (Linesmen) with Flags
       linesmenObjs.forEach(l => scene.remove(l.group));
       linesmenObjs = [];
 
@@ -1798,8 +1950,8 @@
       const appearance = getNationalPlayerAppearance(nation, num);
       const jerseyMat = new THREE.MeshStandardMaterial({
         map: createJerseyTexture(nation, num, isGK),
-        roughness: 0.48,
-        metalness: 0.05
+        roughness: 0.45,
+        metalness: 0.06
       });
 
       const bootColors = [0xf59e0b, 0x38bdf8, 0xf43f5e, 0xffffff, 0x10b981];
@@ -1817,8 +1969,7 @@
         scale: heightScale
       });
 
-      // Active Selection Cursor Ring under boots
-      const ringGeo = new THREE.RingGeometry(0.55, 0.76, 28);
+      const ringGeo = new THREE.RingGeometry(0.55, 0.78, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: team === "HOME" ? 0x38bdf8 : 0xf43f5e,
         side: THREE.DoubleSide,
@@ -1867,7 +2018,6 @@
           { num: 9, role: "FWD", x: -2, z: 8 }
         ];
       }
-      // Full 11v11 FIFA Tactical Coordinates
       return [
         { num: 1, role: "GK", x: -50.2, z: 0 },
         { num: 2, role: "RB", x: -35, z: 22 },
@@ -1889,17 +2039,13 @@
 
       const coords = getFormationCoordinates(GameState.teamSize);
 
-      // Home Team (Attacks Left -> Right)
       coords.forEach(c => {
         players.push(createArticulatedPlayer("HOME", GameState.homeNation, c.num, c.role, c.x, c.z));
       });
-
-      // Away Team (Attacks Right -> Left)
       coords.forEach(c => {
         players.push(createArticulatedPlayer("AWAY", GameState.awayNation, c.num, c.role, -c.x, -c.z));
       });
 
-      // Default controlled player: Home #9 or #10
       controlledPlayer = players.find(p => p.team === "HOME" && p.num === 9) || players[1];
       resetKickoffPositions("HOME");
     }
@@ -1909,6 +2055,7 @@
       ballState.vel.set(0, 0, 0);
       ballState.spin.set(0, 0, 0);
       ballState.owner = null;
+      trailPoints.forEach(pt => pt.copy(ballState.pos));
 
       players.forEach(p => {
         p.mesh.position.copy(p.homePos);
@@ -1916,7 +2063,6 @@
         p.mesh.rotation.y = p.team === "HOME" ? Math.PI / 2 : -Math.PI / 2;
       });
 
-      // Place kickoff taker on center spot
       const taker = players.find(p => p.team === kickoffTeam && p.num === 9);
       if (taker) {
         taker.mesh.position.set(kickoffTeam === "HOME" ? -0.8 : 0.8, 0, 0);
@@ -1926,7 +2072,7 @@
 
     /**
      * ============================================================================
-     * 6. REAL CAPABILITY TRANSLATION, BALL SPIN PHYSICS & TACTICAL AI
+     * 6. CAPABILITY PHYSICS, MAGNUS SPIN & TACTICAL AI
      * ============================================================================
      */
     function getEffectivePlayerSpeed(player) {
@@ -1948,17 +2094,20 @@
         (2.2 + power * 7.8) * loft * 4.2,
         normDir.z * speed
       );
-      // Magnus curve spin on Y axis
       ballState.spin.set(0, curveSpin * techBonus * 6.5, 0);
 
       kicker.kickCooldown = 0.35;
       kicker.rightLeg.rotation.x = -0.95;
       GameState.lastTouchTeam = kicker.team;
+
+      spawnTurfBurst(new THREE.Vector3(ballState.pos.x, 0.1, ballState.pos.z), Math.round(8 + power * 14), 0x86efac);
+      if (power > 0.72) {
+        GameState.cameraShake = Math.max(GameState.cameraShake, (power - 0.65) * 0.65);
+      }
       SoundEngine.playKick(power);
     }
 
     function executePass(passer, isThroughBall = false) {
-      // Find best teammate in facing direction
       const facing = new THREE.Vector3(Math.sin(passer.mesh.rotation.y), 0, Math.cos(passer.mesh.rotation.y));
       let bestMate = null;
       let bestScore = -999;
@@ -1996,7 +2145,6 @@
 
     function executeShot(shooter, chargeAmount) {
       const targetGoalX = shooter.team === "HOME" ? PITCH_W / 2 : -PITCH_W / 2;
-      // Aim slightly toward the far corner based on shooter's Z position
       const aimZ = shooter.mesh.position.z > 0 ? -2.3 : 2.3;
       const aimPoint = new THREE.Vector3(targetGoalX, 0, aimZ);
       const dir = aimPoint.sub(ballState.pos);
@@ -2021,33 +2169,29 @@
     }
 
     function updatePhysicsAndAI(dt) {
+      updateParticles(dt);
+
       if (!GameState.isPlaying || GameState.isGoalCelebration || GameState.isPeriodBreak || GameState.matchEnded) return;
 
-      // Handle Active Set-Piece (Throw-In, Goal Kick, Corner Kick, Free Kick)
       if (GameState.setPieceState) {
         updateSetPieceExecution(dt);
         updateOfficials(dt);
         return;
       }
 
-      // Match Clock: strictly runs 00:00 -> 45:00 (1st Half) and 45:00 -> 90:00 (2nd Half)
       if (GameState.clockRunning) {
         GameState.matchSeconds += dt * 24;
         const halfTargetSeconds = GameState.half === 1 ? 45 * 60 : 90 * 60;
         if (GameState.matchSeconds >= halfTargetSeconds) {
           GameState.matchSeconds = halfTargetSeconds;
           updateClockDisplay();
-          if (GameState.half === 1) {
-            triggerHalfTime();
-          } else {
-            triggerFullTime();
-          }
+          if (GameState.half === 1) triggerHalfTime();
+          else triggerFullTime();
           return;
         }
         updateClockDisplay();
       }
 
-      // Shot Charging
       if (GameState.shotCharging) {
         GameState.shotCharge = Math.min(1, GameState.shotCharge + dt * 1.45);
         const pw = document.getElementById("powerBarWrapper");
@@ -2055,7 +2199,6 @@
         document.getElementById("powerBarFill").style.width = `${Math.round(GameState.shotCharge * 100)}%`;
       }
 
-      // 1. Update Ball Physics & Magnus Spin Curve
       if (ballState.owner) {
         const owner = ballState.owner;
         const forward = new THREE.Vector3(Math.sin(owner.mesh.rotation.y), 0, Math.cos(owner.mesh.rotation.y));
@@ -2066,18 +2209,15 @@
         ballMesh.rotation.x += owner.vel.length() * dt * 2.5;
         GameState.lastTouchTeam = owner.team;
       } else {
-        // Gravity
         if (ballState.pos.y > ballState.radius || ballState.vel.y > 0) {
           ballState.vel.y -= 19.6 * dt;
         }
-        // Magnus effect (spin curves velocity laterally)
         const magnusForce = new THREE.Vector3().crossVectors(ballState.spin, ballState.vel).multiplyScalar(0.032 * dt);
         ballState.vel.add(magnusForce);
         ballState.spin.multiplyScalar(1 - 0.85 * dt);
 
         ballState.pos.addScaledVector(ballState.vel, dt);
 
-        // Turf Bounce & Friction
         if (ballState.pos.y <= ballState.radius) {
           ballState.pos.y = ballState.radius;
           if (ballState.vel.y < -1.2) {
@@ -2100,16 +2240,18 @@
       const shadowScale = Math.max(0.45, 1 - ballState.pos.y * 0.12);
       ballShadowMesh.scale.set(shadowScale, shadowScale, 1);
 
-      // 2. Check Goal Detection & Official Ball Out-of-Play Rules
+      // Update 3D shot trail
+      if (ballTrailLine && trailPoints.length > 0) {
+        trailPoints.pop();
+        trailPoints.unshift(ballState.pos.clone());
+        ballTrailLine.geometry.setFromPoints(trailPoints);
+        const spd = ballState.vel.length();
+        ballTrailLine.material.opacity = spd > 12 ? Math.min(0.75, (spd - 12) / 28) : 0.0;
+      }
+
       checkGoalsAndBounds();
-
-      // 3. Update All Players (Human Controlled + AI Teammates & Opponents)
       updateAllPlayers(dt);
-
-      // 4. Update Referee ("Judge") & Linesmen
       updateOfficials(dt);
-
-      // Record frame for 4K Slow-Mo Goal Replay
       recordReplayFrame();
     }
 
@@ -2200,7 +2342,6 @@
       ballMesh.position.copy(spotVec);
 
       const nation = awardedTeam === "HOME" ? GameState.homeNation : GameState.awayNation;
-      // Pick closest outfield player of awardedTeam as executor
       let executor = null;
       let minD = Infinity;
       players.forEach(p => {
@@ -2223,7 +2364,6 @@
         }
       }
 
-      // Raise touchline linesman flag for Throw-Ins, Corners & Goal Kicks
       if (type === "THROW_IN") {
         const lm = linesmenObjs.find(l => Math.sign(l.sideSign) === Math.sign(spotVec.z));
         if (lm) lm.flagRaiseTimer = 1.8;
@@ -2262,7 +2402,6 @@
         }
         sp.executor.mesh.rotation.y = Math.atan2(inwardDir.x, inwardDir.z);
 
-        // Overhead two-handed throw-in pose
         if (sp.type === "THROW_IN") {
           sp.executor.leftArm.rotation.x = -2.6;
           sp.executor.rightArm.rotation.x = -2.6;
@@ -2298,7 +2437,6 @@
     function updateOfficials(dt) {
       if (!refereeObj) return;
 
-      // Referee ("Judge") tracks the play dynamically at a safe 8-11m tactical diagonal offset
       const desiredRefX = Math.max(-PITCH_W / 2 + 6, Math.min(PITCH_W / 2 - 6, ballState.pos.x - 6.5));
       const desiredRefZ = Math.max(-PITCH_H / 2 + 4, Math.min(PITCH_H / 2 - 4, ballState.pos.z + (ballState.pos.z > 0 ? -9.5 : 9.5)));
       const targetPos = new THREE.Vector3(desiredRefX, 0, desiredRefZ);
@@ -2318,28 +2456,22 @@
         refereeObj.rightLeg.rotation.x *= 0.8;
       }
 
-      // Referee always faces the ball
       const lookAngle = Math.atan2(ballState.pos.x - refereeObj.group.position.x, ballState.pos.z - refereeObj.group.position.z);
       refereeObj.group.rotation.y = lookAngle;
 
-      // Referee Whistle / Card / Direction Arm Gestures
       if (refereeObj.gestureTimer > 0) {
         refereeObj.gestureTimer -= dt;
-        if (refereeObj.gestureType === "CARD") {
-          refereeObj.rightArm.rotation.x = -2.85;
-        } else if (refereeObj.gestureType === "WHISTLE") {
+        if (refereeObj.gestureType === "CARD") refereeObj.rightArm.rotation.x = -2.85;
+        else if (refereeObj.gestureType === "WHISTLE") {
           refereeObj.rightArm.rotation.x = -2.1;
           refereeObj.rightArm.rotation.z = -0.45;
-        } else {
-          refereeObj.rightArm.rotation.x = -1.55;
-        }
+        } else refereeObj.rightArm.rotation.x = -1.55;
       } else {
         if (refereeObj.group.userData.refCard) refereeObj.group.userData.refCard.visible = false;
         refereeObj.rightArm.rotation.x *= 0.82;
         refereeObj.rightArm.rotation.z *= 0.82;
       }
 
-      // Linesmen patrol their touchlines along the ball's X-line
       linesmenObjs.forEach(lm => {
         const targetX = Math.max(-PITCH_W / 2 + 2, Math.min(PITCH_W / 2 - 2, ballState.pos.x));
         const dx = targetX - lm.group.position.x;
@@ -2369,7 +2501,6 @@
       const inGoalZ = Math.abs(ballState.pos.z) < (GOAL_W / 2 - 0.15);
       const inGoalY = ballState.pos.y < GOAL_H;
 
-      // 1. Goal scored!
       if (inGoalZ && inGoalY) {
         if (ballState.pos.x > halfW + 0.25) {
           triggerGoal("HOME");
@@ -2380,18 +2511,17 @@
         }
       }
 
-      // 2. Goalpost / Crossbar metallic ping
       if (Math.abs(Math.abs(ballState.pos.x) - halfW) < 0.35 && inGoalY) {
         if (Math.abs(Math.abs(ballState.pos.z) - GOAL_W / 2) < 0.28) {
           ballState.vel.x = -ballState.vel.x * 0.72;
           ballState.vel.z += (Math.random() - 0.5) * 4;
+          GameState.cameraShake = Math.max(GameState.cameraShake, 0.55);
           SoundEngine.playPostPing();
           setCommentary("OFF THE POST! Inches away from a World Cup screamer!");
           return;
         }
       }
 
-      // 3. Touchline Out of Play -> Official THROW-IN
       if (Math.abs(ballState.pos.z) > halfH + 0.22) {
         const awardedTeam = GameState.lastTouchTeam === "HOME" ? "AWAY" : "HOME";
         const clampedX = Math.max(-halfW + 1.5, Math.min(halfW - 1.5, ballState.pos.x));
@@ -2400,19 +2530,16 @@
         return;
       }
 
-      // 4. Endline Out of Play (outside goal mouth) -> GOAL KICK or CORNER KICK
       if (Math.abs(ballState.pos.x) > halfW + 0.22 && (!inGoalZ || !inGoalY)) {
-        const exitedRightEnd = ballState.pos.x > 0; // Right end is Away's goal
+        const exitedRightEnd = ballState.pos.x > 0;
         const defendingTeam = exitedRightEnd ? "AWAY" : "HOME";
         const attackingTeam = exitedRightEnd ? "HOME" : "AWAY";
 
         if (GameState.lastTouchTeam === attackingTeam) {
-          // Last touched by attackers -> GOAL KICK for defenders
           const gkSpotX = exitedRightEnd ? (halfW - 5.5) : (-halfW + 5.5);
           const gkSpotZ = ballState.pos.z >= 0 ? 4.5 : -4.5;
           startSetPiece("GOAL_KICK", defendingTeam, new THREE.Vector3(gkSpotX, ballState.radius, gkSpotZ), false);
         } else {
-          // Last touched by defenders -> CORNER KICK for attackers
           const cornerX = exitedRightEnd ? (halfW - 0.4) : (-halfW + 0.4);
           const cornerZ = ballState.pos.z >= 0 ? (halfH - 0.4) : (-halfH + 0.4);
           startSetPiece("CORNER_KICK", attackingTeam, new THREE.Vector3(cornerX, ballState.radius, cornerZ), false);
@@ -2428,6 +2555,7 @@
 
       netDeformTimer = 1.4;
       netDeformSide = scoringTeam === "HOME" ? 1 : -1;
+      GameState.cameraShake = 0.85;
 
       if (scoringTeam === "HOME") GameState.homeScore++;
       else GameState.awayScore++;
@@ -2453,7 +2581,6 @@
 
       setCommentary(`GOOOOOL! ${scorerNation.name} breaks the net! (${GameState.homeScore}-${GameState.awayScore})`);
 
-      // Start Instant Slow-Mo Replay after 2.2s, then reset kickoff
       setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.classList.remove("flex");
@@ -2492,7 +2619,6 @@
     }
 
     function updateAllPlayers(dt) {
-      // Find closest AI player to ball for each team
       let closestHomeAI = null, minHomeD = Infinity;
       let closestAwayAI = null, minAwayD = Infinity;
 
@@ -2512,14 +2638,12 @@
         if (p.kickCooldown > 0) p.kickCooldown -= dt;
         if (p.tackleCooldown > 0) p.tackleCooldown -= dt;
 
-        // Highlight ring
         p.ring.material.opacity = (p === controlledPlayer) ? 0.9 : 0.0;
 
         let moveVec = new THREE.Vector3(0, 0, 0);
         let isSprinting = false;
 
         if (p === controlledPlayer) {
-          // Human Keyboard + Virtual Analog Input
           let ix = 0, iz = 0;
           if (keys["ArrowUp"] || keys["KeyW"]) iz -= 1;
           if (keys["ArrowDown"] || keys["KeyS"]) iz += 1;
@@ -2530,12 +2654,8 @@
             iz = joyVec.y;
           }
 
-          // Camera-relative adjustment when in End-to-End camera mode
-          if (GameState.cameraMode === 2) {
-            moveVec.set(-iz, 0, ix);
-          } else {
-            moveVec.set(ix, 0, iz);
-          }
+          if (GameState.cameraMode === 2) moveVec.set(-iz, 0, ix);
+          else moveVec.set(ix, 0, iz);
 
           isSprinting = (keys["ShiftLeft"] || keys["ShiftRight"]) && p.stamina > 5;
           if (isSprinting && moveVec.lengthSq() > 0.01) {
@@ -2548,29 +2668,24 @@
           document.getElementById("activePlayerRole").textContent = `${p.nation.code} • #${p.num} ${p.role}`;
           document.getElementById("activeStaminaBar").style.width = `${Math.round(p.stamina)}%`;
         } else if (p.isGK) {
-          // Goalkeeper AI: tracks ball along goal line & dives/clears
           const goalX = p.team === "HOME" ? -PITCH_W / 2 + 1.2 : PITCH_W / 2 - 1.2;
           const targetZ = Math.max(-GOAL_W / 2 + 0.4, Math.min(GOAL_W / 2 - 0.4, ballState.pos.z * 0.72));
           const target = new THREE.Vector3(goalX, 0, targetZ);
           const toTarget = target.sub(p.mesh.position);
-          if (toTarget.length() > 0.25) {
-            moveVec.copy(toTarget.normalize());
-          }
-          // GK auto-clear if ball is right in front of goal
+          if (toTarget.length() > 0.25) moveVec.copy(toTarget.normalize());
+
           if (p.mesh.position.distanceTo(ballState.pos) < 1.35 && p.kickCooldown <= 0) {
             const clearDir = new THREE.Vector3(p.team === "HOME" ? 1 : -1, 0, (Math.random() - 0.5) * 0.8);
             kickBall(p, clearDir, 0.78, 0.35, 0);
             setCommentary(`🧤 ${p.nation.name} Goalkeeper makes a commanding clearance!`);
           }
         } else {
-          // Tactical AI Positioning driven by Nation's retrieved Capabilities
           const isChaser = (p === closestHomeAI) || (p === closestAwayAI);
           const attackDir = p.team === "HOME" ? 1 : -1;
           const teamHasBall = ballState.owner && ballState.owner.team === p.team;
-          const pressAggression = (p.nation.def + p.nation.phys) / 200; // 0.55 to 0.96
+          const pressAggression = (p.nation.def + p.nation.phys) / 200;
 
           if (ballState.owner === p) {
-            // AI Ball Carrier Decision Making (Dribble, Pass, or Shoot!)
             const oppGoalX = attackDir * (PITCH_W / 2);
             const distToGoal = Math.abs(oppGoalX - p.mesh.position.x);
 
@@ -2579,17 +2694,14 @@
             } else if (Math.random() < 0.028 * (p.nation.mid / 85)) {
               executePass(p, Math.random() < 0.35);
             } else {
-              // Dribble towards opponent box with slight weaving
               const target = new THREE.Vector3(oppGoalX - attackDir * 10, 0, Math.sin(GameState.matchSeconds * 0.1 + p.num) * 12);
               moveVec = target.sub(p.mesh.position).normalize();
               isSprinting = p.nation.pace > 86;
             }
           } else if (isChaser && !teamHasBall) {
-            // Press the ball carrier
             moveVec = ballState.pos.clone().sub(p.mesh.position).normalize();
             isSprinting = pressAggression > 0.82;
           } else {
-            // Dynamic Formation Shift based on ball X position & tactical style
             const ballShiftX = ballState.pos.x * (teamHasBall ? 0.52 : 0.38 * pressAggression);
             const ballShiftZ = ballState.pos.z * 0.32;
             const targetPos = new THREE.Vector3(
@@ -2598,19 +2710,15 @@
               Math.max(-PITCH_H / 2 + 3, Math.min(PITCH_H / 2 - 3, p.homePos.z + ballShiftZ))
             );
             const diff = targetPos.sub(p.mesh.position);
-            if (diff.length() > 1.2) {
-              moveVec = diff.normalize();
-            }
+            if (diff.length() > 1.2) moveVec = diff.normalize();
           }
         }
 
-        // Apply Velocity & Smooth Rotation
         if (moveVec.lengthSq() > 0.001) {
           moveVec.normalize();
           const speed = getEffectivePlayerSpeed(p) * (isSprinting ? 1.32 : 1.0);
           p.vel.lerp(moveVec.multiplyScalar(speed), Math.min(1, dt * 10));
-          const targetAngle = Math.atan2(p.vel.x, p.vel.z);
-          p.mesh.rotation.y = targetAngle;
+          p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
         } else {
           p.vel.multiplyScalar(Math.max(0, 1 - dt * 10));
         }
@@ -2619,7 +2727,6 @@
         p.mesh.position.x = Math.max(-PITCH_W / 2 - 1, Math.min(PITCH_W / 2 + 1, p.mesh.position.x));
         p.mesh.position.z = Math.max(-PITCH_H / 2 - 1, Math.min(PITCH_H / 2 + 1, p.mesh.position.z));
 
-        // Procedural Running & Kicking Limb Animation
         const spd = p.vel.length();
         if (spd > 0.4) {
           p.animPhase += dt * spd * 1.45;
@@ -2637,7 +2744,6 @@
           p.torso.rotation.x *= 0.82;
         }
 
-        // Ball Control / Interception / Tackle Check
         if (p.kickCooldown <= 0 && ballState.pos.y < 1.35) {
           const distToBall = p.mesh.position.distanceTo(new THREE.Vector3(ballState.pos.x, 0, ballState.pos.z));
           if (distToBall < 0.92) {
@@ -2645,11 +2751,9 @@
               ballState.owner = p;
               if (p.team === "HOME" && !p.isGK) controlledPlayer = p;
             } else if (ballState.owner.team !== p.team && p.tackleCooldown <= 0) {
-              // Physicality & Defending duel check
               const winChance = (p.nation.def + p.nation.phys) / (ballState.owner.nation.tech + ballState.owner.nation.phys + 40);
               if (Math.random() < winChance * 0.25) {
                 const victim = ballState.owner;
-                // Reckless tackle from behind triggers Referee Whistle + Free Kick / Yellow Card
                 if (p.vel.length() > 12.5 && Math.random() < 0.08) {
                   const freeKickSpot = victim.mesh.position.clone();
                   startSetPiece("FREE_KICK", victim.team, freeKickSpot, Math.random() < 0.45);
@@ -2658,6 +2762,7 @@
                 victim.tackleCooldown = 0.85;
                 ballState.owner = p;
                 if (p.team === "HOME" && !p.isGK) controlledPlayer = p;
+                spawnTurfBurst(p.mesh.position, 8, 0xfef08a);
                 SoundEngine.playKick(0.35);
               }
             }
@@ -2668,7 +2773,7 @@
 
     /**
      * ============================================================================
-     * 7. BROADCAST CAMERAS, 2D RADAR MINIMAP & MAIN ANIMATION LOOP
+     * 7. CAMERAS, RADAR MINIMAP & MAIN LOOP
      * ============================================================================
      */
     const CAMERA_MODES = ["Tele Broadcast", "Pro Action Cam", "End-to-End", "Tactical Top"];
@@ -2696,23 +2801,26 @@
       const lookTarget = new THREE.Vector3(focus.x * 0.92, 0.8, focus.z * 0.85);
 
       if (GameState.cameraMode === 0) {
-        // Tele Broadcast TV Cam
         targetCam.set(focus.x * 0.72, 26 + Math.abs(focus.z) * 0.14, 38 + focus.z * 0.35);
       } else if (GameState.cameraMode === 1) {
-        // Pro Low Action Cam
         const p = controlledPlayer || ballMesh;
         targetCam.set(p.mesh ? p.mesh.position.x - 16 : focus.x - 16, 11.5, (p.mesh ? p.mesh.position.z : focus.z) * 0.85 + 14);
         lookTarget.set(focus.x + 6, 1.0, focus.z);
       } else if (GameState.cameraMode === 2) {
-        // End-to-End Behind Home Goal
         targetCam.set(focus.x - 24, 15.5, focus.z * 0.65);
         lookTarget.set(focus.x + 14, 0.8, focus.z * 0.85);
       } else {
-        // Tactical Manager Top View
         targetCam.set(focus.x * 0.5, 52, 18);
       }
 
       camera.position.lerp(targetCam, Math.min(1, dt * 4.5));
+
+      if (GameState.cameraShake > 0.005) {
+        camera.position.x += (Math.random() - 0.5) * GameState.cameraShake;
+        camera.position.y += (Math.random() - 0.5) * GameState.cameraShake * 0.6;
+        GameState.cameraShake *= Math.max(0, 1 - dt * 5.5);
+      }
+
       camera.lookAt(lookTarget);
     }
 
@@ -2751,7 +2859,6 @@
         ctx.stroke();
       });
 
-      // Ball dot
       ctx.beginPath();
       ctx.arc(mapX(ballState.pos.x), mapZ(ballState.pos.z), 3.4, 0, Math.PI * 2);
       ctx.fillStyle = "#facc15";
@@ -2764,18 +2871,21 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Subtle animated crowd wave
       if (crowdInstanced) {
         crowdInstanced.position.y = Math.sin(now * 0.004) * (GameState.isGoalCelebration ? 0.45 : 0.06);
       }
 
-      // Goal Net Billow Effect
       if (netDeformTimer > 0) {
         netDeformTimer -= dt;
         const targetNet = netDeformSide > 0 ? awayNetMesh : homeNetMesh;
         if (targetNet) {
           targetNet.scale.x = 1 + Math.sin(netDeformTimer * 18) * 0.25 * netDeformTimer;
         }
+      }
+
+      if (ledPanels.length > 0 && GameState.isGoalCelebration) {
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.015);
+        ledPanels.forEach(p => { p.material.emissiveIntensity = 0.35 + pulse * 0.75; });
       }
 
       updatePhysicsAndAI(dt);
@@ -2795,7 +2905,7 @@
 
     /**
      * ============================================================================
-     * 8. UI RENDERING: 211+ NATIONS ROSTER, STAT BARS & EVENT HANDLERS
+     * 8. UI RENDERING & EVENT HANDLERS
      * ============================================================================
      */
     function setCommentary(text) {
@@ -2847,7 +2957,6 @@
       document.getElementById("awayScoutSource").textContent = a.scoutSource;
       renderStatBars("awayStatsContainer", a, "bg-gradient-to-r from-rose-500 to-amber-400");
 
-      // Sync Top Scorebug
       document.getElementById("hudHomeFlag").textContent = h.flag;
       document.getElementById("hudHomeCode").textContent = h.code;
       document.getElementById("hudHomeColor").style.backgroundColor = h.primary;
@@ -2902,15 +3011,12 @@
           const chosen = NATIONS_DB.find(x => x.code === code);
           if (!chosen) return;
 
-          if (GameState.assignMode === "HOME") {
-            GameState.homeNation = chosen;
-          } else {
-            GameState.awayNation = chosen;
-          }
+          if (GameState.assignMode === "HOME") GameState.homeNation = chosen;
+          else GameState.awayNation = chosen;
+
           updateMatchupCards();
           renderCountriesList();
 
-          // Automatically trigger Rublix AI Capability Retrieval
           chosen.scoutSource = "Scouting...";
           updateMatchupCards();
           await RublixEngine.scoutNation(chosen);
@@ -2940,7 +3046,6 @@
     }
 
     function bindControlsAndEvents() {
-      // Rublix Modal & LocalStorage Controls
       const rublixModal = document.getElementById("rublixModal");
       document.getElementById("btnOpenRublix").addEventListener("click", () => rublixModal.classList.remove("hidden"));
       document.getElementById("btnCloseRublix").addEventListener("click", () => rublixModal.classList.add("hidden"));
@@ -2950,20 +3055,27 @@
         inp.type = inp.type === "password" ? "text" : "password";
       });
 
-      document.getElementById("btnSaveRublix").addEventListener("click", () => {
-        RublixEngine.save(
-          document.getElementById("rublixKeyInput").value,
-          document.getElementById("rublixEndpointInput").value,
-          document.getElementById("rublixModelInput").value
-        );
+      document.getElementById("btnAutoDetectModel").addEventListener("click", async () => {
+        const keyVal = document.getElementById("rublixKeyInput").value;
+        const epVal = document.getElementById("rublixEndpointInput").value;
+        document.getElementById("rublixStatusText").textContent = "Detecting optimal active model for API key...";
+        const res = await RublixEngine.activateKey(keyVal, epVal, "");
+        setCommentary(`Activated model "${res.model}" (${res.source}).`);
+      });
+
+      document.getElementById("btnSaveRublix").addEventListener("click", async () => {
+        const keyVal = document.getElementById("rublixKeyInput").value;
+        const epVal = document.getElementById("rublixEndpointInput").value;
+        const modVal = document.getElementById("rublixModelInput").value;
+        const res = await RublixEngine.activateKey(keyVal, epVal, modVal);
         rublixModal.classList.add("hidden");
-        setCommentary("Rublix API Key saved to localStorage!");
+        setCommentary(`Saved API key & active model "${res.model}" to localStorage.`);
       });
 
       document.getElementById("btnQuickSaveRublix").addEventListener("click", async () => {
         const val = document.getElementById("quickRublixInput").value;
-        RublixEngine.save(val, null, null);
-        setCommentary("Rublix API Key saved! Retrieving live nation capabilities...");
+        const activated = await RublixEngine.activateKey(val, RublixEngine.getEndpoint(), "");
+        setCommentary(`Activated model "${activated.model}"! Scouting ${GameState.homeNation.name} & ${GameState.awayNation.name}...`);
         await Promise.all([
           RublixEngine.scoutNation(GameState.homeNation),
           RublixEngine.scoutNation(GameState.awayNation)
@@ -2977,21 +3089,18 @@
       });
 
       document.getElementById("btnTestRublix").addEventListener("click", async () => {
-        RublixEngine.save(
-          document.getElementById("rublixKeyInput").value,
-          document.getElementById("rublixEndpointInput").value,
-          document.getElementById("rublixModelInput").value
-        );
-        document.getElementById("rublixStatusText").textContent = "Scouting Home & Away nations via Rublix AI...";
+        const keyVal = document.getElementById("rublixKeyInput").value;
+        const epVal = document.getElementById("rublixEndpointInput").value;
+        const activated = await RublixEngine.activateKey(keyVal, epVal, "");
+        document.getElementById("rublixStatusText").textContent = `Using "${activated.model}" • Scouting Home & Away...`;
         await Promise.all([
           RublixEngine.scoutNation(GameState.homeNation),
           RublixEngine.scoutNation(GameState.awayNation)
         ]);
         updateMatchupCards();
-        RublixEngine.syncUI();
+        RublixEngine.syncUI(activated.source);
       });
 
-      // Lobby Nation Browser Controls
       document.getElementById("countrySearchInput").addEventListener("input", renderCountriesList);
       document.getElementById("confedFilter").addEventListener("change", renderCountriesList);
       document.getElementById("assignHomeMode").addEventListener("click", () => setAssignMode("HOME"));
@@ -2999,7 +3108,7 @@
       document.getElementById("btnSelectTargetHome").addEventListener("click", () => setAssignMode("HOME"));
       document.getElementById("btnSelectTargetAway").addEventListener("click", () => setAssignMode("AWAY"));
 
-      document.getElementById("btnRandomMatch").addEventListener("click", async () => {
+      document.getElementById("btnRandomMatch").addEventListener("click", () => {
         const hIdx = Math.floor(Math.random() * NATIONS_DB.length);
         let aIdx = Math.floor(Math.random() * NATIONS_DB.length);
         if (aIdx === hIdx) aIdx = (aIdx + 1) % NATIONS_DB.length;
@@ -3021,13 +3130,11 @@
         setCommentary(`AI Capabilities retrieved for ${GameState.homeNation.name} vs ${GameState.awayNation.name}!`);
       });
 
-      // Kickoff Match
       document.getElementById("btnKickoff").addEventListener("click", () => {
         GameState.weather = document.getElementById("weatherSelect").value;
         GameState.teamSize = parseInt(document.getElementById("formatSelect").value, 10);
         GameState.aiDifficulty = parseFloat(document.getElementById("difficultySelect").value);
 
-        // Cleanly reset match clock, score, and period flags ONLY when starting a fresh match
         GameState.homeScore = 0;
         GameState.awayScore = 0;
         GameState.matchSeconds = 0;
@@ -3057,7 +3164,6 @@
         setCommentary(`KICKOFF! ${GameState.homeNation.name} (${GameState.homeNation.formation}) vs ${GameState.awayNation.name} (${GameState.awayNation.formation})!`);
       });
 
-      // Half-Time -> Resume 2nd Half (45:00 -> 90:00)
       document.getElementById("btnResumeSecondHalf").addEventListener("click", () => {
         document.getElementById("matchPeriodModal").classList.add("hidden");
         GameState.half = 2;
@@ -3075,7 +3181,6 @@
         setCommentary("2ND HALF KICKOFF (45:00)! Play resumes.");
       });
 
-      // Full-Time Rematch & New Countries buttons
       document.getElementById("btnRematch").addEventListener("click", () => {
         document.getElementById("btnKickoff").click();
       });
@@ -3098,7 +3203,6 @@
         }
       });
 
-      // Top HUD Camera, Resolution & Audio
       document.getElementById("btnCamera").addEventListener("click", () => {
         GameState.cameraMode = (GameState.cameraMode + 1) % CAMERA_MODES.length;
         document.getElementById("camLabel").textContent = CAMERA_MODES[GameState.cameraMode];
@@ -3107,7 +3211,6 @@
       document.getElementById("resSelector").addEventListener("change", onWindowResize);
       document.getElementById("btnAudio").addEventListener("click", () => SoundEngine.toggle());
 
-      // Keyboard Controls
       window.addEventListener("keydown", e => {
         keys[e.code] = true;
         if (!GameState.isPlaying) return;
@@ -3118,9 +3221,9 @@
             GameState.shotCharging = true;
             GameState.shotCharge = 0.25;
           } else if (!ballState.owner && controlledPlayer) {
-            // Slide tackle / lunge toward ball
             const lunge = ballState.pos.clone().sub(controlledPlayer.mesh.position).normalize();
             controlledPlayer.vel.copy(lunge.multiplyScalar(15));
+            spawnTurfBurst(controlledPlayer.mesh.position, 10, 0x86efac);
             SoundEngine.playKick(0.25);
           }
         } else if (e.code === "KeyX" || e.code === "KeyE") {
@@ -3145,7 +3248,6 @@
         }
       });
 
-      // Touch & Mouse Action Buttons
       const bindActionBtn = (id, downFn, upFn) => {
         const el = document.getElementById(id);
         el.addEventListener("pointerdown", e => {
@@ -3187,12 +3289,11 @@
         }
       );
 
-      // Virtual Analog Joystick (Touch + Mouse Drag)
       const stickZone = document.getElementById("virtualStickZone");
       const stickKnob = document.getElementById("virtualStickKnob");
       const maxRadius = 42;
 
-      const handleStickMove = clientX => e => {
+      const handleStickMove = () => e => {
         const rect = stickZone.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
@@ -3227,13 +3328,17 @@
       stickZone.addEventListener("pointercancel", resetStick);
     }
 
-    window.onload = function () {
+    window.onload = async function () {
       RublixEngine.syncUI();
       updateMatchupCards();
       renderCountriesList();
       bindControlsAndEvents();
       initThreeEngine();
       animate(performance.now());
+
+      if (RublixEngine.getKey().length > 4 && !RublixEngine.getModel()) {
+        await RublixEngine.activateKey(RublixEngine.getKey(), RublixEngine.getEndpoint(), "");
+      }
     };
   </script>
 </body>
