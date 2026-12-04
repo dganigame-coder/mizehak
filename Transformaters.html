@@ -268,11 +268,11 @@
         <button id="btn-transform-single" class="py-2.5 px-2 rounded-xl font-bold text-xs bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-500 hover:to-cyan-500 text-white shadow-lg active:scale-95 transition">
           ⚙️ שנה צורה [T]
         </button>
+        <button id="btn-transform-all" class="py-2.5 px-2 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg active:scale-95 transition">
+          🔄 שנה צורה לכולם
+        </button>
         <button id="btn-fire-weapon" class="py-2.5 px-2 rounded-xl font-bold text-xs bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white shadow-lg active:scale-95 transition">
           💥 ירי תותח [Space]
-        </button>
-        <button id="btn-reset-quick" class="py-2.5 px-2 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 active:scale-95 transition">
-          🔄 אפס זירה
         </button>
       </div>
     </div>
@@ -371,32 +371,34 @@
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1220);
-    scene.fog = new THREE.FogExp2(0x0b1220, 0.011);
+    scene.background = new THREE.Color(0x060911);
+    scene.fog = new THREE.FogExp2(0x060911, 0.0095);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 260);
-    camera.position.set(0, 12, 24);
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 320);
+    camera.position.set(0, 11, 22);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.35;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI * 0.48;
-    controls.minDistance = 6;
-    controls.maxDistance = 65;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 68;
 
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.85;
+      pmrem.compileEquirectangularShader();
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+      scene.environmentIntensity = 1.25;
     } catch (err) {
       console.warn('PMREM fallback', err);
     }
@@ -405,96 +407,153 @@
     try {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.35, 0.85);
+      const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.65, 0.4, 0.82);
       composer.addPass(bloom);
     } catch (err) {
       composer = null;
     }
 
-    // Cinematic 3-Point Lighting
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.9);
+    // Cinematic 4-Point Studio + Dramatic Rim Lighting
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.85);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff7ed, 2.4);
-    sunLight.position.set(22, 34, 18);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 3.2);
+    sunLight.position.set(24, 38, 22);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 95;
-    const dShadow = 32;
+    sunLight.shadow.camera.far = 105;
+    const dShadow = 34;
     sunLight.shadow.camera.left = -dShadow;
     sunLight.shadow.camera.right = dShadow;
     sunLight.shadow.camera.top = dShadow;
     sunLight.shadow.camera.bottom = -dShadow;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
-    rimLight.position.set(-20, 16, -24);
-    scene.add(rimLight);
+    const coolRimLight = new THREE.DirectionalLight(0x38bdf8, 1.85);
+    coolRimLight.position.set(-24, 18, -26);
+    scene.add(coolRimLight);
+
+    const warmRimLight = new THREE.DirectionalLight(0xf97316, 1.15);
+    warmRimLight.position.set(22, 10, -22);
+    scene.add(warmRimLight);
 
     // =========================================================================
-    // 3. PROCEDURAL 4K PBR TEXTURES (ARMOR, CARBON, ASPHALT, SKYSCRAPER GLASS)
+    // 3. PROCEDURAL 4K PBR TEXTURES (MICRO-MACHINED ARMOR, CARBON, WET ASPHALT)
     // =========================================================================
     function createProceduralTextures() {
-      // Armor CNC Panel Bump
+      // High-Detail CNC Micro-Machined Armor Normal/Bump & Roughness Map
       const bCan = document.createElement('canvas');
-      bCan.width = bCan.height = 256;
+      bCan.width = bCan.height = 512;
       const bCtx = bCan.getContext('2d');
       bCtx.fillStyle = '#808080';
-      bCtx.fillRect(0, 0, 256, 256);
-      bCtx.strokeStyle = '#303030';
-      bCtx.lineWidth = 4;
-      bCtx.strokeRect(8, 8, 240, 240);
+      bCtx.fillRect(0, 0, 512, 512);
+      // Brushed metal grain
+      for (let i = 0; i < 6000; i++) {
+        bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+        bCtx.fillRect(Math.random() * 512, Math.random() * 512, 18, 1);
+      }
+      // Precision armor panel seams & rivets
+      bCtx.strokeStyle = '#1e1e1e';
+      bCtx.lineWidth = 5;
+      bCtx.strokeRect(14, 14, 484, 484);
+      bCtx.strokeRect(42, 42, 428, 428);
       bCtx.beginPath();
-      bCtx.moveTo(0, 128); bCtx.lineTo(256, 128);
-      bCtx.moveTo(128, 0); bCtx.lineTo(128, 256);
+      bCtx.moveTo(0, 256); bCtx.lineTo(512, 256);
+      bCtx.moveTo(256, 0); bCtx.lineTo(256, 512);
+      bCtx.moveTo(42, 42); bCtx.lineTo(140, 140);
+      bCtx.moveTo(470, 42); bCtx.lineTo(372, 140);
       bCtx.stroke();
+      // Highlight bevel edge
+      bCtx.strokeStyle = '#d4d4d4';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(18, 18, 476, 476);
+      // Rivets
+      bCtx.fillStyle = '#e5e5e5';
+      for (let r = 30; r <= 482; r += 56) {
+        bCtx.beginPath(); bCtx.arc(r, 28, 3.5, 0, Math.PI * 2); bCtx.fill();
+        bCtx.beginPath(); bCtx.arc(r, 484, 3.5, 0, Math.PI * 2); bCtx.fill();
+      }
       const armorBumpTex = new THREE.CanvasTexture(bCan);
       armorBumpTex.wrapS = armorBumpTex.wrapT = THREE.RepeatWrapping;
 
-      // Carbon Fiber Weave
+      // Carbon Fiber / Hydraulics Weave
       const cCan = document.createElement('canvas');
-      cCan.width = cCan.height = 64;
+      cCan.width = cCan.height = 128;
       const cCtx = cCan.getContext('2d');
-      cCtx.fillStyle = '#111827';
-      cCtx.fillRect(0, 0, 64, 64);
-      cCtx.fillStyle = '#1f2937';
-      cCtx.fillRect(0, 0, 32, 32);
-      cCtx.fillRect(32, 32, 32, 32);
+      cCtx.fillStyle = '#090d16';
+      cCtx.fillRect(0, 0, 128, 128);
+      cCtx.fillStyle = '#1e293b';
+      for (let y = 0; y < 128; y += 16) {
+        for (let x = 0; x < 128; x += 16) {
+          if ((x + y) % 32 === 0) cCtx.fillRect(x, y, 14, 8);
+          else cCtx.fillRect(x, y + 8, 14, 8);
+        }
+      }
       const carbonTex = new THREE.CanvasTexture(cCan);
       carbonTex.wrapS = carbonTex.wrapT = THREE.RepeatWrapping;
-      carbonTex.repeat.set(8, 8);
+      carbonTex.repeat.set(6, 6);
 
-      // Urban Asphalt Highway Texture
+      // Rain-Slicked Urban Asphalt Highway Texture + Wet Specular Roughness Map
       const rCan = document.createElement('canvas');
-      rCan.width = rCan.height = 512;
+      rCan.width = rCan.height = 1024;
       const rCtx = rCan.getContext('2d');
-      rCtx.fillStyle = '#181c24';
-      rCtx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 4000; i++) {
-        rCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)';
-        rCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      rCtx.fillStyle = '#12161f';
+      rCtx.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 16000; i++) {
+        rCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
+        rCtx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
       }
+      // Double yellow center divider & crosswalk markings
       rCtx.fillStyle = '#eab308';
-      rCtx.fillRect(250, 0, 5, 512);
-      rCtx.fillRect(259, 0, 5, 512);
-      rCtx.fillStyle = 'rgba(255,255,255,0.28)';
-      rCtx.fillRect(18, 0, 6, 512);
-      rCtx.fillRect(488, 0, 6, 512);
+      rCtx.fillRect(500, 0, 8, 1024);
+      rCtx.fillRect(516, 0, 8, 1024);
+      rCtx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+      rCtx.fillRect(32, 0, 10, 1024);
+      rCtx.fillRect(982, 0, 10, 1024);
+      for (let dash = 0; dash < 1024; dash += 128) {
+        rCtx.fillRect(256, dash, 8, 64);
+        rCtx.fillRect(760, dash, 8, 64);
+      }
       const cityRoadTex = new THREE.CanvasTexture(rCan);
       cityRoadTex.wrapS = cityRoadTex.wrapT = THREE.RepeatWrapping;
-      cityRoadTex.repeat.set(6, 6);
+      cityRoadTex.repeat.set(5, 5);
+      cityRoadTex.anisotropy = 8;
+
+      // Wet Puddle Roughness Map
+      const pCan = document.createElement('canvas');
+      pCan.width = pCan.height = 512;
+      const pCtx = pCan.getContext('2d');
+      pCtx.fillStyle = '#b0b0b0';
+      pCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 38; i++) {
+        const px = Math.random() * 512;
+        const py = Math.random() * 512;
+        const pr = 24 + Math.random() * 65;
+        const grad = pCtx.createRadialGradient(px, py, 2, px, py, pr);
+        grad.addColorStop(0, '#121212');
+        grad.addColorStop(0.7, '#2a2a2a');
+        grad.addColorStop(1, 'rgba(176,176,176,0)');
+        pCtx.fillStyle = grad;
+        pCtx.beginPath();
+        pCtx.arc(px, py, pr, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+      const wetRoughnessTex = new THREE.CanvasTexture(pCan);
+      wetRoughnessTex.wrapS = wetRoughnessTex.wrapT = THREE.RepeatWrapping;
+      wetRoughnessTex.repeat.set(5, 5);
 
       // Desert Sandstone Texture
       const dCan = document.createElement('canvas');
       dCan.width = dCan.height = 512;
       const dCtx = dCan.getContext('2d');
-      dCtx.fillStyle = '#9a5b32';
+      dCtx.fillStyle = '#8c4a27';
       dCtx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 5000; i++) {
-        dCtx.fillStyle = Math.random() > 0.5 ? 'rgba(251,191,36,0.07)' : 'rgba(67,20,7,0.12)';
-        dCtx.fillRect(Math.random() * 512, Math.random() * 512, 3, 2);
+      for (let i = 0; i < 8000; i++) {
+        dCtx.fillStyle = Math.random() > 0.5 ? 'rgba(251,191,36,0.08)' : 'rgba(67,20,7,0.16)';
+        dCtx.fillRect(Math.random() * 512, Math.random() * 512, 4, 2);
       }
       const desertTex = new THREE.CanvasTexture(dCan);
       desertTex.wrapS = desertTex.wrapT = THREE.RepeatWrapping;
@@ -504,7 +563,7 @@
       const gCan = document.createElement('canvas');
       gCan.width = gCan.height = 512;
       const gCtx = gCan.getContext('2d');
-      gCtx.fillStyle = '#050b14';
+      gCtx.fillStyle = '#040914';
       gCtx.fillRect(0, 0, 512, 512);
       gCtx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
       gCtx.lineWidth = 2;
@@ -512,34 +571,35 @@
         gCtx.beginPath(); gCtx.moveTo(p, 0); gCtx.lineTo(p, 512); gCtx.stroke();
         gCtx.beginPath(); gCtx.moveTo(0, p); gCtx.lineTo(512, p); gCtx.stroke();
       }
-      gCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      gCtx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
       gCtx.beginPath(); gCtx.arc(256, 256, 180, 0, Math.PI * 2); gCtx.stroke();
       const gpsGridTex = new THREE.CanvasTexture(gCan);
       gpsGridTex.wrapS = gpsGridTex.wrapT = THREE.RepeatWrapping;
       gpsGridTex.repeat.set(8, 8);
 
-      // Lit Skyscraper Windows Texture
+      // High-Resolution Lit Architectural Curtain-Wall Glass Texture
       const wCan = document.createElement('canvas');
-      wCan.width = 256; wCan.height = 512;
+      wCan.width = 512; wCan.height = 1024;
       const wCtx = wCan.getContext('2d');
-      wCtx.fillStyle = '#0f172a';
-      wCtx.fillRect(0, 0, 256, 512);
-      for (let y = 12; y < 500; y += 22) {
-        for (let x = 12; x < 244; x += 26) {
+      wCtx.fillStyle = '#090f1d';
+      wCtx.fillRect(0, 0, 512, 1024);
+      for (let y = 16; y < 1004; y += 28) {
+        for (let x = 16; x < 496; x += 32) {
           const lit = Math.random();
-          if (lit > 0.45) {
-            wCtx.fillStyle = lit > 0.8 ? '#fef08a' : '#7dd3fc';
-            wCtx.fillRect(x, y, 16, 12);
+          if (lit > 0.42) {
+            wCtx.fillStyle = lit > 0.82 ? '#fef08a' : (lit > 0.62 ? '#bae6fd' : '#38bdf8');
+            wCtx.fillRect(x, y, 22, 16);
           } else {
-            wCtx.fillStyle = '#1e293b';
-            wCtx.fillRect(x, y, 16, 12);
+            wCtx.fillStyle = '#17253b';
+            wCtx.fillRect(x, y, 22, 16);
           }
         }
       }
       const skyscraperTex = new THREE.CanvasTexture(wCan);
       skyscraperTex.wrapS = skyscraperTex.wrapT = THREE.RepeatWrapping;
+      skyscraperTex.anisotropy = 8;
 
-      return { armorBumpTex, carbonTex, cityRoadTex, desertTex, gpsGridTex, skyscraperTex };
+      return { armorBumpTex, carbonTex, cityRoadTex, wetRoughnessTex, desertTex, gpsGridTex, skyscraperTex };
     }
     const tex = createProceduralTextures();
 
@@ -548,10 +608,11 @@
     // =========================================================================
     const groundMat = new THREE.MeshStandardMaterial({
       map: tex.cityRoadTex,
-      roughness: 0.35,
-      metalness: 0.25
+      roughnessMap: tex.wetRoughnessTex,
+      roughness: 0.55,
+      metalness: 0.42
     });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
@@ -717,17 +778,17 @@
     // 5. UNIT DEFINITIONS & 4K PBR ARTICULATED MECH + ALT-MODE BUILDER
     // =========================================================================
     const UNIT_CONFIGS = {
-      optimus: { name: 'OPTIMUS PRIME', labelHe: 'אופטימוס', subtitle: 'משאית סמי-טריילר Peterbilt 379', faction: 'AUTOBOT', altType: 'semi_truck', primary: 0xdc2626, secondary: 0x1d4ed8, accent: 0xe2e8f0, pos: [-9, 0, 8], rotY: 0, maxHp: 140 },
+      optimus: { name: 'OPTIMUS PRIME', labelHe: 'אופטימוס', subtitle: 'משאית סמי-טריילר Peterbilt 379', faction: 'AUTOBOT', altType: 'semi_truck', primary: 0xdc2626, secondary: 0x1d4ed8, accent: 0x38bdf8, pos: [-9, 0, 8], rotY: 0, maxHp: 140 },
       bumblebee: { name: 'BUMBLEBEE', labelHe: 'באמבלבי', subtitle: 'שברולט קמארו צהובה-שחורה', faction: 'AUTOBOT', altType: 'muscle_car', primary: 0xfacc15, secondary: 0x18181b, accent: 0x38bdf8, pos: [-5, 0, 10], rotY: 0, maxHp: 100 },
-      ironhide: { name: 'IRONHIDE', labelHe: 'איירונהייד', subtitle: 'טנדר שטח כבד GMC Topkick', faction: 'AUTOBOT', altType: 'heavy_pickup', primary: 0x1e293b, secondary: 0x991b1b, accent: 0xd1d5db, pos: [-1, 0, 9], rotY: 0, maxHp: 125 },
+      ironhide: { name: 'IRONHIDE', labelHe: 'איירונהייד', subtitle: 'טנדר שטח כבד GMC Topkick', faction: 'AUTOBOT', altType: 'heavy_pickup', primary: 0x1e293b, secondary: 0x991b1b, accent: 0x38bdf8, pos: [-1, 0, 9], rotY: 0, maxHp: 125 },
       ratchet: { name: 'RATCHET', labelHe: 'ראטצ\'ט', subtitle: 'אמבולנס חילוץ Hummer H2', faction: 'AUTOBOT', altType: 'ambulance', primary: 0x84cc16, secondary: 0xf8fafc, accent: 0xef4444, pos: [4, 0, 10], rotY: 0, maxHp: 110 },
       grimlock: { name: 'GRIMLOCK', labelHe: 'גרימלוק', subtitle: 'טירנוזאורוס רקס (T-Rex) מכני', faction: 'AUTOBOT', altType: 'trex', primary: 0x64748b, secondary: 0xeab308, accent: 0xf97316, pos: [9, 0, 8], rotY: 0, maxHp: 150 },
       megatron: { name: 'MEGATRON', labelHe: 'מגהטרון', subtitle: 'טנק קרב כבד עם תותח היתוך', faction: 'DECEPTICON', altType: 'tank', primary: 0x94a3b8, secondary: 0x4c1d95, accent: 0xef4444, pos: [-9, 0, -8], rotY: Math.PI, maxHp: 150 },
-      starscream: { name: 'STARSCREAM', labelHe: 'סטארסקרים', subtitle: 'מטוס קרב סילוני F-22 Raptor', faction: 'DECEPTICON', altType: 'fighter_jet', primary: 0xcbd5e1, secondary: 0xdc2626, accent: 0x9333ea, pos: [-5, 0, -10], rotY: Math.PI, maxHp: 105 },
-      soundwave: { name: 'SOUNDWAVE', labelHe: 'סאונדווייב', subtitle: 'מרצדס-בנץ SLS AMG כסופה', faction: 'DECEPTICON', altType: 'sports_car', primary: 0x2563eb, secondary: 0xcbd5e1, accent: 0xa855f7, pos: [-1, 0, -9], rotY: Math.PI, maxHp: 115 },
+      starscream: { name: 'STARSCREAM', labelHe: 'סטארסקרים', subtitle: 'מטוס קרב סילוני F-22 Raptor', faction: 'DECEPTICON', altType: 'fighter_jet', primary: 0xcbd5e1, secondary: 0xdc2626, accent: 0xef4444, pos: [-5, 0, -10], rotY: Math.PI, maxHp: 105 },
+      soundwave: { name: 'SOUNDWAVE', labelHe: 'סאונדווייב', subtitle: 'מרצדס-בנץ SLS AMG כסופה', faction: 'DECEPTICON', altType: 'sports_car', primary: 0x2563eb, secondary: 0xcbd5e1, accent: 0xe11d48, pos: [-1, 0, -9], rotY: Math.PI, maxHp: 115 },
       shockwave: { name: 'SHOCKWAVE', labelHe: 'שוקווייב', subtitle: 'תותח/טנק לייזר סייברטרוני', faction: 'DECEPTICON', altType: 'cyber_cannon', primary: 0x6b21a8, secondary: 0x312e81, accent: 0xf43f5e, pos: [3, 0, -10], rotY: Math.PI, maxHp: 130 },
       barricade: { name: 'BARRICADE', labelHe: 'באריקייד', subtitle: 'ניידת משטרה Ford Mustang Saleen', faction: 'DECEPTICON', altType: 'police_car', primary: 0x090d16, secondary: 0xf8fafc, accent: 0xef4444, pos: [7, 0, -9], rotY: Math.PI, maxHp: 105 },
-      blackout: { name: 'BLACKOUT', labelHe: 'בלאקאאוט', subtitle: 'מסוק סער צבאי MH-53 Pave Low', faction: 'DECEPTICON', altType: 'helicopter', primary: 0x334155, secondary: 0x1e293b, accent: 0xa855f7, pos: [11, 0, -8], rotY: Math.PI, maxHp: 135 }
+      blackout: { name: 'BLACKOUT', labelHe: 'בלאקאאוט', subtitle: 'מסוק סער צבאי MH-53 Pave Low', faction: 'DECEPTICON', altType: 'helicopter', primary: 0x334155, secondary: 0x1e293b, accent: 0xef4444, pos: [11, 0, -8], rotY: Math.PI, maxHp: 135 }
     };
 
     const units = {};
@@ -739,98 +800,267 @@
     let cameraShake = 0;
     let cameraMode = 'player';
 
+    // Helper: Build detailed Alloy Rim + Rubber Tire Wheel
+    function createWheelAssembly(radius, width, chromeMat, tireMat) {
+      const wg = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), tireMat);
+      tire.rotation.z = Math.PI / 2;
+      tire.castShadow = true;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 16), chromeMat);
+      rim.rotation.z = Math.PI / 2;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, width + 0.05, 10), chromeMat);
+      hub.rotation.z = Math.PI / 2;
+      wg.add(tire, rim, hub);
+      return wg;
+    }
+
     function createCombatUnit(key, cfg) {
       const root = new THREE.Group();
       root.position.set(...cfg.pos);
       root.rotation.y = cfg.rotY;
       scene.add(root);
 
+      // Multi-tier Hollywood PBR Materials
       const primaryMat = new THREE.MeshPhysicalMaterial({
         color: cfg.primary,
-        metalness: 0.78,
-        roughness: 0.24,
-        clearcoat: 0.9,
+        metalness: 0.85,
+        roughness: 0.18,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
         bumpMap: tex.armorBumpTex,
-        bumpScale: 0.02
+        bumpScale: 0.035
       });
-      const secondaryMat = new THREE.MeshStandardMaterial({ color: cfg.secondary, metalness: 0.7, roughness: 0.35 });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, map: tex.carbonTex, metalness: 0.85, roughness: 0.4 });
-      const glowMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
+      const secondaryMat = new THREE.MeshPhysicalMaterial({
+        color: cfg.secondary,
+        metalness: 0.78,
+        roughness: 0.26,
+        clearcoat: 0.75,
+        bumpMap: tex.armorBumpTex,
+        bumpScale: 0.025
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        metalness: 0.98,
+        roughness: 0.08
+      });
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0x111827,
+        map: tex.carbonTex,
+        metalness: 0.88,
+        roughness: 0.38
+      });
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0ea5e9,
+        metalness: 0.2,
+        roughness: 0.05,
+        transmission: 0.45,
+        transparent: true,
+        opacity: 0.82
+      });
+      const tireMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.82,
+        metalness: 0.1
+      });
+      const glowMat = new THREE.MeshStandardMaterial({
+        color: cfg.accent,
+        emissive: cfg.accent,
+        emissiveIntensity: 3.2,
+        roughness: 0.1
+      });
+      const headlightMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xe0f2fe,
+        emissiveIntensity: 3.5
+      });
+      const taillightMat = new THREE.MeshStandardMaterial({
+        color: 0xff0000,
+        emissive: 0xef4444,
+        emissiveIntensity: 2.8
+      });
 
       const baseRing = new THREE.Mesh(
-        new THREE.RingGeometry(1.15, 1.38, 32),
+        new THREE.RingGeometry(1.25, 1.48, 48),
         new THREE.MeshBasicMaterial({
           color: cfg.faction === 'AUTOBOT' ? 0xef4444 : 0xa855f7,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.5
+          opacity: 0.55
         })
       );
       baseRing.rotation.x = -Math.PI / 2;
       baseRing.position.y = 0.04;
       root.add(baseRing);
 
-      // Articulated Robot Mesh
+      // =====================================================================
+      // HIGH-DETAIL ARTICULATED CYBERTRONIAN MECH ENDOSKELETON + ARMOR PLATES
+      // =====================================================================
       const robotGroup = new THREE.Group();
       root.add(robotGroup);
 
       const pelvis = new THREE.Group();
-      pelvis.position.y = 2.15;
+      pelvis.position.y = 2.25;
       robotGroup.add(pelvis);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 0.78), primaryMat);
-      torso.position.y = 0.65;
-      torso.castShadow = true;
-      pelvis.add(torso);
+      // Pelvis Armor Skirt & Central Mechanical Core
+      const waistBlock = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 0.68), frameMat);
+      const frontSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), primaryMat);
+      frontSkirt.position.set(0, -0.05, 0.36);
+      frontSkirt.rotation.x = -0.18;
+      const sideSkirtL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.55), secondaryMat);
+      sideSkirtL.position.set(-0.52, -0.05, 0);
+      sideSkirtL.rotation.z = 0.18;
+      const sideSkirtR = sideSkirtL.clone();
+      sideSkirtR.position.x = 0.52;
+      sideSkirtR.rotation.z = -0.18;
+      pelvis.add(waistBlock, frontSkirt, sideSkirtL, sideSkirtR);
 
-      const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.84), glowMat);
-      chestCore.position.y = 0.75;
-      pelvis.add(chestCore);
+      // Ribcage, Hydraulic Pistons & Layered Chest Armor
+      const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.38, 0.55, 12), frameMat);
+      abdomen.position.y = 0.38;
+      pelvis.add(abdomen);
 
+      [-0.24, 0.24].forEach((px) => {
+        const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 10), chromeMat);
+        piston.position.set(px, 0.38, 0.28);
+        piston.rotation.z = px * 0.25;
+        pelvis.add(piston);
+      });
+
+      const upperTorso = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.88, 0.86), frameMat);
+      upperTorso.position.y = 0.92;
+      upperTorso.castShadow = true;
+      pelvis.add(upperTorso);
+
+      // Angled Dual Chest Pec Plates (Vehicle Windshield / Grille Armor)
+      [-0.36, 0.36].forEach((cx) => {
+        const pecArmor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.24), primaryMat);
+        pecArmor.position.set(cx, 0.96, 0.42);
+        pecArmor.rotation.y = cx > 0 ? -0.16 : 0.16;
+        pecArmor.rotation.x = 0.12;
+        pecArmor.castShadow = true;
+
+        const chestWindow = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.06), glassMat);
+        chestWindow.position.set(0, 0.04, 0.12);
+        pecArmor.add(chestWindow);
+        pelvis.add(pecArmor);
+      });
+
+      // Glowing Spark / Matrix Core Chamber
+      const sparkHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.2, 16), chromeMat);
+      sparkHousing.rotation.x = Math.PI / 2;
+      sparkHousing.position.set(0, 0.88, 0.46);
+      const sparkCore = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), glowMat);
+      sparkCore.position.set(0, 0.88, 0.52);
+      pelvis.add(sparkHousing, sparkCore);
+
+      // Back Thruster Pack / Exhaust Stacks
+      const backPack = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.82, 0.36), secondaryMat);
+      backPack.position.set(0, 0.95, -0.52);
+      pelvis.add(backPack);
+      [-0.58, 0.58].forEach((ex) => {
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 1.35, 12), chromeMat);
+        stack.position.set(ex, 1.25, -0.55);
+        pelvis.add(stack);
+      });
+      if (cfg.altType === 'fighter_jet' || cfg.altType === 'helicopter') {
+        [-0.75, 0.75].forEach((wx) => {
+          const backWing = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.55), primaryMat);
+          backWing.position.set(wx, 1.05, -0.62);
+          backWing.rotation.z = wx > 0 ? -0.35 : 0.35;
+          backWing.rotation.y = wx > 0 ? 0.25 : -0.25;
+          pelvis.add(backWing);
+        });
+      }
+
+      // Sculpted Cybertronian Helmet, Crest, Cheek Guards & Glowing Optics
       const head = new THREE.Group();
-      head.position.y = 1.48;
+      head.position.y = 1.56;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 12), frameMat);
+      neck.position.y = -0.12;
       const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.48), secondaryMat);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.51), glowMat);
-      visor.position.y = 0.05;
-      head.add(helmet, visor);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.52), primaryMat);
+      crest.position.set(0, 0.22, 0.02);
+      const earFinL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.16), chromeMat);
+      earFinL.position.set(-0.25, 0.1, 0);
+      const earFinR = earFinL.clone();
+      earFinR.position.x = 0.25;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.06), glowMat);
+      visor.position.set(0, 0.05, 0.24);
+      const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.08), chromeMat);
+      faceplate.position.set(0, -0.11, 0.23);
+      head.add(neck, helmet, crest, earFinL, earFinR, visor, faceplate);
       pelvis.add(head);
 
+      // Multi-Jointed Arms with Shoulder Pauldrons, Hydraulic Biceps & Gauntlets
       const leftArm = new THREE.Group();
-      leftArm.position.set(-0.88, 1.05, 0);
-      const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.38), primaryMat);
-      lArmMesh.position.y = -0.45;
-      lArmMesh.castShadow = true;
-      leftArm.add(lArmMesh);
+      leftArm.position.set(-0.96, 1.12, 0);
+      const lPauldron = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.54, 0.62), primaryMat);
+      lPauldron.position.y = 0.05;
+      lPauldron.rotation.z = 0.15;
+      const lBicep = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.48, 12), frameMat);
+      lBicep.position.y = -0.34;
+      const lForearm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.58, 0.42), secondaryMat);
+      lForearm.position.y = -0.78;
+      const lFist = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.3), chromeMat);
+      lFist.position.y = -1.12;
+      leftArm.add(lPauldron, lBicep, lForearm, lFist);
       pelvis.add(leftArm);
 
       const rightArm = new THREE.Group();
-      rightArm.position.set(0.88, 1.05, 0);
-      const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.38), primaryMat);
-      rArmMesh.position.y = -0.45;
-      rArmMesh.castShadow = true;
-      const cannonBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.9, 10), frameMat);
-      cannonBarrel.rotation.x = Math.PI / 2;
-      cannonBarrel.position.set(0, -0.75, 0.38);
-      rightArm.add(rArmMesh, cannonBarrel);
+      rightArm.position.set(0.96, 1.12, 0);
+      const rPauldron = lPauldron.clone();
+      rPauldron.rotation.z = -0.15;
+      const rBicep = lBicep.clone();
+      const rForearm = lForearm.clone();
+      const rFist = lFist.clone();
+      // Heavy Ion / Fusion Arm Cannon with Cooling Fins & Glowing Muzzle
+      const cannonBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.95, 14), frameMat);
+      cannonBody.rotation.x = Math.PI / 2;
+      cannonBody.position.set(0.14, -0.78, 0.38);
+      const cannonRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.85), chromeMat);
+      cannonRail.position.set(0.14, -0.62, 0.38);
+      const cannonMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 14), glowMat);
+      cannonMuzzle.rotation.x = Math.PI / 2;
+      cannonMuzzle.position.set(0.14, -0.78, 0.86);
+      rightArm.add(rPauldron, rBicep, rForearm, rFist, cannonBody, cannonRail, cannonMuzzle);
       pelvis.add(rightArm);
 
-      const leftLeg = new THREE.Group();
-      leftLeg.position.set(-0.36, 0, 0);
-      const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, 0.48), secondaryMat);
-      lLegMesh.position.y = -0.95;
-      lLegMesh.castShadow = true;
-      leftLeg.add(lLegMesh);
-      pelvis.add(leftLeg);
+      // Multi-Layered Legs with Thigh Armor, Chrome Knee Joints, Shin Guards & Wheel Pods
+      function buildMechLeg(side) {
+        const leg = new THREE.Group();
+        leg.position.set(side * 0.42, -0.05, 0);
 
-      const rightLeg = new THREE.Group();
-      rightLeg.position.set(0.36, 0, 0);
-      const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, 0.48), secondaryMat);
-      rLegMesh.position.y = -0.95;
-      rLegMesh.castShadow = true;
-      rightLeg.add(rLegMesh);
-      pelvis.add(rightLeg);
+        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.78, 0.46), secondaryMat);
+        thigh.position.y = -0.42;
+        thigh.castShadow = true;
 
-      // Authentic Alternate Vehicle / Jet / Dino / Helicopter Form
+        const kneeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.24), chromeMat);
+        kneeGuard.position.set(0, -0.84, 0.22);
+
+        const shinArmor = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.95, 0.56), primaryMat);
+        shinArmor.position.y = -1.35;
+        shinArmor.castShadow = true;
+
+        const legWheel = createWheelAssembly(0.34, 0.22, chromeMat, tireMat);
+        legWheel.position.set(side * 0.28, -1.38, -0.08);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.24, 0.78), frameMat);
+        foot.position.set(0, -1.92, 0.12);
+        const toeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.32), chromeMat);
+        toeGuard.position.set(0, -1.92, 0.42);
+
+        leg.add(thigh, kneeGuard, shinArmor, legWheel, foot, toeGuard);
+        return leg;
+      }
+
+      const leftLeg = buildMechLeg(-1);
+      const rightLeg = buildMechLeg(1);
+      pelvis.add(leftLeg, rightLeg);
+
+      // =====================================================================
+      // HIGH-DETAIL AUTHENTIC ALTERNATE VEHICLE / JET / HELI / T-REX MODES
+      // =====================================================================
       const altGroup = new THREE.Group();
       altGroup.visible = false;
       root.add(altGroup);
@@ -838,44 +1068,138 @@
       let mainRotor = null, tailRotor = null, dinoJaw = null;
 
       if (cfg.altType === 'fighter_jet') {
-        const fuselage = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.4, 8), primaryMat);
-        fuselage.rotation.x = Math.PI / 2;
-        fuselage.position.y = 0.6;
-        const wings = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.3), secondaryMat);
-        wings.position.set(0, 0.6, -0.2);
-        altGroup.add(fuselage, wings);
+        // F-22 Raptor Sleek Stealth Fighter Jet
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 3.6), primaryMat);
+        body.position.y = 0.65;
+        const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.45, 6), secondaryMat);
+        noseCone.rotation.x = Math.PI / 2;
+        noseCone.position.set(0, 0.65, 2.5);
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 1.15), glassMat);
+        canopy.position.set(0, 0.92, 0.95);
+        const mainWings = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 1.45), primaryMat);
+        mainWings.position.set(0, 0.65, -0.2);
+        [-0.55, 0.55].forEach((tx) => {
+          const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.75), secondaryMat);
+          tailFin.position.set(tx, 1.05, -1.35);
+          tailFin.rotation.z = tx > 0 ? -0.28 : 0.28;
+          const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.45, 14), chromeMat);
+          thruster.rotation.x = Math.PI / 2;
+          thruster.position.set(tx * 0.65, 0.65, -1.85);
+          const afterburner = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), glowMat);
+          afterburner.position.set(tx * 0.65, 0.65, -2.08);
+          altGroup.add(tailFin, thruster, afterburner);
+        });
+        altGroup.add(body, noseCone, canopy, mainWings);
       } else if (cfg.altType === 'helicopter') {
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 2.9), primaryMat);
-        hull.position.y = 0.7;
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 1.8), secondaryMat);
-        tail.position.set(0, 0.85, -1.9);
-        mainRotor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.06, 0.22), frameMat);
-        mainRotor.position.set(0, 1.28, 0.2);
-        tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.14), frameMat);
-        tailRotor.position.set(0.18, 0.9, -2.7);
-        altGroup.add(hull, tail, mainRotor, tailRotor);
+        // MH-53 Pave Low Heavy Military Assault Helicopter
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.02, 3.1), primaryMat);
+        hull.position.y = 0.75;
+        const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.76, 0.95), glassMat);
+        cockpit.position.set(0, 0.72, 1.75);
+        const tailBoom = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 2.1), secondaryMat);
+        tailBoom.position.set(0, 0.92, -2.2);
+        const rotorMast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.35, 12), chromeMat);
+        rotorMast.position.set(0, 1.35, 0.2);
+        mainRotor = new THREE.Group();
+        mainRotor.position.set(0, 1.5, 0.2);
+        const blade1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.05, 0.22), frameMat);
+        const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 4.4), frameMat);
+        mainRotor.add(blade1, blade2);
+        tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.16), frameMat);
+        tailRotor.position.set(0.22, 0.95, -3.1);
+        altGroup.add(hull, cockpit, tailBoom, rotorMast, mainRotor, tailRotor);
       } else if (cfg.altType === 'trex') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 2.4), primaryMat);
-        body.position.set(0, 1.25, -0.2);
-        const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 1.1), secondaryMat);
-        headBox.position.set(0, 1.95, 1.15);
-        dinoJaw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.95), frameMat);
-        dinoJaw.position.set(0, 1.55, 1.15);
-        altGroup.add(body, headBox, dinoJaw);
+        // Mechanical Grimlock T-Rex
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.35, 2.4), primaryMat);
+        torso.position.set(0, 1.35, -0.15);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 6), secondaryMat);
+        tail.rotation.x = -Math.PI / 2;
+        tail.position.set(0, 1.25, -2.2);
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.95, 0.85), frameMat);
+        neck.position.set(0, 1.85, 0.95);
+        neck.rotation.x = 0.35;
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 1.25), secondaryMat);
+        skull.position.set(0, 2.22, 1.45);
+        const dinoEye = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.26), glowMat);
+        dinoEye.position.set(0, 2.32, 1.55);
+        dinoJaw = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.24, 1.12), chromeMat);
+        dinoJaw.position.set(0, 1.82, 1.45);
+        [-0.68, 0.68].forEach((lx) => {
+          const dinoLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, 0.65), primaryMat);
+          dinoLeg.position.set(lx, 0.65, -0.2);
+          altGroup.add(dinoLeg);
+        });
+        altGroup.add(torso, tail, neck, skull, dinoEye, dinoJaw);
       } else {
-        const isBig = cfg.altType === 'semi_truck' || cfg.altType === 'tank' || cfg.altType === 'heavy_pickup';
-        const chassis = new THREE.Mesh(new THREE.BoxGeometry(isBig ? 1.45 : 1.25, isBig ? 1.05 : 0.68, isBig ? 3.2 : 2.7), primaryMat);
-        chassis.position.y = isBig ? 0.75 : 0.55;
+        // Ground Vehicles: Semi-Truck, Tank, Muscle Car, Police Car, Pickup, Ambulance, Sports Car
+        const isHeavy = ['semi_truck', 'tank', 'heavy_pickup', 'ambulance'].includes(cfg.altType);
+        const bodyW = isHeavy ? 1.52 : 1.36;
+        const bodyH = isHeavy ? 0.95 : 0.64;
+        const bodyL = isHeavy ? 3.5 : 3.05;
+
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(bodyW, bodyH, bodyL), primaryMat);
+        chassis.position.y = isHeavy ? 0.82 : 0.62;
         chassis.castShadow = true;
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(isBig ? 1.25 : 1.05, 0.62, 1.35), secondaryMat);
-        cabin.position.set(0, isBig ? 1.45 : 1.05, cfg.altType === 'semi_truck' ? 0.45 : -0.15);
-        altGroup.add(chassis, cabin);
-        if (cfg.altType === 'tank' || cfg.altType === 'cyber_cannon') {
-          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 2.2, 10), frameMat);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.86, isHeavy ? 0.78 : 0.48, isHeavy ? 1.55 : 1.45), secondaryMat);
+        cabin.position.set(0, isHeavy ? 1.58 : 1.12, cfg.altType === 'semi_truck' ? 0.35 : -0.15);
+
+        const windshield = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.8, isHeavy ? 0.56 : 0.36, 0.08), glassMat);
+        windshield.position.set(0, isHeavy ? 1.6 : 1.12, (cfg.altType === 'semi_truck' ? 1.12 : 0.58));
+        windshield.rotation.x = -0.24;
+
+        // Chrome Front Bumper, Grille & Dual Headlights + Taillights
+        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(bodyW + 0.1, 0.26, 0.24), chromeMat);
+        frontBumper.position.set(0, 0.52, bodyL / 2 + 0.06);
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.62, bodyH * 0.65, 0.08), chromeMat);
+        grille.position.set(0, isHeavy ? 0.84 : 0.64, bodyL / 2 + 0.02);
+
+        [-bodyW * 0.36, bodyW * 0.36].forEach((hx) => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.08), headlightMat);
+          hl.position.set(hx, isHeavy ? 0.86 : 0.66, bodyL / 2 + 0.03);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.08), taillightMat);
+          tl.position.set(hx, isHeavy ? 0.86 : 0.66, -bodyL / 2 - 0.03);
+          altGroup.add(hl, tl);
+        });
+
+        altGroup.add(chassis, cabin, windshield, frontBumper, grille);
+
+        // Specialized Vehicle Add-ons
+        if (cfg.altType === 'semi_truck') {
+          [-bodyW * 0.54, bodyW * 0.54].forEach((sx) => {
+            const smokeStack = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.85, 12), chromeMat);
+            smokeStack.position.set(sx, 1.45, -0.35);
+            altGroup.add(smokeStack);
+          });
+        } else if (cfg.altType === 'tank' || cfg.altType === 'cyber_cannon') {
+          const turret = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.52, 1.35), secondaryMat);
+          turret.position.set(0, 1.52, -0.1);
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 2.35, 14), chromeMat);
           barrel.rotation.x = Math.PI / 2;
-          barrel.position.set(0, 1.45, 1.35);
-          altGroup.add(barrel);
+          barrel.position.set(0, 1.52, 1.45);
+          const muzzleGlow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), glowMat);
+          muzzleGlow.position.set(0, 1.52, 2.65);
+          altGroup.add(turret, barrel, muzzleGlow);
+        } else if (cfg.altType === 'police_car' || cfg.altType === 'ambulance') {
+          const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.22), glowMat);
+          lightBar.position.set(0, isHeavy ? 2.02 : 1.42, -0.1);
+          altGroup.add(lightBar);
+        } else if (cfg.altType === 'muscle_car' || cfg.altType === 'sports_car') {
+          const spoiler = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.94, 0.08, 0.28), secondaryMat);
+          spoiler.position.set(0, 1.08, -bodyL / 2 + 0.22);
+          altGroup.add(spoiler);
         }
+
+        // 4 or 6 Alloy-Rimmed Wheels
+        const wheelZPositions = cfg.altType === 'semi_truck' ? [1.15, -0.65, -1.45] : [1.02, -1.02];
+        const wRadius = isHeavy ? 0.44 : 0.36;
+        wheelZPositions.forEach((wz) => {
+          [-bodyW * 0.52, bodyW * 0.52].forEach((wx) => {
+            const wheel = createWheelAssembly(wRadius, 0.26, chromeMat, tireMat);
+            wheel.position.set(wx, wRadius, wz);
+            altGroup.add(wheel);
+          });
+        });
       }
 
       return {
@@ -1193,8 +1517,20 @@
     });
 
     document.getElementById('btn-transform-single').addEventListener('click', toggleTransformActive);
+    document.getElementById('btn-transform-all').addEventListener('click', () => {
+      const activeU = units[activeUnitKey];
+      const nextTarget = activeU && activeU.targetMorph > 0.5 ? 0 : 1;
+      Object.values(units).forEach((u) => {
+        if (!u.alive) return;
+        u.targetMorph = nextTarget;
+        spawnImpactSparks(u.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), u.cfg.accent, 10);
+      });
+      const pct = Math.round(nextTarget * 100);
+      slider.value = pct;
+      morphPct.textContent = pct;
+      audio.playTransform();
+    });
     document.getElementById('btn-fire-weapon').addEventListener('click', () => fireUnitWeapon(activeUnitKey));
-    document.getElementById('btn-reset-quick').addEventListener('click', resetFullBattle);
     document.getElementById('btn-restart-battle').addEventListener('click', resetFullBattle);
 
     document.getElementById('btn-cam-player').addEventListener('click', () => { cameraMode = 'player'; });
@@ -1267,6 +1603,9 @@
     function updateUnitKinematics(u, time, isMoving) {
       const m = u.morph;
       const inv = 1 - m;
+      // Smooth mechanical staging curves for true multi-part folding
+      const stageFold = THREE.MathUtils.smoothstep(inv, 0.0, 0.65);
+      const stageShell = THREE.MathUtils.smoothstep(inv, 0.35, 1.0);
 
       if (u.key === activeUnitKey) {
         u.baseRing.material.color.setHex(0x38bdf8);
@@ -1278,37 +1617,56 @@
         u.baseRing.scale.setScalar(1.0);
       }
 
-      if (m > 0.02) {
+      // 1. Robot Endoskeleton Physically Folds & Compacts Into Vehicle Chassis
+      if (m > 0.01) {
         u.robotGroup.visible = true;
-        u.robotGroup.scale.setScalar(Math.min(1, m * 1.15));
-        u.pelvis.position.y = 0.56 + m * 1.59 + (isMoving ? Math.abs(Math.sin(u.walkCycle)) * 0.12 : 0);
-        u.pelvis.rotation.x = inv * (Math.PI * 0.45);
-        u.head.scale.setScalar(Math.max(0.01, m));
+        // Compress vertical stance into low chassis height
+        u.pelvis.position.y = 0.52 + (1 - stageFold) * 1.63 + (isMoving && m > 0.6 ? Math.abs(Math.sin(u.walkCycle)) * 0.12 : 0);
+        // Pitch torso forward 90 degrees into hood/fuselage alignment
+        u.pelvis.rotation.x = stageFold * (Math.PI * 0.48);
 
-        const legSwing = isMoving ? Math.sin(u.walkCycle) * 0.55 * m : 0;
-        u.leftLeg.rotation.x = legSwing;
-        u.rightLeg.rotation.x = -legSwing;
+        // Retract head into chest cavity
+        u.head.position.y = 1.56 - stageFold * 0.55;
+        u.head.scale.setScalar(Math.max(0.05, 1 - stageShell));
 
-        u.leftArm.rotation.x = inv * (-Math.PI * 0.48) - legSwing * 0.5;
-        u.rightArm.rotation.x = inv * (-Math.PI * 0.48) - u.recoil * 0.45 + legSwing * 0.5;
+        // Tuck legs backward to form rear axle/thrusters
+        const legSwing = isMoving && m > 0.6 ? Math.sin(u.walkCycle) * 0.55 : 0;
+        u.leftLeg.rotation.x = legSwing + stageFold * 0.35;
+        u.rightLeg.rotation.x = -legSwing + stageFold * 0.35;
+        u.leftLeg.position.x = -0.42 + stageFold * 0.14;
+        u.rightLeg.position.x = 0.42 - stageFold * 0.14;
+
+        // Fold arms tightly along chassis sides as fenders/wings
+        u.leftArm.rotation.x = -stageFold * (Math.PI * 0.48) - legSwing * 0.5;
+        u.leftArm.position.x = -0.96 + stageFold * 0.34;
+        u.rightArm.rotation.x = -stageFold * (Math.PI * 0.48) - u.recoil * 0.45 + legSwing * 0.5;
+        u.rightArm.position.x = 0.96 - stageFold * 0.34;
       } else {
         u.robotGroup.visible = false;
       }
 
-      if (inv > 0.02) {
+      // 2. Alternate Vehicle / Jet / Helicopter / T-Rex Armor Plates Lock Over Chassis
+      if (stageShell > 0.01) {
         u.altGroup.visible = true;
-        u.altGroup.scale.setScalar(Math.min(1, inv * 1.15));
+        // Expand armor panels outward along Z/X as they lock into place
+        u.altGroup.scale.set(
+          0.75 + stageShell * 0.25,
+          0.65 + stageShell * 0.35,
+          0.6 + stageShell * 0.4
+        );
         if (u.cfg.altType === 'fighter_jet' || u.cfg.altType === 'helicopter') {
-          u.altGroup.position.y = inv * (1.45 + Math.sin(time * 2.6 + u.cfg.pos[0]) * 0.16);
+          u.altGroup.position.y = stageShell * (1.55 + Math.sin(time * 2.6 + u.cfg.pos[0]) * 0.18);
+          u.altGroup.rotation.z = isMoving ? Math.sin(time * 3) * 0.14 : 0;
         } else {
           u.altGroup.position.y = 0;
+          u.altGroup.rotation.z = 0;
         }
       } else {
         u.altGroup.visible = false;
       }
 
-      if (u.mainRotor) u.mainRotor.rotation.y += 0.34;
-      if (u.tailRotor) u.tailRotor.rotation.x += 0.48;
+      if (u.mainRotor) u.mainRotor.rotation.y += 0.36;
+      if (u.tailRotor) u.tailRotor.rotation.x += 0.5;
       if (u.dinoJaw && inv > 0.5) u.dinoJaw.rotation.x = Math.abs(Math.sin(time * 2.4)) * 0.25;
       if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - 0.07);
     }
