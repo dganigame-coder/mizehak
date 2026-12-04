@@ -32,9 +32,8 @@
       height: 100%;
       touch-action: none;
     }
-    /* Ultra-sleek Cinema HUD */
     .cinema-hud {
-      background: linear-gradient(145deg, rgba(10, 14, 22, 0.85), rgba(5, 8, 14, 0.92));
+      background: linear-gradient(145deg, rgba(10, 14, 22, 0.86), rgba(5, 8, 14, 0.94));
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -84,16 +83,38 @@
       color: #ffffff;
     }
     .roster-btn.eliminated {
-      opacity: 0.35;
+      opacity: 0.4;
       text-decoration: line-through;
+      background: rgba(15, 23, 42, 0.6);
+      border-color: rgba(239, 68, 68, 0.25);
     }
-    .dpad-btn {
-      touch-action: manipulation;
-      transition: transform 0.08s ease, background-color 0.12s ease;
+    /* Ergonomic 360 Analog Virtual Joystick */
+    #joystick-zone {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.14) 0%, rgba(15, 23, 42, 0.85) 75%);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 25px rgba(2, 132, 199, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.8);
+      touch-action: none;
+      cursor: grab;
     }
-    .dpad-btn:active {
-      transform: scale(0.92);
-      background-color: rgba(56, 189, 248, 0.45);
+    #joystick-zone:active { cursor: grabbing; }
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 52px;
+      height: 52px;
+      margin-top: -26px;
+      margin-left: -26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #e0f2fe, #0284c7 65%, #0369a1);
+      border: 2px solid #bae6fd;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75), 0 0 16px rgba(56, 189, 248, 0.75);
+      pointer-events: none;
+      transition: transform 0.04s linear;
     }
   </style>
   <script type="importmap">
@@ -110,26 +131,26 @@
   <div id="canvas-container"></div>
   <div class="cinema-vignette"></div>
 
-  <!-- Error Banner -->
+  <!-- Error Diagnostic Banner -->
   <div id="error-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-red-950/95 border border-red-500 text-white px-4 py-2 rounded-xl text-xs max-w-md text-center"></div>
 
   <!-- Victory / Elimination Overlay -->
   <div id="victory-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
     <div class="cinema-hud rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-2 border-amber-400/60">
-      <div id="victory-badge" class="inline-block px-3 py-1 rounded-full text-xs font-cyber font-bold mb-3 bg-red-500/20 text-red-300 border border-red-400/40">VICTORY // ניצחון בקרב</div>
+      <div class="inline-block px-3 py-1 rounded-full text-xs font-cyber font-bold mb-3 bg-red-500/20 text-red-300 border border-red-400/40">VICTORY // ניצחון בקרב</div>
       <h2 id="victory-title" class="font-cyber text-2xl sm:text-3xl font-black text-white tracking-wider mb-2">הרובוטריקים ניצחו!</h2>
-      <p id="victory-desc" class="text-sm text-slate-300 mb-6">כל כוחות השקרניקים הושמדו בזירה והעיר הוגנה בהצלחה.</p>
+      <p id="victory-desc" class="text-sm text-slate-300 mb-6">כל כוחות השקרניקים הושמדו בזירה.</p>
       <button id="btn-restart-battle" class="w-full py-3 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg transition">
         🔄 התחל קרב חדש ובנה מחדש מבנים
       </button>
     </div>
   </div>
 
-  <!-- Top Telemetry, Scoreboard, Terrain & GPS Radar HUD -->
-  <div class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-col gap-2 pointer-events-none">
+  <!-- Top Telemetry, Team Power Bars, Casualty Feed, Terrain & GPS Radar HUD -->
+  <div class="fixed top-2 left-2 right-2 z-20 flex flex-col gap-1.5 pointer-events-none">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <!-- Active Controlled Unit Telemetry & HP -->
-      <div class="cinema-hud rounded-2xl px-3.5 py-2 pointer-events-auto flex flex-col gap-1.5 min-w-[240px]">
+      <div class="cinema-hud rounded-2xl px-3 py-2 pointer-events-auto flex flex-col gap-1 min-w-[230px]">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <div id="faction-badge" class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]"></div>
@@ -137,92 +158,105 @@
           </div>
           <span id="faction-label" class="text-[9px] font-cyber font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40">בשליטתך</span>
         </div>
-        <!-- Health Bar -->
         <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-white/10">
           <div id="active-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-200" style="width: 100%"></div>
         </div>
         <div class="flex items-center justify-between text-[10px] text-slate-300">
-          <span id="active-unit-sub" class="truncate max-w-[210px]">משאית סמי-טריילר Peterbilt 379</span>
+          <span id="active-unit-sub" class="truncate max-w-[180px]">משאית סמי-טריילר Peterbilt 379</span>
           <span id="active-hp-text" class="font-cyber font-bold text-emerald-300">100% HP</span>
         </div>
       </div>
 
-      <!-- Faction Survival Scoreboard & Terrain Selector -->
-      <div class="cinema-hud rounded-2xl px-3.5 py-2 pointer-events-auto flex flex-col sm:flex-row items-center gap-2.5">
-        <div class="flex items-center gap-3 text-xs font-bold">
-          <div class="flex items-center gap-1.5 text-red-400">
-            <span>🛡️ רובוטריקים:</span>
-            <span id="autobots-alive" class="font-cyber text-sm text-white">5</span>
+      <!-- Team Power Bars (Autobots vs Decepticons) + Terrain Selector -->
+      <div class="cinema-hud rounded-2xl px-3 py-2 pointer-events-auto flex flex-col gap-1.5 min-w-[270px]">
+        <div class="grid grid-cols-2 gap-3 text-[11px] font-bold">
+          <!-- Autobots Power -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-red-400">
+              <span>🛡️ רובוטריקים (<span id="autobots-alive" class="text-white">5</span>)</span>
+              <span id="autobots-power-pct" class="font-cyber text-[10px] text-red-300">100%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/10">
+              <div id="autobots-power-bar" class="h-full bg-gradient-to-r from-red-600 to-amber-400 transition-all duration-300" style="width: 100%"></div>
+            </div>
           </div>
-          <span class="text-slate-600">|</span>
-          <div class="flex items-center gap-1.5 text-purple-400">
-            <span>⚔️ שקרניקים:</span>
-            <span id="decepticons-alive" class="font-cyber text-sm text-white">6</span>
+          <!-- Decepticons Power -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-purple-400">
+              <span>⚔️ שקרניקים (<span id="decepticons-alive" class="text-white">6</span>)</span>
+              <span id="decepticons-power-pct" class="font-cyber text-[10px] text-purple-300">100%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/10">
+              <div id="decepticons-power-bar" class="h-full bg-gradient-to-r from-purple-600 to-fuchsia-400 transition-all duration-300" style="width: 100%"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Terrain / Environment Selector -->
-        <div class="flex items-center gap-1 border-t sm:border-t-0 sm:border-r border-white/10 pt-1.5 sm:pt-0 sm:pr-2.5">
-          <button data-terrain="city" class="terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/30 text-white border border-sky-400/50">🏙️ עיר</button>
-          <button data-terrain="desert" class="terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/15">🏜️ מדבר</button>
-          <button data-terrain="cybertron" class="terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/15">🌌 סייברטרון</button>
-          <button data-terrain="gps" class="terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20">🛰️ מפת GPS</button>
+        <!-- Terrain Selector -->
+        <div class="flex items-center justify-center gap-1 border-t border-white/10 pt-1.5">
+          <button data-terrain="city" class="terrain-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sky-500/30 text-white border border-sky-400/50">🏙️ עיר</button>
+          <button data-terrain="desert" class="terrain-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/15">🏜️ מדבר</button>
+          <button data-terrain="cybertron" class="terrain-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/15">🌌 סייברטרון</button>
+          <button data-terrain="gps" class="terrain-btn px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/5 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20">🛰️ מפת GPS</button>
         </div>
       </div>
 
       <!-- Live Tactical GPS Radar Minimap + Camera Modes -->
       <div class="flex items-center gap-2 pointer-events-auto">
         <div class="cinema-hud rounded-2xl p-1.5 flex flex-col items-center">
-          <canvas id="gps-radar" width="96" height="96" class="rounded-xl border border-emerald-500/40 bg-slate-950"></canvas>
+          <canvas id="gps-radar" width="88" height="88" class="rounded-xl border border-emerald-500/40 bg-slate-950"></canvas>
           <span class="text-[8px] font-cyber text-emerald-400 tracking-widest mt-0.5">GPS TACTICAL</span>
         </div>
 
         <div class="cinema-hud rounded-2xl p-1.5 flex flex-col gap-1">
-          <button id="btn-cam-player" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 hover:bg-sky-500/35">🎯 מצלמת שחקן</button>
-          <button id="btn-cam-battle" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20">🎥 מבט על</button>
-          <button id="btn-sound" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">🔊 סאונד</button>
+          <button id="btn-cam-player" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 hover:bg-sky-500/35">🎯 מצלמת שחקן</button>
+          <button id="btn-cam-battle" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white/10 text-slate-200 border border-white/15 hover:bg-white/20">🎥 מבט על</button>
+          <button id="btn-sound" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">🔊 סאונד</button>
         </div>
       </div>
     </div>
 
-    <!-- Roster Selector Bar (Pick ANY Autobot or Decepticon to pilot!) -->
+    <!-- Live Casualty & Elimination Log Banner -->
+    <div class="cinema-hud rounded-xl px-3 py-1 pointer-events-auto flex items-center justify-between gap-2 text-[11px]">
+      <span class="font-cyber text-[9px] font-bold text-amber-400 whitespace-nowrap">📡 יומן קרב:</span>
+      <span id="casualty-feed-text" class="text-slate-200 truncate font-medium">כל היחידות כשירות לקרב • 0 הרוגים</span>
+    </div>
+
+    <!-- Roster Selector Bar (Pick ANY Autobot or Decepticon to pilot & view live HP%) -->
     <div class="cinema-hud rounded-2xl px-2.5 py-1.5 pointer-events-auto flex flex-wrap items-center justify-between gap-1.5">
       <div class="flex flex-wrap items-center gap-1">
         <span class="text-[9px] font-cyber font-bold text-red-400 px-1">AUTOBOTS:</span>
-        <button data-unit="optimus" class="roster-btn active-autobot px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">אופטימוס</button>
-        <button data-unit="bumblebee" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">באמבלבי</button>
-        <button data-unit="ironhide" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">איירונהייד</button>
-        <button data-unit="ratchet" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">ראטצ'ט</button>
-        <button data-unit="grimlock" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">גרימלוק</button>
+        <button data-unit="optimus" class="roster-btn active-autobot px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">אופטימוס 100%</button>
+        <button data-unit="bumblebee" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">באמבלבי 100%</button>
+        <button data-unit="ironhide" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">איירונהייד 100%</button>
+        <button data-unit="ratchet" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">ראטצ'ט 100%</button>
+        <button data-unit="grimlock" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">גרימלוק 100%</button>
       </div>
       <div class="flex flex-wrap items-center gap-1">
         <span class="text-[9px] font-cyber font-bold text-purple-400 px-1">DECEPTICONS:</span>
-        <button data-unit="megatron" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">מגהטרון</button>
-        <button data-unit="starscream" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">סטארסקרים</button>
-        <button data-unit="soundwave" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">סאונדווייב</button>
-        <button data-unit="shockwave" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">שוקווייב</button>
-        <button data-unit="barricade" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">באריקייד</button>
-        <button data-unit="blackout" class="roster-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-white/10 bg-white/5 text-slate-200">בלאקאאוט</button>
+        <button data-unit="megatron" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">מגהטרון 100%</button>
+        <button data-unit="starscream" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">סטארסקרים 100%</button>
+        <button data-unit="soundwave" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">סאונדווייב 100%</button>
+        <button data-unit="shockwave" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">שוקווייב 100%</button>
+        <button data-unit="barricade" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">באריקייד 100%</button>
+        <button data-unit="blackout" class="roster-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-white/10 bg-white/5 text-slate-200">בלאקאאוט 100%</button>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Interactive Pilot Controls (Movement D-Pad + Transformation + Fire) -->
+  <!-- Bottom Interactive Pilot Controls (Ergonomic Analog Joystick + Transformation + Fire) -->
   <div class="fixed bottom-3 left-3 right-3 z-20 flex items-end justify-between gap-3 pointer-events-none">
-    <!-- Left Touch / Keyboard Movement Pad (Move & Hide behind buildings!) -->
-    <div class="cinema-hud rounded-2xl p-2 pointer-events-auto flex flex-col items-center gap-1">
-      <span class="text-[9px] text-slate-400 font-semibold">תנועה ומחסה (WASD / חצים)</span>
-      <div class="grid grid-cols-3 gap-1 w-28 h-24">
-        <div></div>
-        <button id="pad-up" class="dpad-btn rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold">▲</button>
-        <div></div>
-        <button id="pad-left" class="dpad-btn rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold">◀</button>
-        <button id="pad-down" class="dpad-btn rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold">▼</button>
-        <button id="pad-right" class="dpad-btn rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold">▶</button>
+    <div class="cinema-hud rounded-3xl p-2.5 pointer-events-auto flex flex-col items-center gap-1">
+      <div id="joystick-zone">
+        <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] text-sky-300/70 font-bold">▲</span>
+        <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] text-sky-300/70 font-bold">▼</span>
+        <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-sky-300/70 font-bold">◀</span>
+        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-sky-300/70 font-bold">▶</span>
+        <div id="joystick-knob"></div>
       </div>
+      <span class="text-[10px] text-sky-200 font-bold tracking-wide">ג'ויסטיק תנועה (גרור / WASD)</span>
     </div>
 
-    <!-- Center / Right Combat & Transformation Console -->
     <div class="cinema-hud rounded-2xl p-3 flex-1 max-w-xl pointer-events-auto flex flex-col gap-2">
       <div class="flex items-center gap-2.5">
         <span class="text-[11px] font-bold text-amber-300 whitespace-nowrap">🚛 רכב/סילון (מהיר)</span>
@@ -261,206 +295,49 @@
     });
 
     // =========================================================================
-    // 1. RENDERER & HDRI ENVIRONMENT SETUP
+    // 1. SYNTHESIZED MECHANICAL & COMBAT AUDIO ENGINE
     // =========================================================================
-    const container = document.getElementById('canvas-container');
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x09111e);
-    scene.fog = new THREE.FogExp2(0x09111e, 0.014);
-
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-
-    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
-    camera.position.set(0, 12, 22);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minDistance = 4;
-    controls.maxDistance = 65;
-
-    let composer = null;
-    try {
-      composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
-      const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.55,
-        0.4,
-        0.85
-      );
-      composer.addPass(bloomPass);
-    } catch (e) {
-      composer = null;
-    }
-
-    // =========================================================================
-    // 2. PROCEDURAL PBR TEXTURES (CARBON, ARMOR, TERRAIN & GPS SATELLITE)
-    // =========================================================================
-    function createTextures() {
-      // Carbon Fiber
-      const cCanvas = document.createElement('canvas');
-      cCanvas.width = 128; cCanvas.height = 128;
-      const cCtx = cCanvas.getContext('2d');
-      cCtx.fillStyle = '#181c26';
-      cCtx.fillRect(0, 0, 128, 128);
-      cCtx.fillStyle = '#283040';
-      for (let y = 0; y < 128; y += 8) {
-        for (let x = 0; x < 128; x += 8) {
-          if ((x + y) % 16 === 0) cCtx.fillRect(x, y, 4, 4);
-        }
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
       }
-      const carbonTex = new THREE.CanvasTexture(cCanvas);
-      carbonTex.wrapS = carbonTex.wrapT = THREE.RepeatWrapping;
-      carbonTex.repeat.set(6, 6);
-
-      // CNC Armor Panel Bump
-      const aCanvas = document.createElement('canvas');
-      aCanvas.width = 256; aCanvas.height = 256;
-      const aCtx = aCanvas.getContext('2d');
-      aCtx.fillStyle = '#808080';
-      aCtx.fillRect(0, 0, 256, 256);
-      aCtx.strokeStyle = '#383838';
-      aCtx.lineWidth = 3;
-      aCtx.strokeRect(12, 12, 232, 232);
-      aCtx.beginPath();
-      aCtx.moveTo(12, 128); aCtx.lineTo(244, 128);
-      aCtx.moveTo(128, 12); aCtx.lineTo(128, 244);
-      aCtx.stroke();
-      const armorBumpTex = new THREE.CanvasTexture(aCanvas);
-
-      // Terrain Textures: City Asphalt, Desert Canyon, Cybertron Grid, GPS Satellite Map
-      function makeGroundTex(type) {
-        const g = document.createElement('canvas');
-        g.width = 512; g.height = 512;
-        const ctx = g.getContext('2d');
-        if (type === 'city') {
-          ctx.fillStyle = '#161b26';
-          ctx.fillRect(0, 0, 512, 512);
-          ctx.strokeStyle = '#293245';
-          ctx.lineWidth = 18;
-          ctx.strokeRect(40, 40, 432, 432);
-          ctx.beginPath();
-          ctx.moveTo(256, 0); ctx.lineTo(256, 512);
-          ctx.moveTo(0, 256); ctx.lineTo(512, 256);
-          ctx.stroke();
-          ctx.strokeStyle = '#eab308';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([14, 14]);
-          ctx.beginPath();
-          ctx.moveTo(256, 0); ctx.lineTo(256, 512);
-          ctx.moveTo(0, 256); ctx.lineTo(512, 256);
-          ctx.stroke();
-        } else if (type === 'desert') {
-          ctx.fillStyle = '#92582c';
-          ctx.fillRect(0, 0, 512, 512);
-          for (let i = 0; i < 1800; i++) {
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(120, 68, 30, 0.45)' : 'rgba(217, 149, 86, 0.3)';
-            ctx.fillRect(Math.random() * 512, Math.random() * 512, 6, 3);
-          }
-        } else if (type === 'cybertron') {
-          ctx.fillStyle = '#090d1a';
-          ctx.fillRect(0, 0, 512, 512);
-          ctx.strokeStyle = '#0ea5e9';
-          ctx.lineWidth = 2;
-          for (let i = 0; i <= 512; i += 32) {
-            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-          }
-        } else if (type === 'gps') {
-          // Realistic Satellite Topographic + GPS Vector Map
-          ctx.fillStyle = '#1b2b22';
-          ctx.fillRect(0, 0, 512, 512);
-          // River / Coastline
-          ctx.fillStyle = '#0f2942';
-          ctx.beginPath();
-          ctx.moveTo(0, 380); ctx.quadraticCurveTo(220, 320, 512, 430);
-          ctx.lineTo(512, 512); ctx.lineTo(0, 512); ctx.fill();
-          // Highway Network & GPS Coordinates
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.moveTo(0, 140); ctx.lineTo(512, 290);
-          ctx.moveTo(190, 0); ctx.lineTo(310, 512);
-          ctx.stroke();
-          // Tactical Grid Lines
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
-          ctx.lineWidth = 1.5;
-          for (let i = 0; i <= 512; i += 64) {
-            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
-          }
-          ctx.fillStyle = '#34d399';
-          ctx.font = 'bold 14px monospace';
-          ctx.fillText('31.8147° N, 34.7796° E // LIVE SAT-GPS', 18, 28);
-        }
-        const t = new THREE.CanvasTexture(g);
-        t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        t.repeat.set(type === 'gps' ? 2 : 5, type === 'gps' ? 2 : 5);
-        return t;
-      }
-
-      return {
-        carbonTex,
-        armorBumpTex,
-        groundTextures: {
-          city: makeGroundTex('city'),
-          desert: makeGroundTex('desert'),
-          cybertron: makeGroundTex('cybertron'),
-          gps: makeGroundTex('gps')
-        }
-      };
-    }
-
-    const tex = createTextures();
-
-    // =========================================================================
-    // 3. SYNTHESIZED WEB AUDIO ENGINE
-    // =========================================================================
-    const audio = {
-      ctx: null,
-      enabled: true,
       init() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-      },
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
       playTransform() {
         if (!this.enabled) return;
         this.init();
+        if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        [160, 240, 190, 310, 420].forEach((freq, idx) => {
+        const freqs = [160, 240, 190, 320, 440];
+        freqs.forEach((f, idx) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-          osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + idx * 0.07 + 0.06);
-          gain.gain.setValueAtTime(0.08, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.07);
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + idx * 0.06);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.35, now + idx * 0.06 + 0.055);
+          gain.gain.setValueAtTime(0.05, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.06);
           osc.connect(gain);
           gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.08);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.065);
         });
-      },
+      }
       playCannon(isDecepticon = false) {
         if (!this.enabled) return;
         this.init();
+        if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = isDecepticon ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(isDecepticon ? 480 : 680, now);
+        osc.type = isDecepticon ? 'square' : 'sawtooth';
+        osc.frequency.setValueAtTime(isDecepticon ? 480 : 620, now);
         osc.frequency.exponentialRampToValueAtTime(55, now + 0.24);
         gain.gain.setValueAtTime(0.11, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
@@ -468,432 +345,432 @@
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.26);
-      },
+      }
       playCollapse() {
         if (!this.enabled) return;
         this.init();
+        if (!this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(95, now);
-        osc.frequency.exponentialRampToValueAtTime(24, now + 0.55);
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.6);
+        osc.stop(now + 0.48);
       }
-    };
+    }
+    const audio = new SoundEngine();
 
     // =========================================================================
-    // 4. LIGHTING, BATTLEFIELD ARENA & DESTRUCTIBLE COVER BUILDINGS
+    // 2. 4K WEBGL SCENE, RENDERER, HDRI ENVIRONMENT & POST-PROCESSING
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.35);
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1220);
+    scene.fog = new THREE.FogExp2(0x0b1220, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 260);
+    camera.position.set(0, 12, 24);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 6;
+    controls.maxDistance = 65;
+
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.85;
+    } catch (err) {
+      console.warn('PMREM fallback', err);
+    }
+
+    let composer = null;
+    try {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.35, 0.85);
+      composer.addPass(bloom);
+    } catch (err) {
+      composer = null;
+    }
+
+    // Cinematic 3-Point Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.9);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.8);
-    dirLight.position.set(18, 32, 20);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.near = 2;
-    dirLight.shadow.camera.far = 90;
-    const d = 32;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
-    scene.add(dirLight);
+    const sunLight = new THREE.DirectionalLight(0xfff7ed, 2.4);
+    sunLight.position.set(22, 34, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 95;
+    const dShadow = 32;
+    sunLight.shadow.camera.left = -dShadow;
+    sunLight.shadow.camera.right = dShadow;
+    sunLight.shadow.camera.top = dShadow;
+    sunLight.shadow.camera.bottom = -dShadow;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
 
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    rimLight.position.set(-20, 16, -24);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. PROCEDURAL 4K PBR TEXTURES (ARMOR, CARBON, ASPHALT, SKYSCRAPER GLASS)
+    // =========================================================================
+    function createProceduralTextures() {
+      // Armor CNC Panel Bump
+      const bCan = document.createElement('canvas');
+      bCan.width = bCan.height = 256;
+      const bCtx = bCan.getContext('2d');
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, 256, 256);
+      bCtx.strokeStyle = '#303030';
+      bCtx.lineWidth = 4;
+      bCtx.strokeRect(8, 8, 240, 240);
+      bCtx.beginPath();
+      bCtx.moveTo(0, 128); bCtx.lineTo(256, 128);
+      bCtx.moveTo(128, 0); bCtx.lineTo(128, 256);
+      bCtx.stroke();
+      const armorBumpTex = new THREE.CanvasTexture(bCan);
+      armorBumpTex.wrapS = armorBumpTex.wrapT = THREE.RepeatWrapping;
+
+      // Carbon Fiber Weave
+      const cCan = document.createElement('canvas');
+      cCan.width = cCan.height = 64;
+      const cCtx = cCan.getContext('2d');
+      cCtx.fillStyle = '#111827';
+      cCtx.fillRect(0, 0, 64, 64);
+      cCtx.fillStyle = '#1f2937';
+      cCtx.fillRect(0, 0, 32, 32);
+      cCtx.fillRect(32, 32, 32, 32);
+      const carbonTex = new THREE.CanvasTexture(cCan);
+      carbonTex.wrapS = carbonTex.wrapT = THREE.RepeatWrapping;
+      carbonTex.repeat.set(8, 8);
+
+      // Urban Asphalt Highway Texture
+      const rCan = document.createElement('canvas');
+      rCan.width = rCan.height = 512;
+      const rCtx = rCan.getContext('2d');
+      rCtx.fillStyle = '#181c24';
+      rCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4000; i++) {
+        rCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)';
+        rCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      rCtx.fillStyle = '#eab308';
+      rCtx.fillRect(250, 0, 5, 512);
+      rCtx.fillRect(259, 0, 5, 512);
+      rCtx.fillStyle = 'rgba(255,255,255,0.28)';
+      rCtx.fillRect(18, 0, 6, 512);
+      rCtx.fillRect(488, 0, 6, 512);
+      const cityRoadTex = new THREE.CanvasTexture(rCan);
+      cityRoadTex.wrapS = cityRoadTex.wrapT = THREE.RepeatWrapping;
+      cityRoadTex.repeat.set(6, 6);
+
+      // Desert Sandstone Texture
+      const dCan = document.createElement('canvas');
+      dCan.width = dCan.height = 512;
+      const dCtx = dCan.getContext('2d');
+      dCtx.fillStyle = '#9a5b32';
+      dCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 5000; i++) {
+        dCtx.fillStyle = Math.random() > 0.5 ? 'rgba(251,191,36,0.07)' : 'rgba(67,20,7,0.12)';
+        dCtx.fillRect(Math.random() * 512, Math.random() * 512, 3, 2);
+      }
+      const desertTex = new THREE.CanvasTexture(dCan);
+      desertTex.wrapS = desertTex.wrapT = THREE.RepeatWrapping;
+      desertTex.repeat.set(8, 8);
+
+      // Cybertron & GPS Tactical Grid Texture
+      const gCan = document.createElement('canvas');
+      gCan.width = gCan.height = 512;
+      const gCtx = gCan.getContext('2d');
+      gCtx.fillStyle = '#050b14';
+      gCtx.fillRect(0, 0, 512, 512);
+      gCtx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      gCtx.lineWidth = 2;
+      for (let p = 0; p <= 512; p += 64) {
+        gCtx.beginPath(); gCtx.moveTo(p, 0); gCtx.lineTo(p, 512); gCtx.stroke();
+        gCtx.beginPath(); gCtx.moveTo(0, p); gCtx.lineTo(512, p); gCtx.stroke();
+      }
+      gCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      gCtx.beginPath(); gCtx.arc(256, 256, 180, 0, Math.PI * 2); gCtx.stroke();
+      const gpsGridTex = new THREE.CanvasTexture(gCan);
+      gpsGridTex.wrapS = gpsGridTex.wrapT = THREE.RepeatWrapping;
+      gpsGridTex.repeat.set(8, 8);
+
+      // Lit Skyscraper Windows Texture
+      const wCan = document.createElement('canvas');
+      wCan.width = 256; wCan.height = 512;
+      const wCtx = wCan.getContext('2d');
+      wCtx.fillStyle = '#0f172a';
+      wCtx.fillRect(0, 0, 256, 512);
+      for (let y = 12; y < 500; y += 22) {
+        for (let x = 12; x < 244; x += 26) {
+          const lit = Math.random();
+          if (lit > 0.45) {
+            wCtx.fillStyle = lit > 0.8 ? '#fef08a' : '#7dd3fc';
+            wCtx.fillRect(x, y, 16, 12);
+          } else {
+            wCtx.fillStyle = '#1e293b';
+            wCtx.fillRect(x, y, 16, 12);
+          }
+        }
+      }
+      const skyscraperTex = new THREE.CanvasTexture(wCan);
+      skyscraperTex.wrapS = skyscraperTex.wrapT = THREE.RepeatWrapping;
+
+      return { armorBumpTex, carbonTex, cityRoadTex, desertTex, gpsGridTex, skyscraperTex };
+    }
+    const tex = createProceduralTextures();
+
+    // =========================================================================
+    // 4. 4K BATTLEFIELD ENVIRONMENT & DESTRUCTIBLE COVER BUILDINGS
+    // =========================================================================
     const groundMat = new THREE.MeshStandardMaterial({
-      map: tex.groundTextures.city,
-      roughness: 0.42,
+      map: tex.cityRoadTex,
+      roughness: 0.35,
       metalness: 0.25
     });
-    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), groundMat);
-    groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.receiveShadow = true;
-    scene.add(groundMesh);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-    // Destructible Cover Buildings & Rock Formations
+    // Outer Skyline Skyscrapers & Terrain Props
+    const sceneryGroup = new THREE.Group();
+    scene.add(sceneryGroup);
+
+    function buildOuterSkyline(mode) {
+      while (sceneryGroup.children.length > 0) sceneryGroup.remove(sceneryGroup.children[0]);
+
+      if (mode === 'city') {
+        const bMat = new THREE.MeshStandardMaterial({ map: tex.skyscraperTex, roughness: 0.25, metalness: 0.7 });
+        for (let i = 0; i < 28; i++) {
+          const angle = (i / 28) * Math.PI * 2;
+          const dist = 36 + (i % 4) * 9;
+          const h = 14 + (i % 5) * 7;
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(6, h, 6), bMat);
+          tower.position.set(Math.cos(angle) * dist, h / 2, Math.sin(angle) * dist);
+          sceneryGroup.add(tower);
+        }
+      } else if (mode === 'desert') {
+        const mesaMat = new THREE.MeshStandardMaterial({ map: tex.desertTex, roughness: 0.88, metalness: 0.05 });
+        for (let i = 0; i < 22; i++) {
+          const angle = (i / 22) * Math.PI * 2;
+          const dist = 35 + (i % 3) * 10;
+          const h = 8 + (i % 4) * 5;
+          const mesa = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 6.5, h, 7), mesaMat);
+          mesa.position.set(Math.cos(angle) * dist, h / 2, Math.sin(angle) * dist);
+          sceneryGroup.add(mesa);
+        }
+      } else {
+        const spireMat = new THREE.MeshStandardMaterial({
+          color: mode === 'gps' ? 0x064e3b : 0x1e1b4b,
+          emissive: mode === 'gps' ? 0x10b981 : 0x6366f1,
+          emissiveIntensity: 0.45,
+          metalness: 0.85,
+          roughness: 0.2
+        });
+        for (let i = 0; i < 24; i++) {
+          const angle = (i / 24) * Math.PI * 2;
+          const dist = 36 + (i % 3) * 9;
+          const h = 12 + (i % 5) * 6;
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.8, h, 4), spireMat);
+          spire.position.set(Math.cos(angle) * dist, h / 2, Math.sin(angle) * dist);
+          sceneryGroup.add(spire);
+        }
+      }
+    }
+
+    // Destructible Tactical Cover Structures inside the Arena
     const destructibleStructures = [];
     const rubbleDebris = [];
-
-    const BUILDING_BLUEPRINTS = [
-      { x: -11, z: 0, w: 3.6, h: 6.8, d: 3.6 },
-      { x: -4.2, z: -0.6, w: 2.8, h: 4.6, d: 2.8 },
-      { x: 4.2, z: 0.6, w: 2.8, h: 4.8, d: 2.8 },
+    const STRUCTURE_LAYOUT = [
+      { x: -11, z: 0, w: 3.6, h: 6.5, d: 3.6 },
+      { x: 0, z: -2.2, w: 4.2, h: 5.5, d: 3.2 },
       { x: 11, z: 0, w: 3.6, h: 7.2, d: 3.6 },
-      { x: -14, z: 8, w: 3.4, h: 5.5, d: 3.4 },
-      { x: 14, z: -8, w: 3.4, h: 5.8, d: 3.4 },
-      { x: 0, z: -12, w: 4.2, h: 6.2, d: 3.0 },
-      { x: 0, z: 12, w: 4.2, h: 6.2, d: 3.0 }
+      { x: -5.5, z: 4.2, w: 3.0, h: 4.8, d: 3.0 },
+      { x: 5.5, z: -4.2, w: 3.0, h: 4.8, d: 3.0 }
     ];
 
-    let currentTerrain = 'city';
-
     function rebuildArenaStructures() {
-      // Remove existing structures & rubble
       destructibleStructures.forEach((s) => scene.remove(s.mesh));
       destructibleStructures.length = 0;
-      rubbleDebris.forEach((r) => scene.remove(r.mesh));
-      rubbleDebris.length = 0;
 
-      const isDesert = currentTerrain === 'desert';
-      const isCyber = currentTerrain === 'cybertron';
-      const isGps = currentTerrain === 'gps';
+      const bMat = new THREE.MeshStandardMaterial({
+        map: tex.skyscraperTex,
+        roughness: 0.3,
+        metalness: 0.65
+      });
 
-      BUILDING_BLUEPRINTS.forEach((bp) => {
-        const mat = new THREE.MeshStandardMaterial({
-          color: isDesert ? 0xa86432 : isCyber ? 0x1e293b : isGps ? 0x10b981 : 0x334155,
-          roughness: isDesert ? 0.85 : 0.35,
-          metalness: isDesert ? 0.05 : 0.65,
-          wireframe: isGps,
-          emissive: isCyber ? 0x0284c7 : isGps ? 0x059669 : 0x000000,
-          emissiveIntensity: isCyber || isGps ? 0.35 : 0
-        });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(bp.w, bp.h, bp.d), mat);
-        mesh.position.set(bp.x, bp.h * 0.5, bp.z);
+      STRUCTURE_LAYOUT.forEach((cfg) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d), bMat.clone());
+        mesh.position.set(cfg.x, cfg.h / 2, cfg.z);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         scene.add(mesh);
-
         destructibleStructures.push({
-          ...bp,
+          ...cfg,
           mesh,
-          hp: 100,
-          maxHp: 100,
+          hp: 90,
+          maxHp: 90,
           destroyed: false
         });
       });
     }
 
-    rebuildArenaStructures();
+    function damageStructure(s, dmg) {
+      if (s.destroyed) return;
+      s.hp -= dmg;
+      audio.playCollapse();
 
-    function damageStructure(struct, dmg) {
-      if (struct.destroyed) return;
-      struct.hp -= dmg;
-      // Visually crumble & sink as damaged
-      const ratio = Math.max(0.15, struct.hp / struct.maxHp);
-      struct.mesh.scale.y = ratio;
-      struct.mesh.position.y = (struct.h * ratio) * 0.5;
-      struct.mesh.rotation.z = (Math.random() - 0.5) * 0.08;
+      for (let i = 0; i < 8; i++) {
+        const chunk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.45, 0.45),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 })
+        );
+        chunk.position.set(
+          s.x + (Math.random() - 0.5) * s.w,
+          Math.max(1, s.h * (s.hp / s.maxHp)),
+          s.z + (Math.random() - 0.5) * s.d
+        );
+        scene.add(chunk);
+        rubbleDebris.push({
+          mesh: chunk,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 7, Math.random() * 5 + 2, (Math.random() - 0.5) * 7),
+          rotVel: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+          life: 2.2
+        });
+      }
 
-      if (struct.hp <= 0) {
-        struct.destroyed = true;
-        scene.remove(struct.mesh);
-        audio.playCollapse();
-
-        // Spawn falling concrete/steel chunks!
-        const chunkMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
-        for (let i = 0; i < 16; i++) {
-          const chunk = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.65), chunkMat);
-          chunk.position.set(
-            struct.x + (Math.random() - 0.5) * struct.w,
-            Math.random() * struct.h * 0.7 + 0.5,
-            struct.z + (Math.random() - 0.5) * struct.d
-          );
-          chunk.castShadow = true;
-          scene.add(chunk);
-          rubbleDebris.push({
-            mesh: chunk,
-            vel: new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 6 + 2, (Math.random() - 0.5) * 8),
-            rotVel: new THREE.Vector3(Math.random() * 5, Math.random() * 5, Math.random() * 5),
-            life: 2.8
-          });
-        }
+      if (s.hp <= 0) {
+        s.destroyed = true;
+        s.mesh.visible = false;
+      } else {
+        const ratio = Math.max(0.25, s.hp / s.maxHp);
+        s.mesh.scale.y = ratio;
+        s.mesh.position.y = (s.h * ratio) / 2;
       }
     }
 
-    function setTerrain(mode) {
-      currentTerrain = mode;
-      groundMat.map = tex.groundTextures[mode];
-      groundMat.needsUpdate = true;
-
-      if (mode === 'city') {
-        scene.background.setHex(0x09111e);
-        scene.fog.color.setHex(0x09111e);
-        hemiLight.color.setHex(0xdbeafe);
-      } else if (mode === 'desert') {
-        scene.background.setHex(0x452715);
-        scene.fog.color.setHex(0x452715);
-        hemiLight.color.setHex(0xfde68a);
-      } else if (mode === 'cybertron') {
-        scene.background.setHex(0x050814);
-        scene.fog.color.setHex(0x050814);
-        hemiLight.color.setHex(0x38bdf8);
-      } else if (mode === 'gps') {
-        scene.background.setHex(0x04120c);
-        scene.fog.color.setHex(0x04120c);
-        hemiLight.color.setHex(0x6ee7b7);
-      }
-
-      document.querySelectorAll('.terrain-btn').forEach((b) => {
-        if (b.dataset.terrain === mode) {
-          b.className = 'terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/35 text-white border border-sky-400/70';
-        } else {
-          b.className = 'terrain-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-white/5 text-slate-300 border border-white/10 hover:bg-white/15';
-        }
+    function setTerrainMode(mode) {
+      document.querySelectorAll('.terrain-btn').forEach((btn) => {
+        const active = btn.dataset.terrain === mode;
+        btn.classList.toggle('bg-sky-500/30', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-400/50', active);
       });
 
-      rebuildArenaStructures();
+      if (mode === 'city') {
+        scene.background.setHex(0x0b1220);
+        scene.fog.color.setHex(0x0b1220);
+        groundMat.map = tex.cityRoadTex;
+        groundMat.color.setHex(0xffffff);
+      } else if (mode === 'desert') {
+        scene.background.setHex(0x2b180c);
+        scene.fog.color.setHex(0x2b180c);
+        groundMat.map = tex.desertTex;
+        groundMat.color.setHex(0xfde68a);
+      } else if (mode === 'cybertron') {
+        scene.background.setHex(0x070518);
+        scene.fog.color.setHex(0x070518);
+        groundMat.map = tex.gpsGridTex;
+        groundMat.color.setHex(0x818cf8);
+      } else if (mode === 'gps') {
+        scene.background.setHex(0x02120e);
+        scene.fog.color.setHex(0x02120e);
+        groundMat.map = tex.gpsGridTex;
+        groundMat.color.setHex(0x34d399);
+      }
+      groundMat.needsUpdate = true;
+      buildOuterSkyline(mode);
     }
 
     document.querySelectorAll('.terrain-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setTerrain(btn.dataset.terrain));
+      btn.addEventListener('click', () => setTerrainMode(btn.dataset.terrain));
     });
 
+    buildOuterSkyline('city');
+    rebuildArenaStructures();
+
     // =========================================================================
-    // 5. ROSTER CONFIGURATION (ACCURATE CANONICAL ALT-MODES)
+    // 5. UNIT DEFINITIONS & 4K PBR ARTICULATED MECH + ALT-MODE BUILDER
     // =========================================================================
-    const ROSTER = {
-      optimus: {
-        name: 'OPTIMUS PRIME',
-        faction: 'AUTOBOT',
-        altType: 'semi_truck',
-        subtitle: 'משאית סמי-טריילר Peterbilt 379',
-        primary: 0xb91c1c,
-        secondary: 0x1e3a8a,
-        chrome: 0xe2e8f0,
-        visor: 0x38bdf8,
-        scale: 1.12,
-        pos: [-7.5, 0, 8.5],
-        rotY: Math.PI,
-        hasCannon: true,
-        maxHp: 140
-      },
-      bumblebee: {
-        name: 'BUMBLEBEE',
-        faction: 'AUTOBOT',
-        altType: 'sports_car',
-        subtitle: 'שברולט קמארו צהובה-שחורה',
-        primary: 0xeab308,
-        secondary: 0x111827,
-        chrome: 0x94a3b8,
-        visor: 0x38bdf8,
-        scale: 0.92,
-        pos: [-3.8, 0, 9.2],
-        rotY: Math.PI,
-        hasCannon: true,
-        maxHp: 100
-      },
-      ironhide: {
-        name: 'IRONHIDE',
-        faction: 'AUTOBOT',
-        altType: 'pickup_truck',
-        subtitle: 'טנדר שטח כבד GMC Topkick',
-        primary: 0x18181b,
-        secondary: 0x991b1b,
-        chrome: 0xd1d5db,
-        visor: 0x38bdf8,
-        scale: 1.05,
-        pos: [0.0, 0, 8.8],
-        rotY: Math.PI,
-        hasCannon: true,
-        maxHp: 125
-      },
-      ratchet: {
-        name: 'RATCHET',
-        faction: 'AUTOBOT',
-        altType: 'ambulance_suv',
-        subtitle: 'אמבולנס חילוץ Hummer H2',
-        primary: 0x84cc16,
-        secondary: 0xf8fafc,
-        chrome: 0x64748b,
-        visor: 0x38bdf8,
-        scale: 0.98,
-        pos: [3.8, 0, 9.2],
-        rotY: Math.PI,
-        hasCannon: false,
-        maxHp: 105
-      },
-      grimlock: {
-        name: 'GRIMLOCK',
-        faction: 'AUTOBOT',
-        altType: 'trex_dino',
-        subtitle: 'טירנוזאורוס רקס (T-Rex) מכני',
-        primary: 0x475569,
-        secondary: 0xd97706,
-        chrome: 0xfacc15,
-        visor: 0x38bdf8,
-        scale: 1.2,
-        pos: [7.5, 0, 8.5],
-        rotY: Math.PI,
-        hasCannon: false,
-        maxHp: 150
-      },
-      megatron: {
-        name: 'MEGATRON',
-        faction: 'DECEPTICON',
-        altType: 'heavy_tank',
-        subtitle: 'טנק קרב כבד עם תותח היתוך',
-        primary: 0x64748b,
-        secondary: 0x1e293b,
-        chrome: 0x94a3b8,
-        visor: 0xef4444,
-        scale: 1.16,
-        pos: [-8.0, 0, -8.5],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 145
-      },
-      starscream: {
-        name: 'STARSCREAM',
-        faction: 'DECEPTICON',
-        altType: 'fighter_jet',
-        subtitle: 'מטוס קרב סילוני F-22 Raptor',
-        primary: 0x94a3b8,
-        secondary: 0x991b1b,
-        chrome: 0x1d4ed8,
-        visor: 0xef4444,
-        scale: 1.02,
-        pos: [-4.8, 0, -9.2],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 100
-      },
-      soundwave: {
-        name: 'SOUNDWAVE',
-        faction: 'DECEPTICON',
-        altType: 'sports_car',
-        subtitle: 'מרצדס-בנץ SLS AMG כסופה',
-        primary: 0xcbd5e1,
-        secondary: 0x1e3a8a,
-        chrome: 0x38bdf8,
-        visor: 0xef4444,
-        scale: 0.98,
-        pos: [-1.6, 0, -8.8],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 105
-      },
-      shockwave: {
-        name: 'SHOCKWAVE',
-        faction: 'DECEPTICON',
-        altType: 'cyber_tank',
-        subtitle: 'תותח/טנק לייזר סייברטרוני',
-        primary: 0x581c87,
-        secondary: 0x1e1b4b,
-        chrome: 0xa855f7,
-        visor: 0xfacc15,
-        scale: 1.08,
-        pos: [1.6, 0, -8.8],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 120
-      },
-      barricade: {
-        name: 'BARRICADE',
-        faction: 'DECEPTICON',
-        altType: 'police_car',
-        subtitle: 'ניידת משטרה Ford Mustang Saleen',
-        primary: 0x0f172a,
-        secondary: 0xf8fafc,
-        chrome: 0x94a3b8,
-        visor: 0xef4444,
-        scale: 0.95,
-        pos: [4.8, 0, -9.2],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 95
-      },
-      blackout: {
-        name: 'BLACKOUT',
-        faction: 'DECEPTICON',
-        altType: 'helicopter',
-        subtitle: 'מסוק סער צבאי MH-53 Pave Low',
-        primary: 0x334155,
-        secondary: 0x0f172a,
-        chrome: 0x64748b,
-        visor: 0xef4444,
-        scale: 1.1,
-        pos: [8.0, 0, -8.5],
-        rotY: 0,
-        hasCannon: true,
-        maxHp: 120
-      }
+    const UNIT_CONFIGS = {
+      optimus: { name: 'OPTIMUS PRIME', labelHe: 'אופטימוס', subtitle: 'משאית סמי-טריילר Peterbilt 379', faction: 'AUTOBOT', altType: 'semi_truck', primary: 0xdc2626, secondary: 0x1d4ed8, accent: 0xe2e8f0, pos: [-9, 0, 8], rotY: 0, maxHp: 140 },
+      bumblebee: { name: 'BUMBLEBEE', labelHe: 'באמבלבי', subtitle: 'שברולט קמארו צהובה-שחורה', faction: 'AUTOBOT', altType: 'muscle_car', primary: 0xfacc15, secondary: 0x18181b, accent: 0x38bdf8, pos: [-5, 0, 10], rotY: 0, maxHp: 100 },
+      ironhide: { name: 'IRONHIDE', labelHe: 'איירונהייד', subtitle: 'טנדר שטח כבד GMC Topkick', faction: 'AUTOBOT', altType: 'heavy_pickup', primary: 0x1e293b, secondary: 0x991b1b, accent: 0xd1d5db, pos: [-1, 0, 9], rotY: 0, maxHp: 125 },
+      ratchet: { name: 'RATCHET', labelHe: 'ראטצ\'ט', subtitle: 'אמבולנס חילוץ Hummer H2', faction: 'AUTOBOT', altType: 'ambulance', primary: 0x84cc16, secondary: 0xf8fafc, accent: 0xef4444, pos: [4, 0, 10], rotY: 0, maxHp: 110 },
+      grimlock: { name: 'GRIMLOCK', labelHe: 'גרימלוק', subtitle: 'טירנוזאורוס רקס (T-Rex) מכני', faction: 'AUTOBOT', altType: 'trex', primary: 0x64748b, secondary: 0xeab308, accent: 0xf97316, pos: [9, 0, 8], rotY: 0, maxHp: 150 },
+      megatron: { name: 'MEGATRON', labelHe: 'מגהטרון', subtitle: 'טנק קרב כבד עם תותח היתוך', faction: 'DECEPTICON', altType: 'tank', primary: 0x94a3b8, secondary: 0x4c1d95, accent: 0xef4444, pos: [-9, 0, -8], rotY: Math.PI, maxHp: 150 },
+      starscream: { name: 'STARSCREAM', labelHe: 'סטארסקרים', subtitle: 'מטוס קרב סילוני F-22 Raptor', faction: 'DECEPTICON', altType: 'fighter_jet', primary: 0xcbd5e1, secondary: 0xdc2626, accent: 0x9333ea, pos: [-5, 0, -10], rotY: Math.PI, maxHp: 105 },
+      soundwave: { name: 'SOUNDWAVE', labelHe: 'סאונדווייב', subtitle: 'מרצדס-בנץ SLS AMG כסופה', faction: 'DECEPTICON', altType: 'sports_car', primary: 0x2563eb, secondary: 0xcbd5e1, accent: 0xa855f7, pos: [-1, 0, -9], rotY: Math.PI, maxHp: 115 },
+      shockwave: { name: 'SHOCKWAVE', labelHe: 'שוקווייב', subtitle: 'תותח/טנק לייזר סייברטרוני', faction: 'DECEPTICON', altType: 'cyber_cannon', primary: 0x6b21a8, secondary: 0x312e81, accent: 0xf43f5e, pos: [3, 0, -10], rotY: Math.PI, maxHp: 130 },
+      barricade: { name: 'BARRICADE', labelHe: 'באריקייד', subtitle: 'ניידת משטרה Ford Mustang Saleen', faction: 'DECEPTICON', altType: 'police_car', primary: 0x090d16, secondary: 0xf8fafc, accent: 0xef4444, pos: [7, 0, -9], rotY: Math.PI, maxHp: 105 },
+      blackout: { name: 'BLACKOUT', labelHe: 'בלאקאאוט', subtitle: 'מסוק סער צבאי MH-53 Pave Low', faction: 'DECEPTICON', altType: 'helicopter', primary: 0x334155, secondary: 0x1e293b, accent: 0xa855f7, pos: [11, 0, -8], rotY: Math.PI, maxHp: 135 }
     };
 
-    // =========================================================================
-    // 6. MULTI-LAYERED MECHANICAL MECH + TRUE CANONICAL ALT-MODE BUILDER
-    // =========================================================================
-    const endoskeletonMat = new THREE.MeshStandardMaterial({
-      color: 0x222733,
-      map: tex.carbonTex,
-      bumpMap: tex.carbonTex,
-      bumpScale: 0.02,
-      metalness: 0.9,
-      roughness: 0.35
-    });
+    const units = {};
+    const projectiles = [];
+    const explosionParticles = [];
+    const fallenHistory = [];
+    let activeUnitKey = 'optimus';
+    let battleFinished = false;
+    let cameraShake = 0;
+    let cameraMode = 'player';
 
-    const pistonChromeMat = new THREE.MeshStandardMaterial({
-      color: 0xf1f5f9,
-      metalness: 0.98,
-      roughness: 0.08
-    });
-
-    const rubberTireMat = new THREE.MeshStandardMaterial({
-      color: 0x0f1218,
-      roughness: 0.88,
-      metalness: 0.05
-    });
-
-    const tintedGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x07192b,
-      metalness: 0.1,
-      roughness: 0.06,
-      clearcoat: 1.0
-    });
-
-    function buildHyperRealisticMech(key, cfg) {
+    function createCombatUnit(key, cfg) {
       const root = new THREE.Group();
       root.position.set(...cfg.pos);
       root.rotation.y = cfg.rotY;
-      root.scale.setScalar(cfg.scale);
+      scene.add(root);
 
-      const clearcoatPaintMat = new THREE.MeshPhysicalMaterial({
+      const primaryMat = new THREE.MeshPhysicalMaterial({
         color: cfg.primary,
         metalness: 0.78,
         roughness: 0.24,
+        clearcoat: 0.9,
         bumpMap: tex.armorBumpTex,
-        bumpScale: 0.018,
-        clearcoat: 0.92
+        bumpScale: 0.02
       });
+      const secondaryMat = new THREE.MeshStandardMaterial({ color: cfg.secondary, metalness: 0.7, roughness: 0.35 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, map: tex.carbonTex, metalness: 0.85, roughness: 0.4 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
 
-      const secondaryArmorMat = new THREE.MeshPhysicalMaterial({
-        color: cfg.secondary,
-        metalness: 0.82,
-        roughness: 0.28,
-        clearcoat: 0.75
-      });
-
-      const trimMetalMat = new THREE.MeshStandardMaterial({
-        color: cfg.chrome,
-        metalness: 0.94,
-        roughness: 0.16
-      });
-
-      const opticGlowMat = new THREE.MeshStandardMaterial({
-        color: cfg.visor,
-        emissive: cfg.visor,
-        emissiveIntensity: 3.2
-      });
-
-      // Floating Health Ring & Selection Beacon under each unit
-      const ringGeo = new THREE.RingGeometry(1.15, 1.38, 32);
-      ringGeo.rotateX(-Math.PI / 2);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: cfg.faction === 'AUTOBOT' ? 0xef4444 : 0xa855f7,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.65
-      });
-      const baseRing = new THREE.Mesh(ringGeo, ringMat);
+      const baseRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.38, 32),
+        new THREE.MeshBasicMaterial({
+          color: cfg.faction === 'AUTOBOT' ? 0xef4444 : 0xa855f7,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.5
+        })
+      );
+      baseRing.rotation.x = -Math.PI / 2;
       baseRing.position.y = 0.04;
       root.add(baseRing);
 
-      // A. ROBOT FORM
+      // Articulated Robot Mesh
       const robotGroup = new THREE.Group();
       root.add(robotGroup);
 
@@ -901,462 +778,165 @@
       pelvis.position.y = 2.15;
       robotGroup.add(pelvis);
 
-      const coreFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.82), endoskeletonMat);
-      coreFrame.castShadow = true;
-      pelvis.add(coreFrame);
-
-      const torso = new THREE.Group();
-      torso.position.y = 0.35;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 0.78), primaryMat);
+      torso.position.y = 0.65;
+      torso.castShadow = true;
       pelvis.add(torso);
 
-      const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.46, 1.35, 12), endoskeletonMat);
-      innerCore.position.y = 0.65;
-      torso.add(innerCore);
-
-      [-0.42, 0.42].forEach((cx) => {
-        const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.42), clearcoatPaintMat);
-        chestPlate.position.set(cx, 0.85, 0.36);
-        chestPlate.rotation.y = cx * -0.22;
-        chestPlate.castShadow = true;
-        torso.add(chestPlate);
-
-        const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, 0.08), tintedGlassMat);
-        windshield.position.set(cx, 0.88, 0.56);
-        windshield.rotation.y = cx * -0.22;
-        torso.add(windshield);
-      });
-
-      const chestVent = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.24), opticGlowMat);
-      chestVent.position.set(0, 0.38, 0.46);
-      torso.add(chestVent);
-
-      if (cfg.altType === 'semi_truck' || cfg.altType === 'pickup_truck') {
-        [-0.84, 0.84].forEach((sx) => {
-          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 1.45, 12), pistonChromeMat);
-          stack.position.set(sx, 1.15, -0.45);
-          torso.add(stack);
-        });
-      }
-      if (cfg.altType === 'fighter_jet') {
-        [-1.15, 1.15].forEach((wx, idx) => {
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.62), clearcoatPaintMat);
-          wing.position.set(wx, 0.98, -0.42);
-          wing.rotation.z = idx === 0 ? 0.38 : -0.38;
-          torso.add(wing);
-        });
-      }
+      const chestCore = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.84), glowMat);
+      chestCore.position.y = 0.75;
+      pelvis.add(chestCore);
 
       const head = new THREE.Group();
-      head.position.set(0, 1.52, 0.04);
-      torso.add(head);
+      head.position.y = 1.48;
+      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.48), secondaryMat);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.51), glowMat);
+      visor.position.y = 0.05;
+      head.add(helmet, visor);
+      pelvis.add(head);
 
-      const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.54), secondaryArmorMat);
-      cranium.castShadow = true;
-      head.add(cranium);
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.88, 1.05, 0);
+      const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.38), primaryMat);
+      lArmMesh.position.y = -0.45;
+      lArmMesh.castShadow = true;
+      leftArm.add(lArmMesh);
+      pelvis.add(leftArm);
 
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.1), opticGlowMat);
-      visor.position.set(0, 0.08, 0.26);
-      head.add(visor);
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.88, 1.05, 0);
+      const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.15, 0.38), primaryMat);
+      rArmMesh.position.y = -0.45;
+      rArmMesh.castShadow = true;
+      const cannonBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.9, 10), frameMat);
+      cannonBarrel.rotation.x = Math.PI / 2;
+      cannonBarrel.position.set(0, -0.75, 0.38);
+      rightArm.add(rArmMesh, cannonBarrel);
+      pelvis.add(rightArm);
 
-      function createArticulatedArm(side) {
-        const shoulderPivot = new THREE.Group();
-        shoulderPivot.position.set(side * 1.08, 1.05, 0);
-        torso.add(shoulderPivot);
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.36, 0, 0);
+      const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, 0.48), secondaryMat);
+      lLegMesh.position.y = -0.95;
+      lLegMesh.castShadow = true;
+      leftLeg.add(lLegMesh);
+      pelvis.add(leftLeg);
 
-        const pauldron = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.66, 0.72), clearcoatPaintMat);
-        pauldron.castShadow = true;
-        shoulderPivot.add(pauldron);
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.36, 0, 0);
+      const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, 0.48), secondaryMat);
+      rLegMesh.position.y = -0.95;
+      rLegMesh.castShadow = true;
+      rightLeg.add(rLegMesh);
+      pelvis.add(rightLeg);
 
-        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.76, 0.52), secondaryArmorMat);
-        forearm.position.set(0, -0.95, 0.08);
-        forearm.castShadow = true;
-        shoulderPivot.add(forearm);
-
-        let muzzle = null;
-        if (side === -1) {
-          if (cfg.hasCannon) {
-            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.85, 14), pistonChromeMat);
-            barrel.rotation.x = Math.PI / 2;
-            barrel.position.set(0, -0.95, 0.95);
-            shoulderPivot.add(barrel);
-          }
-          muzzle = new THREE.Object3D();
-          muzzle.position.set(0, -0.95, 1.45);
-          shoulderPivot.add(muzzle);
-        }
-        return { shoulderPivot, muzzle };
-      }
-
-      const leftArm = createArticulatedArm(1);
-      const rightArm = createArticulatedArm(-1);
-
-      function createArticulatedLeg(side) {
-        const hipPivot = new THREE.Group();
-        hipPivot.position.set(side * 0.45, -0.25, 0);
-        pelvis.add(hipPivot);
-
-        const thighCore = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.46), endoskeletonMat);
-        thighCore.position.y = -0.42;
-        hipPivot.add(thighCore);
-
-        const shin = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.02, 0.68), secondaryArmorMat);
-        shin.position.y = -1.36;
-        shin.castShadow = true;
-        hipPivot.add(shin);
-
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.92), endoskeletonMat);
-        foot.position.set(0, -1.82, 0.14);
-        hipPivot.add(foot);
-        return hipPivot;
-      }
-
-      const leftLeg = createArticulatedLeg(1);
-      const rightLeg = createArticulatedLeg(-1);
-
-      // B. TRUE CANONICAL ALT-MODE VEHICLE / JET / TANK / HELICOPTER / T-REX
+      // Authentic Alternate Vehicle / Jet / Dino / Helicopter Form
       const altGroup = new THREE.Group();
+      altGroup.visible = false;
       root.add(altGroup);
 
-      let mainRotor = null;
-      let tailRotor = null;
-      let dinoJaw = null;
+      let mainRotor = null, tailRotor = null, dinoJaw = null;
 
-      function addWheelPair(zPos, radius = 0.36, trackWidth = 0.82) {
-        [-trackWidth, trackWidth].forEach((xPos) => {
-          const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.26, 20), rubberTireMat);
-          tire.rotation.z = Math.PI / 2;
-          tire.position.set(xPos, radius, zPos);
-          tire.castShadow = true;
-          altGroup.add(tire);
-
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, 0.28, 14), pistonChromeMat);
-          rim.rotation.z = Math.PI / 2;
-          rim.position.set(xPos, radius, zPos);
-          altGroup.add(rim);
-        });
-      }
-
-      if (cfg.altType === 'semi_truck') {
-        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.88, 1.65), clearcoatPaintMat);
-        hood.position.set(0, 1.05, 1.35);
-        altGroup.add(hood);
-        const grille = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.82, 0.12), pistonChromeMat);
-        grille.position.set(0, 1.04, 2.2);
-        altGroup.add(grille);
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.48, 1.45), secondaryArmorMat);
-        cab.position.set(0, 1.42, -0.05);
-        altGroup.add(cab);
-        [-0.84, 0.84].forEach((sx) => {
-          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.95, 12), pistonChromeMat);
-          stack.position.set(sx, 1.65, -0.68);
-          altGroup.add(stack);
-        });
-        addWheelPair(1.55, 0.38, 0.82);
-        addWheelPair(-1.05, 0.38, 0.82);
-        addWheelPair(-1.88, 0.38, 0.82);
-      } else if (cfg.altType === 'sports_car' || cfg.altType === 'police_car') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.54, 3.65), clearcoatPaintMat);
-        body.position.set(0, 0.58, 0);
-        altGroup.add(body);
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 3.67), secondaryArmorMat);
-        stripe.position.set(0, 0.58, 0);
-        altGroup.add(stripe);
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.46, 1.68), secondaryArmorMat);
-        cabin.position.set(0, 1.02, -0.15);
-        altGroup.add(cabin);
-        if (cfg.altType === 'police_car') {
-          const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.18), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-          redBar.position.set(-0.28, 1.31, -0.12);
-          altGroup.add(redBar);
-          const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.18), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-          blueBar.position.set(0.28, 1.31, -0.12);
-          altGroup.add(blueBar);
-        }
-        addWheelPair(1.18, 0.34, 0.82);
-        addWheelPair(-1.18, 0.34, 0.82);
-      } else if (cfg.altType === 'pickup_truck' || cfg.altType === 'ambulance_suv') {
-        const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.72, 3.85), clearcoatPaintMat);
-        lowerBody.position.set(0, 0.76, 0);
-        altGroup.add(lowerBody);
-        const cabLength = cfg.altType === 'ambulance_suv' ? 2.65 : 1.55;
-        const cabZ = cfg.altType === 'ambulance_suv' ? -0.38 : 0.15;
-        const upperCab = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.64, cabLength), secondaryArmorMat);
-        upperCab.position.set(0, 1.38, cabZ);
-        altGroup.add(upperCab);
-        addWheelPair(1.25, 0.42, 0.86);
-        addWheelPair(-1.25, 0.42, 0.86);
-      } else if (cfg.altType === 'heavy_tank' || cfg.altType === 'cyber_tank') {
-        [-0.78, 0.78].forEach((tx) => {
-          const tread = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 3.85), rubberTireMat);
-          tread.position.set(tx, 0.32, 0);
-          altGroup.add(tread);
-        });
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.58, 3.45), clearcoatPaintMat);
-        hull.position.set(0, 0.62, 0);
-        altGroup.add(hull);
-        const turret = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.52, 1.65), secondaryArmorMat);
-        turret.position.set(0, 1.12, -0.15);
-        altGroup.add(turret);
-        const mainCannon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 2.55, 16), pistonChromeMat);
-        mainCannon.rotation.x = Math.PI / 2;
-        mainCannon.position.set(0, 1.14, 1.65);
-        altGroup.add(mainCannon);
-      } else if (cfg.altType === 'fighter_jet') {
-        const fuselage = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.44, 4.35), clearcoatPaintMat);
-        fuselage.position.set(0, 0.92, 0);
-        altGroup.add(fuselage);
-        const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.55, 4), secondaryArmorMat);
-        noseCone.rotation.x = Math.PI / 2;
-        noseCone.rotation.y = Math.PI / 4;
-        noseCone.position.set(0, 0.92, 2.85);
-        altGroup.add(noseCone);
-        const deltaWings = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.08, 1.55), clearcoatPaintMat);
-        deltaWings.position.set(0, 0.92, -0.35);
-        altGroup.add(deltaWings);
+      if (cfg.altType === 'fighter_jet') {
+        const fuselage = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.4, 8), primaryMat);
+        fuselage.rotation.x = Math.PI / 2;
+        fuselage.position.y = 0.6;
+        const wings = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.3), secondaryMat);
+        wings.position.set(0, 0.6, -0.2);
+        altGroup.add(fuselage, wings);
       } else if (cfg.altType === 'helicopter') {
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.15, 3.15), clearcoatPaintMat);
-        cabin.position.set(0, 0.92, 0.45);
-        altGroup.add(cabin);
-        const tailBoom = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 2.55), secondaryArmorMat);
-        tailBoom.position.set(0, 1.12, -2.25);
-        altGroup.add(tailBoom);
-        mainRotor = new THREE.Group();
-        mainRotor.position.set(0, 1.66, 0.45);
-        for (let b = 0; b < 3; b++) {
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 0.18), trimMetalMat);
-          blade.rotation.y = (b * Math.PI) / 3;
-          mainRotor.add(blade);
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 2.9), primaryMat);
+        hull.position.y = 0.7;
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 1.8), secondaryMat);
+        tail.position.set(0, 0.85, -1.9);
+        mainRotor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.06, 0.22), frameMat);
+        mainRotor.position.set(0, 1.28, 0.2);
+        tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.14), frameMat);
+        tailRotor.position.set(0.18, 0.9, -2.7);
+        altGroup.add(hull, tail, mainRotor, tailRotor);
+      } else if (cfg.altType === 'trex') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 2.4), primaryMat);
+        body.position.set(0, 1.25, -0.2);
+        const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 1.1), secondaryMat);
+        headBox.position.set(0, 1.95, 1.15);
+        dinoJaw = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.95), frameMat);
+        dinoJaw.position.set(0, 1.55, 1.15);
+        altGroup.add(body, headBox, dinoJaw);
+      } else {
+        const isBig = cfg.altType === 'semi_truck' || cfg.altType === 'tank' || cfg.altType === 'heavy_pickup';
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(isBig ? 1.45 : 1.25, isBig ? 1.05 : 0.68, isBig ? 3.2 : 2.7), primaryMat);
+        chassis.position.y = isBig ? 0.75 : 0.55;
+        chassis.castShadow = true;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(isBig ? 1.25 : 1.05, 0.62, 1.35), secondaryMat);
+        cabin.position.set(0, isBig ? 1.45 : 1.05, cfg.altType === 'semi_truck' ? 0.45 : -0.15);
+        altGroup.add(chassis, cabin);
+        if (cfg.altType === 'tank' || cfg.altType === 'cyber_cannon') {
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 2.2, 10), frameMat);
+          barrel.rotation.x = Math.PI / 2;
+          barrel.position.set(0, 1.45, 1.35);
+          altGroup.add(barrel);
         }
-        altGroup.add(mainRotor);
-        tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.14), trimMetalMat);
-        tailRotor.position.set(0.28, 1.25, -3.35);
-        altGroup.add(tailRotor);
-      } else if (cfg.altType === 'trex_dino') {
-        const dinoTorso = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.28, 2.25), clearcoatPaintMat);
-        dinoTorso.position.set(0, 1.65, 0);
-        dinoTorso.rotation.x = -0.25;
-        altGroup.add(dinoTorso);
-        const dinoTail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.45, 6), secondaryArmorMat);
-        dinoTail.rotation.x = -Math.PI * 0.45;
-        dinoTail.position.set(0, 1.45, -2.15);
-        altGroup.add(dinoTail);
-        const upperSkull = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 1.38), trimMetalMat);
-        upperSkull.position.set(0, 2.45, 1.55);
-        altGroup.add(upperSkull);
-        dinoJaw = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.28, 1.22), endoskeletonMat);
-        dinoJaw.position.set(0, 1.98, 1.48);
-        altGroup.add(dinoJaw);
       }
-
-      altGroup.visible = false;
-      altGroup.scale.setScalar(0.01);
-      scene.add(root);
 
       return {
-        key,
-        cfg,
-        root,
-        baseRing,
-        robotGroup,
-        altGroup,
-        mainRotor,
-        tailRotor,
-        dinoJaw,
-        pelvis,
-        head,
-        leftArm: leftArm.shoulderPivot,
-        rightArm: rightArm.shoulderPivot,
-        muzzle: rightArm.muzzle,
-        leftLeg,
-        rightLeg,
-        morph: 1.0,
-        targetMorph: 1.0,
-        hp: cfg.maxHp,
-        maxHp: cfg.maxHp,
-        alive: true,
-        recoil: 0,
-        aiCooldown: Math.random() * 1.5 + 0.5,
-        aiStrafeDir: Math.random() > 0.5 ? 1 : -1,
-        walkCycle: 0
+        key, cfg, root, baseRing, robotGroup, altGroup, pelvis, head, leftArm, rightArm, leftLeg, rightLeg,
+        mainRotor, tailRotor, dinoJaw,
+        hp: cfg.maxHp, maxHp: cfg.maxHp, alive: true,
+        morph: 1.0, targetMorph: 1.0, recoil: 0, walkCycle: Math.random() * 6,
+        aiCooldown: 1 + Math.random() * 2, aiStrafeDir: Math.random() > 0.5 ? 1 : -1
       };
     }
 
-    const units = {};
-    Object.entries(ROSTER).forEach(([k, cfg]) => {
-      units[k] = buildHyperRealisticMech(k, cfg);
+    Object.entries(UNIT_CONFIGS).forEach(([k, cfg]) => {
+      units[k] = createCombatUnit(k, cfg);
     });
 
     // =========================================================================
-    // 7. COLLISION DETECTION (COVER BEHIND BUILDINGS & ARENA BOUNDS)
+    // 6. ERGONOMIC 360 ANALOG JOYSTICK + KEYBOARD CONTROLS
     // =========================================================================
-    function resolveArenaCollisions(pos, radius = 1.15) {
-      // Arena boundary
-      pos.x = Math.max(-28, Math.min(28, pos.x));
-      pos.z = Math.max(-28, Math.min(28, pos.z));
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const joyVector = { x: 0, z: 0 };
+    let joyPointerId = null;
 
-      // Push out of intact buildings so players & AI can take solid cover!
-      for (const s of destructibleStructures) {
-        if (s.destroyed) continue;
-        const halfW = s.w * 0.5 + radius;
-        const halfD = s.d * 0.5 + radius;
-        const dx = pos.x - s.x;
-        const dz = pos.z - s.z;
-        if (Math.abs(dx) < halfW && Math.abs(dz) < halfD) {
-          const overlapX = halfW - Math.abs(dx);
-          const overlapZ = halfD - Math.abs(dz);
-          if (overlapX < overlapZ) {
-            pos.x += dx >= 0 ? overlapX : -overlapX;
-          } else {
-            pos.z += dz >= 0 ? overlapZ : -overlapZ;
-          }
-        }
+    function updateJoystickFromEvent(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
       }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVector.x = dx / maxR;
+      joyVector.z = dy / maxR;
     }
 
-    // =========================================================================
-    // 8. PROJECTILES, BUILDING DESTRUCTION & ELIMINATION COMBAT
-    // =========================================================================
-    const projectiles = [];
-    const explosionParticles = [];
-    const boltGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.5, 8);
-    boltGeo.rotateX(Math.PI / 2);
-    const sparkGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
-
-    let cameraShake = 0;
-    let activeUnitKey = 'optimus';
-    let battleFinished = false;
-
-    function spawnImpactSparks(pos, colorHex, count = 14) {
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-      for (let i = 0; i < count; i++) {
-        const p = new THREE.Mesh(sparkGeo, mat);
-        p.position.copy(pos);
-        const vel = new THREE.Vector3(
-          (Math.random() - 0.5) * 10,
-          Math.random() * 6 + 1.5,
-          (Math.random() - 0.5) * 10
-        );
-        scene.add(p);
-        explosionParticles.push({ mesh: p, vel, life: 0.55 });
-      }
-      cameraShake = Math.min(0.32, cameraShake + 0.08);
+    function resetJoystick() {
+      joyPointerId = null;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+      joyVector.x = 0;
+      joyVector.z = 0;
     }
 
-    function updateMatchStatus() {
-      const aliveAutobots = Object.values(units).filter((u) => u.alive && u.cfg.faction === 'AUTOBOT');
-      const aliveDecepticons = Object.values(units).filter((u) => u.alive && u.cfg.faction === 'DECEPTICON');
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystickFromEvent(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyPointerId) updateJoystickFromEvent(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joyZone.addEventListener('pointercancel', resetJoystick);
 
-      document.getElementById('autobots-alive').textContent = aliveAutobots.length;
-      document.getElementById('decepticons-alive').textContent = aliveDecepticons.length;
-
-      // Update active unit HP bar
-      const active = units[activeUnitKey];
-      const hpPct = Math.max(0, Math.round((active.hp / active.maxHp) * 100));
-      document.getElementById('active-hp-bar').style.width = hpPct + '%';
-      document.getElementById('active-hp-text').textContent = active.alive ? hpPct + '% HP' : 'הושמד!';
-
-      // Auto-switch player to an alive teammate if current unit gets eliminated
-      if (!active.alive) {
-        const sameFactionAlive = Object.values(units).find((u) => u.alive && u.cfg.faction === active.cfg.faction);
-        const anyAlive = Object.values(units).find((u) => u.alive);
-        if (sameFactionAlive) selectUnit(sameFactionAlive.key);
-        else if (anyAlive) selectUnit(anyAlive.key);
-      }
-
-      if (!battleFinished && (aliveAutobots.length === 0 || aliveDecepticons.length === 0)) {
-        battleFinished = true;
-        const autobotsWon = aliveAutobots.length > 0;
-        const modal = document.getElementById('victory-modal');
-        const title = document.getElementById('victory-title');
-        const desc = document.getElementById('victory-desc');
-        const badge = document.getElementById('victory-badge');
-
-        badge.textContent = autobotsWon ? 'AUTOBOTS VICTORY' : 'DECEPTICONS VICTORY';
-        title.textContent = autobotsWon ? '🛡️ הרובוטריקים ניצחו בקרב!' : '⚔️ השקרניקים ניצחו בקרב!';
-        desc.textContent = autobotsWon
-          ? `נותרו ${aliveAutobots.length} רובוטריקים בשדה הקרב. כוחות השקרניקים הושמדו!`
-          : `נותרו ${aliveDecepticons.length} שקרניקים בשדה הקרב. כוחות הרובוטריקים הובסו!`;
-        modal.classList.remove('hidden');
-      }
-    }
-
-    function damageUnit(target, dmg) {
-      if (!target.alive) return;
-      target.hp = Math.max(0, target.hp - dmg);
-      if (target.hp <= 0) {
-        target.alive = false;
-        target.root.visible = false;
-        spawnImpactSparks(target.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xf97316, 32);
-        audio.playCollapse();
-        const btn = document.querySelector(`.roster-btn[data-unit="${target.key}"]`);
-        if (btn) btn.classList.add('eliminated');
-      }
-      updateMatchStatus();
-    }
-
-    function fireUnitWeapon(shooterKey) {
-      const shooter = units[shooterKey];
-      if (!shooter || !shooter.alive) return;
-
-      const isDecepticon = shooter.cfg.faction === 'DECEPTICON';
-      const enemies = Object.values(units).filter((u) => u.alive && u.cfg.faction !== shooter.cfg.faction);
-      if (enemies.length === 0) return;
-
-      // Aim towards nearest enemy (or forward direction if player aimed manually)
-      let nearest = enemies[0];
-      let minDist = Infinity;
-      enemies.forEach((e) => {
-        const d = shooter.root.position.distanceTo(e.root.position);
-        if (d < minDist) {
-          minDist = d;
-          nearest = e;
-        }
-      });
-
-      // Face target when firing
-      const targetAngle = Math.atan2(
-        nearest.root.position.x - shooter.root.position.x,
-        nearest.root.position.z - shooter.root.position.z
-      );
-      shooter.root.rotation.y = targetAngle;
-
-      const startPos = new THREE.Vector3();
-      if (shooter.muzzle && shooter.morph > 0.5) {
-        shooter.muzzle.getWorldPosition(startPos);
-      } else {
-        shooter.root.getWorldPosition(startPos);
-        startPos.y += 1.4;
-      }
-
-      const endPos = nearest.root.position.clone();
-      endPos.y += 1.4;
-      // Slight tactical dispersion so buildings can intercept shots!
-      endPos.x += (Math.random() - 0.5) * 1.1;
-      endPos.z += (Math.random() - 0.5) * 1.1;
-
-      const colorHex = isDecepticon ? 0xf43f5e : 0x38bdf8;
-      const mesh = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: colorHex }));
-      mesh.position.copy(startPos);
-      mesh.lookAt(endPos);
-      scene.add(mesh);
-
-      const dir = endPos.clone().sub(startPos).normalize();
-      projectiles.push({
-        mesh,
-        dir,
-        faction: shooter.cfg.faction,
-        damage: shooterKey === activeUnitKey ? 24 : 14,
-        colorHex,
-        life: 1.4
-      });
-
-      shooter.recoil = 1.0;
-      audio.playCannon(isDecepticon);
-    }
-
-    // =========================================================================
-    // 9. DIRECT PLAYER INPUT (KEYBOARD WASD/ARROWS + ON-SCREEN TOUCH D-PAD)
-    // =========================================================================
     const keysPressed = {};
     window.addEventListener('keydown', (e) => {
       keysPressed[e.code] = true;
@@ -1371,26 +951,9 @@
       keysPressed[e.code] = false;
     });
 
-    function bindPadButton(id, code) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const start = (e) => { e.preventDefault(); keysPressed[code] = true; };
-      const end = (e) => { e.preventDefault(); keysPressed[code] = false; };
-      el.addEventListener('mousedown', start);
-      el.addEventListener('mouseup', end);
-      el.addEventListener('mouseleave', end);
-      el.addEventListener('touchstart', start, { passive: false });
-      el.addEventListener('touchend', end);
-    }
-    bindPadButton('pad-up', 'ArrowUp');
-    bindPadButton('pad-down', 'ArrowDown');
-    bindPadButton('pad-left', 'ArrowLeft');
-    bindPadButton('pad-right', 'ArrowRight');
-
     // =========================================================================
-    // 10. UI SELECTION, CAMERA DIRECTOR & GPS RADAR RENDERER
+    // 7. COLLISIONS, COMBAT TELEMETRY, CASUALTY LOG & VICTORY SYSTEM
     // =========================================================================
-    let cameraMode = 'player'; // 'player' | 'battle'
     const slider = document.getElementById('transform-slider');
     const morphPct = document.getElementById('morph-pct');
 
@@ -1398,31 +961,193 @@
       const u = units[key];
       if (!u || !u.alive) return;
       activeUnitKey = key;
-      const isAuto = u.cfg.faction === 'AUTOBOT';
-
-      document.getElementById('active-unit-title').textContent = u.cfg.name;
-      document.getElementById('active-unit-sub').textContent = u.cfg.subtitle;
-      const badge = document.getElementById('faction-badge');
-      const label = document.getElementById('faction-label');
-
-      badge.className = isAuto
-        ? 'w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]'
-        : 'w-2.5 h-2.5 rounded-full bg-purple-500 shadow-[0_0_12px_#a855f7]';
-      label.textContent = 'בשליטתך • ' + u.cfg.faction;
-      label.className = isAuto
-        ? 'text-[9px] font-cyber font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40'
-        : 'text-[9px] font-cyber font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40';
 
       document.querySelectorAll('.roster-btn').forEach((btn) => {
         btn.classList.remove('active-autobot', 'active-decepticon');
         if (btn.dataset.unit === key) {
-          btn.classList.add(isAuto ? 'active-autobot' : 'active-decepticon');
+          btn.classList.add(u.cfg.faction === 'AUTOBOT' ? 'active-autobot' : 'active-decepticon');
         }
       });
+
+      const isAuto = u.cfg.faction === 'AUTOBOT';
+      document.getElementById('active-unit-title').textContent = u.cfg.name;
+      document.getElementById('active-unit-sub').textContent = u.cfg.subtitle;
+      const badge = document.getElementById('faction-badge');
+      badge.className = isAuto
+        ? 'w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]'
+        : 'w-2.5 h-2.5 rounded-full bg-purple-500 shadow-[0_0_12px_#a855f7]';
 
       const pct = Math.round(u.targetMorph * 100);
       slider.value = pct;
       morphPct.textContent = pct;
+      updateMatchStatus();
+    }
+
+    function resolveArenaCollisions(pos) {
+      pos.x = THREE.MathUtils.clamp(pos.x, -26, 26);
+      pos.z = THREE.MathUtils.clamp(pos.z, -26, 26);
+      destructibleStructures.forEach((s) => {
+        if (s.destroyed) return;
+        const padX = s.w * 0.5 + 1.05;
+        const padZ = s.d * 0.5 + 1.05;
+        const dx = pos.x - s.x;
+        const dz = pos.z - s.z;
+        if (Math.abs(dx) < padX && Math.abs(dz) < padZ) {
+          if (padX - Math.abs(dx) < padZ - Math.abs(dz)) {
+            pos.x = s.x + Math.sign(dx || 1) * padX;
+          } else {
+            pos.z = s.z + Math.sign(dz || 1) * padZ;
+          }
+        }
+      });
+    }
+
+    function spawnImpactSparks(origin, colorHex, count = 12) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const spark = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), mat);
+        spark.position.copy(origin);
+        scene.add(spark);
+        explosionParticles.push({
+          mesh: spark,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 12, Math.random() * 8 + 2, (Math.random() - 0.5) * 12),
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+      cameraShake = Math.min(0.32, cameraShake + 0.08);
+    }
+
+    function fireUnitWeapon(shooterKey) {
+      const shooter = units[shooterKey];
+      if (!shooter || !shooter.alive || battleFinished) return;
+      shooter.recoil = 1.0;
+
+      const isDecep = shooter.cfg.faction === 'DECEPTICON';
+      const colorHex = isDecep ? 0xc084fc : 0x38bdf8;
+      if (shooterKey === activeUnitKey) audio.playCannon(isDecep);
+
+      const dir = new THREE.Vector3(Math.sin(shooter.root.rotation.y), 0, Math.cos(shooter.root.rotation.y)).normalize();
+
+      const enemies = Object.values(units).filter((e) => e.alive && e.cfg.faction !== shooter.cfg.faction);
+      if (enemies.length > 0) {
+        let bestEnemy = null;
+        let bestScore = Infinity;
+        enemies.forEach((e) => {
+          const toE = e.root.position.clone().sub(shooter.root.position);
+          toE.y = 0;
+          const dist = toE.length();
+          if (shooterKey !== activeUnitKey) {
+            if (dist < bestScore) { bestScore = dist; bestEnemy = e; }
+          } else if (dist < 26 && dir.dot(toE.clone().normalize()) > 0.65 && dist < bestScore) {
+            bestScore = dist; bestEnemy = e;
+          }
+        });
+        if (bestEnemy) {
+          dir.copy(bestEnemy.root.position).sub(shooter.root.position);
+          dir.y = 0;
+          dir.normalize();
+          shooter.root.rotation.y = Math.atan2(dir.x, dir.z);
+        }
+      }
+
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 8, 8),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      bolt.position.copy(shooter.root.position).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(dir, 1.35);
+      scene.add(bolt);
+
+      projectiles.push({
+        mesh: bolt,
+        dir,
+        faction: shooter.cfg.faction,
+        ownerKey: shooterKey,
+        colorHex,
+        damage: shooterKey === activeUnitKey ? 26 : 14,
+        life: 1.4
+      });
+    }
+
+    function updateMatchStatus() {
+      let autoAlive = 0, decepAlive = 0;
+      let autoHpSum = 0, autoMaxSum = 0;
+      let decepHpSum = 0, decepMaxSum = 0;
+
+      Object.values(units).forEach((u) => {
+        const isAuto = u.cfg.faction === 'AUTOBOT';
+        if (isAuto) {
+          autoMaxSum += u.maxHp;
+          if (u.alive) { autoAlive++; autoHpSum += Math.max(0, u.hp); }
+        } else {
+          decepMaxSum += u.maxHp;
+          if (u.alive) { decepAlive++; decepHpSum += Math.max(0, u.hp); }
+        }
+
+        const btn = document.querySelector(`.roster-btn[data-unit="${u.key}"]`);
+        if (btn) {
+          const unitPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
+          btn.textContent = u.alive ? `${u.cfg.labelHe} ${unitPct}%` : `💀 ${u.cfg.labelHe}`;
+        }
+      });
+
+      const autoPowerPct = Math.round((autoHpSum / Math.max(1, autoMaxSum)) * 100);
+      const decepPowerPct = Math.round((decepHpSum / Math.max(1, decepMaxSum)) * 100);
+
+      document.getElementById('autobots-alive').textContent = autoAlive;
+      document.getElementById('decepticons-alive').textContent = decepAlive;
+      document.getElementById('autobots-power-pct').textContent = `${autoPowerPct}%`;
+      document.getElementById('decepticons-power-pct').textContent = `${decepPowerPct}%`;
+      document.getElementById('autobots-power-bar').style.width = `${autoPowerPct}%`;
+      document.getElementById('decepticons-power-bar').style.width = `${decepPowerPct}%`;
+
+      const activeU = units[activeUnitKey];
+      if (activeU) {
+        const pct = Math.max(0, Math.round((activeU.hp / activeU.maxHp) * 100));
+        document.getElementById('active-hp-bar').style.width = `${pct}%`;
+        document.getElementById('active-hp-text').textContent = `${pct}% HP`;
+      }
+
+      const feedEl = document.getElementById('casualty-feed-text');
+      if (fallenHistory.length === 0) {
+        feedEl.textContent = 'כל היחידות כשירות לקרב • 0 הרוגים';
+      } else {
+        const recent = fallenHistory.slice(-3).join('  |  ');
+        feedEl.textContent = `הרוגים (${fallenHistory.length}): ${recent}`;
+      }
+
+      if (!battleFinished && (autoAlive === 0 || decepAlive === 0)) {
+        battleFinished = true;
+        const autobotsWon = decepAlive === 0;
+        document.getElementById('victory-title').textContent = autobotsWon ? 'הרובוטריקים ניצחו! 🛡️' : 'השקרניקים ניצחו! ⚔️';
+        document.getElementById('victory-desc').textContent = autobotsWon
+          ? `כל 6 השקרניקים הושמדו! נותרו ${autoAlive} רובוטריקים עם ${autoPowerPct}% כוח צוות.`
+          : `כל 5 הרובוטריקים הושמדו! נותרו ${decepAlive} שקרניקים עם ${decepPowerPct}% כוח צוות.`;
+        document.getElementById('victory-modal').classList.remove('hidden');
+      }
+    }
+
+    function damageUnit(target, dmg, attackerKey) {
+      if (!target.alive || battleFinished) return;
+      target.hp -= dmg;
+      if (target.hp <= 0) {
+        target.hp = 0;
+        target.alive = false;
+        target.root.visible = false;
+        spawnImpactSparks(target.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xf97316, 28);
+        audio.playCollapse();
+
+        const btn = document.querySelector(`.roster-btn[data-unit="${target.key}"]`);
+        if (btn) btn.classList.add('eliminated');
+
+        const killerName = attackerKey && units[attackerKey] ? units[attackerKey].cfg.labelHe : 'אש צולבת';
+        fallenHistory.push(`💀 ${target.cfg.labelHe} (חוסל ע"י ${killerName})`);
+
+        if (target.key === activeUnitKey) {
+          const nextAlly = Object.values(units).find((u) => u.alive && u.cfg.faction === target.cfg.faction)
+            || Object.values(units).find((u) => u.alive);
+          if (nextAlly) selectUnit(nextAlly.key);
+        }
+      }
       updateMatchStatus();
     }
 
@@ -1438,6 +1163,7 @@
 
     function resetFullBattle() {
       battleFinished = false;
+      fallenHistory.length = 0;
       document.getElementById('victory-modal').classList.add('hidden');
       Object.values(units).forEach((u) => {
         u.hp = u.maxHp;
@@ -1484,7 +1210,9 @@
       soundBtn.textContent = audio.enabled ? '🔊 סאונד' : '🔇 מושתק';
     });
 
-    // Live GPS Tactical Radar Canvas
+    // =========================================================================
+    // 8. LIVE GPS TACTICAL RADAR MINIMAP
+    // =========================================================================
     const radarCanvas = document.getElementById('gps-radar');
     const radarCtx = radarCanvas.getContext('2d');
 
@@ -1493,7 +1221,6 @@
       const h = radarCanvas.height;
       radarCtx.clearRect(0, 0, w, h);
 
-      // Grid & Sweep
       radarCtx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
       radarCtx.lineWidth = 1;
       radarCtx.beginPath();
@@ -1503,7 +1230,6 @@
       radarCtx.stroke();
 
       const mapScale = (w * 0.46) / 28;
-      // Draw intact buildings on GPS radar
       destructibleStructures.forEach((s) => {
         if (s.destroyed) return;
         const rx = w / 2 + s.x * mapScale;
@@ -1512,7 +1238,6 @@
         radarCtx.fillRect(rx - 3, rz - 3, 6, 6);
       });
 
-      // Draw Autobots & Decepticons
       Object.values(units).forEach((u) => {
         if (!u.alive) return;
         const rx = w / 2 + u.root.position.x * mapScale;
@@ -1537,13 +1262,12 @@
     });
 
     // =========================================================================
-    // 11. KINEMATICS, AUTONOMOUS SQUAD AI & MAIN 4K RENDER LOOP
+    // 9. KINEMATICS, AUTONOMOUS SQUAD AI & MAIN 4K RENDER LOOP
     // =========================================================================
     function updateUnitKinematics(u, time, isMoving) {
       const m = u.morph;
       const inv = 1 - m;
 
-      // Highlight ring for currently controlled unit
       if (u.key === activeUnitKey) {
         u.baseRing.material.color.setHex(0x38bdf8);
         u.baseRing.material.opacity = 0.9;
@@ -1596,25 +1320,26 @@
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
+      const elapsed = clock.elapsedTime;
 
-      // 1. Player Direct Movement (Faster in Vehicle/Jet Alt-Mode!)
+      // 1. Player Direct Movement (Ergonomic 360 Joystick + WASD/Arrows)
       const player = units[activeUnitKey];
       let playerMoved = false;
       if (player && player.alive && !battleFinished) {
-        let moveX = 0;
-        let moveZ = 0;
+        let moveX = joyVector.x;
+        let moveZ = joyVector.z;
         if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveZ -= 1;
         if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveZ += 1;
         if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveX -= 1;
         if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveX += 1;
 
-        if (moveX !== 0 || moveZ !== 0) {
-          const len = Math.hypot(moveX, moveZ);
-          moveX /= len;
-          moveZ /= len;
-          // Vehicle / Jet mode moves 75% faster than Robot mode!
-          const speed = (1 - player.morph) * 7.5 + 7.5;
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 0.08) {
+          if (len > 1) {
+            moveX /= len;
+            moveZ /= len;
+          }
+          const speed = (1 - player.morph) * 8.0 + 8.0;
           player.root.position.x += moveX * speed * dt;
           player.root.position.z += moveZ * speed * dt;
           player.root.rotation.y = Math.atan2(moveX, moveZ);
@@ -1624,7 +1349,7 @@
         }
       }
 
-      // 2. Autonomous AI Squad Movement, Cover & Combat for All Other Units
+      // 2. Autonomous AI Squad Movement, Cover & Combat
       Object.values(units).forEach((u) => {
         if (!u.alive) return;
         u.morph += (u.targetMorph - u.morph) * Math.min(1, dt * 5.2);
@@ -1646,7 +1371,6 @@
             const dist = toEnemy.length();
             if (dist > 0.01) toEnemy.normalize();
 
-            // Tactical movement: advance if far, strafe around cover if in combat range
             const perp = new THREE.Vector3(-toEnemy.z * u.aiStrafeDir, 0, toEnemy.x * u.aiStrafeDir);
             const moveVec = new THREE.Vector3();
             if (dist > 14) moveVec.addScaledVector(toEnemy, 0.85);
@@ -1661,7 +1385,6 @@
               isMoving = true;
             }
 
-            // AI occasionally transforms between vehicle & robot!
             u.aiCooldown -= dt;
             if (u.aiCooldown <= 0) {
               u.aiCooldown = 1.4 + Math.random() * 1.8;
@@ -1676,14 +1399,13 @@
         updateUnitKinematics(u, elapsed, isMoving);
       });
 
-      // 3. Projectiles hitting Destructible Buildings OR Enemy Units!
+      // 3. Projectiles hitting Destructible Buildings OR Enemy Units
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
         p.mesh.position.addScaledVector(p.dir, dt * 36);
         p.life -= dt;
         let hit = false;
 
-        // Check collision against Destructible Buildings (Cover)
         for (const s of destructibleStructures) {
           if (s.destroyed) continue;
           const currentH = s.h * Math.max(0.15, s.hp / s.maxHp);
@@ -1699,14 +1421,13 @@
           }
         }
 
-        // Check collision against Enemy Units
         if (!hit) {
           for (const target of Object.values(units)) {
             if (!target.alive || target.cfg.faction === p.faction) continue;
             const dx = p.mesh.position.x - target.root.position.x;
             const dz = p.mesh.position.z - target.root.position.z;
             if (dx * dx + dz * dz < 1.65 && p.mesh.position.y < 3.6) {
-              damageUnit(target, p.damage);
+              damageUnit(target, p.damage, p.ownerKey);
               spawnImpactSparks(p.mesh.position, p.colorHex, 16);
               hit = true;
               break;
