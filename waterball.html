@@ -1901,6 +1901,8 @@
         smoothVel: new THREE.Vector3(),
         swimRatio: 0,
         phase: Math.random() * Math.PI * 2,
+        cadence: 0.84 + Math.random() * 0.34,
+        idleYawOffset: (Math.random() - 0.5) * 0.45,
         thinkTimer: Math.random() * 0.6,
         aiTarget: new THREE.Vector3(),
         throwAnim: 0
@@ -2153,6 +2155,31 @@
       playSplashSFX(0.9);
     }
 
+    function handleGoalScored(scoringTeam) {
+      const scoringNat = scoringTeam === 0 ? matchState.homeNat : matchState.awayNat;
+      if (scoringTeam === 0) matchState.homeGoals++;
+      else matchState.awayGoals++;
+
+      matchState.ballInFlight = false;
+      matchState.ballVel.set(0, 0, 0);
+      matchState.goalPauseTimer = 2.4;
+
+      const banner = document.getElementById('goal-announcement');
+      const subEl = document.getElementById('goal-ann-sub');
+      const mainEl = document.getElementById('goal-ann-main');
+      if (banner && subEl && mainEl) {
+        subEl.textContent = `WORLD AQUATICS GOAL • ${matchState.homeNat.id} ${matchState.homeGoals} - ${matchState.awayGoals} ${matchState.awayNat.id}`;
+        mainEl.textContent = `${scoringNat.flag} ${scoringNat.name.toUpperCase()} SCORES!`;
+        banner.classList.remove('hidden');
+      }
+
+      spawnSplashBurst(matchState.ballPos.x, matchState.ballPos.z, 18);
+      playWhistleSFX(0.55);
+      speakAnnouncer(`Goal for ${scoringNat.name}! The score is now ${matchState.homeNat.name} ${matchState.homeGoals}, ${matchState.awayNat.name} ${matchState.awayGoals}.`, true);
+      resetFaceoff(scoringTeam === 0 ? 1 : 0);
+      updateMatchHud();
+    }
+
     function lerpAngle(a, b, t) {
       let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diff < -Math.PI) diff += Math.PI * 2;
@@ -2161,18 +2188,19 @@
 
     function updateMatchSimulation(dt) {
       if (!matchState.active) {
-        // Gentle idle treading in background preview
-        swimmers.forEach(sw => {
-          sw.phase += dt * 6.5;
+        // Desynchronized natural treading in background preview
+        swimmers.forEach((sw, idx) => {
+          sw.phase += dt * 6.2 * sw.cadence;
           const eggL = sw.phase * 1.4;
           const eggR = sw.phase * 1.4 + Math.PI;
-          sw.torsoGroup.position.y = -0.40 + Math.sin(sw.phase * 2) * 0.02;
-          sw.legL.hipPivot.rotation.x = -0.65 + Math.sin(eggL) * 0.22;
-          sw.legL.hipPivot.rotation.z = -0.45 + Math.cos(eggL) * 0.20;
-          sw.legL.kneePivot.rotation.x = 1.15 + Math.sin(eggL - 0.8) * 0.32;
-          sw.legR.hipPivot.rotation.x = -0.65 + Math.sin(eggR) * 0.22;
-          sw.legR.hipPivot.rotation.z = 0.45 - Math.cos(eggR) * 0.20;
-          sw.legR.kneePivot.rotation.x = 1.15 + Math.sin(eggR - 0.8) * 0.32;
+          sw.torsoGroup.position.y = -0.40 + Math.sin(sw.phase * 2) * 0.025;
+          sw.torsoGroup.rotation.z = Math.sin(sw.phase * 0.9) * 0.05;
+          sw.legL.hipPivot.rotation.x = -0.65 + Math.sin(eggL) * 0.24;
+          sw.legL.hipPivot.rotation.z = -0.45 + Math.cos(eggL) * 0.22;
+          sw.legL.kneePivot.rotation.x = 1.15 + Math.sin(eggL - 0.8) * 0.34;
+          sw.legR.hipPivot.rotation.x = -0.65 + Math.sin(eggR) * 0.24;
+          sw.legR.hipPivot.rotation.z = 0.45 - Math.cos(eggR) * 0.22;
+          sw.legR.kneePivot.rotation.x = 1.15 + Math.sin(eggR - 0.8) * 0.34;
         });
         return;
       }
@@ -2225,6 +2253,18 @@
 
       const homeStats = getPowerStats(matchState.homeNat);
       const awayStats = getPowerStats(matchState.awayNat);
+
+      // Identify the single closest chaser per team when ball is loose
+      let closestHomeChaser = -1, closestAwayChaser = -1;
+      if (matchState.ballInFlight) {
+        let bestH = Infinity, bestA = Infinity;
+        swimmers.forEach((s, i) => {
+          if (s.isGK) return;
+          const d = s.pos.distanceTo(matchState.ballPos);
+          if (s.teamIndex === 0 && d < bestH) { bestH = d; closestHomeChaser = i; }
+          if (s.teamIndex === 1 && d < bestA) { bestA = d; closestAwayChaser = i; }
+        });
+      }
 
       // Update Ball Physics
       if (matchState.ballInFlight) {
@@ -2301,20 +2341,26 @@
         } else {
           sw.thinkTimer -= dt;
           if (sw.thinkTimer <= 0) {
-            sw.thinkTimer = 0.28 + Math.random() * 0.22;
+            sw.thinkTimer = 0.24 + Math.random() * 0.28;
             const holder = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
             const attackGoalZ = isHome ? -POOL_HALF_L : POOL_HALF_L;
             const defendGoalZ = isHome ? POOL_HALF_L : -POOL_HALF_L;
+            const isDesignatedChaser = (isHome && idx === closestHomeChaser) || (!isHome && idx === closestAwayChaser);
 
             if (sw.isGK) {
               const clampX = Math.max(-1.45, Math.min(1.45, matchState.ballPos.x * 0.75));
               sw.aiTarget.set(clampX, 0, defendGoalZ + (isHome ? -1.1 : 1.1));
             } else if (idx === matchState.ballHolderIdx) {
-              // Ball carrier drives toward attacking 6m zone and decides pass/shoot
+              // Ball carrier drives into open lane toward attacking 6m zone
               const goalDist = Math.abs(sw.pos.z - attackGoalZ);
-              sw.aiTarget.set(sw.homePos.x * 0.65, 0, attackGoalZ + (isHome ? 6.2 : -6.2));
+              const laneDrift = Math.sin(sw.phase * 0.35 + sw.playerIndex) * 1.4;
+              sw.aiTarget.set(
+                Math.max(-POOL_HALF_W + 2.2, Math.min(POOL_HALF_W - 2.2, sw.homePos.x * 0.72 + laneDrift)),
+                0,
+                attackGoalZ + (isHome ? 6.0 : -6.0)
+              );
 
-              if (goalDist < 8.5 && Math.random() < 0.38) {
+              if (goalDist < 8.6 && Math.random() < 0.36) {
                 const shotAcc = 0.55 + (teamStats.atk - 70) * 0.012;
                 const aimX = (Math.random() - 0.5) * (3.1 - shotAcc);
                 launchBallToward(sw, new THREE.Vector3(aimX, 0.55, attackGoalZ), 18 + (teamStats.atk - 60) * 0.22);
@@ -2323,25 +2369,54 @@
                 const pick = mates[Math.floor(Math.random() * mates.length)];
                 if (pick) launchBallToward(sw, pick.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 15);
               }
-            } else if (matchState.ballInFlight) {
+            } else if (matchState.ballInFlight && isDesignatedChaser) {
+              // Only the nearest player per team sprints for a loose ball
               sw.aiTarget.copy(matchState.ballPos);
             } else if (holder && holder.teamIndex === sw.teamIndex) {
-              // Offensive support spacing
-              const pushZ = isHome ? -5.5 : 5.5;
-              sw.aiTarget.set(sw.homePos.x, 0, Math.max(-POOL_HALF_L + 2.5, Math.min(POOL_HALF_L - 2.5, sw.homePos.z + pushZ)));
-            } else if (holder) {
-              // Defensive marking / pressing
-              const pressFactor = 0.45 + teamNat.pressAggro * 0.4;
-              sw.aiTarget.lerpVectors(sw.homePos, holder.pos, pressFactor);
+              // Role-based offensive umbrella spacing (wings stay wide, drivers cut, 2m posts up)
+              const pushZ = isHome ? -5.8 : 5.8;
+              const dynamicCutX = Math.sin(sw.phase * 0.28 + sw.playerIndex * 1.7) * 1.35;
+              const dynamicCutZ = Math.cos(sw.phase * 0.24 + sw.playerIndex * 1.3) * 1.15;
+              sw.aiTarget.set(
+                Math.max(-POOL_HALF_W + 1.6, Math.min(POOL_HALF_W - 1.6, sw.homePos.x * 1.08 + dynamicCutX)),
+                0,
+                Math.max(-POOL_HALF_L + 2.4, Math.min(POOL_HALF_L - 2.4, sw.homePos.z + pushZ + dynamicCutZ))
+              );
+            } else {
+              // Individual man-to-man defensive assignment (each defender guards their own counterpart)
+              const oppTeamOffset = isHome ? 7 : 0;
+              const assignedOpp = swimmers[oppTeamOffset + sw.playerIndex];
+              if (assignedOpp) {
+                const goalSideZ = isHome ? 1.35 : -1.35;
+                const pressFactor = 0.52 + teamNat.pressAggro * 0.35;
+                const markSpot = assignedOpp.pos.clone().add(new THREE.Vector3(0, 0, goalSideZ));
+                sw.aiTarget.lerpVectors(sw.homePos, markSpot, pressFactor);
+              }
             }
           }
 
           const toTarget = sw.aiTarget.clone().sub(sw.pos);
           toTarget.y = 0;
           if (toTarget.length() > 0.45) {
-            desiredVel.copy(toTarget.normalize().multiplyScalar(maxSpeed * 0.88));
+            desiredVel.copy(toTarget.normalize().multiplyScalar(maxSpeed * (0.82 + (sw.cadence - 1) * 0.25)));
           }
         }
+
+        // Personal-space separation force so swimmers never merge into one clump
+        const sepForce = new THREE.Vector3(0, 0, 0);
+        const minPersonalSpace = 1.75;
+        for (let j = 0; j < swimmers.length; j++) {
+          if (j === idx) continue;
+          const other = swimmers[j];
+          const diff = sw.pos.clone().sub(other.pos);
+          diff.y = 0;
+          const dist = diff.length();
+          if (dist > 0.001 && dist < minPersonalSpace) {
+            const strength = ((minPersonalSpace - dist) / minPersonalSpace) * 3.4;
+            sepForce.addScaledVector(diff.normalize(), strength);
+          }
+        }
+        desiredVel.add(sepForce);
 
         // Smooth velocity damping so swimmers never jitter
         sw.smoothVel.lerp(desiredVel, Math.min(1, dt * 7.5));
@@ -2357,70 +2432,52 @@
         if (speedNow > 0.32) {
           const targetYaw = Math.atan2(sw.smoothVel.x, sw.smoothVel.z);
           sw.group.rotation.y = lerpAngle(sw.group.rotation.y, targetYaw, Math.min(1, dt * 8.0));
+        } else {
+          // Face the ball with subtle individual stance angle when treading
+          const toBallYaw = Math.atan2(matchState.ballPos.x - sw.pos.x, matchState.ballPos.z - sw.pos.z) + sw.idleYawOffset;
+          sw.group.rotation.y = lerpAngle(sw.group.rotation.y, toBallYaw, Math.min(1, dt * 3.5));
         }
 
         // Authentic Water Polo Buoyancy & Underwater Eggbeater Leg Kinematics
         const mR = sw.swimRatio;
-        sw.phase += dt * (7.5 + mR * 6.5);
+        sw.phase += dt * (7.2 + mR * 6.4) * sw.cadence;
         const eggL = sw.phase * 1.45;
         const eggR = sw.phase * 1.45 + Math.PI;
-        const verticalBob = Math.sin(sw.phase * 2.0) * 0.024;
+        const verticalBob = Math.sin(sw.phase * 2.0) * 0.025;
 
-        sw.torsoGroup.position.y = (-0.41 + verticalBob) * (1.0 - mR) + (-0.31 + verticalBob) * mR;
-        sw.torsoGroup.rotation.x = 0.46 * mR;
-        sw.headGroup.rotation.x = -0.34 * mR;
-        sw.torsoGroup.rotation.z = Math.sin(sw.phase) * 0.09 * mR;
+        sw.torsoGroup.position.y = -0.38 + verticalBob;
+        sw.torsoGroup.rotation.x = mR * 0.28;
+        sw.torsoGroup.rotation.z = Math.sin(sw.phase * 0.9) * (0.04 + mR * 0.06);
 
-        // Rotary eggbeater kick underwater
-        sw.legL.hipPivot.rotation.x = -0.68 - mR * 0.24 + Math.sin(eggL) * 0.24;
-        sw.legL.hipPivot.rotation.z = -0.48 + Math.cos(eggL) * 0.22;
-        sw.legL.kneePivot.rotation.x = 1.18 + Math.sin(eggL - 0.8) * 0.35;
-        sw.legL.kneePivot.rotation.z = Math.cos(eggL) * 0.26;
+        // Underwater Rotary Eggbeater Leg Kicks
+        sw.legL.hipPivot.rotation.x = -0.65 + Math.sin(eggL) * 0.26;
+        sw.legL.hipPivot.rotation.z = -0.45 + Math.cos(eggL) * 0.24;
+        sw.legL.kneePivot.rotation.x = 1.15 + Math.sin(eggL - 0.8) * 0.36;
 
-        sw.legR.hipPivot.rotation.x = -0.68 - mR * 0.24 + Math.sin(eggR) * 0.24;
-        sw.legR.hipPivot.rotation.z = 0.48 - Math.cos(eggR) * 0.22;
-        sw.legR.kneePivot.rotation.x = 1.18 + Math.sin(eggR - 0.8) * 0.35;
-        sw.legR.kneePivot.rotation.z = -Math.cos(eggR) * 0.26;
+        sw.legR.hipPivot.rotation.x = -0.65 + Math.sin(eggR) * 0.26;
+        sw.legR.hipPivot.rotation.z = 0.45 - Math.cos(eggR) * 0.24;
+        sw.legR.kneePivot.rotation.x = 1.15 + Math.sin(eggR - 0.8) * 0.36;
 
-        // Arm sculling vs freestyle stroke + throw windup
+        // Arm Sculling, Swimming & Throwing Motion
         if (sw.throwAnim > 0) {
-          sw.throwAnim -= dt;
-          sw.armR.shoulderPivot.rotation.x = -2.4 + (0.45 - sw.throwAnim) * 5.2;
-          sw.armR.elbowPivot.rotation.x = -0.4;
-        } else if (mR > 0.35) {
-          sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase) * 1.55 * mR;
-          sw.armL.shoulderPivot.rotation.z = -0.25;
+          sw.throwAnim = Math.max(0, sw.throwAnim - dt);
+          sw.armR.shoulderPivot.rotation.x = -2.4 + (0.45 - sw.throwAnim) * 6.5;
+          sw.armR.elbowPivot.rotation.x = -0.35;
+        } else if (mR > 0.25) {
+          sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase) * 1.35 * mR;
           sw.armL.elbowPivot.rotation.x = -0.45;
-          sw.armR.shoulderPivot.rotation.x = Math.sin(sw.phase + Math.PI) * 1.55 * mR;
-          sw.armR.shoulderPivot.rotation.z = 0.25;
+          sw.armR.shoulderPivot.rotation.x = Math.sin(sw.phase + Math.PI) * 1.35 * mR;
           sw.armR.elbowPivot.rotation.x = -0.45;
         } else {
-          // Water-sculling balance
-          sw.armL.shoulderPivot.rotation.x = -0.35 + Math.sin(eggL) * 0.18;
-          sw.armL.shoulderPivot.rotation.z = -0.55 + Math.cos(eggL) * 0.22;
-          sw.armL.elbowPivot.rotation.x = -0.65;
-          sw.armR.shoulderPivot.rotation.x = -0.35 + Math.sin(eggR) * 0.18;
-          sw.armR.shoulderPivot.rotation.z = 0.55 - Math.cos(eggR) * 0.22;
-          sw.armR.elbowPivot.rotation.x = -0.65;
+          sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase * 0.8) * 0.22;
+          sw.armL.shoulderPivot.rotation.z = -0.42 + Math.cos(sw.phase * 0.8) * 0.16;
+          sw.armL.elbowPivot.rotation.x = -0.55;
+          sw.armR.shoulderPivot.rotation.x = Math.cos(sw.phase * 0.8) * 0.22;
+          sw.armR.shoulderPivot.rotation.z = 0.42 - Math.sin(sw.phase * 0.8) * 0.16;
+          sw.armR.elbowPivot.rotation.x = -0.55;
         }
       });
 
-      updateMatchHud();
-    }
-
-    function handleGoalScored(scoringTeam) {
-      if (scoringTeam === 0) matchState.homeGoals++;
-      else matchState.awayGoals++;
-
-      const scorerNat = scoringTeam === 0 ? matchState.homeNat : matchState.awayNat;
-      document.getElementById('goal-ann-main').textContent = `${scorerNat.flag} ${scorerNat.name.toUpperCase()} SCORES!`;
-      document.getElementById('goal-announcement').classList.remove('hidden');
-      matchState.goalPauseTimer = 2.2;
-      spawnSplashBurst(matchState.ballPos.x, matchState.ballPos.z, 18);
-      playWhistleSFX(0.55);
-      playSplashSFX(1.5);
-      speakAnnouncer(`Goal for ${scorerNat.name}! The score is now ${matchState.homeNat.name} ${matchState.homeGoals}, ${matchState.awayNat.name} ${matchState.awayGoals}!`, true);
-      resetFaceoff(scoringTeam === 0 ? 1 : 0);
       updateMatchHud();
     }
 
