@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EXO-QUEST 4K: Interstellar Planetary Landing & Surface Survey</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+        #webgl-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .hud-glass {
+            background: rgba(6, 12, 26, 0.76);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+        }
+        .hud-card-hover {
+            transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+        }
+        .hud-card-hover:hover {
+            transform: translateY(-2px);
+            border-color: rgba(56, 189, 248, 0.65);
+            background: rgba(15, 28, 56, 0.88);
+        }
+        .choice-btn {
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+        }
+        .choice-btn:hover {
+            transform: translateX(4px);
+        }
+        @keyframes reentryFlash {
+            0%, 100% { opacity: 0.72; }
+            50% { opacity: 0.96; }
+        }
+        .reentry-overlay {
+            background: radial-gradient(circle at center, transparent 35%, rgba(251, 113, 36, 0.42) 72%, rgba(239, 68, 68, 0.82) 100%);
+            animation: reentryFlash 0.22s infinite ease-in-out;
+        }
+        @keyframes toastSlide {
+            0% { opacity: 0; transform: translate(-50%, 14px) scale(0.94); }
+            12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            86% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -24px) scale(0.96); }
+        }
+        .toast-anim {
+            animation: toastSlide 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* Custom subtle scrollbar for exoplanet catalog */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.4); border-radius: 9999px; }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen 4K WebGL Viewport -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Atmospheric Entry Plasma Overlay -->
+    <div id="reentry-fx" class="hidden fixed inset-0 pointer-events-none z-10 reentry-overlay"></div>
+
+    <!-- Reticle / Crosshair for First-Person Surface Survey -->
+    <div id="surface-reticle" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10 flex items-center justify-center">
+        <div class="w-6 h-6 rounded-full border border-cyan-300/60 flex items-center justify-center">
+            <div class="w-1 h-1 rounded-full bg-cyan-300"></div>
+        </div>
+    </div>
+
+    <!-- Top Utility Bar (Always visible minimal toggle + telemetry strip) -->
+    <div class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Mission Brand & Current Phase -->
+        <div class="hud-glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-extrabold text-slate-950 text-xs shadow-lg shadow-sky-500/30">
+                4K
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold tracking-wide text-white">EXO-QUEST 4K</span>
+                    <span id="stage-badge" class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                        STAGE 1: EARTH LEO
+                    </span>
+                </div>
+                <div id="location-subtitle" class="text-[11px] text-slate-400 truncate max-w-[230px] sm:max-w-[380px]">
+                    Low Earth Orbit • Altitude 408 km • Velocity 7.66 km/s
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Controls: Star Map, 4K Ultra Toggle, Audio, Hide HUD -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="btn-open-starmap" class="hud-glass hover:bg-sky-500/25 text-xs font-bold px-3 py-2 rounded-xl text-sky-300 border border-sky-400/40 transition flex items-center gap-1.5">
+                <span>🌌</span><span>Star Map</span>
+            </button>
+            <button id="btn-4k-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-emerald-300 border border-emerald-400/30 transition flex items-center gap-1" title="Toggle Native 4K High-DPI Pixel Ratio">
+                <span>✨</span><span id="label-4k">4K Native</span>
+            </button>
+            <button id="btn-audio-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-slate-200 transition" title="Toggle Procedural Space Audio">
+                <span id="icon-audio">🔊</span>
+            </button>
+            <button id="btn-hud-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-slate-300 transition" title="Toggle HUD Visibility (Key H)">
+                <span id="label-hud-btn">Hide HUD [H]</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Collapsible Main HUD Wrapper -->
+    <div id="hud-container" class="transition-opacity duration-200">
+
+        <!-- STAGE 1: EARTH ORBITAL LAUNCH CONSOLE (Bottom Center) -->
+        <div id="panel-earth-launch" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-[660px] hud-glass rounded-3xl p-4 sm:p-5 border border-sky-400/30">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div>
+                    <div class="text-[11px] font-mono-tech uppercase tracking-wider text-sky-400">Trans-Stellar Injection Readiness</div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">Depart Earth Orbit (Escape Velocity: 11.19 km/s)</h2>
+                </div>
+                <div class="flex items-center gap-3 bg-slate-900/80 px-3 py-2 rounded-2xl border border-white/10">
+                    <div>
+                        <div class="text-[10px] text-slate-400 uppercase">Orbital Vel</div>
+                        <div class="font-mono-tech text-sm sm:text-base font-bold text-emerald-400"><span id="earth-vel-val">7.66</span> km/s</div>
+                    </div>
+                    <div class="h-7 w-[1px] bg-white/10"></div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 uppercase">Altitude</div>
+                        <div class="font-mono-tech text-sm sm:text-base font-bold text-sky-300"><span id="earth-alt-val">408</span> km</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Velocity Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-3.5 border border-white/5">
+                <div id="earth-escape-bar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-100" style="width: 12%;"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Drag to inspect Earth's oceans, city lights & atmospheric limb. Ignite fusion drive to break Earth's gravity well and chart a course to real NASA-confirmed exoplanets.
+                </p>
+                <button id="btn-ignite-launch" class="w-full sm:w-auto shrink-0 px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/30 transition transform active:scale-95">
+                    🚀 IGNITE & DEPART EARTH
+                </button>
+            </div>
+        </div>
+
+        <!-- STAGE 2: INTERSTELLAR STAR MAP & REAL NASA/JWST EXOPLANET CATALOG -->
+        <div id="panel-starmap" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+            <div class="hud-glass rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden border border-sky-400/30">
+                <!-- Header -->
+                <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] font-mono-tech uppercase tracking-wider text-sky-400">NASA Exoplanet Archive & JWST Spectroscopic Catalog</div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">Select Target Exoplanet System</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-return-earth" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-white/10 transition">
+                            🌍 Return to Earth LEO
+                        </button>
+                        <button id="btn-close-starmap" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-500/80 text-slate-300 hover:text-white font-bold text-sm transition">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Body: Left Planet List + Right Scientific Telemetry & Landing Trigger -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
+                    <!-- Planet List -->
+                    <div id="exoplanet-list" class="lg:col-span-5 p-3 sm:p-4 border-b lg:border-b-0 lg:border-r border-white/10 space-y-2 overflow-y-auto max-h-[34vh] lg:max-h-none"></div>
+
+                    <!-- Detailed Telemetry & Scientific Model Basis -->
+                    <div class="lg:col-span-7 p-4 sm:p-6 flex flex-col justify-between gap-4 overflow-y-auto">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <span id="detail-spectral-badge" class="text-xs font-mono-tech px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                                    Host: M5.5Ve Red Dwarf (3,042 K)
+                                </span>
+                                <span id="detail-distance" class="text-xs font-mono-tech text-sky-300 font-bold">
+                                    4.24 Light-Years
+                                </span>
+                            </div>
+
+                            <h3 id="detail-name" class="text-2xl font-extrabold text-white mb-1">Proxima Centauri b</h3>
+                            <p id="detail-tagline" class="text-xs sm:text-sm text-cyan-300 font-medium mb-4">
+                                Nearest known exoplanet • Tidally locked terminator zone
+                            </p>
+
+                            <!-- Real Scientific Data Grid -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
+                                    <div class="text-[10px] text-slate-400 uppercase">Mass</div>
+                                    <div id="detail-mass" class="font-mono-tech text-sm font-bold text-white">1.07 M⊕</div>
+                                </div>
+                                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
+                                    <div class="text-[10px] text-slate-400 uppercase">Radius</div>
+                                    <div id="detail-radius" class="font-mono-tech text-sm font-bold text-white">~1.03 R⊕</div>
+                                </div>
+                                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
+                                    <div class="text-[10px] text-slate-400 uppercase">Eq. Temp</div>
+                                    <div id="detail-temp" class="font-mono-tech text-sm font-bold text-amber-300">234 K (-39°C)</div>
+                                </div>
+                                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
+                                    <div class="text-[10px] text-slate-400 uppercase">Gravity</div>
+                                    <div id="detail-gravity" class="font-mono-tech text-sm font-bold text-emerald-300">1.01 g</div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4 text-xs">
+                                <div class="bg-slate-900/60 p-2.5 rounded-xl border border-white/5">
+                                    <span class="text-slate-400">Orbital Period:</span>
+                                    <span id="detail-period" class="font-mono-tech font-bold text-slate-100 ml-1">11.186 days</span>
+                                </div>
+                                <div class="bg-slate-900/60 p-2.5 rounded-xl border border-white/5">
+                                    <span class="text-slate-400">Atmosphere:</span>
+                                    <span id="detail-atmo" class="font-mono-tech font-bold text-sky-300 ml-1">Thin / Stripped Candidate</span>
+                                </div>
+                            </div>
+
+                            <!-- Scientific Surface Reconstruction Transparency Note -->
+                            <div class="bg-sky-950/40 border border-sky-400/25 rounded-2xl p-3.5">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-1 flex items-center gap-1.5">
+                                    <span>🔬</span> Scientific Surface & Sky Model Basis
+                                </div>
+                                <p id="detail-science-basis" class="text-xs text-slate-300 leading-relaxed">
+                                    Reconstructed from ESO HARPS radial velocity mass constraints, GCM tidal-locking climate models, and M5.5Ve blackbody illumination.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons: Orbital Survey vs Direct Atmospheric Landing -->
+                        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                            <button id="btn-warp-orbit" class="flex-1 py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-white/15 transition">
+                                🛰️ Warp to Planetary Orbit
+                            </button>
+                            <button id="btn-initiate-landing" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-orange-500/25 transition">
+                                🪂 INITIATE ATMOSPHERIC LANDING
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STAGE 3: PLANETARY ORBITAL VIEW BAR -->
+        <div id="panel-planet-orbit" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-[650px] hud-glass rounded-3xl p-4 border border-amber-400/35">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div>
+                    <div class="text-[11px] font-mono-tech uppercase text-amber-400">High-Resolution Orbital Insertion Complete</div>
+                    <h3 id="orbit-planet-title" class="text-base font-extrabold text-white">Orbiting Proxima Centauri b</h3>
+                    <p id="orbit-planet-sub" class="text-xs text-slate-300">Inspect terminator biomes from orbit or begin surface entry descent.</p>
+                </div>
+                <button id="btn-orbit-land-now" class="w-full sm:w-auto shrink-0 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-rose-500/25 transition">
+                    🪂 DESCEND TO SURFACE
+                </button>
+            </div>
+        </div>
+
+        <!-- STAGE 4: SURFACE EXPLORATION HUD (Telemetry + Quest Log + Mobile Touch Controls) -->
+        <div id="panel-surface-hud" class="hidden">
+            <!-- Top-Left Surface Suit & Geophysical Telemetry -->
+            <div class="fixed top-20 left-3 sm:left-4 z-20 w-[265px] sm:w-[300px] hud-glass rounded-2xl p-3 border border-white/15">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-mono-tech uppercase text-cyan-300 font-bold">Surface Telemetry</span>
+                    <span class="font-mono-tech text-xs font-bold text-amber-300">XP: <span id="surf-xp">0</span></span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-tech mb-2.5">
+                    <div class="bg-slate-900/75 px-2 py-1.5 rounded-lg">
+                        <span class="text-slate-400 block text-[9px]">SURFACE TEMP</span>
+                        <span id="surf-temp" class="text-amber-300 font-bold">234 K</span>
+                    </div>
+                    <div class="bg-slate-900/75 px-2 py-1.5 rounded-lg">
+                        <span class="text-slate-400 block text-[9px]">GRAVITY</span>
+                        <span id="surf-grav" class="text-emerald-300 font-bold">1.01 g</span>
+                    </div>
+                    <div class="bg-slate-900/75 px-2 py-1.5 rounded-lg">
+                        <span class="text-slate-400 block text-[9px]">ELEVATION</span>
+                        <span id="surf-elev" class="text-sky-300 font-bold">+142 m</span>
+                    </div>
+                    <div class="bg-slate-900/75 px-2 py-1.5 rounded-lg">
+                        <span class="text-slate-400 block text-[9px]">SUIT SHIELD</span>
+                        <span id="surf-shield" class="text-emerald-400 font-bold">98%</span>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-300 flex items-center justify-between">
+                    <span>Sites Surveyed:</span>
+                    <span id="surf-sites-count" class="font-mono-tech font-bold text-cyan-300">0 / 3</span>
+                </div>
+            </div>
+
+            <!-- Top-Right Active Planetary Survey Quest Card -->
+            <div class="fixed top-20 right-3 sm:right-4 z-20 w-[265px] sm:w-[315px] hud-glass rounded-2xl p-3.5 border-l-4 border-l-cyan-400">
+                <div class="text-[10px] font-mono-tech uppercase tracking-wider text-cyan-300 mb-0.5">Active Planetary Quest</div>
+                <div id="surf-quest-title" class="text-sm font-extrabold text-white mb-1">Terminator Geological Survey</div>
+                <p id="surf-quest-desc" class="text-xs text-slate-300 leading-relaxed mb-2">
+                    Approach glowing survey beacons on the terrain and press <kbd class="px-1 bg-slate-800 rounded font-mono-tech">E</kbd> or click a beacon to execute a 1-2-3 Science Protocol.
+                </p>
+                <div id="surf-waypoint-list" class="space-y-1 text-xs"></div>
+                <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                    <button id="btn-launch-to-orbit" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-300 text-xs font-bold transition">
+                        🚀 Ascend to Orbit / Star Map
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom-Left Touch / On-Screen Movement & Jetpack Pad -->
+            <div class="fixed bottom-4 left-4 z-20 flex items-end gap-2">
+                <div class="hud-glass rounded-2xl p-2 grid grid-cols-3 gap-1 w-[132px]">
+                    <div></div>
+                    <button data-move="forward" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▲</button>
+                    <div></div>
+                    <button data-move="left" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">◀</button>
+                    <button data-move="back" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▼</button>
+                    <button data-move="right" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▶</button>
+                </div>
+                <button id="btn-jetpack" class="hud-glass active:bg-amber-500/40 rounded-2xl px-3.5 py-3 text-xs font-extrabold text-amber-300 border border-amber-400/35">
+                    🔥 JETPACK<br><span class="text-[10px] font-normal text-slate-300">[SPACE]</span>
+                </button>
+            </div>
+
+            <!-- Bottom-Right Controls Hint & Nearby Beacon Prompt -->
+            <div class="fixed bottom-4 right-4 z-20 flex flex-col items-end gap-2">
+                <button id="btn-interact-beacon" class="hidden px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/30 animate-bounce">
+                    🔬 ANALYZE WAYPOINT [E]
+                </button>
+                <div class="hidden sm:block hud-glass rounded-xl px-3 py-1.5 text-[11px] text-slate-300">
+                    Move: <kbd class="px-1 bg-slate-800 rounded font-mono-tech">WASD</kbd> • Look: <span class="text-cyan-300">Drag Mouse</span> • Jump/Jet: <kbd class="px-1 bg-slate-800 rounded font-mono-tech">Space</kbd> • Choices: <kbd class="px-1 bg-slate-800 rounded font-mono-tech">1 2 3</kbd>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLASSIC "1, 2, 3" SCIENTIFIC QUEST CHOICE MODAL (At Terrain Waypoints) -->
+        <div id="choice-modal" class="hidden fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="hud-glass rounded-3xl p-5 max-w-md w-full border border-cyan-400/40 shadow-2xl">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <span id="choice-icon" class="text-2xl">🔬</span>
+                        <div>
+                            <div id="choice-title" class="text-base font-extrabold text-white">Geological Sample Site</div>
+                            <div id="choice-subtitle" class="text-xs text-cyan-300">Select 1-2-3 Scientific Action</div>
+                        </div>
+                    </div>
+                    <button id="btn-close-choice" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-500/80 text-slate-300 hover:text-white font-bold text-xs transition">✕</button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <button id="sci-choice-1" class="choice-btn w-full text-left p-3 rounded-2xl bg-slate-900/90 hover:bg-sky-500/25 border border-sky-400/35 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-sky-400 text-slate-950 font-mono-tech font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <div>
+                            <div id="sci-1-title" class="text-xs sm:text-sm font-bold text-white">Spectroscopic Surface Scan</div>
+                            <div id="sci-1-desc" class="text-[11px] text-sky-300 mt-0.5">Non-invasive laser ablation • +40 XP</div>
+                        </div>
+                    </button>
+
+                    <button id="sci-choice-2" class="choice-btn w-full text-left p-3 rounded-2xl bg-slate-900/90 hover:bg-emerald-500/25 border border-emerald-400/35 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-400 text-slate-950 font-mono-tech font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <div>
+                            <div id="sci-2-title" class="text-xs sm:text-sm font-bold text-white">Deep Subsurface Core Drill</div>
+                            <div id="sci-2-desc" class="text-[11px] text-emerald-300 mt-0.5">Extract stratigraphic core • +75 XP</div>
+                        </div>
+                    </button>
+
+                    <button id="sci-choice-3" class="choice-btn w-full text-left p-3 rounded-2xl bg-gradient-to-r from-amber-500/20 to-rose-500/20 hover:from-amber-500/35 hover:to-rose-500/35 border border-amber-400/50 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-rose-500 text-slate-950 font-mono-tech font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <div>
+                            <div id="sci-3-title" class="text-xs sm:text-sm font-extrabold text-amber-300">Overdrive Seismic & Thermal Probe</div>
+                            <div id="sci-3-desc" class="text-[11px] text-rose-200 mt-0.5">Wildcard [3]: +120 XP discovery or thermal vent surge!</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Notification Toast Layer -->
+    <div id="toast-container" class="fixed inset-0 pointer-events-none z-50"></div>
+
+    <script>
+    /**
+     * ============================================================================
+     * EXO-QUEST 4K: INTERSTELLAR PLANETARY LANDING & SURFACE SURVEY
+     * Hyper-realistic 4K WebGL (Three.js + Custom GLSL Shaders)
+     * Real NASA / JWST Exoplanet Telemetry & Reconstructed Surface Biomes
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. PROCEDURAL SPACE & THRUSTER WEB AUDIO ENGINE
+    // ----------------------------------------------------------------------------
+    class SpaceAudioEngine {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.droneGain = null;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) {
+                    this.ctx = new AC();
+                    this.startAmbientBed();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            if (this.droneGain && this.ctx) {
+                this.droneGain.gain.setTargetAtTime(this.muted ? 0 : 0.045, this.ctx.currentTime, 0.1);
+            }
+            return this.muted;
+        }
+
+        startAmbientBed() {
+            if (!this.ctx) return;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            osc1.frequency.value = 55;   // Deep A1 sub-harmonic space hum
+            osc2.frequency.value = 82.4; // E2 fifth
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 180;
+
+            this.droneGain = this.ctx.createGain();
+            this.droneGain.gain.value = this.muted ? 0 : 0.045;
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(this.droneGain);
+            this.droneGain.connect(this.ctx.destination);
+
+            osc1.start();
+            osc2.start();
+        }
+
+        playThrusterBurn(duration = 2.6) {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const sr = this.ctx.sampleRate;
+            const buf = this.ctx.createBuffer(1, sr * duration, sr);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) {
+                data[i] = (Math.random() * 2 - 1);
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(140, this.ctx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(620, this.ctx.currentTime + duration * 0.7);
+            filter.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + duration);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.26, this.ctx.currentTime + 0.35);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start();
+        }
+
+        playScanChime(choiceIdx = 1) {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const freqs = choiceIdx === 3 ? [440, 554.37, 659.25, 880] : [523.25, 659.25, 783.99];
+            freqs.forEach((f, idx) => {
+                const now = this.ctx.currentTime + idx * 0.08;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = choiceIdx === 3 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            });
+        }
+    }
+
+    const spaceAudio = new SpaceAudioEngine();
+
+    // ----------------------------------------------------------------------------
+    // 2. REAL NASA / JWST EXOPLANET CATALOG & PHYSICAL PARAMETERS
+    // ----------------------------------------------------------------------------
+    const EXOPLANET_CATALOG = [
+        {
+            id: 'proxima_b',
+            name: 'Proxima Centauri b',
+            tagline: 'Nearest known exoplanet • Tidally locked terminator twilight zone',
+            distance: '4.24 Light-Years',
+            hostStar: 'Proxima Centauri (M5.5Ve, 3,042 K)',
+            mass: '1.07 M⊕',
+            radius: '~1.03 R⊕',
+            temp: '234 K (-39°C)',
+            gravity: '1.01 g',
+            period: '11.186 days',
+            atmosphere: 'Thin / Stripped Candidate',
+            atmoPressure: 0.25,
+            scienceBasis: 'Mass & 11.186-day orbit measured via ESO HARPS radial velocity. Because Proxima b is tidally locked to an active M5.5Ve flare star, 3D Global Climate Models predict frozen nightside glaciers meeting a twilight terminator sea and dark basaltic highlands.',
+            // Colors & Shader Parameters
+            starColor: '#ff5238',
+            starAngularSize: 1.65,
+            skyTop: '#160406',
+            skyHorizon: '#8c281c',
+            fogColor: '#5c1912',
+            planetBaseA: '#231918', // Dark basalt
+            planetBaseB: '#6e2c23', // Iron-oxide highlands
+            planetAccent: '#38bdf8', // Substellar / terminator meltwater
+            hasOcean: true,
+            oceanLevel: -0.65,
+            oceanColor: '#0c3547',
+            lavaGlow: 0.0,
+            terrainScale: 0.042,
+            terrainHeight: 7.5,
+            companions: [
+                { name: 'Alpha Centauri A/B Binary', color: '#fff3c4', size: 0.26, pos: [-45, 38, -70] }
+            ],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: 'Terminator Basalt Ridge',
+                    subtitle: 'Spectroscopic Regolith & Flare-Weathering Analysis',
+                    icon: '🪨',
+                    pos: [16, -14],
+                    choices: [
+                        { title: '1. Laser-Induced Breakdown Scan', desc: 'Confirm olivine & iron-oxide basalt composition (+40 XP)', xp: 40, log: 'Confirmed dark tholeiitic basalt weathered by M-dwarf XUV flares.' },
+                        { title: '2. Sub-Surface Permafrost Core', desc: 'Drill 1.5m into twilight glacier boundary (+75 XP)', xp: 75, log: 'Trapped ancient brines detected beneath regolith crust!' },
+                        { title: '3. Wildcard: Flare Magnetometer Surge', desc: 'Capture live Proxima Centauri superflare data (+120 XP)', xp: 120, log: '⚡ Recorded 10x solar-strength coronal mass ejection spectrum!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'Sub-Stellar Meltwater Basin',
+                    subtitle: 'Eyeball-Planet Liquid Ocean Boundary',
+                    icon: '🌊',
+                    pos: [-18, 12],
+                    choices: [
+                        { title: '1. Salinity & Density Assay', desc: 'Measure ocean mineral concentration (+40 XP)', xp: 40, log: 'Hypersaline liquid water stabilized by tidal heating.' },
+                        { title: '2. Atmospheric Transmission Probe', desc: 'Check for residual O2/CO2 spectral lines (+75 XP)', xp: 75, log: 'Trace CO2 and water vapor bands logged in archive.' },
+                        { title: '3. Wildcard: Abyssal Hydrothermal Sonar', desc: 'Ping deep ocean floor vents (+120 XP)', xp: 120, log: '🌋 Active sub-glacial hydrothermal plumes mapped at 1,400m depth!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'Alpha Centauri Binary Sightline',
+                    subtitle: 'Astrometric Parallax & Stellar Radiation Station',
+                    icon: '🔭',
+                    pos: [8, 22],
+                    choices: [
+                        { title: '1. High-Precision Parallax Fix', desc: 'Calibrate 4.24 ly interstellar baseline (+40 XP)', xp: 40, log: 'Sub-microarcsecond astrometric lock on Alpha Centauri A & B.' },
+                        { title: '2. XUV Flux Dosimetry', desc: 'Measure surface radiation shielding (+75 XP)', xp: 75, log: 'Surface XUV flux is ~30x Earth baseline during quiescent periods.' },
+                        { title: '3. Wildcard: Long-Baseline Radio Beacon', desc: 'Transmit telemetry burst to Sol (+120 XP)', xp: 120, log: '📡 Signal dispatched toward Sol; arrival in 4.24 years!' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'trappist_1e',
+            name: 'TRAPPIST-1 e',
+            tagline: 'Habitable-zone resonant world • Sister planets huge in a salmon sky',
+            distance: '40.7 Light-Years',
+            hostStar: 'TRAPPIST-1 (M8V Ultra-Cool Dwarf, 2,566 K)',
+            mass: '0.692 M⊕',
+            radius: '0.920 R⊕',
+            temp: '251 K (-22°C)',
+            gravity: '0.82 g',
+            period: '6.101 days',
+            atmosphere: 'Compact Secondary N2/CO2 Candidate',
+            atmoPressure: 0.85,
+            scienceBasis: 'Transit Timing Variations (TTVs) and JWST NIRSpec transmission spectroscopy constrain TRAPPIST-1 e to an Earth-density rocky core in the conservative habitable zone. Neighboring resonant planets (1d, 1f, 1g) pass within a few million km—appearing larger than Earth’s Moon in the crimson M8V sky.',
+            starColor: '#ff3b24',
+            starAngularSize: 2.35,
+            skyTop: '#1f0507',
+            skyHorizon: '#b83725',
+            fogColor: '#7a2015',
+            planetBaseA: '#332421',
+            planetBaseB: '#854534',
+            planetAccent: '#1d4ed8',
+            hasOcean: true,
+            oceanLevel: -0.25,
+            oceanColor: '#0e3a53',
+            lavaGlow: 0.0,
+            terrainScale: 0.048,
+            terrainHeight: 6.2,
+            companions: [
+                { name: 'TRAPPIST-1 f', color: '#e2e8f0', size: 1.35, pos: [-26, 26, -65] },
+                { name: 'TRAPPIST-1 d', color: '#fdba74', size: 0.95, pos: [28, 22, -62] },
+                { name: 'TRAPPIST-1 g', color: '#93c5fd', size: 0.72, pos: [-8, 36, -75] }
+            ],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: 'Resonant Archipelago Shore',
+                    subtitle: 'Tidal-Lock Coastal Erosion & Liquid Ocean Survey',
+                    icon: '🏝️',
+                    pos: [14, -12],
+                    choices: [
+                        { title: '1. Coastal Wave & Tide Gauge', desc: 'Measure gravitational tugs from TRAPPIST-1f (+40 XP)', xp: 40, log: 'Strong resonant tidal harmonics recorded across shoreline!' },
+                        { title: '2. JWST NIRSpec Cross-Calibration', desc: 'Sample atmospheric CO2/CH4 column density (+75 XP)', xp: 75, log: 'Compact secondary atmosphere confirmed; zero puffy H2 envelope.' },
+                        { title: '3. Wildcard: Deep-Sea Benthic Lander', desc: 'Deploy micro-submersible into 0.82g ocean (+120 XP)', xp: 120, log: '🌊 Discovered silicate-carbonate chimneys teeming with prebiotic organics!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'Crimson M8V Zenith Observatory',
+                    subtitle: 'Planetary Conjunction & Infrared Irradiance',
+                    icon: '🪐',
+                    pos: [-15, 16],
+                    choices: [
+                        { title: '1. Sister-World Albedo Imaging', desc: 'Resolve ice-bands on TRAPPIST-1f in sky (+40 XP)', xp: 40, log: 'High-resolution phase image of TRAPPIST-1f captured!' },
+                        { title: '2. Near-IR Photosynthetic Flux Scan', desc: 'Measure 900–1100 nm photon availability (+75 XP)', xp: 75, log: 'Near-infrared photon flux sufficient for low-light phototrophy.' },
+                        { title: '3. Wildcard: Inter-Planetary Laser Ping', desc: 'Bounce laser off TRAPPIST-1d orbital relay (+120 XP)', xp: 120, log: '🛰️ Round-trip light-time 18.4 seconds confirmed across resonant chain!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'Ochre Shield Volcano Caldera',
+                    subtitle: 'Outgassing & Mantle Volatiles',
+                    icon: '🌋',
+                    pos: [4, 21],
+                    choices: [
+                        { title: '1. Fumarole Gas Chromatography', desc: 'Analyze volcanic N2, H2O, and SO2 ratios (+40 XP)', xp: 40, log: 'Steady volcanic outgassing replenishes surface atmosphere.' },
+                        { title: '2. Paleomagnetic Core Orientation', desc: 'Check for planetary dynamo magnetic field (+75 XP)', xp: 75, log: '0.4 Gauss dipole magnetic field detected—shielding surface!' },
+                        { title: '3. Wildcard: Obsidian Geode Extraction', desc: 'Crack hydrothermal basaltic cavity (+120 XP)', xp: 120, log: '💎 Pristine hydrated mineral inclusions recovered for lab return!' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'lhs_3844b',
+            name: 'LHS 3844 b (Kuaʻkua)',
+            tagline: 'JWST-confirmed airless dark basalt world • Pitch-black starry sky',
+            distance: '48.5 Light-Years',
+            hostStar: 'LHS 3844 (M5V Red Dwarf, 3,036 K)',
+            mass: '~2.25 M⊕',
+            radius: '1.303 R⊕',
+            temp: '805 K (532°C Day)',
+            gravity: '1.32 g',
+            period: '0.463 days (11.1 hrs)',
+            atmosphere: 'None (Bare Rock Confirmed by Spitzer/JWST)',
+            atmoPressure: 0.0,
+            scienceBasis: 'Spitzer phase-curve observations (Kreidberg et al.) and JWST thermal emission measurements revealed zero heat redistribution, proving LHS 3844 b is a bare, airless rocky super-Earth coated in dark lunar-mare-like basalt with stark, razor-sharp shadows.',
+            starColor: '#ff5c42',
+            starAngularSize: 2.8,
+            skyTop: '#000000',
+            skyHorizon: '#050508',
+            fogColor: '#030305',
+            planetBaseA: '#141417', // Dark mare basalt
+            planetBaseB: '#2b2b33', // Crushed regolith
+            planetAccent: '#52525b',
+            hasOcean: false,
+            oceanLevel: -20,
+            oceanColor: '#000000',
+            lavaGlow: 0.15,
+            terrainScale: 0.055,
+            terrainHeight: 8.5,
+            companions: [],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: 'Bare-Rock Mare Basalt Plain',
+                    subtitle: 'Spitzer/JWST Phase-Curve Thermal Ground Truth',
+                    icon: '🌑',
+                    pos: [15, -15],
+                    choices: [
+                        { title: '1. Thermal Emissivity Calibration', desc: 'Verify 805 K zero-atmosphere blackbody curve (+40 XP)', xp: 40, log: 'Zero atmospheric scattering confirmed—vacuum pressure < 10^-9 Pa.' },
+                        { title: '2. Micrometeorite Space-Weathering Core', desc: 'Sample iron-nanophase darkened basalt (+75 XP)', xp: 75, log: 'Low albedo (0.08) matches weathered lunar-type basalt!' },
+                        { title: '3. Wildcard: Sub-Regolith Lava Tube Entry', desc: 'Scan shielded subterranean volcanic cavern (+120 XP)', xp: 120, log: '🕳️ Discovered 40m-wide stable lava tube shielded from 805 K glare!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'Tidal-Stress Tectonic Scarp',
+                    subtitle: '11.1-Hour Orbit Gravitational Flexing Zone',
+                    icon: '⛰️',
+                    pos: [-17, 13],
+                    choices: [
+                        { title: '1. Laser Extensometer Fault Check', desc: 'Measure crustal strain from 0.46-day orbit (+40 XP)', xp: 40, log: 'Continuous tidal flexing drives global network of thrust faults.' },
+                        { title: '2. Refractory Mineral Assay', desc: 'Scan titanium & calcium-aluminum inclusions (+75 XP)', xp: 75, log: 'High-titanium ilmenite deposits identified along scarp wall.' },
+                        { title: '3. Wildcard: Deep Mantle Seismograph', desc: 'Detonate thumper charge to image core (+120 XP)', xp: 120, log: '📊 Hemisphere-scale tectonic asymmetry mapped!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'High-Albedo Impact Crater Rim',
+                    subtitle: 'Freshly Excavated Subsurface Crust',
+                    icon: '☄️',
+                    pos: [6, 20],
+                    choices: [
+                        { title: '1. Ejecta Blanket Composition', desc: 'Compare fresh plagioclase vs dark basalt (+40 XP)', xp: 40, log: 'Bright crater rays reveal unweathered feldspar beneath dark crust.' },
+                        { title: '2. Solar Wind Implanted Helium-3', desc: 'Measure volatile implantation in regolith (+75 XP)', xp: 75, log: 'High concentration of M-dwarf wind-implanted isotopes.' },
+                        { title: '3. Wildcard: Metallic Impactor Fragment', desc: 'Recover nickel-iron core remnant (+120 XP)', xp: 120, log: '☄️ Intact extra-solar iron-nickel meteorite fragment secured!' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'k2_18b',
+            name: 'K2-18 b',
+            tagline: 'JWST Hycean World Candidate • Deep H2 atmosphere & global ocean',
+            distance: '124 Light-Years',
+            hostStar: 'K2-18 (M2.5V Red Dwarf, 3,457 K)',
+            mass: '8.63 M⊕',
+            radius: '2.61 R⊕',
+            temp: '255 K (-18°C)',
+            gravity: '1.27 g',
+            period: '32.94 days',
+            atmosphere: 'H2-Rich with CH4 & CO2 (JWST NIRISS/NIRSpec)',
+            atmoPressure: 1.6,
+            scienceBasis: 'JWST NIRISS and NIRSpec transmission spectra (Madhusudhan et al.) detected abundant methane (CH4) and carbon dioxide (CO2) with a depletion of ammonia—strongly supporting a Hycean world model with a global liquid water ocean beneath a dense hydrogen-rich atmosphere.',
+            starColor: '#ff7a59',
+            starAngularSize: 1.15,
+            skyTop: '#041326',
+            skyHorizon: '#2a6f8e',
+            fogColor: '#1b4d66',
+            planetBaseA: '#0f2942',
+            planetBaseB: '#38bdf8',
+            planetAccent: '#2dd4bf',
+            hasOcean: true,
+            oceanLevel: 0.35,
+            oceanColor: '#063954',
+            lavaGlow: 0.0,
+            terrainScale: 0.036,
+            terrainHeight: 4.8,
+            companions: [
+                { name: 'K2-18 c (Inner Super-Earth)', color: '#fda4af', size: 0.35, pos: [35, 28, -70] }
+            ],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: 'Hycean Floating Ice-Atoll',
+                    subtitle: 'Global Ocean & High-Pressure Ice Mantle Interface',
+                    icon: '🧊',
+                    pos: [12, -10],
+                    choices: [
+                        { title: '1. Atmospheric CH4 / CO2 Gas Sampler', desc: 'Verify JWST NIRSpec methane/CO2 ratio (+40 XP)', xp: 40, log: '1% CH4 + CO2 in H2-dominated envelope matches JWST spectrum!' },
+                        { title: '2. Ocean Surface Tension & pH', desc: 'Test dissolved carbonic acid equilibrium (+75 XP)', xp: 75, log: 'Temperate liquid ocean buffered at pH 7.4 beneath H2 sky.' },
+                        { title: '3. Wildcard: Dimethyl Sulfide (DMS) Bio-Sniffer', desc: 'Run ultra-sensitive trace biomarker sweep (+120 XP)', xp: 120, log: '🧬 Faint organosulfur spectral peak flagged for peer review!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'Hydrogen-Sky Cloud Deck Beacon',
+                    subtitle: 'Rayleigh Scattering & Stratospheric Haze Layer',
+                    icon: '☁️',
+                    pos: [-14, 14],
+                    choices: [
+                        { title: '1. H2 Scale-Height Barometer', desc: 'Measure extended hydrogen pressure gradient (+40 XP)', xp: 40, log: 'Low mean molecular weight (2.3 amu) produces vast scale height.' },
+                        { title: '2. Photochemical Haze Nephelometer', desc: 'Analyze hydrocarbon aerosol droplets (+75 XP)', xp: 75, log: 'Stratospheric haze scatters M2.5V light into teal-amber twilight.' },
+                        { title: '3. Wildcard: High-Altitude Balloon Sonde', desc: 'Launch upper-troposphere weather sonde (+120 XP)', xp: 120, log: '🎈 Super-rotating equatorial jet stream mapped at 140 m/s!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'Bioluminescent Pelagic Buoy',
+                    subtitle: 'Deep Hycean Phototrophic Zone Survey',
+                    icon: '🌊',
+                    pos: [5, 18],
+                    choices: [
+                        { title: '1. Optical Turbidity & Light Penetration', desc: 'Measure M2.5V red light depth profile (+40 XP)', xp: 40, log: 'Photic zone extends 45 meters into crystal-clear Hycean sea.' },
+                        { title: '2. Dissolved Organic Carbon Filtration', desc: 'Filter 50 liters of pelagic seawater (+75 XP)', xp: 75, log: 'Complex amino-acid precursors concentrated in surface microlayer.' },
+                        { title: '3. Wildcard: Deep-Trench Acoustic Array', desc: 'Listen to 100-km deep Ice-VII seafloor (+120 XP)', xp: 120, log: '🔊 Convective plumes rising through high-pressure ice boundary!' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'kepler_452b',
+            name: 'Kepler-452 b',
+            tagline: 'Earth’s older G2V cousin • High-gravity 1.9g golden-emerald continents',
+            distance: '1,800 Light-Years',
+            hostStar: 'Kepler-452 (G2V Sun-Like Star, 5,757 K)',
+            mass: '~5.0 M⊕',
+            radius: '1.63 R⊕',
+            temp: '265 K (-8°C)',
+            gravity: '1.88 g',
+            period: '384.8 days',
+            atmosphere: 'Dense N2 / CO2 / H2O Greenhouse Envelope',
+            atmoPressure: 1.4,
+            scienceBasis: 'Discovered by NASA Kepler via transit photometry orbiting a 6-billion-year-old G2V star nearly identical to our Sun (5,757 K) on a 385-day orbit. At 1.63 R⊕, it sits on the rocky super-Earth boundary with ~1.9g surface gravity and warm golden-terrestrial Rayleigh scattering.',
+            starColor: '#fff5d6',
+            starAngularSize: 0.95,
+            skyTop: '#0c3b75',
+            skyHorizon: '#93c5fd',
+            fogColor: '#60a5fa',
+            planetBaseA: '#3f6212', // Rich olive-emerald flora/mineral crust
+            planetBaseB: '#a16207', // Golden ochre plateaus
+            planetAccent: '#2563eb',
+            hasOcean: true,
+            oceanLevel: -0.35,
+            oceanColor: '#1d4ed8',
+            lavaGlow: 0.0,
+            terrainScale: 0.038,
+            terrainHeight: 8.2,
+            companions: [],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: '1.9g High-Gravity Basalt Plateau',
+                    subtitle: 'Super-Earth Crustal Thickness & Mountain Erosion',
+                    icon: '🏔️',
+                    pos: [16, -14],
+                    choices: [
+                        { title: '1. Gravimeter & Crustal Isostasy Check', desc: 'Verify 1.88g surface acceleration (+40 XP)', xp: 40, log: 'High gravity flattens peak elevation ratios while thickening crust.' },
+                        { title: '2. Silicate Weathering Carbon Sink', desc: 'Measure carbonate rock formation rate (+75 XP)', xp: 75, log: 'Active plate tectonics regulate 6-billion-year climate stability.' },
+                        { title: '3. Wildcard: Jetpack High-G Thrust Test', desc: 'Test rover thrusters against 1.88g pull (+120 XP)', xp: 120, log: '🚀 Thruster calibration perfected for heavy super-Earth worlds!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'G2V Solar-Twin Coastal Valley',
+                    subtitle: '384.8-Day Orbit & Greenhouse Luminosity Study',
+                    icon: '☀️',
+                    pos: [-16, 15],
+                    choices: [
+                        { title: '1. G2V Solar Irradiance Spectrum', desc: 'Compare 5,757 K starlight to Earth noon (+40 XP)', xp: 40, log: 'Kepler-452 is 20% brighter than Sol at 6 Gyr age!' },
+                        { title: '2. Atmospheric Water-Vapor Column', desc: 'Assess runaway greenhouse threshold (+75 XP)', xp: 75, log: 'Dense cloud cover reflects excess stellar flux, preserving oceans.' },
+                        { title: '3. Wildcard: Ancient Sedimentary Core', desc: 'Drill 4-billion-year-old stromatolite-like strata (+120 XP)', xp: 120, log: '🧬 Layered bio-mineral laminations dated to 3.8 Gyr!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'Cygnus Deep-Space Relay Ridge',
+                    subtitle: '1,800 Light-Year Kepler Field Beacon',
+                    icon: '📡',
+                    pos: [7, 21],
+                    choices: [
+                        { title: '1. Kepler Transit Light-Curve Match', desc: 'Verify 10.5-hour transit duration geometry (+40 XP)', xp: 40, log: 'Orbital semi-major axis confirmed at 1.046 AU.' },
+                        { title: '2. Nitrogen-Oxygen-CO2 Mixing Ratio', desc: 'Sample dense 1.4-bar surface air (+75 XP)', xp: 75, log: 'Thick nitrogen-CO2 atmosphere retains warmth across all latitudes.' },
+                        { title: '3. Wildcard: Panoramic 4K Horizon Mosaic', desc: 'Capture full super-Earth landscape archive (+120 XP)', xp: 120, log: '📸 Giga-pixel geological survey archived in Mission Log!' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: '55_cancri_e',
+            name: '55 Cancri e (Janssen)',
+            tagline: 'Ultra-hot molten silicate lava ocean & crystalline carbon crust',
+            distance: '41 Light-Years',
+            hostStar: '55 Cancri A (G8V, 5,196 K) + 55 Cnc B',
+            mass: '7.99 M⊕',
+            radius: '1.875 R⊕',
+            temp: '2,573 K (2,300°C Day)',
+            gravity: '2.27 g',
+            period: '0.736 days (17.7 hrs)',
+            atmosphere: 'Vaporized Silicate / CO-CO2 Secondary Envelope (JWST)',
+            atmoPressure: 0.65,
+            scienceBasis: 'JWST NIRCam/MIRI thermal emission spectra (Hu et al. 2024) revealed a volatile-rich secondary atmosphere (CO/CO2) outgassed from a global magma ocean on this carbon-enriched super-Earth, with a binary red dwarf companion (55 Cancri B) shining in the sky.',
+            starColor: '#ffbe55',
+            starAngularSize: 2.5,
+            skyTop: '#1a0702',
+            skyHorizon: '#d9531e',
+            fogColor: '#9a3412',
+            planetBaseA: '#1c1917', // Charred graphite/silicate crust
+            planetBaseB: '#7c2d12', // Glowing basalt
+            planetAccent: '#fb923c',
+            hasOcean: true,
+            oceanLevel: -0.45,
+            oceanColor: '#ea580c',
+            lavaGlow: 0.95,
+            terrainScale: 0.052,
+            terrainHeight: 7.8,
+            companions: [
+                { name: '55 Cancri B (Red Dwarf Companion)', color: '#ff4d4d', size: 0.48, pos: [-38, 32, -68] }
+            ],
+            waypoints: [
+                {
+                    id: 'wp1',
+                    title: 'Silicate Magma Ocean Shoreline',
+                    subtitle: '2,573 K Molten Rock & Vaporized Mineral Plumes',
+                    icon: '🔥',
+                    pos: [14, -13],
+                    choices: [
+                        { title: '1. Optical Pyrometry & Magma Viscosity', desc: 'Measure molten perovskite lava flow (+40 XP)', xp: 40, log: 'Low-viscosity ultramafic lava surging at 2,480 K!' },
+                        { title: '2. JWST CO/CO2 Outgassing Spectrum', desc: 'Verify secondary magma-degassed atmosphere (+75 XP)', xp: 75, log: 'Confirmed carbon-monoxide & CO2 volcanic outgassing envelope!' },
+                        { title: '3. Wildcard: Crystallized Carbon Core Drill', desc: 'Sample high-pressure graphite/diamond strata (+120 XP)', xp: 120, log: '💎 Extracted ultra-dense cubic diamond-graphite matrix!' }
+                    ]
+                },
+                {
+                    id: 'wp2',
+                    title: 'Terminator Glass-Rain Cliff',
+                    subtitle: 'Silicate Vapor Condensation Zone',
+                    icon: '🌋',
+                    pos: [-15, 14],
+                    choices: [
+                        { title: '1. Silicate Droplet Spectrometer', desc: 'Analyze condensing SiO & MgO mineral clouds (+40 XP)', xp: 40, log: 'Molten silicate droplets crystallize into enstatite grains at dusk!' },
+                        { title: '2. 2.27g Extreme Gravity Stress Test', desc: 'Measure tidal bulge deformation (+75 XP)', xp: 75, log: '2.27g gravity compresses crust into razor-sharp volcanic ridges.' },
+                        { title: '3. Wildcard: 55 Cancri B Binary Astrometry', desc: 'Lock onto companion red dwarf in orange sky (+120 XP)', xp: 120, log: '⭐ Binary star orbital resonance telemetry recorded!' }
+                    ]
+                },
+                {
+                    id: 'wp3',
+                    title: 'Graphite-Basalt Thermal Vent',
+                    subtitle: 'Sub-Crustal Magma Chamber Acoustic Node',
+                    icon: '⚡',
+                    pos: [6, 19],
+                    choices: [
+                        { title: '1. Thermoelectric Suit Recharge', desc: 'Harvest 800 K thermal gradient power (+40 XP)', xp: 40, log: 'Suit thermal capacitors charged to 100%!' },
+                        { title: '2. Isotope Ratio Mass Spec', desc: 'Measure C/O ratio of Janssen crust (+75 XP)', xp: 75, log: 'Elevated carbon-to-oxygen ratio verified in host system.' },
+                        { title: '3. Wildcard: Magma Plume Radar Sounding', desc: 'Map deep mantle convection cells (+120 XP)', xp: 120, log: '🗺️ Full subsurface magma ocean circulation model generated!' }
+                    ]
+                }
+            ]
+        }
+    ];
+
+    // ----------------------------------------------------------------------------
+    // 3. GLOBAL ENGINE STATE & THREE.JS 4K RENDERER
+    // ----------------------------------------------------------------------------
+    const STATE = {
+        stage: 'EARTH_ORBIT', // 'EARTH_ORBIT' | 'LAUNCHING' | 'PLANET_ORBIT' | 'DESCENT' | 'SURFACE'
+        selectedPlanet: EXOPLANET_CATALOG[0],
+        is4KNative: true,
+        hudVisible: true,
+        xp: 0,
+        earthVel: 7.66,
+        earthAlt: 408,
+        launchProgress: 0,
+        descentProgress: 0,
+        activeWaypoint: null,
+        completedWaypoints: new Set()
+    };
+
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+    });
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 2500);
+
+    function apply4KResolution() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        // Full native devicePixelRatio up to 3.0 for razor-sharp 4K Retina/HiDPI clarity
+        const dpr = STATE.is4KNative ? Math.min(window.devicePixelRatio || 2, 3.0) : 1.0;
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    }
+
+    apply4KResolution();
+    window.addEventListener('resize', apply4KResolution);
+
+    // ----------------------------------------------------------------------------
+    // 4. DEEP SPACE STARFIELD & MILKY WAY BACKDROP (Visible in Orbit & Airless Sky)
+    // ----------------------------------------------------------------------------
+    const starfieldGroup = new THREE.Group();
+    scene.add(starfieldGroup);
+
+    function buildDeepStarfield() {
+        const starCount = 6500;
+        const positions = new Float32Array(starCount * 3);
+        const colors = new Float32Array(starCount * 3);
+
+        const spectralPalette = [
+            new THREE.Color('#cad7ff'), // O/B blue-white
+            new THREE.Color('#f8f7ff'), // A/F white
+            new THREE.Color('#fff4ea'), // G yellow-white
+            new THREE.Color('#ffd2a1'), // K orange
+            new THREE.Color('#ffcc6f')  // M warm amber
+        ];
+
+        for (let i = 0; i < starCount; i++) {
+            // Concentrate 35% of stars along a tilted galactic Milky Way plane
+            const inMilkyWay = i < starCount * 0.35;
+            const theta = Math.random() * Math.PI * 2;
+            let phi;
+            if (inMilkyWay) {
+                phi = Math.PI / 2 + (Math.random() - 0.5) * 0.36;
+            } else {
+                phi = Math.acos(2 * Math.random() - 1);
+            }
+            const r = 900 + Math.random() * 400;
+            const v = new THREE.Vector3(
+                r * Math.sin(phi) * Math.cos(theta),
+                r * Math.cos(phi),
+                r * Math.sin(phi) * Math.sin(theta)
+            );
+            if (inMilkyWay) {
+                v.applyAxisAngle(new THREE.Vector3(0, 0, 1), 0.55);
+            }
+            positions[i * 3] = v.x;
+            positions[i * 3 + 1] = v.y;
+            positions[i * 3 + 2] = v.z;
+
+            const c = spectralPalette[Math.floor(Math.random() * spectralPalette.length)];
+            const brightness = 0.55 + Math.random() * 0.45;
+            colors[i * 3] = c.r * brightness;
+            colors[i * 3 + 1] = c.g * brightness;
+            colors[i * 3 + 2] = c.b * brightness;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+            size: 1.9,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.95,
+            sizeAttenuation: false
+        });
+        const points = new THREE.Points(geo, mat);
+        starfieldGroup.add(points);
+    }
+    buildDeepStarfield();
+
+    // Warp Streak Lines (Activated during Earth Escape & Interstellar Jump)
+    const warpGroup = new THREE.Group();
+    warpGroup.visible = false;
+    scene.add(warpGroup);
+    const warpLines = [];
+    for (let i = 0; i < 160; i++) {
+        const geo = new THREE.BoxGeometry(0.06, 0.06, 14 + Math.random() * 22);
+        const mat = new THREE.MeshBasicMaterial({
+            color: i % 2 === 0 ? '#7dd3fc' : '#ffffff',
+            transparent: true,
+            opacity: 0.75
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 6 + Math.random() * 38;
+        mesh.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, -Math.random() * 140);
+        warpGroup.add(mesh);
+        warpLines.push(mesh);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. CUSTOM GLSL PLANETARY SHADER (EARTH & EXOPLANETS IN ORBIT)
+    // ----------------------------------------------------------------------------
+    const planetShaderVert = `
+        varying vec3 vNormalWorld;
+        varying vec3 vPositionLocal;
+        varying vec3 vWorldPos;
+        void main() {
+            vPositionLocal = position;
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPos.xyz;
+            vNormalWorld = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+    `;
+
+    const planetShaderFrag = `
+        uniform vec3 uSunDir;
+        uniform vec3 uColorOcean;
+        uniform vec3 uColorLandA;
+        uniform vec3 uColorLandB;
+        uniform vec3 uAtmoColor;
+        uniform float uOceanLevel;
+        uniform float uLavaGlow;
+        uniform float uIsEarth;
+        uniform float uTime;
+
+        varying vec3 vNormalWorld;
+        varying vec3 vPositionLocal;
+        varying vec3 vWorldPos;
+
+        // 3D Value / Gradient Hash Noise for Crisp 4K Planetary Continents
+        float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                    mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                    mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                f.z
+            );
+        }
+
+        float fbm(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 6; i++) {
+                v += a * noise(p);
+                p = p * 2.05 + vec3(0.13, -0.17, 0.21);
+                a *= 0.5;
+            }
+            return v;
+        }
+
+        void main() {
+            vec3 N = normalize(vNormalWorld);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 L = normalize(uSunDir);
+
+            float h = fbm(normalize(vPositionLocal) * 3.6);
+            float detail = fbm(normalize(vPositionLocal) * 14.0);
+            float elev = h * 0.82 + detail * 0.18;
+
+            float NdotL = dot(N, L);
+            float dayFactor = smoothstep(-0.12, 0.22, NdotL);
+            float diffuse = max(NdotL, 0.0);
+
+            vec3 surfaceCol;
+            float specPower = 0.0;
+
+            if (elev < uOceanLevel) {
+                // Ocean or Magma Sea
+                float depth = clamp((uOceanLevel - elev) * 4.5, 0.0, 1.0);
+                surfaceCol = mix(uColorOcean * 1.35, uColorOcean * 0.55, depth);
+                specPower = 0.85;
+            } else {
+                // Continents / Mountains / Polar Ice
+                float landH = clamp((elev - uOceanLevel) / (1.0 - uOceanLevel), 0.0, 1.0);
+                surfaceCol = mix(uColorLandA, uColorLandB, smoothstep(0.1, 0.72, landH));
+                // Polar ice caps on Earth & temperate worlds
+                float lat = abs(normalize(vPositionLocal).y);
+                if (uLavaGlow < 0.2 && lat + landH * 0.25 > 0.82) {
+                    surfaceCol = mix(surfaceCol, vec3(0.94, 0.97, 1.0), 0.88);
+                }
+                specPower = 0.08;
+            }
+
+            // Specular Sun Glint on Oceans
+            vec3 H = normalize(L + V);
+            float spec = pow(max(dot(N, H), 0.0), 48.0) * specPower * dayFactor;
+
+            // Earth Nightside City Lights
+            vec3 nightEmission = vec3(0.0);
+            if (uIsEarth > 0.5 && elev >= uOceanLevel && elev < uOceanLevel + 0.16) {
+                float cityNoise = smoothstep(0.66, 0.78, fbm(normalize(vPositionLocal) * 28.0));
+                float nightMask = smoothstep(0.05, -0.25, NdotL);
+                nightEmission = vec3(1.0, 0.76, 0.32) * cityNoise * nightMask * 1.4;
+            }
+
+            // Molten Lava Cracks / Ocean Glow (e.g. 55 Cancri e)
+            if (uLavaGlow > 0.1) {
+                float crack = smoothstep(0.56, 0.68, detail);
+                float lavaMask = (elev < uOceanLevel) ? 1.0 : crack * 0.65;
+                nightEmission += vec3(1.0, 0.36, 0.05) * lavaMask * uLavaGlow * 1.65;
+            }
+
+            // Rayleigh Atmospheric Fresnel Limb Glow
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+            vec3 atmoRim = uAtmoColor * fresnel * (0.35 + 0.85 * max(NdotL + 0.25, 0.0));
+
+            vec3 finalColor = surfaceCol * (diffuse * 1.15 + 0.05) + vec3(1.0, 0.96, 0.88) * spec + nightEmission + atmoRim;
+            gl_FragColor = vec4(finalColor, 1.0);
+        }
+    `;
+
+    // Volumetric Cloud Layer Shader
+    const cloudShaderFrag = `
+        uniform vec3 uSunDir;
+        uniform vec3 uCloudTint;
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec3 vNormalWorld;
+        varying vec3 vPositionLocal;
+
+        float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                    mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                    mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                f.z
+            );
+        }
+        float fbm(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 5; i++) {
+                v += a * noise(p);
+                p = p * 2.1;
+                a *= 0.5;
+            }
+            return v;
+        }
+        void main() {
+            vec3 p = normalize(vPositionLocal) * 4.2 + vec3(uTime * 0.012, 0.0, -uTime * 0.008);
+            float c = fbm(p);
+            float alpha = smoothstep(0.50, 0.76, c) * uOpacity;
+            float diff = max(dot(normalize(vNormalWorld), normalize(uSunDir)), 0.05);
+            gl_FragColor = vec4(uCloudTint * (diff * 1.15 + 0.08), alpha);
+        }
+    `;
+
+    // Orbital Group (Used for both Earth LEO and Exoplanet Orbit)
+    const orbitalGroup = new THREE.Group();
+    scene.add(orbitalGroup);
+
+    const sunDirUniform = new THREE.Vector3(0.85, 0.35, 0.55).normalize();
+
+    const planetUniforms = {
+        uSunDir: { value: sunDirUniform },
+        uColorOcean: { value: new THREE.Color('#0a3666') },
+        uColorLandA: { value: new THREE.Color('#2d5a27') },
+        uColorLandB: { value: new THREE.Color('#a38254') },
+        uAtmoColor: { value: new THREE.Color('#38bdf8') },
+        uOceanLevel: { value: 0.48 },
+        uLavaGlow: { value: 0.0 },
+        uIsEarth: { value: 1.0 },
+        uTime: { value: 0 }
+    };
+
+    const planetMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(12, 128, 128),
+        new THREE.ShaderMaterial({
+            uniforms: planetUniforms,
+            vertexShader: planetShaderVert,
+            fragmentShader: planetShaderFrag
+        })
+    );
+    orbitalGroup.add(planetMesh);
+
+    const cloudUniforms = {
+        uSunDir: { value: sunDirUniform },
+        uCloudTint: { value: new THREE.Color('#ffffff') },
+        uTime: { value: 0 },
+        uOpacity: { value: 0.78 }
+    };
+
+    const cloudMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(12.16, 96, 96),
+        new THREE.ShaderMaterial({
+            uniforms: cloudUniforms,
+            vertexShader: planetShaderVert,
+            fragmentShader: cloudShaderFrag,
+            transparent: true,
+            depthWrite: false
+        })
+    );
+    orbitalGroup.add(cloudMesh);
+
+    // Moon / Companion Body in Orbit
+    const orbitalMoon = new THREE.Mesh(
+        new THREE.SphereGeometry(1.45, 48, 48),
+        new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.85 })
+    );
+    orbitalMoon.position.set(-28, 11, -36);
+    orbitalGroup.add(orbitalMoon);
+
+    const orbitalSunLight = new THREE.DirectionalLight('#fff8eb', 1.4);
+    orbitalSunLight.position.copy(sunDirUniform).multiplyScalar(60);
+    orbitalGroup.add(orbitalSunLight);
+
+    // Orbital Camera Controller
+    const orbitCam = {
+        azimuth: 0.55,
+        polar: 1.25,
+        distance: 27,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0
+    };
+
+    function configureOrbitForEarth() {
+        planetUniforms.uColorOcean.value.set('#083366');
+        planetUniforms.uColorLandA.value.set('#2c5e2e');
+        planetUniforms.uColorLandB.value.set('#9c7c54');
+        planetUniforms.uAtmoColor.value.set('#38bdf8');
+        planetUniforms.uOceanLevel.value = 0.49;
+        planetUniforms.uLavaGlow.value = 0.0;
+        planetUniforms.uIsEarth.value = 1.0;
+        cloudUniforms.uCloudTint.value.set('#ffffff');
+        cloudUniforms.uOpacity.value = 0.82;
+        orbitalMoon.visible = true;
+        orbitalMoon.scale.setScalar(1);
+        orbitalMoon.material.color.set('#cbd5e1');
+    }
+
+    function configureOrbitForExoplanet(planet) {
+        planetUniforms.uColorOcean.value.set(planet.oceanColor);
+        planetUniforms.uColorLandA.value.set(planet.planetBaseA);
+        planetUniforms.uColorLandB.value.set(planet.planetBaseB);
+        planetUniforms.uAtmoColor.value.set(planet.skyHorizon);
+        planetUniforms.uOceanLevel.value = planet.hasOcean ? 0.46 : 0.12;
+        planetUniforms.uLavaGlow.value = planet.lavaGlow;
+        planetUniforms.uIsEarth.value = 0.0;
+        cloudUniforms.uCloudTint.value.set(planet.skyHorizon);
+        cloudUniforms.uOpacity.value = planet.atmoPressure > 0.1 ? Math.min(0.85, planet.atmoPressure * 0.55) : 0.0;
+
+        if (planet.companions && planet.companions.length > 0) {
+            orbitalMoon.visible = true;
+            orbitalMoon.scale.setScalar(planet.companions[0].size * 1.4);
+            orbitalMoon.material.color.set(planet.companions[0].color);
+        } else {
+            orbitalMoon.visible = false;
+        }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. STAGE 3 & 4: REAL-TIME 4K PLANETARY SURFACE TERRAIN, OCEAN & SKY ENGINE
+    // ----------------------------------------------------------------------------
+    const surfaceGroup = new THREE.Group();
+    surfaceGroup.visible = false;
+    scene.add(surfaceGroup);
+
+    // Deterministic Multi-Octave fBM Height Function (Shared between Mesh & Player Physics)
+    function hash2D(x, z) {
+        const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+    }
+
+    function noise2D(x, z) {
+        const ix = Math.floor(x);
+        const iz = Math.floor(z);
+        const fx = x - ix;
+        const fz = z - iz;
+        const ux = fx * fx * (3.0 - 2.0 * fx);
+        const uz = fz * fz * (3.0 - 2.0 * fz);
+        const a = hash2D(ix, iz);
+        const b = hash2D(ix + 1, iz);
+        const c = hash2D(ix, iz + 1);
+        const d = hash2D(ix + 1, iz + 1);
+        return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+
+    function getTerrainHeight(x, z, planet = STATE.selectedPlanet) {
+        const scale = planet.terrainScale || 0.042;
+        const amp = planet.terrainHeight || 7.0;
+        let freq = scale;
+        let weight = 1.0;
+        let sum = 0.0;
+        let norm = 0.0;
+
+        for (let i = 0; i < 5; i++) {
+            let n = noise2D(x * freq + i * 17.3, z * freq - i * 11.7);
+            // Ridge sharpness on higher octaves for realistic craters/cliffs
+            if (i >= 2) {
+                n = 1.0 - Math.abs(n * 2.0 - 1.0);
+            }
+            sum += n * weight;
+            norm += weight;
+            freq *= 2.12;
+            weight *= 0.48;
+        }
+        let h = ((sum / norm) - 0.45) * amp * 2.2;
+
+        // Flatten gentle landing pad around spawn (0, 0)
+        const distFromSpawn = Math.hypot(x, z);
+        if (distFromSpawn < 8.0) {
+            const blend = Math.max(0, (distFromSpawn - 3.0) / 5.0);
+            h = h * blend + 0.35 * (1.0 - blend);
+        }
+        return h;
+    }
+
+    // Custom GLSL Surface Terrain Shader (Slope rock cliffs, strata, lava glow, atmospheric fog)
+    const terrainUniforms = {
+        uColorLow: { value: new THREE.Color('#231918') },
+        uColorHigh: { value: new THREE.Color('#6e2c23') },
+        uColorAccent: { value: new THREE.Color('#38bdf8') },
+        uStarColor: { value: new THREE.Color('#ff5238') },
+        uFogColor: { value: new THREE.Color('#5c1912') },
+        uFogDensity: { value: 0.012 },
+        uLavaGlow: { value: 0.0 },
+        uOceanLevel: { value: -0.65 },
+        uTime: { value: 0 }
+    };
+
+    const terrainMat = new THREE.ShaderMaterial({
+        uniforms: terrainUniforms,
+        vertexShader: `
+            varying vec3 vWorldPos;
+            varying vec3 vNormalWorld;
+            void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                vNormalWorld = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uColorLow;
+            uniform vec3 uColorHigh;
+            uniform vec3 uColorAccent;
+            uniform vec3 uStarColor;
+            uniform vec3 uFogColor;
+            uniform float uFogDensity;
+            uniform float uLavaGlow;
+            uniform float uOceanLevel;
+            uniform float uTime;
+
+            varying vec3 vWorldPos;
+            varying vec3 vNormalWorld;
+
+            void main() {
+                vec3 N = normalize(vNormalWorld);
+                vec3 sunDir = normalize(vec3(0.45, 0.42, -0.78));
+                float diff = max(dot(N, sunDir), 0.06);
+
+                // Slope detection (steep cliffs expose stratified dark bedrock)
+                float flatness = clamp(N.y, 0.0, 1.0);
+                float slopeFactor = smoothstep(0.55, 0.92, flatness);
+
+                // Geological rock strata bands along altitude
+                float strata = sin(vWorldPos.y * 2.8 + sin(vWorldPos.x * 0.25) * 1.5) * 0.5 + 0.5;
+                float altBlend = clamp((vWorldPos.y + 2.0) / 8.5, 0.0, 1.0);
+
+                vec3 regolith = mix(uColorLow, uColorHigh, altBlend);
+                vec3 cliffRock = uColorLow * (0.65 + 0.45 * strata);
+                vec3 baseAlbedo = mix(cliffRock, regolith, slopeFactor);
+
+                // Shoreline wet darkening near ocean level
+                float shoreDist = abs(vWorldPos.y - uOceanLevel);
+                if (shoreDist < 0.45) {
+                    baseAlbedo *= mix(0.55, 1.0, shoreDist / 0.45);
+                }
+
+                // Molten Lava Fissures on Ultra-Hot Worlds (55 Cancri e / LHS 3844 b)
+                vec3 emissive = vec3(0.0);
+                if (uLavaGlow > 0.05) {
+                    float fissure = smoothstep(0.65, 0.95, sin(vWorldPos.x * 0.35 + uTime * 0.4) * cos(vWorldPos.z * 0.35));
+                    float lowHeat = smoothstep(0.8, -1.5, vWorldPos.y);
+                    emissive = vec3(1.0, 0.38, 0.06) * (fissure * 0.5 + lowHeat * 0.85) * uLavaGlow;
+                }
+
+                vec3 lit = baseAlbedo * uStarColor * (diff * 1.35 + 0.14) + emissive;
+
+                // Exponential Atmospheric Distance Haze
+                float dist = length(cameraPosition - vWorldPos);
+                float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+                vec3 finalCol = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+                gl_FragColor = vec4(finalCol, 1.0);
+            }
+        `
+    });
+
+    // High-Resolution 220x220 Terrain Mesh (48,400 vertices)
+    const terrainGeo = new THREE.PlaneGeometry(180, 180, 220, 220);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    surfaceGroup.add(terrainMesh);
+
+    // Fresnel Liquid Ocean / Molten Magma Sea Plane
+    const oceanUniforms = {
+        uOceanColor: { value: new THREE.Color('#0c3547') },
+        uSkyHorizon: { value: new THREE.Color('#8c281c') },
+        uStarColor: { value: new THREE.Color('#ff5238') },
+        uLavaGlow: { value: 0.0 },
+        uTime: { value: 0 }
+    };
+
+    const oceanMat = new THREE.ShaderMaterial({
+        uniforms: oceanUniforms,
+        transparent: true,
+        vertexShader: `
+            uniform float uTime;
+            varying vec3 vWorldPos;
+            void main() {
+                vec3 pos = position;
+                pos.y += sin(pos.x * 0.45 + uTime * 1.4) * 0.06 + cos(pos.z * 0.4 + uTime * 1.1) * 0.06;
+                vec4 wp = modelMatrix * vec4(pos, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uOceanColor;
+            uniform vec3 uSkyHorizon;
+            uniform vec3 uStarColor;
+            uniform float uLavaGlow;
+            uniform float uTime;
+            varying vec3 vWorldPos;
+
+            void main() {
+                vec3 V = normalize(cameraPosition - vWorldPos);
+                // Procedural wave normal ripple
+                float wx = cos(vWorldPos.x * 1.6 + uTime * 2.1) * 0.08;
+                float wz = sin(vWorldPos.z * 1.5 + uTime * 1.8) * 0.08;
+                vec3 N = normalize(vec3(wx, 1.0, wz));
+
+                float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+                vec3 sunDir = normalize(vec3(0.45, 0.42, -0.78));
+                vec3 H = normalize(sunDir + V);
+                float spec = pow(max(dot(N, H), 0.0), 64.0);
+
+                vec3 col = mix(uOceanColor, uSkyHorizon, fresnel * 0.65) + uStarColor * spec * 1.2;
+                if (uLavaGlow > 0.3) {
+                    float magmaWave = sin(vWorldPos.x * 0.6 + uTime) * cos(vWorldPos.z * 0.6 - uTime * 0.7) * 0.5 + 0.5;
+                    col = mix(vec3(0.85, 0.18, 0.02), vec3(1.0, 0.68, 0.12), magmaWave);
+                }
+                gl_FragColor = vec4(col, uLavaGlow > 0.3 ? 0.98 : 0.88);
+            }
+        `
+    });
+
+    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 96, 96), oceanMat);
+    oceanMesh.rotation.x = -Math.PI / 2;
+    surfaceGroup.add(oceanMesh);
+
+    // Atmospheric Rayleigh/Mie Sky Dome Shader
+    const skyUniforms = {
+        uSkyTop: { value: new THREE.Color('#160406') },
+        uSkyHorizon: { value: new THREE.Color('#8c281c') },
+        uStarColor: { value: new THREE.Color('#ff5238') },
+        uAtmoOpacity: { value: 1.0 }
+    };
+
+    const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(420, 48, 32),
+        new THREE.ShaderMaterial({
+            uniforms: skyUniforms,
+            side: THREE.BackSide,
+            transparent: true,
+            depthWrite: false,
+            vertexShader: `
+                varying vec3 vDir;
+                void main() {
+                    vDir = normalize(position);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 uSkyTop;
+                uniform vec3 uSkyHorizon;
+                uniform vec3 uStarColor;
+                uniform float uAtmoOpacity;
+                varying vec3 vDir;
+
+                void main() {
+                    float h = clamp(vDir.y, 0.0, 1.0);
+                    vec3 grad = mix(uSkyHorizon, uSkyTop, pow(h, 0.55));
+                    vec3 sunDir = normalize(vec3(0.45, 0.42, -0.78));
+                    float sunHalo = pow(max(dot(vDir, sunDir), 0.0), 12.0);
+                    vec3 col = grad + uStarColor * sunHalo * 0.45;
+                    gl_FragColor = vec4(col, uAtmoOpacity);
+                }
+            `
+        })
+    );
+    surfaceGroup.add(skyDome);
+
+    // Host Star Disc + Corona Glow in Alien Sky
+    const hostStarGroup = new THREE.Group();
+    hostStarGroup.position.set(68, 64, -118);
+    const hostStarDisc = new THREE.Mesh(
+        new THREE.SphereGeometry(4.2, 32, 32),
+        new THREE.MeshBasicMaterial({ color: '#ff5238' })
+    );
+    const hostStarCorona = new THREE.Mesh(
+        new THREE.SphereGeometry(7.5, 32, 32),
+        new THREE.MeshBasicMaterial({ color: '#ff5238', transparent: true, opacity: 0.25 })
+    );
+    hostStarGroup.add(hostStarDisc, hostStarCorona);
+    surfaceGroup.add(hostStarGroup);
+
+    // Container for Sister Planets / Binary Companion Stars in Alien Sky
+    const skyCompanionsGroup = new THREE.Group();
+    surfaceGroup.add(skyCompanionsGroup);
+
+    // Landed Exo-Lander Spacecraft Prop near Spawn
+    const landerGroup = new THREE.Group();
+    const landerHull = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.55, 1.8, 8),
+        new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.65, roughness: 0.3 })
+    );
+    landerHull.position.y = 1.4;
+    landerGroup.add(landerHull);
+
+    const goldFoil = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.45, 1.6, 0.65, 8),
+        new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.85, roughness: 0.25 })
+    );
+    goldFoil.position.y = 0.65;
+    landerGroup.add(goldFoil);
+
+    for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const strut = new THREE.Mesh(
+            new THREE.BoxGeometry(0.14, 1.35, 0.14),
+            new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.7 })
+        );
+        strut.position.set(Math.cos(ang) * 1.55, 0.55, Math.sin(ang) * 1.55);
+        strut.rotation.z = -Math.cos(ang) * 0.35;
+        strut.rotation.x = Math.sin(ang) * 0.35;
+        landerGroup.add(strut);
+    }
+    surfaceGroup.add(landerGroup);
+
+    // Geological Waypoint Beacons Container
+    const waypointsGroup = new THREE.Group();
+    surfaceGroup.add(waypointsGroup);
+    const activeWaypointMeshes = [];
+
+    // Surface Lighting
+    const surfaceAmbient = new THREE.HemisphereLight('#ffd2a1', '#1e293b', 0.65);
+    surfaceGroup.add(surfaceAmbient);
+    const surfaceStarLight = new THREE.DirectionalLight('#ff5238', 1.35);
+    surfaceStarLight.position.set(45, 42, -78);
+    surfaceGroup.add(surfaceStarLight);
+
+    // Build / Rebuild Surface Terrain & Sky for Selected Exoplanet
+    function buildExoplanetSurface(planet) {
+        // 1. Displace 48,400 terrain vertices from planetary geological heightfield
+        const posAttr = terrainGeo.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+            const vx = posAttr.getX(i);
+            const vz = posAttr.getZ(i);
+            const vy = getTerrainHeight(vx, vz, planet);
+            posAttr.setY(i, vy);
+        }
+        posAttr.needsUpdate = true;
+        terrainGeo.computeVertexNormals();
+
+        // 2. Update Terrain, Ocean & Sky Shaders
+        terrainUniforms.uColorLow.value.set(planet.planetBaseA);
+        terrainUniforms.uColorHigh.value.set(planet.planetBaseB);
+        terrainUniforms.uColorAccent.value.set(planet.planetAccent);
+        terrainUniforms.uStarColor.value.set(planet.starColor);
+        terrainUniforms.uFogColor.value.set(planet.fogColor);
+        terrainUniforms.uFogDensity.value = planet.atmoPressure > 0.05 ? (0.007 + planet.atmoPressure * 0.005) : 0.0012;
+        terrainUniforms.uLavaGlow.value = planet.lavaGlow;
+        terrainUniforms.uOceanLevel.value = planet.oceanLevel;
+
+        oceanMesh.visible = planet.hasOcean;
+        oceanMesh.position.y = planet.oceanLevel;
+        oceanUniforms.uOceanColor.value.set(planet.oceanColor);
+        oceanUniforms.uSkyHorizon.value.set(planet.skyHorizon);
+        oceanUniforms.uStarColor.value.set(planet.starColor);
+        oceanUniforms.uLavaGlow.value = planet.lavaGlow;
+
+        skyUniforms.uSkyTop.value.set(planet.skyTop);
+        skyUniforms.uSkyHorizon.value.set(planet.skyHorizon);
+        skyUniforms.uStarColor.value.set(planet.starColor);
+        // Airless worlds like LHS 3844 b show a pitch-black star-filled sky!
+        skyUniforms.uAtmoOpacity.value = planet.atmoPressure > 0.05 ? Math.min(1.0, 0.45 + planet.atmoPressure * 0.55) : 0.0;
+
+        surfaceStarLight.color.set(planet.starColor);
+        surfaceAmbient.color.set(planet.skyHorizon);
+
+        // 3. Scale Host Star Disc & Render Sister Planets / Binary Companions
+        hostStarDisc.material.color.set(planet.starColor);
+        hostStarCorona.material.color.set(planet.starColor);
+        hostStarGroup.scale.setScalar(planet.starAngularSize);
+
+        while (skyCompanionsGroup.children.length > 0) {
+            skyCompanionsGroup.remove(skyCompanionsGroup.children[0]);
+        }
+        (planet.companions || []).forEach((comp) => {
+            const orb = new THREE.Mesh(
+                new THREE.SphereGeometry(comp.size * 5.2, 32, 32),
+                new THREE.MeshStandardMaterial({
+                    color: comp.color,
+                    emissive: comp.color,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.6
+                })
+            );
+            orb.position.set(comp.pos[0] * 1.6, comp.pos[1] * 1.6, comp.pos[2] * 1.6);
+            skyCompanionsGroup.add(orb);
+        });
+
+        // 4. Position Lander & Spawn 3 Interactive Geological Waypoint Beacons
+        const landerY = getTerrainHeight(-4.5, -4.5, planet);
+        landerGroup.position.set(-4.5, landerY, -4.5);
+
+        while (waypointsGroup.children.length > 0) {
+            waypointsGroup.remove(waypointsGroup.children[0]);
+        }
+        activeWaypointMeshes.length = 0;
+
+        planet.waypoints.forEach((wp) => {
+            const wy = getTerrainHeight(wp.pos[0], wp.pos[1], planet);
+            const beaconGroup = new THREE.Group();
+            beaconGroup.position.set(wp.pos[0], wy, wp.pos[1]);
+
+            const basePad = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.9, 1.15, 0.25, 16),
+                new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.7 })
+            );
+            basePad.position.y = 0.12;
+            beaconGroup.add(basePad);
+
+            const beam = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.45, 14, 16, 1, true),
+                new THREE.MeshBasicMaterial({
+                    color: '#22d3ee',
+                    transparent: true,
+                    opacity: 0.35,
+                    side: THREE.DoubleSide
+                })
+            );
+            beam.position.y = 7;
+            beaconGroup.add(beam);
+
+            const crystal = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.45, 0),
+                new THREE.MeshStandardMaterial({
+                    color: '#38bdf8',
+                    emissive: '#0284c7',
+                    emissiveIntensity: 0.85
+                })
+            );
+            crystal.position.y = 1.45;
+            beaconGroup.add(crystal);
+
+            beaconGroup.userData = { waypoint: wp, crystal, beam };
+            waypointsGroup.add(beaconGroup);
+            activeWaypointMeshes.push(beaconGroup);
+        });
+
+        // 5. Reset Player Spawn Position & Gravity
+        const startY = getTerrainHeight(0, 0, planet);
+        playerPhys.pos.set(0, startY + 1.8, 0);
+        playerPhys.vel.set(0, 0, 0);
+        playerPhys.yaw = 0;
+        playerPhys.pitch = -0.06;
+
+        // Update Surface HUD Telemetry
+        document.getElementById('surf-temp').textContent = planet.temp.split(' ')[0] + ' K';
+        document.getElementById('surf-grav').textContent = planet.gravity;
+        updateSurfaceQuestUI();
+    }
+
+    // First-Person Explorer Physics & Movement State
+    const playerPhys = {
+        pos: new THREE.Vector3(0, 2, 0),
+        vel: new THREE.Vector3(0, 0, 0),
+        yaw: 0,
+        pitch: 0,
+        onGround: false,
+        keys: {}
+    };
+
+    // ----------------------------------------------------------------------------
+    // 7. UI NAVIGATION, STAR MAP & "1-2-3" SCIENTIFIC QUEST ENGINE
+    // ----------------------------------------------------------------------------
+    function showToast(msg, borderColor = 'border-cyan-400/50') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast-anim fixed left-1/2 top-24 hud-glass px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-white border ${borderColor} shadow-2xl max-w-[90vw] text-center`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3250);
+    }
+
+    function setStage(newStage) {
+        STATE.stage = newStage;
+        const badge = document.getElementById('stage-badge');
+        const sub = document.getElementById('location-subtitle');
+
+        document.getElementById('panel-earth-launch').classList.add('hidden');
+        document.getElementById('panel-planet-orbit').classList.add('hidden');
+        document.getElementById('panel-surface-hud').classList.add('hidden');
+        document.getElementById('surface-reticle').classList.add('hidden');
+        document.getElementById('reentry-fx').classList.add('hidden');
+
+        if (newStage === 'EARTH_ORBIT') {
+            orbitalGroup.visible = true;
+            surfaceGroup.visible = false;
+            warpGroup.visible = false;
+            configureOrbitForEarth();
+            badge.textContent = 'STAGE 1: EARTH LEO';
+            sub.textContent = 'Low Earth Orbit • Altitude 408 km • Velocity 7.66 km/s';
+            document.getElementById('panel-earth-launch').classList.remove('hidden');
+        } else if (newStage === 'LAUNCHING') {
+            orbitalGroup.visible = true;
+            surfaceGroup.visible = false;
+            warpGroup.visible = true;
+            badge.textContent = 'TRANS-STELLAR BURN';
+            sub.textContent = 'Accelerating past 11.19 km/s Earth Escape Velocity...';
+        } else if (newStage === 'PLANET_ORBIT') {
+            orbitalGroup.visible = true;
+            surfaceGroup.visible = false;
+            warpGroup.visible = false;
+            configureOrbitForExoplanet(STATE.selectedPlanet);
+            badge.textContent = 'STAGE 2: EXOPLANET ORBIT';
+            sub.textContent = `${STATE.selectedPlanet.name} • ${STATE.selectedPlanet.distance}`;
+            document.getElementById('orbit-planet-title').textContent = `Orbiting ${STATE.selectedPlanet.name}`;
+            document.getElementById('orbit-planet-sub').textContent = `${STATE.selectedPlanet.hostStar} • Eq. Temp ${STATE.selectedPlanet.temp}`;
+            document.getElementById('panel-planet-orbit').classList.remove('hidden');
+        } else if (newStage === 'DESCENT') {
+            orbitalGroup.visible = false;
+            surfaceGroup.visible = true;
+            warpGroup.visible = false;
+            buildExoplanetSurface(STATE.selectedPlanet);
+            badge.textContent = 'STAGE 3: ENTRY & DESCENT';
+            sub.textContent = `Descending to ${STATE.selectedPlanet.name} • ${STATE.selectedPlanet.atmosphere}`;
+            if (STATE.selectedPlanet.atmoPressure > 0.1) {
+                document.getElementById('reentry-fx').classList.remove('hidden');
+            }
+        } else if (newStage === 'SURFACE') {
+            orbitalGroup.visible = false;
+            surfaceGroup.visible = true;
+            warpGroup.visible = false;
+            badge.textContent = 'STAGE 4: SURFACE SURVEY';
+            sub.textContent = `${STATE.selectedPlanet.name} • ${STATE.selectedPlanet.gravity} • ${STATE.selectedPlanet.temp}`;
+            document.getElementById('panel-surface-hud').classList.remove('hidden');
+            document.getElementById('surface-reticle').classList.remove('hidden');
+        }
+    }
+
+    // Populate Star Map Exoplanet Catalog
+    function renderStarMapCatalog() {
+        const listEl = document.getElementById('exoplanet-list');
+        listEl.innerHTML = EXOPLANET_CATALOG.map((p) => {
+            const active = p.id === STATE.selectedPlanet.id;
+            return `
+                <button data-planet-id="${p.id}" class="exo-select-btn w-full text-left p-3 rounded-2xl border transition hud-card-hover ${active ? 'bg-sky-500/20 border-sky-400' : 'bg-slate-900/75 border-white/10'}">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold text-white">${p.name}</span>
+                        <span class="text-[11px] font-mono-tech text-sky-300">${p.distance}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-0.5 truncate">${p.tagline}</div>
+                    <div class="flex items-center gap-2 mt-1.5 text-[10px] font-mono-tech">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">${p.temp.split(' ')[0]} K</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">${p.gravity}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${p.mass}</span>
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        document.querySelectorAll('.exo-select-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const pid = btn.getAttribute('data-planet-id');
+                const found = EXOPLANET_CATALOG.find(item => item.id === pid);
+                if (found) {
+                    STATE.selectedPlanet = found;
+                    renderStarMapCatalog();
+                    updateStarMapDetails(found);
+                }
+            });
+        });
+    }
+
+    function updateStarMapDetails(p) {
+        document.getElementById('detail-spectral-badge').textContent = `Host: ${p.hostStar}`;
+        document.getElementById('detail-distance').textContent = p.distance;
+        document.getElementById('detail-name').textContent = p.name;
+        document.getElementById('detail-tagline').textContent = p.tagline;
+        document.getElementById('detail-mass').textContent = p.mass;
+        document.getElementById('detail-radius').textContent = p.radius;
+        document.getElementById('detail-temp').textContent = p.temp;
+        document.getElementById('detail-gravity').textContent = p.gravity;
+        document.getElementById('detail-period').textContent = p.period;
+        document.getElementById('detail-atmo').textContent = p.atmosphere;
+        document.getElementById('detail-science-basis').textContent = p.scienceBasis;
+    }
+
+    function updateSurfaceQuestUI() {
+        const p = STATE.selectedPlanet;
+        document.getElementById('surf-quest-title').textContent = `${p.name} Geological Survey`;
+        document.getElementById('surf-xp').textContent = STATE.xp;
+
+        let doneCount = 0;
+        const listHtml = p.waypoints.map((wp) => {
+            const key = `${p.id}_${wp.id}`;
+            const isDone = STATE.completedWaypoints.has(key);
+            if (isDone) doneCount++;
+            return `
+                <div class="flex items-center gap-2 ${isDone ? 'text-emerald-400 line-through opacity-80' : 'text-slate-200'}">
+                    <span>${isDone ? '✅' : '💠'}</span>
+                    <span class="truncate">${wp.title}</span>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('surf-waypoint-list').innerHTML = listHtml;
+        document.getElementById('surf-sites-count').textContent = `${doneCount} / ${p.waypoints.length}`;
+    }
+
+    function openWaypointChoices(wp) {
+        STATE.activeWaypoint = wp;
+        spaceAudio.playScanChime(1);
+
+        document.getElementById('choice-icon').textContent = wp.icon;
+        document.getElementById('choice-title').textContent = wp.title;
+        document.getElementById('choice-subtitle').textContent = wp.subtitle;
+
+        wp.choices.forEach((c, idx) => {
+            const n = idx + 1;
+            document.getElementById(`sci-${n}-title`).textContent = c.title;
+            document.getElementById(`sci-${n}-desc`).textContent = c.desc;
+        });
+
+        document.getElementById('choice-modal').classList.remove('hidden');
+    }
+
+    function executeScienceChoice(choiceIdx) {
+        if (!STATE.activeWaypoint) return;
+        const wp = STATE.activeWaypoint;
+        const choice = wp.choices[choiceIdx - 1];
+        if (!choice) return;
+
+        spaceAudio.playScanChime(choiceIdx);
+        STATE.xp += choice.xp;
+
+        const key = `${STATE.selectedPlanet.id}_${wp.id}`;
+        STATE.completedWaypoints.add(key);
+
+        // Turn beacon crystal emerald to indicate completed survey
+        const beacon = activeWaypointMeshes.find(b => b.userData.waypoint.id === wp.id);
+        if (beacon) {
+            beacon.userData.crystal.material.color.set('#34d399');
+            beacon.userData.crystal.material.emissive.set('#059669');
+            beacon.userData.beam.material.color.set('#34d399');
+        }
+
+        document.getElementById('choice-modal').classList.add('hidden');
+        STATE.activeWaypoint = null;
+
+        updateSurfaceQuestUI();
+        showToast(`${choice.log} (+${choice.xp} XP)`, choiceIdx === 3 ? 'border-amber-400' : 'border-emerald-400');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 8. EVENT LISTENERS (LAUNCH, LANDING, MOUSE/TOUCH LOOK & KEYBOARD)
+    // ----------------------------------------------------------------------------
+    document.getElementById('btn-ignite-launch').addEventListener('click', () => {
+        spaceAudio.init();
+        spaceAudio.playThrusterBurn(3.2);
+        STATE.launchProgress = 0;
+        setStage('LAUNCHING');
+        showToast('🔥 Fusion Drive Ignited! Accelerating to 11.19 km/s Escape Velocity...');
+    });
+
+    document.getElementById('btn-open-starmap').addEventListener('click', () => {
+        spaceAudio.init();
+        renderStarMapCatalog();
+        updateStarMapDetails(STATE.selectedPlanet);
+        document.getElementById('panel-starmap').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-starmap').addEventListener('click', () => {
+        document.getElementById('panel-starmap').classList.add('hidden');
+    });
+
+    document.getElementById('btn-return-earth').addEventListener('click', () => {
+        document.getElementById('panel-starmap').classList.add('hidden');
+        STATE.earthVel = 7.66;
+        STATE.earthAlt = 408;
+        document.getElementById('earth-vel-val').textContent = '7.66';
+        document.getElementById('earth-alt-val').textContent = '408';
+        document.getElementById('earth-escape-bar').style.width = '12%';
+        setStage('EARTH_ORBIT');
+    });
+
+    document.getElementById('btn-warp-orbit').addEventListener('click', () => {
+        document.getElementById('panel-starmap').classList.add('hidden');
+        spaceAudio.playThrusterBurn(1.6);
+        setStage('PLANET_ORBIT');
+        showToast(`🛰️ Entered orbit around ${STATE.selectedPlanet.name}!`);
+    });
+
+    function startAtmosphericLanding() {
+        document.getElementById('panel-starmap').classList.add('hidden');
+        spaceAudio.init();
+        spaceAudio.playThrusterBurn(2.8);
+        STATE.descentProgress = 0;
+        setStage('DESCENT');
+        const entryMsg = STATE.selectedPlanet.atmoPressure > 0.1
+            ? `🔥 Atmospheric Entry Interface (${STATE.selectedPlanet.atmosphere})!`
+            : `🌑 Powered Vacuum Descent onto Airless ${STATE.selectedPlanet.name}!`;
+        showToast(entryMsg, 'border-amber-400');
+    }
+
+    document.getElementById('btn-initiate-landing').addEventListener('click', startAtmosphericLanding);
+    document.getElementById('btn-orbit-land-now').addEventListener('click', startAtmosphericLanding);
+
+    document.getElementById('btn-launch-to-orbit').addEventListener('click', () => {
+        spaceAudio.playThrusterBurn(1.8);
+        setStage('PLANET_ORBIT');
+        showToast(`🚀 Ascended back to ${STATE.selectedPlanet.name} Orbit!`);
+    });
+
+    document.getElementById('btn-4k-toggle').addEventListener('click', () => {
+        STATE.is4KNative = !STATE.is4KNative;
+        document.getElementById('label-4k').textContent = STATE.is4KNative ? '4K Native' : '1x Perf';
+        apply4KResolution();
+        showToast(STATE.is4KNative ? '✨ 4K Native High-DPI Resolution Enabled' : '⚡ 1x Standard Resolution Enabled');
+    });
+
+    document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+        const muted = spaceAudio.toggleMute();
+        document.getElementById('icon-audio').textContent = muted ? '🔇' : '🔊';
+    });
+
+    function toggleHudVisibility() {
+        STATE.hudVisible = !STATE.hudVisible;
+        const container = document.getElementById('hud-container');
+        container.style.opacity = STATE.hudVisible ? '1' : '0';
+        container.style.pointerEvents = STATE.hudVisible ? 'auto' : 'none';
+        document.getElementById('label-hud-btn').textContent = STATE.hudVisible ? 'Hide HUD [H]' : 'Show HUD [H]';
+    }
+    document.getElementById('btn-hud-toggle').addEventListener('click', toggleHudVisibility);
+
+    // Choice Modal Bindings
+    document.getElementById('btn-close-choice').addEventListener('click', () => {
+        document.getElementById('choice-modal').classList.add('hidden');
+        STATE.activeWaypoint = null;
+    });
+    [1, 2, 3].forEach((idx) => {
+        document.getElementById(`sci-choice-${idx}`).addEventListener('click', () => executeScienceChoice(idx));
+    });
+    document.getElementById('btn-interact-beacon').addEventListener('click', () => {
+        if (nearestWaypointCache) openWaypointChoices(nearestWaypointCache);
+    });
+
+    // Pointer Drag & Raycast Click on 3D Waypoints
+    const raycaster = new THREE.Raycaster();
+    const pointerVec = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+        orbitCam.isDragging = true;
+        orbitCam.lastX = e.clientX;
+        orbitCam.lastY = e.clientY;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!orbitCam.isDragging) return;
+        const dx = e.clientX - orbitCam.lastX;
+        const dy = e.clientY - orbitCam.lastY;
+        orbitCam.lastX = e.clientX;
+        orbitCam.lastY = e.clientY;
+
+        if (STATE.stage === 'EARTH_ORBIT' || STATE.stage === 'PLANET_ORBIT') {
+            orbitCam.azimuth -= dx * 0.0055;
+            orbitCam.polar = Math.max(0.35, Math.min(2.75, orbitCam.polar - dy * 0.0055));
+        } else if (STATE.stage === 'SURFACE') {
+            playerPhys.yaw -= dx * 0.0042;
+            playerPhys.pitch = Math.max(-1.25, Math.min(1.25, playerPhys.pitch - dy * 0.0042));
+        }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (orbitCam.isDragging && dist < 6 && STATE.stage === 'SURFACE' && e.target === canvas) {
+            pointerVec.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointerVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointerVec, camera);
+            const hits = raycaster.intersectObjects(waypointsGroup.children, true);
+            if (hits.length > 0) {
+                let obj = hits[0].object;
+                while (obj && !obj.userData.waypoint) obj = obj.parent;
+                if (obj && obj.userData.waypoint) {
+                    openWaypointChoices(obj.userData.waypoint);
+                }
+            }
+        }
+        orbitCam.isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+        if (STATE.stage === 'EARTH_ORBIT' || STATE.stage === 'PLANET_ORBIT') {
+            orbitCam.distance = Math.max(16.5, Math.min(48, orbitCam.distance + e.deltaY * 0.015));
+        }
+    }, { passive: true });
+
+    // Keyboard Controls (WASD, Arrows, Space Jetpack, E Interact, 1-2-3 Choices, H HUD)
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        playerPhys.keys[k] = true;
+
+        if (k === 'h') toggleHudVisibility();
+        if (k === 'e' && STATE.stage === 'SURFACE' && nearestWaypointCache) {
+            openWaypointChoices(nearestWaypointCache);
+        }
+        if (['1', '2', '3'].includes(k) && STATE.activeWaypoint) {
+            executeScienceChoice(parseInt(k, 10));
+        }
+        if (k === 'escape' && STATE.activeWaypoint) {
+            document.getElementById('choice-modal').classList.add('hidden');
+            STATE.activeWaypoint = null;
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        playerPhys.keys[e.key.toLowerCase()] = false;
+    });
+
+    // Touch On-Screen Movement Buttons
+    document.querySelectorAll('.touch-move-btn').forEach((btn) => {
+        const dir = btn.getAttribute('data-move');
+        const keyMap = { forward: 'w', back: 's', left: 'a', right: 'd' };
+        btn.addEventListener('pointerdown', () => { playerPhys.keys[keyMap[dir]] = true; });
+        btn.addEventListener('pointerup', () => { playerPhys.keys[keyMap[dir]] = false; });
+        btn.addEventListener('pointerleave', () => { playerPhys.keys[keyMap[dir]] = false; });
+    });
+
+    const jetBtn = document.getElementById('btn-jetpack');
+    jetBtn.addEventListener('pointerdown', () => { playerPhys.keys[' '] = true; });
+    jetBtn.addEventListener('pointerup', () => { playerPhys.keys[' '] = false; });
+    jetBtn.addEventListener('pointerleave', () => { playerPhys.keys[' '] = false; });
+
+    // ----------------------------------------------------------------------------
+    // 9. MAIN 60FPS SIMULATION & RENDER LOOP
+    // ----------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    let nearestWaypointCache = null;
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.08);
+        const elapsed = clock.elapsedTime;
+
+        planetUniforms.uTime.value = elapsed;
+        cloudUniforms.uTime.value = elapsed;
+        terrainUniforms.uTime.value = elapsed;
+        oceanUniforms.uTime.value = elapsed;
+
+        if (STATE.stage === 'EARTH_ORBIT' || STATE.stage === 'PLANET_ORBIT') {
+            planetMesh.rotation.y += dt * 0.032;
+            cloudMesh.rotation.y += dt * 0.045;
+            starfieldGroup.rotation.y += dt * 0.002;
+
+            camera.position.set(
+                orbitCam.distance * Math.sin(orbitCam.polar) * Math.sin(orbitCam.azimuth),
+                orbitCam.distance * Math.cos(orbitCam.polar),
+                orbitCam.distance * Math.sin(orbitCam.polar) * Math.cos(orbitCam.azimuth)
+            );
+            camera.lookAt(0, 0, 0);
+        } else if (STATE.stage === 'LAUNCHING') {
+            STATE.launchProgress += dt * 0.34;
+            const p = Math.min(1, STATE.launchProgress);
+
+            // Climb orbital velocity past 11.19 km/s Earth Escape Velocity
+            STATE.earthVel = 7.66 + p * 4.34;
+            STATE.earthAlt = Math.round(408 + Math.pow(p, 2.2) * 18500);
+            document.getElementById('earth-vel-val').textContent = STATE.earthVel.toFixed(2);
+            document.getElementById('earth-alt-val').textContent = STATE.earthAlt.toLocaleString();
+            document.getElementById('earth-escape-bar').style.width = `${Math.min(100, 12 + p * 88)}%`;
+
+            // Pull camera away from Earth with thruster shake + warp streaks
+            const dist = 27 + Math.pow(p, 2.4) * 95;
+            const shake = (1 - p * 0.5) * 0.14;
+            camera.position.set(
+                dist * 0.55 + (Math.random() - 0.5) * shake,
+                dist * 0.32 + (Math.random() - 0.5) * shake,
+                dist * 0.82
+            );
+            camera.lookAt(0, 0, 0);
+
+            warpLines.forEach((line) => {
+                line.position.z += dt * 165;
+                if (line.position.z > 30) line.position.z = -130;
+            });
+
+            if (p >= 1) {
+                warpGroup.visible = false;
+                renderStarMapCatalog();
+                updateStarMapDetails(STATE.selectedPlanet);
+                document.getElementById('panel-starmap').classList.remove('hidden');
+                setStage('PLANET_ORBIT');
+                showToast('🌌 Earth Escape Velocity Achieved! Select an Exoplanet from the Star Map.');
+            }
+        } else if (STATE.stage === 'DESCENT') {
+            STATE.descentProgress += dt * 0.38;
+            const p = Math.min(1, STATE.descentProgress);
+            const ease = 1 - Math.pow(1 - p, 3);
+
+            const groundY = getTerrainHeight(0, 0, STATE.selectedPlanet);
+            const alt = (1 - ease) * 145 + (groundY + 1.8);
+            const shake = (1 - p) * 0.32;
+
+            camera.position.set(
+                (Math.random() - 0.5) * shake,
+                alt,
+                (1 - ease) * 28 + (Math.random() - 0.5) * shake
+            );
+            camera.lookAt(0, groundY + 1.2, -18 * ease);
+
+            if (p >= 1) {
+                setStage('SURFACE');
+                showToast(`🛬 Touchdown on ${STATE.selectedPlanet.name}! Explore beacons to run 1-2-3 Science Protocols.`);
+            }
+        } else if (STATE.stage === 'SURFACE') {
+            // First-person movement & planetary gravity
+            const moveSpeed = 11.5;
+            const forward = new THREE.Vector3(-Math.sin(playerPhys.yaw), 0, -Math.cos(playerPhys.yaw));
+            const right = new THREE.Vector3(Math.cos(playerPhys.yaw), 0, -Math.sin(playerPhys.yaw));
+
+            const moveVec = new THREE.Vector3();
+            if (playerPhys.keys['w'] || playerPhys.keys['arrowup']) moveVec.add(forward);
+            if (playerPhys.keys['s'] || playerPhys.keys['arrowdown']) moveVec.sub(forward);
+            if (playerPhys.keys['d'] || playerPhys.keys['arrowright']) moveVec.add(right);
+            if (playerPhys.keys['a'] || playerPhys.keys['arrowleft']) moveVec.sub(right);
+
+            if (moveVec.lengthSq() > 0) {
+                moveVec.normalize().multiplyScalar(moveSpeed * dt);
+                playerPhys.pos.add(moveVec);
+            }
+
+            // Clamp inside 160x160 surveyed terrain sector
+            playerPhys.pos.x = Math.max(-76, Math.min(76, playerPhys.pos.x));
+            playerPhys.pos.z = Math.max(-76, Math.min(76, playerPhys.pos.z));
+
+            // Gravity scaled to real exoplanet g!
+            const gravScalar = parseFloat(STATE.selectedPlanet.gravity) || 1.0;
+            const planetGrav = 16.5 * gravScalar;
+
+            if (playerPhys.keys[' ']) {
+                playerPhys.vel.y = Math.min(12, playerPhys.vel.y + (planetGrav + 18) * dt);
+            } else {
+                playerPhys.vel.y -= planetGrav * dt;
+            }
+
+            playerPhys.pos.y += playerPhys.vel.y * dt;
+            const terrainY = getTerrainHeight(playerPhys.pos.x, playerPhys.pos.z, STATE.selectedPlanet);
+            const eyeHeight = 1.75;
+
+            if (playerPhys.pos.y <= terrainY + eyeHeight) {
+                playerPhys.pos.y = terrainY + eyeHeight;
+                playerPhys.vel.y = 0;
+                playerPhys.onGround = true;
+            } else {
+                playerPhys.onGround = false;
+            }
+
+            camera.position.copy(playerPhys.pos);
+            const euler = new THREE.Euler(playerPhys.pitch, playerPhys.yaw, 0, 'YXZ');
+            camera.quaternion.setFromEuler(euler);
+
+            document.getElementById('surf-elev').textContent = `${terrainY >= 0 ? '+' : ''}${Math.round(terrainY * 38)} m`;
+
+            // Animate Geological Beacons & Check Proximity
+            let closest = null;
+            let closestDist = 6.5;
+
+            activeWaypointMeshes.forEach((b) => {
+                b.userData.crystal.rotation.y = elapsed * 2.2;
+                b.userData.crystal.position.y = 1.45 + Math.sin(elapsed * 3.0) * 0.14;
+                const d = Math.hypot(playerPhys.pos.x - b.position.x, playerPhys.pos.z - b.position.z);
+                if (d < closestDist) {
+                    closestDist = d;
+                    closest = b.userData.waypoint;
+                }
+            });
+
+            nearestWaypointCache = closest;
+            const interactBtn = document.getElementById('btn-interact-beacon');
+            if (closest && !STATE.activeWaypoint) {
+                interactBtn.classList.remove('hidden');
+                interactBtn.textContent = `🔬 ANALYZE ${closest.title.toUpperCase()} [E]`;
+            } else {
+                interactBtn.classList.add('hidden');
+            }
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+        setStage('EARTH_ORBIT');
+        animate();
+    };
+    </script>
+</body>
+</html>
