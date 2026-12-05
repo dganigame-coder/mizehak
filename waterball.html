@@ -111,206 +111,201 @@
   <div id="toast-box" style="display:none; position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:9998; background:rgba(7,20,39,0.95); color:#e0f2fe; border:1px solid rgba(56,189,248,0.65); border-radius:9999px; padding:8px 18px; font-size:12px; font-weight:800; box-shadow:0 12px 32px rgba(0,0,0,0.6);"></div>
 
   <!-- ===================================================================== -->
-  <!-- OVERLAY 1: WORLD AQUATICS TOURNAMENT HUB & 205-NATION SELECTOR        -->
+  <!-- OVERLAY 1: WORLD AQUATICS CHAMPIONSHIP HUB (205 FEDERATIONS)          -->
   <!-- ===================================================================== -->
   <div id="hub-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-    <div class="glass-panel max-w-6xl w-full rounded-3xl p-4 sm:p-6 flex flex-col gap-3.5 my-auto">
-      
-      <!-- Top Championship Header & Controls -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-extrabold uppercase tracking-widest text-sky-300">
-            <span>🌐 205 WORLD AQUATICS FEDERATIONS</span>
-            <span>•</span>
-            <span>INDIVIDUAL POWER &amp; NATIONAL KITS</span>
+    <div class="glass-panel w-full max-w-6xl rounded-3xl p-3 sm:p-5 flex flex-col gap-3 max-h-[96vh] overflow-y-auto custom-scroll">
+
+      <!-- Top Broadcast Header & Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-2xl shadow-lg">🤽</div>
+          <div>
+            <h1 class="font-broadcast text-xl sm:text-2xl font-extrabold tracking-wide text-white leading-none">WORLD AQUATICS 4K CHAMPIONSHIP</h1>
+            <p class="text-[11px] text-sky-300 font-semibold mt-0.5">205 Official Federations • Men's &amp; Women's Olympic Divisions • Waterball AI</p>
           </div>
-          <h1 class="font-broadcast text-2xl sm:text-4xl font-bold text-white mt-1 tracking-wide">
-            WORLD AQUATICS <span class="text-sky-400">WATER POLO</span> CHAMPIONSHIP
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-300">Qualify through your Continental Cup (Europe Cup, PanAm, Asia, Oceania, Africa) into the Mondial Super-Qualifiers &amp; Championship Final Week.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="hub-model-status-pill" onclick="askWaterballAI()" title="Click to open Waterball AI Coach & Model Waterfall" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-emerald-300 border border-emerald-400/40 shadow-lg transition flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- Live Gemini Model Waterfall Pill -->
+          <button id="hub-model-status-pill" onclick="askWaterballAI()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-sky-300 border border-sky-400/35 shadow-lg transition flex items-center gap-1.5">
             <span id="hub-model-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
             <span id="hub-model-label">AI: Checking...</span>
           </button>
-          <button id="btn-audio-toggle" onclick="toggleBroadcastAudio()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-500/90 hover:bg-amber-400 text-slate-950 border border-amber-200/50 shadow-lg transition">
-            🔊 Voice &amp; SFX: <span id="audio-status-label">ON</span>
-          </button>
-          <button id="btn-waterball-ai" onclick="askWaterballAI()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white border border-fuchsia-300/40 shadow-lg transition">
+
+          <button onclick="askWaterballAI()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-fuchsia-600 to-purple-700 hover:from-fuchsia-500 hover:to-purple-600 text-white shadow-lg transition">
             🧠 Waterball AI Coach
           </button>
-          <button id="btn-4k-toggle" onclick="toggle4KMode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600/85 hover:bg-emerald-500 text-white border border-emerald-300/40 shadow-lg transition">
-            🖥️ Render: <span id="render-res-label">HD+</span>
+
+          <button onclick="toggleHubShowcase()" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition">
+            👁️ 3D Showcase
           </button>
-          <button id="btn-ai-calibration" onclick="toggleAiCalibration()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600/85 hover:bg-indigo-500 text-white border border-indigo-300/40 shadow-lg transition">
-            ✨ AI Form &amp; Tactics: <span id="ai-cal-status" class="text-amber-300">ON</span>
+
+          <button onclick="toggleBroadcastAudio()" class="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/30 transition">
+            🔊 <span id="audio-status-label">ON</span>
           </button>
-          <button onclick="resetFullTournament()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">
-            Reset Career
+
+          <button onclick="toggle4KMode()" class="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-emerald-300 border border-emerald-400/30 transition">
+            🖥️ <span id="render-res-label">HD+</span>
+          </button>
+
+          <button onclick="toggleAiCalibration()" class="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-indigo-400/30 transition">
+            ✨ Boost: <span id="ai-cal-status">ON</span>
           </button>
         </div>
       </div>
 
-      <!-- 3-Stage Tournament Pathway Bar -->
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div id="stage-pill-1" class="rounded-2xl p-2 bg-sky-500/25 border border-sky-400 text-sky-100">
-          <div class="text-[10px] uppercase font-bold tracking-wider text-sky-300">Stage 1 • Regional</div>
-          <div id="stage-pill-1-title" class="text-xs sm:text-sm font-extrabold truncate">Europe Cup Qualifiers</div>
+      <!-- Selectable 3-Tier Tournament Pathway -->
+      <div class="grid grid-cols-3 gap-2">
+        <div id="stage-pill-1" onclick="selectTournamentStage(1)" class="cursor-pointer rounded-2xl p-2 bg-sky-500/25 border border-sky-400 text-sky-100 hover:border-sky-300 transition text-center shadow-lg">
+          <div class="text-[10px] font-black uppercase tracking-wider text-sky-300">Mode 1 • Regional</div>
+          <div id="stage-pill-1-title" class="text-xs font-extrabold truncate">Europe Cup Qualifiers</div>
         </div>
-        <div id="stage-pill-2" class="rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400">
-          <div class="text-[10px] uppercase font-bold tracking-wider">Stage 2 • Global</div>
-          <div class="text-xs sm:text-sm font-extrabold truncate">Mondial Super-Qualifiers</div>
+        <div id="stage-pill-2" onclick="selectTournamentStage(2)" class="cursor-pointer rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400 hover:border-sky-400/60 hover:text-slate-200 transition text-center">
+          <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Mode 2 • Global</div>
+          <div class="text-xs font-extrabold truncate">Mondial Super-Qualifiers</div>
         </div>
-        <div id="stage-pill-3" class="rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400">
-          <div class="text-[10px] uppercase font-bold tracking-wider">Stage 3 • Last Week</div>
-          <div class="text-xs sm:text-sm font-extrabold truncate">Mondial Championship Finals</div>
+        <div id="stage-pill-3" onclick="selectTournamentStage(3)" class="cursor-pointer rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400 hover:border-sky-400/60 hover:text-slate-200 transition text-center">
+          <div class="text-[10px] font-black uppercase tracking-wider text-fuchsia-300">Mode 3 • Mondial</div>
+          <div class="text-xs font-extrabold truncate">World Championship Finals</div>
         </div>
       </div>
 
-      <!-- Main Grid: Left = 205 National Teams, Right = Tactical Power, National Kit & Match Launcher -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        <!-- Left 7 Cols: Confederation Filter + Search + 205 Nations -->
-        <div class="lg:col-span-7 flex flex-col gap-2">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
+      <!-- Main 2-Column Content: Left 205 Countries | Right National Squad & Match Launch -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Left Column: 205 Countries Picker -->
+        <div class="lg:col-span-7 bg-slate-950/65 rounded-2xl p-3 border border-white/10 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pick Role:</span>
-              <button id="pick-role-home" onclick="setSelectionRole('HOME')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950 shadow transition">
-                🏠 Home Team
-              </button>
-              <button id="pick-role-away" onclick="setSelectionRole('AWAY')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-rose-300 border border-rose-400/35 hover:bg-slate-700 transition">
-                ✈️ Foreign / Away
-              </button>
+              <button id="pick-role-home" onclick="setSelectionRole('HOME')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950 shadow transition">🏠 Home Team</button>
+              <button id="pick-role-away" onclick="setSelectionRole('AWAY')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-rose-300 border border-rose-400/35 hover:bg-slate-700 transition">✈️ Foreign / Away</button>
+              <button onclick="swapHomeAndAway()" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 transition">⇄ Swap</button>
             </div>
-            <input id="nation-search-input" type="text" oninput="setNationSearch(this.value)" placeholder="🔍 Search 205 countries (e.g. Israel, Greece, Brazil, Fiji)..." class="px-3 py-1 rounded-xl text-xs bg-slate-950/90 text-white placeholder-slate-400 border border-sky-400/35 focus:outline-none focus:border-sky-400 w-full sm:w-64" />
-          </div>
-          <div class="flex flex-wrap gap-1" id="confed-filters">
-            <button onclick="setConfedFilter('ALL')" data-confed="ALL" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950">All (205)</button>
-            <button onclick="setConfedFilter('EUROPE')" data-confed="EUROPE" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Europe (52)</button>
-            <button onclick="setConfedFilter('AMERICAS')" data-confed="AMERICAS" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">PanAm (44)</button>
-            <button onclick="setConfedFilter('ASIA')" data-confed="ASIA" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Asia (45)</button>
-            <button onclick="setConfedFilter('OCEANIA')" data-confed="OCEANIA" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Oceania (14)</button>
-            <button onclick="setConfedFilter('AFRICA')" data-confed="AFRICA" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Africa (50)</button>
+            <div class="flex items-center gap-1">
+              <button id="btn-gender-men" onclick="setDivisionGender('MEN')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-500 text-white shadow transition">👨 Men</button>
+              <button id="btn-gender-women" onclick="setDivisionGender('WOMEN')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-fuchsia-300 border border-fuchsia-400/35 hover:bg-slate-700 transition">👩 Women</button>
+            </div>
           </div>
 
-          <div id="nations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[345px] overflow-y-auto pr-1 custom-scroll"></div>
+          <!-- Search & Confederation Filter -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input type="text" oninput="setNationSearch(this.value)" placeholder="Search 205 countries (e.g. Greece, Hungary, Israel, USA)..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl text-xs bg-slate-900 text-white placeholder-slate-400 border border-white/15 focus:outline-none focus:border-sky-400" />
+            <div class="flex flex-wrap gap-1">
+              <button data-confed="ALL" onclick="setConfedFilter('ALL')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950">All (205)</button>
+              <button data-confed="EUROPE" onclick="setConfedFilter('EUROPE')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Europe</button>
+              <button data-confed="AMERICAS" onclick="setConfedFilter('AMERICAS')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Americas</button>
+              <button data-confed="ASIA" onclick="setConfedFilter('ASIA')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Asia</button>
+              <button data-confed="OCEANIA" onclick="setConfedFilter('OCEANIA')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Oceania</button>
+              <button data-confed="AFRICA" onclick="setConfedFilter('AFRICA')" class="confed-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">Africa</button>
+            </div>
+          </div>
+
+          <div id="nations-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[34vh] overflow-y-auto custom-scroll pr-1"></div>
         </div>
 
-        <!-- Right 5 Cols: Selected Country Tactical Profile, Kit & Group Standings -->
-        <div class="lg:col-span-5 flex flex-col gap-3">
-          
-          <!-- Tactical Scouting & Power Card -->
-          <div class="rounded-2xl p-3.5 bg-slate-900/85 border border-sky-400/30 flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
+        <!-- Right Column: Squad Profile, Standings & Kickoff -->
+        <div class="lg:col-span-5 flex flex-col gap-2.5">
+          <!-- Inspected Nation Card -->
+          <div class="bg-slate-950/75 rounded-2xl p-3 border border-white/10 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
                 <span id="detail-flag" class="text-3xl">🇬🇷</span>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span id="detail-name" class="font-broadcast text-xl font-bold text-white leading-tight">GREECE</span>
-                    <span id="detail-rank-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/40">World #1 • 1934.4 pts</span>
-                  </div>
-                  <div id="detail-confed" class="text-[11px] font-semibold text-sky-300">European Aquatics • Europe Cup Qualifiers</div>
+                <div class="min-w-0">
+                  <div id="detail-name" class="font-broadcast text-lg font-bold text-white truncate">GREECE MEN'S (🏠 HOME)</div>
+                  <div id="detail-confed" class="text-[11px] text-sky-300 truncate">European Aquatics • Europe Cup Qualifiers</div>
                 </div>
               </div>
-              <div class="text-right">
-                <div class="text-[10px] uppercase font-bold text-slate-400">PWR</div>
-                <div id="detail-ovr" class="font-broadcast text-2xl font-extrabold text-amber-400">96</div>
+              <div class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-center shrink-0">
+                <div class="text-[9px] font-extrabold uppercase text-amber-300">OVR</div>
+                <div id="detail-ovr" class="font-broadcast text-xl font-black text-white leading-none">96</div>
               </div>
             </div>
 
-            <!-- National Kit Swatch & Tactical System -->
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 px-3 py-1.5 rounded-xl border border-indigo-400/30 text-[11px]">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-white/10">
               <div class="flex items-center gap-1.5">
-                <span class="text-slate-400 font-semibold">Kit:</span>
-                <span id="kit-swatch-primary" class="w-3 h-3 rounded-full inline-block border border-white/40" style="background:#0284c7"></span>
-                <span id="kit-swatch-accent" class="w-3 h-3 rounded-full inline-block border border-white/40" style="background:#ffffff"></span>
-                <span id="detail-kit-label" class="font-bold text-white">Hellenic Blue &amp; White</span>
+                <span id="kit-swatch-primary" class="w-3 h-3 rounded-full border border-white/50"></span>
+                <span id="kit-swatch-accent" class="w-3 h-3 rounded-full border border-white/50"></span>
+                <span id="detail-kit-label" class="font-bold text-slate-200">Hellenic Blue &amp; White</span>
               </div>
-              <span id="detail-tactic" class="font-bold text-indigo-300">2m Hole-Set &amp; Exclusion Press</span>
+              <span id="detail-tactic" class="text-sky-300 font-semibold truncate">2m Hole-Set &amp; Exclusion Press</span>
             </div>
 
-            <!-- 4 Stat Bars -->
-            <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+            <!-- 4 Power Bars -->
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
               <div>
-                <div class="flex justify-between font-bold"><span>Attack &amp; Shot</span><span id="stat-atk" class="text-sky-300">96</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="bar-atk" class="h-full bg-sky-400 rounded-full" style="width:96%"></div></div>
+                <div class="flex justify-between font-bold"><span>Attack</span><span id="stat-atk" class="text-sky-300">96</span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-atk" class="h-full bg-sky-400" style="width:96%"></div></div>
               </div>
               <div>
-                <div class="flex justify-between font-bold"><span>2m &amp; Zone Def</span><span id="stat-def" class="text-emerald-300">97</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="bar-def" class="h-full bg-emerald-400 rounded-full" style="width:97%"></div></div>
+                <div class="flex justify-between font-bold"><span>Defense</span><span id="stat-def" class="text-emerald-300">95</span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-def" class="h-full bg-emerald-400" style="width:95%"></div></div>
               </div>
               <div>
-                <div class="flex justify-between font-bold"><span>Swim Pace</span><span id="stat-spd" class="text-amber-300">94</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="bar-spd" class="h-full bg-amber-400 rounded-full" style="width:94%"></div></div>
+                <div class="flex justify-between font-bold"><span>Swim Speed</span><span id="stat-spd" class="text-amber-300">97</span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-spd" class="h-full bg-amber-400" style="width:97%"></div></div>
               </div>
               <div>
-                <div class="flex justify-between font-bold"><span>Goalkeeper</span><span id="stat-gk" class="text-purple-300">96</span></div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="bar-gk" class="h-full bg-purple-400 rounded-full" style="width:96%"></div></div>
+                <div class="flex justify-between font-bold"><span>Goalkeeper</span><span id="stat-gk" class="text-fuchsia-300">96</span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-gk" class="h-full bg-fuchsia-400" style="width:96%"></div></div>
               </div>
             </div>
-
-            <p id="detail-scout" class="text-[11px] text-slate-300 leading-relaxed bg-slate-950/60 p-2 rounded-xl border border-white/5">
-              2026 World Aquatics #1 ranked powerhouse with clinical 6-on-5 man-up execution and ironclad 2m defense.
-            </p>
+            <p id="detail-scout" class="text-[11px] text-slate-300 leading-snug"></p>
           </div>
 
-          <!-- Current Stage Standings & Next Match Card -->
-          <div class="rounded-2xl p-3.5 bg-slate-900/85 border border-white/10 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <span id="group-title" class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Group Standings (Top 2 Advance)</span>
-              <span id="round-indicator" class="text-[11px] font-bold text-amber-300">Matchday 1 / 3</span>
+          <!-- Group Standings -->
+          <div class="bg-slate-950/75 rounded-2xl p-3 border border-white/10">
+            <div class="flex items-center justify-between text-[11px] font-extrabold text-sky-300 mb-1">
+              <span>GROUP STANDINGS</span>
+              <button onclick="resetFullTournament()" class="text-[10px] text-slate-400 hover:text-white underline">Reset Career</button>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-[11px]">
-                <thead>
-                  <tr class="text-slate-400 border-b border-white/10">
-                    <th class="py-1">Nation</th>
-                    <th class="py-1 text-center">P</th>
-                    <th class="py-1 text-center">W</th>
-                    <th class="py-1 text-center">GD</th>
-                    <th class="py-1 text-right">PTS</th>
-                  </tr>
-                </thead>
-                <tbody id="standings-tbody" class="divide-y divide-white/5 font-semibold"></tbody>
-              </table>
-            </div>
+            <table class="w-full text-[11px]">
+              <thead>
+                <tr class="text-slate-400 border-b border-white/10">
+                  <th class="text-left pb-1">Nation</th>
+                  <th class="pb-1">P</th>
+                  <th class="pb-1">W</th>
+                  <th class="pb-1">GD</th>
+                  <th class="text-right pb-1">PTS</th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody" class="divide-y divide-white/5 font-semibold"></tbody>
+            </table>
+          </div>
 
-            <!-- Next Fixture & Launch Buttons -->
-            <div class="mt-1 pt-2 border-t border-white/10 flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-2 text-xs bg-slate-950/80 px-3 py-2 rounded-xl border border-sky-500/30">
-                <span class="text-slate-400 font-bold">NEXT:</span>
-                <span id="next-match-label" class="font-extrabold text-white truncate">🇬🇷 Greece vs 🇭🇺 Hungary</span>
-                <button onclick="swapHomeAndAway()" title="Swap Home and Foreign Teams" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/30 shrink-0">
-                  ⇄ Swap
-                </button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button onclick="startMatch(false)" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-lg shadow-sky-500/25 transition">
-                  ▶ PLAY 3D MATCH
-                </button>
-                <button onclick="startMatch(true)" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 transition">
-                  📺 4K AI BROADCAST
-                </button>
-              </div>
-              <button onclick="fastSimMatchday()" class="w-full py-1.5 rounded-xl font-bold text-[11px] bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
-                ⚡ Quick Simulate Matchday
+          <!-- Next Fixture & Launch Controls -->
+          <div class="bg-gradient-to-br from-sky-950/90 to-slate-950/95 rounded-2xl p-3 border border-sky-400/40 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="round-indicator" class="font-extrabold text-amber-300">Stage 1 • Match 1/3</span>
+              <span class="text-sky-300 font-bold">4 Quarters • 30s Shot Clock</span>
+            </div>
+            <div id="next-match-label" class="font-broadcast text-base sm:text-lg font-bold text-white">🇬🇷 Greece (Home) vs 🇭🇺 Hungary (Away)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <button onclick="startMatch(false)" class="sm:col-span-2 py-2.5 px-3 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-lg transition">
+                ▶ PLAY 3D MATCH
+              </button>
+              <button onclick="startMatch(true)" class="py-2.5 px-2 rounded-xl font-extrabold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow transition">
+                📺 AI SIM TV
               </button>
             </div>
+            <button onclick="fastSimMatchday()" class="w-full py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 transition">
+              ⚡ Instant Sim Matchday Result
+            </button>
           </div>
-
         </div>
       </div>
+
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- OVERLAY 2: LIVE 4K MATCH BROADCAST HUD & UNIVERSAL TOUCH/KEY CONTROLS -->
+  <!-- OVERLAY 2: LIVE 4K MATCH BROADCAST HUD & UNIVERSAL CONTROLS           -->
   <!-- ===================================================================== -->
-  <div id="match-hud" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between p-2 sm:p-4">
-    
-    <!-- Top Broadcast Scorebug -->
+  <button id="btn-exit-showcase" onclick="toggleHubShowcase()" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-2xl border border-white/50 transition">
+    🔙 Return to Championship Hub
+  </button>
+
+  <div id="match-hud" class="fixed inset-0 z-20 hidden flex-col justify-between p-3 sm:p-5 pointer-events-none">
+    <!-- Top TV Broadcast Scorebug -->
     <div class="flex flex-wrap items-start justify-between gap-2 pointer-events-auto">
       <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-3 sm:gap-4">
         <div class="flex items-center gap-2">
@@ -338,16 +333,16 @@
         </div>
       </div>
 
-      <!-- Camera & Hub Controls -->
-      <div class="flex items-center gap-1.5">
-        <button onclick="toggleBroadcastAudio()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:bg-amber-500/20 transition">
+      <!-- Top-Right Match Controls -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleBroadcastAudio()" class="glass-panel px-3 py-2 rounded-2xl text-xs font-extrabold text-amber-300 hover:bg-slate-800/90 transition">
           🔊 <span id="hud-audio-label">Voice ON</span>
         </button>
-        <button onclick="cycleCameraAngle()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-sky-200 hover:bg-sky-500/20 transition">
+        <button onclick="cycleCameraAngle()" class="glass-panel px-3 py-2 rounded-2xl text-xs font-extrabold text-sky-200 hover:bg-slate-800/90 transition">
           🎥 <span id="hud-cam-label">Broadcast TV</span>
         </button>
-        <button id="btn-hub" onclick="exitMatchToHub()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-rose-200 hover:bg-rose-500/25 transition">
-          ✕ Hub
+        <button onclick="exitMatchToHub()" class="glass-panel px-3 py-2 rounded-2xl text-xs font-extrabold text-rose-300 hover:bg-rose-950/80 border border-rose-400/30 transition">
+          ✖ Hub
         </button>
       </div>
     </div>
@@ -856,6 +851,169 @@
       });
     });
 
+    // =========================================================================
+    // 1B. OFFICIAL WORLD AQUATICS ATHLETE DATABASE (MEN'S & WOMEN'S ROSTERS)
+    // =========================================================================
+    // [CapNum, FullName, Position, HeightMeters]
+    const WORLD_AQUATICS_ROSTERS = {
+      GRE: {
+        MEN: [
+          [1, 'Emmanouil Zerdevas', 'GK', 1.85], [2, 'Konstantinos Genidounias', 'D', 1.83],
+          [3, 'Dimitrios Skoumpakis', 'CB', 2.03], [4, 'Efstathios Kalogeropoulos', 'W', 1.89],
+          [5, 'Ioannis Fountoulis', 'D', 1.86], [6, 'Alexandros Papanastasiou', 'W', 1.94],
+          [8, 'Stylianos Argyropoulos', 'CF', 1.90]
+        ],
+        WOMEN: [
+          [1, 'Ioanna Stamatopoulou', 'GK', 1.82], [2, 'Eleftheria Plevritou', 'D', 1.78],
+          [3, 'Ioanna Chydirioti', 'W', 1.77], [4, 'Nikoleta Eleftheriadou', 'W', 1.72],
+          [5, 'Margarita Plevritou', 'CB', 1.79], [6, 'Eleni Xenaki', 'CF', 1.85],
+          [12, 'Maria Myriokefalitaki', 'CF', 1.84]
+        ]
+      },
+      HUN: {
+        MEN: [
+          [1, 'Soma Vogel', 'GK', 1.98], [2, 'Dániel Angyal', 'CB', 2.03],
+          [3, 'Krisztián Manhercz', 'W', 1.91], [4, 'Zsombor Vismeg', 'D', 1.95],
+          [5, 'Márton Vámos', 'W', 2.02], [6, 'Ádám Nagy', 'CB', 1.96],
+          [7, 'Gergő Fekete', 'CF', 1.92]
+        ],
+        WOMEN: [
+          [1, 'Boglárka Neszmély', 'GK', 1.84], [2, 'Dorottya Szilágyi', 'W', 1.82],
+          [3, 'Vanda Vályi', 'W', 1.81], [6, 'Rebecca Parkes', 'CF', 1.82],
+          [8, 'Rita Keszthelyi', 'D', 1.78], [9, 'Dóra Leimeter', 'W', 1.75],
+          [10, 'Natasa Rybanska', 'CB', 1.90]
+        ]
+      },
+      SRB: {
+        MEN: [
+          [1, 'Radoslav Filipović', 'GK', 1.96], [2, 'Dušan Mandić', 'D', 2.02],
+          [3, 'Strahinja Rašović', 'D', 1.88], [4, 'Sava Ranđelović', 'CB', 1.93],
+          [6, 'Nikola Dedović', 'W', 1.89], [8, 'Nikola Jakšić', 'CB', 1.97],
+          [9, 'Nemanja Ubović', 'CF', 1.95]
+        ],
+        WOMEN: [
+          [1, 'Anđela Petrović', 'GK', 1.80], [2, 'Nada Mandić', 'D', 1.76],
+          [3, 'Jelena Vuković', 'W', 1.78], [4, 'Hristina Ilić', 'CB', 1.81],
+          [5, 'Ana Milićević', 'D', 1.75], [6, 'Iva Lujić', 'W', 1.74],
+          [7, 'Mila Gluščević', 'CF', 1.83]
+        ]
+      },
+      ESP: {
+        MEN: [
+          [1, 'Unai Aguirre', 'GK', 1.92], [2, 'Alberto Munárriz', 'D', 1.97],
+          [3, 'Álvaro Granados', 'D', 1.92], [4, 'Bernat Sanahuja', 'W', 1.92],
+          [5, 'Miguel del Toro', 'CF', 2.02], [6, 'Marc Larumbe', 'W', 1.93],
+          [10, 'Felipe Perrone', 'D', 1.83]
+        ],
+        WOMEN: [
+          [1, 'Martina Terré', 'GK', 1.83], [3, 'Anni Espar', 'D', 1.80],
+          [4, 'Beatriz Ortiz', 'D', 1.76], [5, 'Nona Pérez', 'W', 1.73],
+          [7, 'Elena Ruiz', 'W', 1.70], [11, 'Maica García Godoy', 'CF', 1.88],
+          [12, 'Paula Leitón', 'CF', 1.89]
+        ]
+      },
+      CRO: {
+        MEN: [
+          [1, 'Marko Bijač', 'GK', 2.01], [2, 'Rino Burić', 'CB', 1.97],
+          [3, 'Loren Fatović', 'W', 1.85], [4, 'Luka Lončar', 'CF', 1.95],
+          [8, 'Marko Žuvela', 'CB', 2.02], [9, 'Jerko Marinić Kragić', 'D', 1.91],
+          [10, 'Josip Vrlić', 'CF', 1.98]
+        ],
+        WOMEN: [
+          [1, 'Latica Medvešek', 'GK', 1.79], [3, 'Ana Desnica', 'W', 1.75],
+          [4, 'Jelena Butić', 'D', 1.77], [5, 'Magdalena Butić', 'D', 1.76],
+          [6, 'Matea Skelin', 'CF', 1.82], [10, 'Iva Rožić', 'W', 1.74],
+          [11, 'Neli Janković', 'CB', 1.80]
+        ]
+      },
+      ITA: {
+        MEN: [
+          [1, 'Marco Del Lungo', 'GK', 1.90], [2, 'Francesco Di Fulvio', 'W', 1.90],
+          [3, 'Alessandro Velotto', 'D', 1.86], [4, 'Tommaso Gianazza', 'CF', 1.94],
+          [5, 'Andrea Fondelli', 'D', 1.88], [10, 'Lorenzo Bruni', 'CF', 1.92],
+          [11, 'Edoardo Di Somma', 'W', 1.86]
+        ],
+        WOMEN: [
+          [1, 'Aurora Condorelli', 'GK', 1.80], [2, 'Chiara Tabani', 'CB', 1.76],
+          [3, 'Giuditta Galardi', 'CF', 1.83], [6, 'Dafne Bettini', 'W', 1.75],
+          [8, 'Roberta Bianconi', 'W', 1.75], [9, 'Valeria Palmieri', 'CF', 1.76],
+          [10, 'Claudia Marletta', 'D', 1.74]
+        ]
+      },
+      USA: {
+        MEN: [
+          [1, 'Adrian Weinberg', 'GK', 1.96], [2, 'Johnny Hooper', 'W', 1.88],
+          [3, 'Marko Vavic', 'D', 1.98], [5, 'Hannes Daube', 'D', 1.98],
+          [7, 'Ben Hallock', 'CF', 1.98], [9, 'Alex Bowen', 'W', 1.96],
+          [12, 'Max Irving', 'D', 1.85]
+        ],
+        WOMEN: [
+          [1, 'Ashleigh Johnson', 'GK', 1.85], [2, 'Maddie Musselman', 'D', 1.80],
+          [3, 'Tara Prentice', 'CF', 1.83], [4, 'Rachel Fattal', 'W', 1.73],
+          [5, 'Jenna Flynn', 'W', 1.73], [6, 'Maggie Steffens', 'D', 1.73],
+          [12, 'Jovana Sekulic', 'CF', 1.83]
+        ]
+      },
+      NED: {
+        MEN: [
+          [1, 'Jeroen Rouwenhorst', 'GK', 1.94], [2, 'Kas Te Riele', 'D', 1.91],
+          [3, 'Jorn Winkelhorst', 'CF', 2.00], [4, 'Bilal Gbadamassi', 'W', 1.89],
+          [5, 'Guus van Yperen', 'CB', 1.95], [6, 'Lars ten Broek', 'D', 1.90],
+          [7, 'Pascal Janssen', 'W', 1.87]
+        ],
+        WOMEN: [
+          [1, 'Laura Aarts', 'GK', 1.83], [3, 'Brigitte Sleeking', 'D', 1.78],
+          [4, 'Sabrina van der Sloot', 'D', 1.75], [5, 'Maartje Keuning', 'W', 1.83],
+          [6, 'Simone van de Kraats', 'W', 1.80], [7, 'Bente Rogge', 'CB', 1.77],
+          [9, 'Kitty-Lynn Joustra', 'CF', 1.77]
+        ]
+      },
+      AUS: {
+        MEN: [
+          [1, 'Nic Porter', 'GK', 1.95], [2, 'Angus Lambie', 'CF', 1.96],
+          [3, 'Milos Maksimovic', 'D', 1.92], [5, 'Nathan Power', 'CB', 2.00],
+          [6, 'Lachlan Edwards', 'CF', 1.96], [7, 'Luke Pavillard', 'W', 1.92],
+          [8, 'Jacob Mercep', 'W', 1.90]
+        ],
+        WOMEN: [
+          [1, 'Gabriella Palm', 'GK', 1.82], [2, 'Keesja Gofers', 'D', 1.76],
+          [6, 'Abby Andrews', 'W', 1.78], [7, 'Charlize Andrews', 'D', 1.77],
+          [9, 'Zoe Arancini', 'D', 1.70], [10, 'Alice Williams', 'W', 1.77],
+          [11, 'Matilda Kearns', 'CF', 1.77]
+        ]
+      },
+      ISR: {
+        MEN: [
+          [1, 'Yahav Fire', 'GK', 1.90], [2, 'Or Schlein', 'D', 1.86],
+          [3, 'Ronen Gros', 'D', 1.88], [7, 'Vlad Begin', 'CB', 1.92],
+          [8, 'Ido Goldschmidt', 'W', 1.84], [10, 'Yoav Rendler', 'W', 1.85],
+          [11, 'Ori Buzaglo', 'CF', 1.91]
+        ],
+        WOMEN: [
+          [1, 'Maria Bogachenko', 'GK', 1.80], [2, 'Yahav Farkash', 'D', 1.74],
+          [3, 'Hila Futorian', 'W', 1.76], [4, 'Ronny Gazit', 'D', 1.75],
+          [5, 'Michal Katz', 'CB', 1.78], [6, 'Veronika Kordonskaia', 'W', 1.77],
+          [7, 'Tahel Levi', 'CF', 1.79]
+        ]
+      }
+    };
+
+    const ROSTER_POSITIONS = ['GK', 'W', 'W', 'D', 'D', 'CB', 'CF'];
+    function getOfficialSquad(nationId, gender) {
+      const entry = WORLD_AQUATICS_ROSTERS[nationId];
+      if (entry && entry[gender]) {
+        return entry[gender].map(([cap, name, pos, heightM]) => ({ cap, name, pos, heightM }));
+      }
+      const nat = getNation(nationId);
+      const isF = gender === 'WOMEN';
+      return ROSTER_POSITIONS.map((pos, idx) => ({
+        cap: idx + 1,
+        name: `${nat.name} ${isF ? 'W' : 'M'}-#${idx + 1} (${pos})`,
+        pos,
+        heightM: isF ? (1.74 + (idx % 3) * 0.04) : (1.88 + (idx % 3) * 0.05)
+      }));
+    }
+
     function getNation(id) {
       return NATIONS.find(n => n.id === id) || NATIONS[0];
     }
@@ -867,6 +1025,7 @@
       selectedNationId: 'GRE',
       selectedOpponentId: 'HUN',
       selectionRole: 'HOME', // 'HOME' or 'AWAY'
+      divisionGender: 'MEN', // 'MEN' or 'WOMEN'
       confedFilter: 'ALL',
       searchQuery: '',
       stage: 1,
@@ -878,16 +1037,24 @@
       fixtures: []
     };
 
-    function getPowerStats(nat) {
-      const boost = tournamentState.aiCalibration ? ((nat.rank % 5) - 2) : 0;
-      const clamp = v => Math.max(50, Math.min(99, v + boost));
-      return {
-        ovr: clamp(nat.ovr),
-        atk: clamp(nat.atk),
-        def: clamp(nat.def),
-        spd: clamp(nat.spd),
-        gk: clamp(nat.gk)
-      };
+    function setDivisionGender(gender) {
+      tournamentState.divisionGender = gender;
+      const mBtn = document.getElementById('btn-gender-men');
+      const wBtn = document.getElementById('btn-gender-women');
+      if (mBtn && wBtn) {
+        if (gender === 'MEN') {
+          mBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-500 text-white shadow transition';
+          wBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-fuchsia-300 border border-fuchsia-400/35 hover:bg-slate-700 transition';
+        } else {
+          wBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-fuchsia-500 text-white shadow transition';
+          mBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-indigo-300 border border-indigo-400/35 hover:bg-slate-700 transition';
+        }
+      }
+      renderHubUI();
+      if (typeof spawnMatchTeams === 'function' && scene) {
+        spawnMatchTeams(getNation(tournamentState.selectedNationId), getNation(tournamentState.selectedOpponentId));
+      }
+      showToast(gender === 'WOMEN' ? "👩 Women's Olympic Division Active" : "👨 Men's Olympic Division Active");
     }
 
     function setSelectionRole(role) {
@@ -932,7 +1099,7 @@
       const oldAway = tournamentState.selectedOpponentId;
       tournamentState.selectedNationId = oldAway;
       tournamentState.selectedOpponentId = oldHome;
-      initTournamentForNation(oldAway, oldHome);
+      initTournamentForNation(oldAway, oldHome, tournamentState.stage);
       renderHubUI();
       if (typeof spawnMatchTeams === 'function' && scene) {
         spawnMatchTeams(getNation(oldAway), getNation(oldHome));
@@ -940,21 +1107,50 @@
       showToast(`⇄ Swapped: ${getNation(oldAway).flag} ${getNation(oldAway).name} (Home) vs ${getNation(oldHome).flag} ${getNation(oldHome).name} (Foreign)`);
     }
 
-    function initTournamentForNation(homeId, preferredAwayId = null) {
+    function selectTournamentStage(stageNum) {
+      initTournamentForNation(tournamentState.selectedNationId, null, stageNum);
+      renderHubUI();
+      const oppNat = getNation(tournamentState.selectedOpponentId);
+      if (typeof spawnMatchTeams === 'function' && scene) {
+        spawnMatchTeams(getNation(tournamentState.selectedNationId), oppNat);
+      }
+      const modeNames = {
+        1: `Regional (${CONFED_META[getNation(tournamentState.selectedNationId).confed].cup})`,
+        2: 'Global (Mondial Super-Qualifiers)',
+        3: 'Mondial (Championship Finals)'
+      };
+      showToast(`🏆 Switched to ${modeNames[stageNum]}`);
+    }
+
+    function initTournamentForNation(homeId, preferredAwayId = null, targetStage = 1) {
       const homeNat = getNation(homeId);
       tournamentState.selectedNationId = homeNat.id;
-      tournamentState.stage = 1;
+      tournamentState.stage = targetStage;
       tournamentState.roundIndex = 0;
 
-      const sameConfed = NATIONS.filter(n => n.confed === homeNat.confed && n.id !== homeNat.id)
-        .sort((a, b) => Math.abs(a.ovr - homeNat.ovr) - Math.abs(b.ovr - homeNat.ovr));
+      let candidatePool = [];
+      if (targetStage === 1) {
+        // Regional: Rivals from the same continental confederation
+        candidatePool = NATIONS.filter(n => n.confed === homeNat.confed && n.id !== homeNat.id)
+          .sort((a, b) => Math.abs(a.ovr - homeNat.ovr) - Math.abs(b.ovr - homeNat.ovr));
+      } else if (targetStage === 2) {
+        // Global: Intercontinental top-24 world contenders
+        candidatePool = NATIONS.filter(n => n.id !== homeNat.id)
+          .slice(0, 24)
+          .sort(() => Math.random() - 0.5);
+      } else {
+        // Mondial: Top-10 elite Olympic & World Championship medal contenders
+        candidatePool = NATIONS.filter(n => n.id !== homeNat.id)
+          .slice(0, 10)
+          .sort(() => Math.random() - 0.5);
+      }
 
       let awayNat = preferredAwayId && preferredAwayId !== homeNat.id
         ? getNation(preferredAwayId)
-        : (sameConfed[0] || NATIONS.find(n => n.id !== homeNat.id));
+        : (candidatePool[0] || NATIONS.find(n => n.id !== homeNat.id));
 
       tournamentState.selectedOpponentId = awayNat.id;
-      const rivals = [awayNat, ...sameConfed.filter(n => n.id !== awayNat.id)].slice(0, 3);
+      const rivals = [awayNat, ...candidatePool.filter(n => n.id !== awayNat.id)].slice(0, 3);
       tournamentState.groupIds = [homeNat.id, ...rivals.map(r => r.id)];
       rebuildGroupStandingsAndFixtures();
     }
@@ -980,7 +1176,7 @@
       if (id === tournamentState.selectedOpponentId) {
         tournamentState.selectedOpponentId = tournamentState.selectedNationId;
       }
-      initTournamentForNation(id, tournamentState.selectedOpponentId);
+      initTournamentForNation(id, tournamentState.selectedOpponentId, tournamentState.stage);
       renderHubUI();
       if (typeof spawnMatchTeams === 'function' && scene) {
         spawnMatchTeams(getNation(id), getNation(tournamentState.selectedOpponentId));
@@ -1060,9 +1256,9 @@
       const pwr = getPowerStats(nat);
 
       const roleBadge = tournamentState.selectionRole === 'AWAY' ? '✈️ FOREIGN / AWAY' : '🏠 HOME';
+      const divBadge = tournamentState.divisionGender === 'WOMEN' ? "WOMEN'S" : "MEN'S";
       document.getElementById('detail-flag').textContent = nat.flag;
-      document.getElementById('detail-name').textContent = `${nat.name.toUpperCase()} (${roleBadge})`;
-      document.getElementById('detail-rank-badge').textContent = `World #${nat.rank} • ${nat.pts} pts`;
+      document.getElementById('detail-name').textContent = `${nat.name.toUpperCase()} ${divBadge} (${roleBadge})`;
       document.getElementById('detail-confed').textContent = `${CONFED_META[nat.confed].name} • ${CONFED_META[nat.confed].cup}`;
       document.getElementById('detail-ovr').textContent = pwr.ovr;
 
@@ -1087,8 +1283,8 @@
         const el = document.getElementById(`stage-pill-${st}`);
         if (!el) return;
         el.className = st === tournamentState.stage
-          ? 'rounded-2xl p-2 bg-sky-500/25 border border-sky-400 text-sky-100'
-          : 'rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400';
+          ? 'cursor-pointer rounded-2xl p-2 bg-sky-500/25 border border-sky-400 text-sky-100 hover:border-sky-300 transition text-center shadow-lg shadow-sky-500/15'
+          : 'cursor-pointer rounded-2xl p-2 bg-slate-900/60 border border-slate-700/70 text-slate-400 hover:border-sky-400/60 hover:text-slate-200 transition text-center';
       });
 
       // Standings Table
@@ -1195,44 +1391,60 @@
       showToast(tournamentState.is4K ? '🖥️ 4K UHD Supersampling Enabled' : '🖥️ HD+ Performance Mode Active');
     }
 
+    let hubShowcaseActive = false;
+    function toggleHubShowcase() {
+      hubShowcaseActive = !hubShowcaseActive;
+      const hub = document.getElementById('hub-overlay');
+      const exitBtn = document.getElementById('btn-exit-showcase');
+      if (hub && exitBtn) {
+        hub.classList.toggle('hidden', hubShowcaseActive);
+        exitBtn.classList.toggle('hidden', !hubShowcaseActive);
+      }
+      if (hubShowcaseActive) {
+        showToast('👁️ Close-Up 3D Athlete Showcase • Inspect wet skin, expressions & hair details');
+      }
+    }
+
     function toggleAiCalibration() {
       tournamentState.aiCalibration = !tournamentState.aiCalibration;
-      document.getElementById('ai-cal-status').textContent = tournamentState.aiCalibration ? 'ON' : 'OFF';
+      const el = document.getElementById('ai-cal-status');
+      if (el) el.textContent = tournamentState.aiCalibration ? 'ON' : 'OFF';
       renderHubUI();
+      showToast(tournamentState.aiCalibration ? '✨ AI Form & Tactical Boost Enabled' : '✨ AI Form Boost Paused');
     }
 
     function resetFullTournament() {
-      initTournamentForNation(tournamentState.selectedNationId, tournamentState.selectedOpponentId);
+      initTournamentForNation(tournamentState.selectedNationId, tournamentState.selectedOpponentId, 1);
       renderHubUI();
-      showToast('🔄 Tournament Career Reset.');
+      showToast('🔄 Tournament Career Reset to Stage 1.');
     }
 
-    // =========================================================================
-    // 4. WATERBALL AI COACH (GEMINI API WITH SEARCH GROUNDING & KEY STORAGE)
-    // =========================================================================
-    const GEMINI_KEY_STORAGE_NAME = 'waterball_ai_gemini_key';
+    const GEMINI_KEY_STORAGE_NAME = 'waterball_gemini_api_key_v1';
 
     function getStoredGeminiKey() {
       try {
         const sKey = sessionStorage.getItem(GEMINI_KEY_STORAGE_NAME);
-        if (sKey) return { key: sKey, mode: 'session' };
+        if (sKey) return { key: sKey, source: 'session' };
         const lKey = localStorage.getItem(GEMINI_KEY_STORAGE_NAME);
-        if (lKey) return { key: lKey, mode: 'local' };
+        if (lKey) return { key: lKey, source: 'local' };
       } catch (e) {}
-      return { key: '', mode: 'session' };
+      return { key: '', source: 'runtime' };
     }
 
     function syncApiKeyUI() {
-      const { key, mode } = getStoredGeminiKey();
+      const info = getStoredGeminiKey();
       const input = document.getElementById('gemini-api-key-input');
       const select = document.getElementById('gemini-storage-mode');
       const badge = document.getElementById('api-key-storage-badge');
-      if (input) input.value = key;
-      if (select) select.value = mode;
+      if (input && info.key) input.value = info.key;
+      if (select && (info.source === 'session' || info.source === 'local')) select.value = info.source;
       if (badge) {
-        if (key) {
-          badge.textContent = mode === 'local' ? 'Saved in Local Storage' : 'Saved in Session Storage';
-          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        if (info.source === 'session') {
+          badge.textContent = 'Stored in Session Storage (Tab)';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40';
+        } else if (info.source === 'local') {
+          badge.textContent = 'Stored in Local Storage';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40';
         } else {
           badge.textContent = 'Using Built-in Runtime Key';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300';
@@ -1366,24 +1578,24 @@
           if (resp.ok) {
             setWaterfallPillState(m.id, 'ok');
             if (!firstWorking) firstWorking = m.label;
-            results.push(`✅ <strong>${m.label}</strong> — Ready (${ms}ms${m.useSearch ? ', Search Grounded' : ''})`);
+            results.push(`<div class="text-emerald-300 font-semibold">✅ <strong>${m.label}</strong> — Online &amp; Ready (${ms}ms)</div>`);
           } else {
             const errJson = await resp.json().catch(() => ({}));
             const reason = errJson?.error?.message || `HTTP ${resp.status}`;
             setWaterfallPillState(m.id, 'fail', reason);
-            results.push(`❌ <strong>${m.label}</strong> — ${reason}`);
+            results.push(`<div class="text-rose-300 font-semibold">❌ <strong>${m.label}</strong> — Unavailable (${reason.slice(0, 75)})</div>`);
           }
         } catch (err) {
           setWaterfallPillState(m.id, 'fail', err.message);
-          results.push(`❌ <strong>${m.label}</strong> — Network error`);
+          results.push(`<div class="text-rose-300 font-semibold">❌ <strong>${m.label}</strong> — Network Error (${err.message})</div>`);
         }
       }
 
       bodyEl.innerHTML = `
-        <div class="font-extrabold text-xs mb-2 ${firstWorking ? 'text-emerald-300' : 'text-amber-300'}">
-          ${firstWorking ? `✓ Pre-Flight Passed! Active Primary Model: ${firstWorking}` : '⚠️ No live Gemini endpoint responded — built-in offline tactical engine will be used.'}
+        <div class="mb-2 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-sky-400/30 text-xs font-extrabold text-sky-200">
+          ${firstWorking ? `🚀 Active Primary Model: <span class="text-emerald-300">${firstWorking}</span>` : '⚠️ No live Gemini API models responded — Built-in Tactical Engine active.'}
         </div>
-        <div class="space-y-1 text-[11px]">${results.join('<br/>')}</div>
+        <div class="space-y-1 text-xs">${results.join('')}</div>
       `;
     }
 
@@ -1391,34 +1603,33 @@
       const modal = document.getElementById('ai-coach-modal');
       const bodyEl = document.getElementById('ai-coach-body');
       const srcEl = document.getElementById('ai-coach-sources');
+      const subEl = document.getElementById('ai-coach-subtitle');
+      if (!modal) return;
+
       syncApiKeyUI();
-      modal.style.display = 'flex';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const home = getNation(tournamentState.selectedNationId);
+      const away = getNation(tournamentState.selectedOpponentId);
+      const divLabel = tournamentState.divisionGender === 'WOMEN' ? "Women's" : "Men's";
+      subEl.textContent = `${home.flag} ${home.name} (${divLabel}) vs ${away.flag} ${away.name} • World Aquatics Scouting`;
+      bodyEl.innerHTML = `<div class="animate-pulse text-fuchsia-300 font-semibold">Querying Gemini model waterfall &amp; World Aquatics tactical intelligence for ${home.name} vs ${away.name}...</div>`;
       srcEl.innerHTML = '';
 
-      const userNat = getNation(tournamentState.selectedNationId);
-      const fix = tournamentState.fixtures[tournamentState.roundIndex] || tournamentState.fixtures[0];
-      const oppNat = getNation(fix ? fix.away : 'HUN');
-      const uPwr = getPowerStats(userNat);
-      const oPwr = getPowerStats(oppNat);
-
-      document.getElementById('ai-coach-subtitle').textContent = `${userNat.flag} ${userNat.name} (PWR ${uPwr.ovr}) vs ${oppNat.flag} ${oppNat.name} (PWR ${oPwr.ovr})`;
-      bodyEl.innerHTML = `<div class="animate-pulse text-sky-300 font-bold">🧠 Waterball AI is scouting ${userNat.name} vs ${oppNat.name} using live World Aquatics intelligence...</div>`;
-
+      const userQuery = `Provide a concise, sharp 3-bullet water polo tactical scouting report for ${home.name} (${divLabel}, World Rank #${home.rank}, playing ${home.tactic}) facing ${away.name} (${divLabel}, World Rank #${away.rank}, playing ${away.tactic}) in a World Aquatics Championship match. Include real-world national water polo strengths, 2-meter center-forward strategy, and 6-on-5 man-up advice.`;
       const apiKey = getStoredGeminiKey().key || "";
-      const prompt = `Provide a concise, high-impact 3-bullet water polo tactical scouting report for ${userNat.name} (World Rank #${userNat.rank}, ${CONFED_META[userNat.confed].name}, Style: ${userNat.tactic}, Attack ${uPwr.atk}, Defense ${uPwr.def}) facing ${oppNat.name} (World Rank #${oppNat.rank}, Style: ${oppNat.tactic}, Attack ${oPwr.atk}, Defense ${oPwr.def}). Focus on 2-meter center-forward play, 6-on-5 exclusion advantage, and perimeter pressing.`;
 
-      WATERFALL_MODELS.forEach(m => setWaterfallPillState(m.id, 'idle'));
-
-      for (const modelSpec of WATERFALL_MODELS) {
-        setWaterfallPillState(modelSpec.id, 'testing');
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelSpec.id}:generateContent?key=${apiKey}`;
+      for (const m of WATERFALL_MODELS) {
+        setWaterfallPillState(m.id, 'testing');
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${apiKey}`;
         const payload = {
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts: [{ text: userQuery }] }],
           systemInstruction: {
-            parts: [{ text: "You are Waterball AI, an elite Olympic water polo head coach and World Aquatics analyst. Be crisp, tactical, and authoritative." }]
+            parts: [{ text: "You are Waterball AI, an elite Olympic water polo analyst and tactical coach. Keep advice sharp, accurate, and formatted cleanly in HTML bullet points." }]
           }
         };
-        if (modelSpec.useSearch) {
+        if (m.useSearch) {
           payload.tools = [{ google_search: {} }];
         }
 
@@ -1429,58 +1640,517 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
             });
+
             if (!resp.ok) {
-              setWaterfallPillState(modelSpec.id, 'fail', `HTTP ${resp.status}`);
-              if (resp.status === 404 || resp.status === 400 || resp.status === 403) break;
-              throw new Error(`HTTP ${resp.status}`);
-            }
-            const data = await resp.json();
-            const candidate = data.candidates?.[0];
-            const text = candidate?.content?.parts?.[0]?.text;
-            if (text) {
-              setWaterfallPillState(modelSpec.id, 'ok');
-              bodyEl.innerHTML = `<div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 mb-2">✓ Answered by ${modelSpec.label}</div>` + text.replace(/\n/g, '<br/>');
-              const attrs = candidate?.groundingMetadata?.groundingAttributions || [];
-              const links = attrs.map(a => a.web).filter(w => w && w.uri && w.title);
-              if (links.length) {
-                srcEl.innerHTML = links.slice(0, 3).map(l => `<a href="${l.uri}" target="_blank" rel="noopener" class="underline hover:text-white">🔗 ${l.title}</a>`).join('');
+              const errJson = await resp.json().catch(() => ({}));
+              const reason = errJson?.error?.message || `HTTP ${resp.status}`;
+              if (resp.status === 429 && attempt === 0) {
+                await new Promise(r => setTimeout(r, 1000));
+                continue;
               }
-              speakAnnouncer(text.replace(/[*#•]/g, '').slice(0, 360), true);
+              setWaterfallPillState(m.id, 'fail', reason);
+              break;
+            }
+
+            const data = await resp.json();
+            const cand = data?.candidates?.[0];
+            const text = cand?.content?.parts?.[0]?.text;
+            if (text) {
+              setWaterfallPillState(m.id, 'ok');
+              const formatted = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
+                .replace(/\n/g, '<br/>');
+              bodyEl.innerHTML = `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-2 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">
+                  ✓ Answered by ${m.label}${m.useSearch ? ' • Search Grounded' : ''}
+                </div>
+                <div>${formatted}</div>
+              `;
+              const attrs = cand?.groundingMetadata?.groundingAttributions || [];
+              const links = attrs.filter(a => a.web?.uri && a.web?.title).slice(0, 3);
+              srcEl.innerHTML = links.map(l => `<a href="${l.web.uri}" target="_blank" class="underline hover:text-white">🔗 ${l.web.title}</a>`).join('');
               return;
             }
           } catch (err) {
-            setWaterfallPillState(modelSpec.id, 'fail', err.message);
-            if (attempt < 1) {
-              await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
-            }
+            setWaterfallPillState(m.id, 'fail', err.message);
+            break;
           }
         }
       }
 
+      updateHubModelBadge('', false);
       bodyEl.innerHTML = `
-        <strong class="text-sky-300">Tactical Blueprint (${userNat.name} vs ${oppNat.name}):</strong><br/>
-        • <strong>Perimeter Tempo:</strong> ${userNat.name} (${userNat.tactic}) should circulate the ball quickly around the 6m arc to stretch ${oppNat.name}'s ${oppNat.tactic} before feeding the 2m hole-set.<br/>
-        • <strong>Defensive Transition:</strong> Sprint back immediately after every shot—${oppNat.name} has ${oPwr.spd} swim pace and punishes slow back-checking.<br/>
-        • <strong>Shot Selection:</strong> Charge shots to 75–88% power from the 5m–7m slot to beat ${oppNat.name}'s keeper (GK ${oPwr.gk}).
+        <div class="space-y-2">
+          <p class="text-amber-300 font-bold">⚡ Built-in Waterball AI Tactical Engine (${home.name} vs ${away.name}):</p>
+          <p>• <strong>2-Meter Hole-Set Battle:</strong> Feed ${home.name}'s #7 center-forward early before ${away.name} drops into their ${away.tactic} zone.</p>
+          <p>• <strong>Perimeter Shot Clock:</strong> Circulate across the 6m arc to force an exclusion foul in the final 10 seconds of the 30s shot clock.</p>
+          <p>• <strong>Transition Defense:</strong> Sprint back immediately on missed shots to deny ${away.name} a 4-on-3 counter-attack.</p>
+        </div>
       `;
     }
 
     function closeWaterballAI() {
-      document.getElementById('ai-coach-modal').style.display = 'none';
+      const modal = document.getElementById('ai-coach-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function getPowerStats(nat) {
+      const bonus = tournamentState.aiCalibration ? Math.min(3, tournamentState.stage) : 0;
+      return {
+        ovr: Math.min(99, nat.ovr + bonus),
+        atk: Math.min(99, nat.atk + bonus),
+        def: Math.min(99, nat.def + bonus),
+        spd: Math.min(99, nat.spd + bonus),
+        gk: Math.min(99, nat.gk + bonus)
+      };
     }
 
     // =========================================================================
-    // 5. 4K WEBGL OLYMPIC ARENA, WATER SHADER & ANATOMICAL ATHLETES
+    // 5. 4K WEBGL OLYMPIC AQUATICS ARENA & 1:1 HUMAN ANATOMY BUILDER
     // =========================================================================
-    let scene, camera, renderer, waterMesh, causticMesh;
+    let scene, camera, renderer, waterMesh, causticMesh, ballMesh;
     let swimmers = [];
-    let ballMesh;
-    let splashParticles = [];
+    const splashParticles = [];
+    let wetSkinBumpTex = null;
+    let cameraShakeIntensity = 0;
     let lastFrameTime = performance.now();
-    let frameCounter = 0, fpsLastTime = performance.now(), currentFps = 60;
+    let frameCounter = 0;
+    let fpsLastTime = performance.now();
+    let currentFps = 60;
 
-    const POOL_HALF_W = 11.5;
+    const POOL_HALF_W = 10.0;
     const POOL_HALF_L = 16.5;
+
+    function hexToRgb(hex) {
+      return { r: (hex >> 16) & 255, g: (hex >> 8) & 255, b: hex & 255 };
+    }
+
+    function spawnSplashBurst(x, z, count = 8) {
+      let spawned = 0;
+      for (let i = 0; i < splashParticles.length && spawned < count; i++) {
+        const p = splashParticles[i];
+        if (p.life <= 0) {
+          p.life = 0.42 + Math.random() * 0.35;
+          p.mesh.visible = true;
+          p.mesh.position.set(x + (Math.random() - 0.5) * 0.35, 0.08, z + (Math.random() - 0.5) * 0.35);
+          p.vel.set((Math.random() - 0.5) * 3.4, 2.2 + Math.random() * 2.8, (Math.random() - 0.5) * 3.4);
+          spawned++;
+        }
+      }
+    }
+
+    function buildSmoothLimbGeometry(rTop, rMid, rBot, length, radialSegs = 28) {
+      const pts = [
+        new THREE.Vector2(0.001, 0),
+        new THREE.Vector2(rTop * 0.88, -length * 0.04),
+        new THREE.Vector2(rTop * 1.03, -length * 0.18),
+        new THREE.Vector2(rMid * 1.04, -length * 0.46),
+        new THREE.Vector2(rBot * 1.12, -length * 0.78),
+        new THREE.Vector2(rBot, -length * 0.96),
+        new THREE.Vector2(0.001, -length)
+      ];
+      const geo = new THREE.LatheGeometry(pts, radialSegs);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const t = Math.abs(y) / length;
+        const muscleCurve = Math.sin(t * Math.PI);
+        const zOffset = z > 0 ? z * (1 + muscleCurve * 0.12) : z * (1 + Math.sin(Math.max(0, t - 0.35) * Math.PI) * 0.14);
+        pos.setXYZ(i, x * (1 + muscleCurve * 0.04), y, zOffset);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildSculptedTorsoGeometry(isFemale = false) {
+      const pts = isFemale ? [
+        new THREE.Vector2(0.001, 0.08),
+        new THREE.Vector2(0.088, 0.06),
+        new THREE.Vector2(0.205, 0.01),
+        new THREE.Vector2(0.215, -0.11),
+        new THREE.Vector2(0.172, -0.25),
+        new THREE.Vector2(0.155, -0.37),
+        new THREE.Vector2(0.198, -0.49),
+        new THREE.Vector2(0.186, -0.61),
+        new THREE.Vector2(0.001, -0.65)
+      ] : [
+        new THREE.Vector2(0.001, 0.08),
+        new THREE.Vector2(0.108, 0.06),
+        new THREE.Vector2(0.252, 0.01),
+        new THREE.Vector2(0.272, -0.10),
+        new THREE.Vector2(0.224, -0.24),
+        new THREE.Vector2(0.190, -0.38),
+        new THREE.Vector2(0.212, -0.50),
+        new THREE.Vector2(0.194, -0.62),
+        new THREE.Vector2(0.001, -0.65)
+      ];
+      const geo = new THREE.LatheGeometry(pts, 44);
+      geo.scale(isFemale ? 1.12 : 1.20, 1.0, isFemale ? 0.72 : 0.75);
+
+      // 3D Vertex-level anatomical relief: sternum, pectoral/bust projection, abdominal six-pack & spinal furrow
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+
+        // Front chest & abdominal sculpting (+Z)
+        if (z > 0.02) {
+          const absX = Math.abs(x);
+          // Chest/Pectoral/Bust volume around y = -0.12
+          const chestFactor = Math.exp(-Math.pow((y + 0.125) / 0.075, 2)) * Math.exp(-Math.pow((absX - (isFemale ? 0.095 : 0.115)) / 0.075, 2));
+          z += chestFactor * (isFemale ? 0.058 : 0.036);
+
+          // Sternum & Linea Alba central groove
+          const centerGroove = Math.exp(-Math.pow(x / 0.026, 2)) * Math.exp(-Math.pow((y + 0.24) / 0.16, 2));
+          z -= centerGroove * 0.016;
+
+          // Subtle rectus abdominis muscle packs
+          const abWave = Math.sin((y + 0.18) * 52) * 0.005 * Math.exp(-Math.pow((y + 0.31) / 0.11, 2)) * Math.exp(-Math.pow((absX - 0.055) / 0.045, 2));
+          z += abWave;
+        } else if (z < -0.02) {
+          // Dorsal spine furrow & scapulae relief on back (-Z)
+          const spineGroove = Math.exp(-Math.pow(x / 0.028, 2)) * Math.exp(-Math.pow((y + 0.22) / 0.18, 2));
+          z += spineGroove * 0.018;
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildSculptedHumanHeadGeometry(isFemale = false) {
+      const geo = new THREE.SphereGeometry(0.156, 48, 44);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+
+        // Cranial proportions
+        x *= isFemale ? 0.85 : 0.89;
+        y *= isFemale ? 1.05 : 1.07;
+        z *= 1.02;
+
+        // Taper lower face into realistic human jawline and chin
+        if (y < 0) {
+          const jawT = Math.min(1, Math.abs(y) / 0.165);
+          x *= (1 - jawT * (isFemale ? 0.34 : 0.26));
+          if (z < 0) z *= (1 - jawT * 0.35);
+          // Chin projection
+          if (z > 0.04 && y < -0.09) {
+            const chinMask = Math.exp(-Math.pow(x / 0.038, 2)) * Math.exp(-Math.pow((y + 0.135) / 0.032, 2));
+            z += chinMask * 0.026;
+          }
+        }
+
+        // Front facial topography (+Z)
+        if (z > 0.03) {
+          const absX = Math.abs(x);
+          // Recessed eye sockets so eyeballs/goggles sit naturally in skull
+          const socketMask = Math.exp(-Math.pow((absX - 0.046) / 0.026, 2)) * Math.exp(-Math.pow((y - 0.018) / 0.020, 2));
+          z -= socketMask * 0.022;
+
+          // Brow ridge projection
+          const browMask = Math.exp(-Math.pow((absX - 0.045) / 0.036, 2)) * Math.exp(-Math.pow((y - 0.040) / 0.012, 2));
+          z += browMask * (isFemale ? 0.008 : 0.015);
+
+          // Cheekbones (zygomatic arch)
+          const cheekMask = Math.exp(-Math.pow((absX - 0.064) / 0.028, 2)) * Math.exp(-Math.pow((y + 0.014) / 0.024, 2));
+          z += cheekMask * 0.014;
+
+          // Sculpted Nose Bridge & Tip
+          const noseBridge = Math.exp(-Math.pow(x / 0.014, 2)) * Math.exp(-Math.pow((y + 0.008) / 0.034, 2));
+          const noseTip = Math.exp(-Math.pow(x / 0.015, 2)) * Math.exp(-Math.pow((y + 0.032) / 0.014, 2));
+          z += noseBridge * 0.022 + noseTip * 0.026;
+
+          // Sculpted Upper & Lower Lips
+          const upperLip = Math.exp(-Math.pow(x / 0.026, 2)) * Math.exp(-Math.pow((y + 0.068) / 0.009, 2));
+          const lowerLip = Math.exp(-Math.pow(x / 0.024, 2)) * Math.exp(-Math.pow((y + 0.082) / 0.010, 2));
+          z += upperLip * 0.016 + lowerLip * 0.015;
+        }
+
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function applySubsurfaceSkinShader(mat) {
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          `
+          // Warm dermal subsurface blood-scattering rim & wet-skin Fresnel sheen
+          float sssRim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.4);
+          gl_FragColor.rgb += vec3(0.24, 0.07, 0.04) * sssRim * 0.55;
+          gl_FragColor.rgb += vec3(0.08, 0.14, 0.20) * pow(sssRim, 4.0) * 0.45;
+          #include <dithering_fragment>
+          `
+        );
+      };
+    }
+
+    function createPhotorealisticBodyTexture(skinHex) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const { r, g, b } = hexToRgb(skinHex);
+
+      // Base warm dermal skin tone with subtle vertical sun-kissed gradient
+      const baseGrad = ctx.createLinearGradient(0, 0, 0, 512);
+      baseGrad.addColorStop(0, `rgb(${Math.min(255, r + 8)}, ${Math.min(255, g + 4)}, ${b})`);
+      baseGrad.addColorStop(0.5, `rgb(${r}, ${g}, ${b})`);
+      baseGrad.addColorStop(1, `rgb(${Math.max(0, r - 12)}, ${Math.max(0, g - 14)}, ${Math.max(0, b - 14)})`);
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subsurface dermal blood warmth & natural skin mottling
+      for (let i = 0; i < 3500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const rad = 0.8 + Math.random() * 2.5;
+        ctx.fillStyle = Math.random() > 0.45
+          ? `rgba(${Math.min(255, r + 24)}, ${Math.max(0, g - 8)}, ${Math.max(0, b - 10)}, 0.07)`
+          : `rgba(${Math.max(0, r - 28)}, ${Math.max(0, g - 24)}, ${Math.max(0, b - 20)}, 0.06)`;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Anatomical Muscle Shading on Front Torso (U ≈ 0.5 on LatheGeometry wrap)
+      const drawMuscleShadow = (cx, cy, rx, ry, alpha) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(rx, ry);
+        const grad = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+        grad.addColorStop(0, `rgba(${Math.max(0, r - 48)}, ${Math.max(0, g - 42)}, ${Math.max(0, b - 36)}, ${alpha})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const drawMuscleHighlight = (cx, cy, rx, ry, alpha) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(rx, ry);
+        const grad = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+        grad.addColorStop(0, `rgba(${Math.min(255, r + 34)}, ${Math.min(255, g + 28)}, ${Math.min(255, b + 24)}, ${alpha})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      // Clavicle & Sternum hollow
+      drawMuscleShadow(256, 92, 18, 28, 0.25);
+      drawMuscleHighlight(218, 86, 36, 10, 0.22);
+      drawMuscleHighlight(294, 86, 36, 10, 0.22);
+
+      // Subtle sun-kissed outdoor pool tan-line contrast around shoulders & neck
+      drawMuscleHighlight(256, 62, 65, 16, 0.14);
+
+      // Pectoral highlights & lower pec crease
+      drawMuscleHighlight(218, 145, 34, 24, 0.26);
+      drawMuscleHighlight(294, 145, 34, 24, 0.26);
+      drawMuscleShadow(218, 174, 38, 8, 0.28);
+      drawMuscleShadow(294, 174, 38, 8, 0.28);
+
+      // Six-pack abdominal definition & obliques
+      drawMuscleShadow(256, 235, 7, 68, 0.24);
+      [205, 238, 272].forEach(ay => {
+        drawMuscleHighlight(234, ay, 18, 12, 0.20);
+        drawMuscleHighlight(278, ay, 18, 12, 0.20);
+        drawMuscleShadow(256, ay + 15, 42, 4, 0.16);
+      });
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createPhotorealisticFaceTexture(skinHex, playerIndex, expression = 'neutral') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const { r, g, b } = hexToRgb(skinHex);
+
+      // Warm realistic facial skin base with cheek/nose subsurface flush
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Micro skin pores & natural complexion variation
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillStyle = Math.random() > 0.5
+          ? `rgba(${Math.min(255, r + 18)}, ${Math.max(0, g - 6)}, ${Math.max(0, b - 8)}, 0.08)`
+          : `rgba(${Math.max(0, r - 22)}, ${Math.max(0, g - 20)}, ${Math.max(0, b - 18)}, 0.07)`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // Front of sphere in Three.js SphereGeometry maps around U = 0.75 (x = 384)
+      const cx = 384;
+
+      // Cheekbone & nose bridge warmth (subsurface scattering)
+      const blushGrad = ctx.createRadialGradient(cx, 275, 10, cx, 275, 85);
+      blushGrad.addColorStop(0, `rgba(${Math.min(255, r + 28)}, ${Math.max(0, g - 18)}, ${Math.max(0, b - 18)}, 0.28)`);
+      blushGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = blushGrad;
+      ctx.fillRect(cx - 95, 190, 190, 160);
+
+      // Subtle athletic jawline shadow & chin cleft
+      ctx.fillStyle = `rgba(${Math.max(0, r - 36)}, ${Math.max(0, g - 34)}, ${Math.max(0, b - 30)}, 0.22)`;
+      ctx.beginPath();
+      ctx.ellipse(cx, 378, 58, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Realistic Eyebrows (furrowed during effort, raised during celebration)
+      const browDrop = expression === 'effort' ? 5 : (expression === 'celebrate' ? -4 : 0);
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2.3;
+      [-26, 26].forEach(side => {
+        for (let h = -14; h <= 14; h += 2.4) {
+          const innerDip = (side < 0 ? h : -h) * 0.22 * (expression === 'effort' ? 1.4 : 0.6);
+          ctx.beginPath();
+          ctx.moveTo(cx + side + h, 218 + browDrop + innerDip);
+          ctx.lineTo(cx + side + h + (side > 0 ? 3 : -3), 211 + browDrop + innerDip);
+          ctx.stroke();
+        }
+      });
+
+      // Photorealistic Human Eyes (with blinking & intense focus squint)
+      const irisColors = ['#3b2f2f', '#2563eb', '#15803d', '#57534e', '#451a03'];
+      const irisCol = irisColors[playerIndex % irisColors.length];
+      [-25, 25].forEach(ex => {
+        const eyeX = cx + ex;
+        const eyeY = 238;
+        ctx.fillStyle = `rgba(${Math.max(0, r - 45)}, ${Math.max(0, g - 42)}, ${Math.max(0, b - 38)}, 0.35)`;
+        ctx.beginPath();
+        ctx.ellipse(eyeX, eyeY, 15, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (expression === 'blink') {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(eyeX - 12, eyeY + 1);
+          ctx.quadraticCurveTo(eyeX, eyeY + 4, eyeX + 12, eyeY + 1);
+          ctx.stroke();
+        } else {
+          const eyeOpenH = expression === 'effort' ? 4.8 : 6.5;
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.ellipse(eyeX, eyeY, 12, eyeOpenH, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = irisCol;
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.arc(eyeX, eyeY, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eyeX - 1.6, eyeY - 1.5, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.ellipse(eyeX, eyeY, 12.5, eyeOpenH + 0.3, 0, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.stroke();
+        }
+      });
+
+      // Nose bridge highlight & nostrils
+      ctx.fillStyle = `rgba(${Math.min(255, r + 32)}, ${Math.min(255, g + 26)}, ${Math.min(255, b + 22)}, 0.32)`;
+      ctx.fillRect(cx - 3, 240, 6, 42);
+      ctx.fillStyle = `rgba(${Math.max(0, r - 68)}, ${Math.max(0, g - 62)}, ${Math.max(0, b - 55)}, 0.55)`;
+      ctx.beginPath();
+      ctx.ellipse(cx - 7, 286, 4.5, 2.8, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(cx + 7, 286, 4.5, 2.8, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dynamic Mouth Expression (Neutral, Effort Grimace, or Celebratory Roar)
+      if (expression === 'celebrate') {
+        ctx.fillStyle = '#450a0a';
+        ctx.beginPath();
+        ctx.ellipse(cx, 321, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(cx - 12, 312, 24, 4);
+      } else if (expression === 'effort') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.ellipse(cx, 320, 17, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(cx - 13, 317, 26, 5);
+      } else {
+        ctx.fillStyle = `rgb(${Math.max(0, r - 44)}, ${Math.max(0, g - 68)}, ${Math.max(0, b - 64)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, 316, 18, 4.5, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgb(${Math.max(0, r - 24)}, ${Math.max(0, g - 52)}, ${Math.max(0, b - 48)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, 321, 17, 5.5, 0, 0, Math.PI);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(${Math.max(0, r - 85)}, ${Math.max(0, g - 85)}, ${Math.max(0, b - 80)}, 0.65)`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 17, 318);
+        ctx.quadraticCurveTo(cx, 320, cx + 17, 318);
+        ctx.stroke();
+      }
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createWetSkinBumpTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1800; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const r = Math.random() * 1.4;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 42; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 200;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 8, y + 25, x + (Math.random() - 0.5) * 6, y + 52);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
 
     function initThreeJS() {
       const container = document.getElementById('webgl-container');
@@ -1491,108 +2161,108 @@
 
       try {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x06213e);
-        scene.fog = new THREE.FogExp2(0x06213e, 0.0085);
+        scene.background = new THREE.Color(0x041528);
+        scene.fog = new THREE.FogExp2(0x041528, 0.0068);
 
-        camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+        camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
         camera.position.set(0, 12.5, 21.5);
         camera.lookAt(0, 0.2, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.18;
+        renderer.toneMappingExposure = 1.22;
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        // HDR-style Stadium Lighting
-        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0369a1, 1.15);
+        wetSkinBumpTex = createWetSkinBumpTexture();
+
+        // Multi-Rig Olympic Arena Broadcast Lighting
+        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0284c7, 1.25);
         scene.add(hemi);
 
-        const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-        keyLight.position.set(14, 26, 18);
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.65);
+        keyLight.position.set(16, 28, 20);
         scene.add(keyLight);
 
-        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
-        rimLight.position.set(-16, 18, -20);
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.95);
+        rimLight.position.set(-18, 20, -22);
         scene.add(rimLight);
 
-        const centerSpot = new THREE.PointLight(0xbae6fd, 1.1, 45);
-        centerSpot.position.set(0, 11, 0);
+        const centerSpot = new THREE.PointLight(0xbae6fd, 1.35, 55);
+        centerSpot.position.set(0, 13, 0);
         scene.add(centerSpot);
 
+        const northGoalSpot = new THREE.PointLight(0xfef08a, 0.85, 26);
+        northGoalSpot.position.set(0, 8, -POOL_HALF_L);
+        scene.add(northGoalSpot);
+
+        const southGoalSpot = new THREE.PointLight(0xfef08a, 0.85, 26);
+        southGoalSpot.position.set(0, 8, POOL_HALF_L);
+        scene.add(southGoalSpot);
+
         buildOlympicPoolArena();
-        window.__pushDiag('OK', '4K WebGL Olympic Pool & Arena initialized.');
+        window.__pushDiag('OK', 'Hyperrealistic 4K WebGL Olympic Arena & Fresnel Pool initialized.');
       } catch (err) {
         window.__pushDiag('ERR', `WebGL Init Error: ${err.message}`);
       }
     }
-
-    function createPoolTileTexture() {
+    function createLedRibbonTexture() {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
+      c.width = 1024; c.height = 128;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(0, 0, 512, 512);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
-      ctx.lineWidth = 3;
-      const step = 32;
-      for (let x = 0; x <= 512; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
-      }
-      for (let y = 0; y <= 512; y += step) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-      }
-      // Dark blue Olympic lane guide stripes
-      ctx.fillStyle = '#0c4a6e';
-      ctx.fillRect(118, 0, 20, 512);
-      ctx.fillRect(246, 0, 20, 512);
-      ctx.fillRect(374, 0, 20, 512);
+      const grad = ctx.createLinearGradient(0, 0, 1024, 0);
+      grad.addColorStop(0, '#0284c7');
+      grad.addColorStop(0.5, '#0369a1');
+      grad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 128);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, 0, 1024, 8);
+      ctx.fillRect(0, 120, 1024, 8);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px Oswald, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('WORLD AQUATICS CHAMPIONSHIPS   •   4K OLYMPIC ARENA   •   WATERBALL AI', 512, 66);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 4);
-      return tex;
-    }
-
-    function createCausticTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
-      ctx.lineWidth = 2.5;
-      for (let i = 0; i < 38; i++) {
-        const cx = (i * 67) % 256;
-        const cy = (i * 97) % 256;
-        const r = 18 + (i % 4) * 10;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 6);
       return tex;
     }
 
     function buildOlympicPoolArena() {
       const tileTex = createPoolTileTexture();
       const causticTex = createCausticTexture();
+      const ledTex = createLedRibbonTexture();
 
-      // Pool Floor
-      const floorMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.35, metalness: 0.05 });
+      // Pool Floor & Tiled Underwater Walls
+      const floorMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.28, metalness: 0.06 });
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_W * 2, POOL_HALF_L * 2), floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -2.1;
       scene.add(floor);
 
+      const wallMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.32, side: THREE.DoubleSide });
+      const wallN = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_W * 2, 2.2), wallMat);
+      wallN.position.set(0, -1.0, -POOL_HALF_L);
+      scene.add(wallN);
+      const wallS = wallN.clone();
+      wallS.position.z = POOL_HALF_L;
+      scene.add(wallS);
+      const wallW = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_L * 2, 2.2), wallMat);
+      wallW.rotation.y = Math.PI / 2;
+      wallW.position.set(-POOL_HALF_W, -1.0, 0);
+      scene.add(wallW);
+      const wallE = wallW.clone();
+      wallE.position.x = POOL_HALF_W;
+      scene.add(wallE);
+
       // Animated Underwater Caustics Layer
       const causticMat = new THREE.MeshBasicMaterial({
         map: causticTex,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.48,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -1601,16 +2271,18 @@
       causticMesh.position.y = -2.06;
       scene.add(causticMesh);
 
-      // Translucent Water Surface (so underwater eggbeater legs remain clearly visible!)
-      const waterGeo = new THREE.PlaneGeometry(POOL_HALF_W * 2, POOL_HALF_L * 2, 48, 64);
+      // Translucent Multi-Wave Water Surface (high-subdivision for realistic ripples)
+      const waterGeo = new THREE.PlaneGeometry(POOL_HALF_W * 2, POOL_HALF_L * 2, 64, 84);
       const waterMat = new THREE.MeshPhysicalMaterial({
         color: 0x0ea5e9,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.16,
         transparent: true,
-        opacity: 0.46,
-        roughness: 0.14,
-        metalness: 0.08,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.1,
+        opacity: 0.44,
+        roughness: 0.10,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
         side: THREE.DoubleSide
       });
       waterMesh = new THREE.Mesh(waterGeo, waterMat);
@@ -1618,31 +2290,82 @@
       waterMesh.position.y = 0;
       scene.add(waterMesh);
 
-      // Pool Deck & Grandstand Perimeter
-      const deckMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
-      const deckBorderN = new THREE.Mesh(new THREE.BoxGeometry(POOL_HALF_W * 2 + 6, 0.7, 3), deckMat);
-      deckBorderN.position.set(0, 0.15, -POOL_HALF_L - 1.5);
+      // Anti-Wave Pool Deck Gutter & Overflow Grating
+      const deckMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+      const gutterMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
+
+      const deckBorderN = new THREE.Mesh(new THREE.BoxGeometry(POOL_HALF_W * 2 + 8, 0.7, 3.8), deckMat);
+      deckBorderN.position.set(0, 0.15, -POOL_HALF_L - 1.9);
       scene.add(deckBorderN);
 
       const deckBorderS = deckBorderN.clone();
-      deckBorderS.position.z = POOL_HALF_L + 1.5;
+      deckBorderS.position.z = POOL_HALF_L + 1.9;
       scene.add(deckBorderS);
 
-      const deckBorderW = new THREE.Mesh(new THREE.BoxGeometry(3, 0.7, POOL_HALF_L * 2), deckMat);
-      deckBorderW.position.set(-POOL_HALF_W - 1.5, 0.15, 0);
+      const deckBorderW = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.7, POOL_HALF_L * 2), deckMat);
+      deckBorderW.position.set(-POOL_HALF_W - 1.9, 0.15, 0);
       scene.add(deckBorderW);
 
       const deckBorderE = deckBorderW.clone();
-      deckBorderE.position.x = POOL_HALF_W + 1.5;
+      deckBorderE.position.x = POOL_HALF_W + 1.9;
       scene.add(deckBorderE);
+
+      // White Overflow Gutter Coping Around Pool Edge
+      const copingN = new THREE.Mesh(new THREE.BoxGeometry(POOL_HALF_W * 2 + 0.6, 0.16, 0.35), gutterMat);
+      copingN.position.set(0, 0.45, -POOL_HALF_L - 0.15);
+      scene.add(copingN);
+      const copingS = copingN.clone();
+      copingS.position.z = POOL_HALF_L + 0.15;
+      scene.add(copingS);
+
+      // Tiered Olympic Grandstands & Glowing LED Perimeter Ribbon Boards
+      const ledMat = new THREE.MeshBasicMaterial({ map: ledTex });
+      const ribbonW = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_L * 2 + 6, 1.35), ledMat);
+      ribbonW.rotation.y = Math.PI / 2;
+      ribbonW.position.set(-POOL_HALF_W - 3.6, 1.15, 0);
+      scene.add(ribbonW);
+
+      const ribbonE = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_L * 2 + 6, 1.35), ledMat);
+      ribbonE.rotation.y = -Math.PI / 2;
+      ribbonE.position.set(POOL_HALF_W + 3.6, 1.15, 0);
+      scene.add(ribbonE);
+
+      const ribbonN = new THREE.Mesh(new THREE.PlaneGeometry(POOL_HALF_W * 2 + 6, 1.35), ledMat);
+      ribbonN.position.set(0, 1.15, -POOL_HALF_L - 3.6);
+      scene.add(ribbonN);
+
+      // Stadium Tiered Seating Risers
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+      for (let tier = 0; tier < 5; tier++) {
+        const stepW = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, POOL_HALF_L * 2 + 12), standMat);
+        stepW.position.set(-POOL_HALF_W - 4.5 - tier * 1.35, 1.8 + tier * 0.85, 0);
+        scene.add(stepW);
+
+        const stepE = stepW.clone();
+        stepE.position.x = POOL_HALF_W + 4.5 + tier * 1.35;
+        scene.add(stepE);
+      }
+
+      // Poolside 30-Second Shot Clock Pillars
+      const clockBoxMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.3 });
+      const clockGlowMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      [[-POOL_HALF_W - 1.2, -POOL_HALF_L - 1.2], [POOL_HALF_W + 1.2, -POOL_HALF_L - 1.2], [-POOL_HALF_W - 1.2, POOL_HALF_L + 1.2], [POOL_HALF_W + 1.2, POOL_HALF_L + 1.2]].forEach(([cx, cz]) => {
+        const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.9), clockBoxMat);
+        pedestal.position.set(cx, 1.0, cz);
+        scene.add(pedestal);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), clockGlowMat);
+        face.position.set(cx, 1.1, cz + (cz < 0 ? 0.46 : -0.46));
+        if (cz > 0) face.rotation.y = Math.PI;
+        scene.add(face);
+      });
 
       // Floating Water Polo Zone Lane Ropes (2m Red, 5m Yellow, Center White)
       const createLaneRope = (zPos, hexColor) => {
-        const buoyMat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.3 });
+        const buoyMat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.25 });
         const grp = new THREE.Group();
         for (let x = -POOL_HALF_W + 0.4; x <= POOL_HALF_W - 0.4; x += 0.55) {
           const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), buoyMat);
-          b.scale.set(1.3, 0.85, 0.85);
+          b.scale.set(1.35, 0.88, 0.88);
           b.position.set(x, 0.01, zPos);
           grp.add(b);
         }
@@ -1658,16 +2381,16 @@
       buildGoalCage(-POOL_HALF_L + 0.25);
       buildGoalCage(POOL_HALF_L - 0.25);
 
-      // Official Yellow Water Polo Ball
-      const ballMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38, metalness: 0.05 });
-      ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), ballMat);
+      // Official Yellow Water Polo Ball with Textured Grip Panels
+      const ballMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.34, metalness: 0.06 });
+      ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 28, 28), ballMat);
       ballMesh.position.set(0, 0.22, 0);
       scene.add(ballMesh);
 
-      // Splash Droplet Pool
-      const dropGeo = new THREE.SphereGeometry(0.06, 6, 6);
-      const dropMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
-      for (let i = 0; i < 65; i++) {
+      // Splash Droplet Pool (110 droplets for rich water spray)
+      const dropGeo = new THREE.SphereGeometry(0.062, 6, 6);
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.88 });
+      for (let i = 0; i < 110; i++) {
         const m = new THREE.Mesh(dropGeo, dropMat);
         m.visible = false;
         scene.add(m);
@@ -1713,164 +2436,311 @@
       ctx.fillRect(0, 0, 128, 128);
       ctx.fillStyle = stripeColor;
       ctx.fillRect(0, 44, 128, 40);
-      ctx.fillStyle = isGK ? '#ffffff' : (isHomeTeam ? '#ffffff' : '#0f172a');
-      ctx.font = '900 44px Inter, sans-serif';
+
+      ctx.fillStyle = isGK ? '#ffffff' : (isHomeTeam ? '#0f172a' : '#ffffff');
+      ctx.font = '900 44px Oswald, Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(num), 64, 65);
       return new THREE.CanvasTexture(c);
     }
 
-    function createAnatomicalSwimmer(teamIndex, playerIndex, nation) {
+    function createAnatomicalSwimmer(teamIndex, playerIndex, nation, rosterProfile = null) {
       const group = new THREE.Group();
       const bodyPivot = new THREE.Group();
       group.add(bodyPivot);
 
       const isGK = playerIndex === 0;
-      const capNum = playerIndex + 1;
+      const capNum = rosterProfile ? rosterProfile.cap : (playerIndex + 1);
+      const athleteName = rosterProfile ? rosterProfile.name : `${nation.name} #${capNum}`;
+      const athletePos = rosterProfile ? rosterProfile.pos : (ROSTER_POSITIONS[playerIndex] || 'FP');
+      const heightM = rosterProfile ? rosterProfile.heightM : 1.88;
+      const isFemale = tournamentState.divisionGender === 'WOMEN';
+
+      // Scale athlete height & build naturally based on World Aquatics anthropometric height
+      const baseRefH = isFemale ? 1.78 : 1.92;
+      const heightScale = Math.max(0.91, Math.min(1.09, heightM / baseRefH));
+      group.scale.set(heightScale * (athletePos === 'CF' ? 1.05 : 1.0), heightScale, heightScale);
+
+      const bodyAlbedoTex = createPhotorealisticBodyTexture(nation.skin);
+      const faceTexNeutral = createPhotorealisticFaceTexture(nation.skin, playerIndex, 'neutral');
+      const faceTexBlink = createPhotorealisticFaceTexture(nation.skin, playerIndex, 'blink');
+      const faceTexEffort = createPhotorealisticFaceTexture(nation.skin, playerIndex, 'effort');
+      const faceTexCelebrate = createPhotorealisticFaceTexture(nation.skin, playerIndex, 'celebrate');
 
       const skinMat = new THREE.MeshPhysicalMaterial({
-        color: nation.skin,
-        roughness: 0.26,
+        map: bodyAlbedoTex,
+        bumpMap: wetSkinBumpTex,
+        bumpScale: 0.009,
+        roughness: 0.23,
         metalness: 0.02,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.14
+        clearcoat: 0.96,
+        clearcoatRoughness: 0.10
       });
+      applySubsurfaceSkinShader(skinMat);
+
+      const headSkinMat = new THREE.MeshPhysicalMaterial({
+        map: faceTexNeutral,
+        bumpMap: wetSkinBumpTex,
+        bumpScale: 0.005,
+        roughness: 0.25,
+        metalness: 0.01,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.12
+      });
+      applySubsurfaceSkinShader(headSkinMat);
 
       const capTex = createCapNumberTexture(capNum, teamIndex === 0, isGK, nation);
       const capMat = new THREE.MeshPhysicalMaterial({
         map: capTex,
-        roughness: 0.28,
-        clearcoat: 0.7
+        roughness: 0.24,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.1
       });
       const earMat = new THREE.MeshStandardMaterial({
         color: isGK ? 0xdc2626 : (nation.trunkColor || 0x0284c7),
-        roughness: 0.4
+        roughness: 0.35
       });
-      const trunkMat = new THREE.MeshStandardMaterial({
+      const suitMat = new THREE.MeshPhysicalMaterial({
         color: nation.trunkColor || 0x0284c7,
-        roughness: 0.42
+        roughness: 0.34,
+        clearcoat: 0.55
       });
       const stripeMat = new THREE.MeshStandardMaterial({
         color: nation.kitAccent || '#ffffff',
-        roughness: 0.4
+        roughness: 0.35
       });
 
-      // Sculpted Athletic Torso (Chest + Abdomen)
-      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.46, 18), skinMat);
-      chest.scale.set(1.18, 1.0, 0.78);
-      chest.position.y = -0.14;
-      bodyPivot.add(chest);
+      // 3D Vertex-Sculpted Human Torso (Men's V-Taper or Women's Olympic Silhouette)
+      const torsoMesh = new THREE.Mesh(buildSculptedTorsoGeometry(isFemale), skinMat);
+      bodyPivot.add(torsoMesh);
 
-      const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.34, 16), skinMat);
-      abdomen.scale.set(1.08, 1.0, 0.80);
-      abdomen.position.y = -0.44;
-      bodyPivot.add(abdomen);
+      // Glistening 3D Water Droplets beading on shoulders, collarbones & upper chest
+      const dropletMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.78,
+        roughness: 0.02,
+        metalness: 0.05,
+        clearcoat: 1.0
+      });
+      const dropletGeo = new THREE.SphereGeometry(0.0055, 8, 8);
+      const dropletCoords = [
+        [-0.14, 0.02, 0.11], [0.15, 0.01, 0.10], [-0.08, -0.05, 0.16], [0.09, -0.06, 0.16],
+        [-0.22, -0.01, 0.06], [0.23, -0.02, 0.05], [0.0, -0.09, 0.17], [-0.12, -0.11, 0.18],
+        [0.11, -0.10, 0.18], [-0.18, 0.03, -0.08], [0.17, 0.02, -0.09]
+      ];
+      dropletCoords.forEach(([dx, dy, dz]) => {
+        const drop = new THREE.Mesh(dropletGeo, dropletMat);
+        drop.scale.set(1.0, 1.35, 0.75);
+        drop.position.set(dx * (isFemale ? 0.88 : 1.0), dy, dz);
+        bodyPivot.add(drop);
+      });
 
-      // Competition Swim Briefs with National Side Trim
-      const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.25, 16), trunkMat);
-      trunks.scale.set(1.1, 1.0, 0.82);
-      trunks.position.y = -0.58;
-      bodyPivot.add(trunks);
+      if (isFemale) {
+        // Women's Olympic One-Piece Competition Swimsuit
+        const suitPts = [
+          new THREE.Vector2(0.222, -0.09),
+          new THREE.Vector2(0.180, -0.25),
+          new THREE.Vector2(0.163, -0.37),
+          new THREE.Vector2(0.205, -0.49),
+          new THREE.Vector2(0.193, -0.61),
+          new THREE.Vector2(0.001, -0.65)
+        ];
+        const suitGeo = new THREE.LatheGeometry(suitPts, 32);
+        suitGeo.scale(1.13, 1.0, 0.74);
+        const onePiece = new THREE.Mesh(suitGeo, suitMat);
+        bodyPivot.add(onePiece);
 
-      const trunkTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.18), stripeMat);
-      trunkTrimL.position.set(-0.245, -0.58, 0);
+        [-0.095, 0.095].forEach(sx => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.13, 0.15), suitMat);
+          strap.position.set(sx, -0.03, 0.01);
+          bodyPivot.add(strap);
+        });
+      } else {
+        // Men's Competition Swim Briefs contoured seamlessly to hips
+        const briefPts = [
+          new THREE.Vector2(0.196, -0.47),
+          new THREE.Vector2(0.218, -0.52),
+          new THREE.Vector2(0.200, -0.63),
+          new THREE.Vector2(0.001, -0.66)
+        ];
+        const briefGeo = new THREE.LatheGeometry(briefPts, 28);
+        briefGeo.scale(1.20, 1.0, 0.76);
+        const trunks = new THREE.Mesh(briefGeo, suitMat);
+        bodyPivot.add(trunks);
+      }
+
+      const trunkTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.14, 0.15), stripeMat);
+      trunkTrimL.position.set(isFemale ? -0.222 : -0.246, -0.54, 0);
       bodyPivot.add(trunkTrimL);
       const trunkTrimR = trunkTrimL.clone();
-      trunkTrimR.position.x = 0.245;
+      trunkTrimR.position.x = isFemale ? 0.222 : 0.246;
       bodyPivot.add(trunkTrimR);
 
-      // Neck & Head with National Water Polo Cap + Ear Guards
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.16, 14), skinMat);
-      neck.position.y = 0.12;
+      // Seamless Neck & 3D Vertex-Sculpted Human Head
+      const neckR = isFemale ? 0.072 : 0.086;
+      const neckPts = [
+        new THREE.Vector2(neckR * 1.42, 0.03),
+        new THREE.Vector2(neckR * 1.04, 0.11),
+        new THREE.Vector2(neckR, 0.21)
+      ];
+      const neck = new THREE.Mesh(new THREE.LatheGeometry(neckPts, 24), skinMat);
+      neck.scale.set(1.05, 1.0, 0.96);
       bodyPivot.add(neck);
 
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 0.29, 0.02);
+      headGroup.position.set(0, 0.30, 0.02);
       bodyPivot.add(headGroup);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 20, 20), skinMat);
-      head.scale.set(0.92, 1.08, 1.0);
-      headGroup.add(head);
+      // 3D Vertex-Displaced Human Skull with real eye sockets, nose bridge, cheekbones, lips & chin
+      const cranium = new THREE.Mesh(buildSculptedHumanHeadGeometry(isFemale), headSkinMat);
+      headGroup.add(cranium);
 
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.06, 8), skinMat);
-      nose.rotation.x = Math.PI / 2;
-      nose.position.set(0, -0.01, 0.165);
-      headGroup.add(nose);
+      // Crystal-Clear Translucent Racing Goggles (reveals photorealistic human eyes beneath!)
+      const goggleLensMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.38,
+        roughness: 0.04,
+        metalness: 0.1,
+        clearcoat: 1.0
+      });
+      const goggleRimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
 
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.172, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), capMat);
-      cap.position.y = 0.01;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.031, 18, 18), goggleLensMat);
+      eyeL.scale.set(1.22, 0.78, 0.48);
+      eyeL.position.set(-0.046, 0.018, 0.148);
+      headGroup.add(eyeL);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.046;
+      headGroup.add(eyeR);
+
+      const goggleBridge = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.007, 0.010), goggleRimMat);
+      goggleBridge.position.set(0, 0.020, 0.156);
+      headGroup.add(goggleBridge);
+
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.160, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), capMat);
+      cap.scale.set(isFemale ? 0.87 : 0.91, 1.06, 1.03);
+      cap.position.y = 0.012;
       headGroup.add(cap);
 
-      const earGuardL = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.025, 12), earMat);
-      earGuardL.rotation.z = Math.PI / 2;
-      earGuardL.position.set(-0.165, -0.02, -0.01);
-      headGroup.add(earGuardL);
+      // Natural Wet Hair Strands peeking out at temples & nape of neck beneath swim cap
+      const hairColors = [0x1c1917, 0x292524, 0x451a03, 0x713f12, 0x090d16];
+      const hairMat = new THREE.MeshPhysicalMaterial({
+        color: hairColors[playerIndex % hairColors.length],
+        roughness: 0.18,
+        clearcoat: 0.95
+      });
+      [-1, 1].forEach(side => {
+        const templeLock = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.055, 8), hairMat);
+        templeLock.position.set(side * (isFemale ? 0.126 : 0.134), -0.008, 0.062);
+        templeLock.rotation.z = side * 0.28;
+        templeLock.rotation.x = 0.18;
+        headGroup.add(templeLock);
+      });
+      for (let h = -2; h <= 2; h++) {
+        const napeLock = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.062, 8), hairMat);
+        napeLock.position.set(h * 0.026, -0.032, -0.142);
+        napeLock.rotation.x = -0.22;
+        headGroup.add(napeLock);
+      }
+      // Face water droplets on cheekbones
+      [[-0.068, -0.015, 0.132], [0.072, -0.022, 0.128]].forEach(([fx, fy, fz]) => {
+        const fDrop = new THREE.Mesh(dropletGeo, dropletMat);
+        fDrop.scale.set(0.85, 1.25, 0.65);
+        fDrop.position.set(fx, fy, fz);
+        headGroup.add(fDrop);
+      });
 
-      const earGuardR = earGuardL.clone();
-      earGuardR.position.x = 0.165;
-      headGroup.add(earGuardR);
+      // Ear-guards & chin strap
+      const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.014, 16), earMat);
+      earL.rotation.z = Math.PI / 2;
+      earL.position.set(isFemale ? -0.135 : -0.144, -0.005, -0.005);
+      headGroup.add(earL);
+      const earR = earL.clone();
+      earR.position.x = isFemale ? 0.135 : 0.144;
+      headGroup.add(earR);
 
-      // Articulated Arms
+      // Woven Water Polo Cap Chin-Strap under the jawline
+      const strapMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+      const chinStrap = new THREE.Mesh(
+        new THREE.TorusGeometry(isFemale ? 0.122 : 0.132, 0.0055, 8, 24, Math.PI * 0.92),
+        strapMat
+      );
+      chinStrap.position.set(0, -0.032, 0.018);
+      chinStrap.rotation.x = Math.PI * 0.62;
+      chinStrap.rotation.z = Math.PI * 0.04;
+      headGroup.add(chinStrap);
+
+      // Sculpted Deltoids, Biceps, Forearms & Hands
+      const shoulderX = isFemale ? 0.255 : 0.305;
       const buildArm = (side) => {
         const shoulderPivot = new THREE.Group();
-        shoulderPivot.position.set(side * 0.34, 0.02, 0);
+        shoulderPivot.position.set(side * shoulderX, -0.04, 0);
         bodyPivot.add(shoulderPivot);
 
-        const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 14), skinMat);
+        const deltoid = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.068 : 0.082, 20, 20), skinMat);
         shoulderPivot.add(deltoid);
 
-        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.062, 0.34, 12), skinMat);
-        upperArm.position.y = -0.17;
+        const upperArm = new THREE.Mesh(
+          buildSmoothLimbGeometry(isFemale ? 0.056 : 0.068, isFemale ? 0.050 : 0.062, isFemale ? 0.042 : 0.052, 0.28),
+          skinMat
+        );
         shoulderPivot.add(upperArm);
 
         const elbowPivot = new THREE.Group();
-        elbowPivot.position.set(0, -0.34, 0);
+        elbowPivot.position.set(0, -0.28, 0);
         shoulderPivot.add(elbowPivot);
 
-        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.046, 0.32, 12), skinMat);
-        forearm.position.y = -0.16;
+        const forearm = new THREE.Mesh(
+          buildSmoothLimbGeometry(isFemale ? 0.042 : 0.052, isFemale ? 0.036 : 0.044, isFemale ? 0.027 : 0.033, 0.26),
+          skinMat
+        );
         elbowPivot.add(forearm);
 
-        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.03), skinMat);
-        hand.position.y = -0.34;
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.085, 0.065), skinMat);
+        hand.position.set(0, -0.29, 0.01);
         elbowPivot.add(hand);
 
         return { shoulderPivot, elbowPivot };
       };
+
       const armL = buildArm(-1);
       const armR = buildArm(1);
 
-      // Articulated Legs for Underwater Rotary Eggbeater Kick
+      // Submerged Quadriceps, Calves & Feet
+      const hipX = isFemale ? 0.115 : 0.125;
       const buildLeg = (side) => {
         const hipPivot = new THREE.Group();
-        hipPivot.position.set(side * 0.14, -0.66, 0);
+        hipPivot.position.set(side * hipX, -0.60, 0);
         bodyPivot.add(hipPivot);
 
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.082, 0.44, 14), skinMat);
-        thigh.position.y = -0.22;
+        const thigh = new THREE.Mesh(
+          buildSmoothLimbGeometry(isFemale ? 0.092 : 0.098, isFemale ? 0.080 : 0.086, isFemale ? 0.062 : 0.066, 0.42),
+          skinMat
+        );
         hipPivot.add(thigh);
 
         const kneePivot = new THREE.Group();
-        kneePivot.position.set(0, -0.44, 0);
+        kneePivot.position.set(0, -0.42, 0);
         hipPivot.add(kneePivot);
 
-        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.055, 0.44, 14), skinMat);
-        shin.position.y = -0.22;
-        kneePivot.add(shin);
-
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.045, 0.19), skinMat);
-        foot.position.set(0, -0.45, 0.05);
-        kneePivot.add(foot);
+        const calf = new THREE.Mesh(
+          buildSmoothLimbGeometry(isFemale ? 0.062 : 0.066, isFemale ? 0.056 : 0.060, isFemale ? 0.038 : 0.042, 0.40),
+          skinMat
+        );
+        kneePivot.add(calf);
 
         return { hipPivot, kneePivot };
       };
+
       const legL = buildLeg(-1);
       const legR = buildLeg(1);
 
-      // Selection / Possession Ring on Water Surface
+      // Active User Control Selection Ring
       const ringMat = new THREE.MeshBasicMaterial({
-        color: nation.trunkColor || (teamIndex === 0 ? 0x38bdf8 : 0xf43f5e),
+        color: 0x38bdf8,
         transparent: true,
         opacity: 0.0,
         side: THREE.DoubleSide
@@ -1880,22 +2750,48 @@
       ring.position.y = 0.02;
       group.add(ring);
 
+      // Dynamic Whitewater Foam Churn Ring around every treading/swimming athlete
+      const wakeMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide
+      });
+      const wakeRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.56, 24), wakeMat);
+      wakeRing.rotation.x = -Math.PI / 2;
+      wakeRing.position.y = 0.015;
+      group.add(wakeRing);
+
       scene.add(group);
 
       return {
         teamIndex,
         playerIndex,
         capNum,
+        athleteName,
+        athletePos,
+        heightM,
         isGK,
         nation,
         group,
         torsoGroup: bodyPivot,
         headGroup,
+        headSkinMat,
+        faceTextures: {
+          neutral: faceTexNeutral,
+          blink: faceTexBlink,
+          effort: faceTexEffort,
+          celebrate: faceTexCelebrate
+        },
+        currentExpr: 'neutral',
+        blinkTimer: 1.5 + Math.random() * 3.5,
         armL,
         armR,
         legL,
         legR,
         ringMat,
+        wakeRing,
+        wakeMat,
         pos: new THREE.Vector3(),
         homePos: new THREE.Vector3(),
         smoothVel: new THREE.Vector3(),
@@ -1905,66 +2801,62 @@
         idleYawOffset: (Math.random() - 0.5) * 0.45,
         thinkTimer: Math.random() * 0.6,
         aiTarget: new THREE.Vector3(),
-        throwAnim: 0
+        throwAnim: 0,
+        diveAnim: 0,
+        diveDir: 1
       };
     }
 
     function spawnMatchTeams(homeNat, awayNat) {
       if (!scene) return;
-      swimmers.forEach(s => scene.remove(s.group));
-      swimmers = [];
+      try {
+        swimmers.forEach(s => scene.remove(s.group));
+        swimmers = [];
 
-      const homeCoords = [
-        [0, 15.2],      // #1 GK
-        [-5.5, 9.5],    // #2 Left Wing
-        [5.5, 9.5],     // #3 Right Wing
-        [-3.2, 6.2],    // #4 Left Driver
-        [3.2, 6.2],     // #5 Right Driver
-        [0, 8.2],       // #6 Point
-        [0, 3.2]        // #7 2m Hole Set
-      ];
-      const awayCoords = [
-        [0, -15.2],     // #1 GK
-        [5.5, -9.5],    // #2
-        [-5.5, -9.5],   // #3
-        [3.2, -6.2],    // #4
-        [-3.2, -6.2],   // #5
-        [0, -8.2],      // #6
-        [0, -3.2]       // #7
-      ];
+        const homeRoster = getOfficialSquad(homeNat.id, tournamentState.divisionGender);
+        const awayRoster = getOfficialSquad(awayNat.id, tournamentState.divisionGender);
 
-      homeCoords.forEach(([x, z], idx) => {
-        const sw = createAnatomicalSwimmer(0, idx, homeNat);
-        sw.pos.set(x, 0, z);
-        sw.homePos.set(x, 0, z);
-        sw.aiTarget.set(x, 0, z);
-        sw.group.position.copy(sw.pos);
-        sw.group.rotation.y = Math.PI;
-        swimmers.push(sw);
-      });
+        const homeCoords = [
+          [0, 15.2],      // #1 GK
+          [-5.5, 9.5],    // #2 Left Wing
+          [5.5, 9.5],     // #3 Right Wing
+          [-3.2, 6.2],    // #4 Left Driver
+          [3.2, 6.2],     // #5 Right Driver
+          [0, 8.2],       // #6 Point
+          [0, 3.2]        // #7 2m Hole Set
+        ];
+        const awayCoords = [
+          [0, -15.2],     // #1 GK
+          [5.5, -9.5],    // #2
+          [-5.5, -9.5],   // #3
+          [3.2, -6.2],    // #4
+          [-3.2, -6.2],   // #5
+          [0, -8.2],      // #6
+          [0, -3.2]       // #7
+        ];
 
-      awayCoords.forEach(([x, z], idx) => {
-        const sw = createAnatomicalSwimmer(1, idx, awayNat);
-        sw.pos.set(x, 0, z);
-        sw.homePos.set(x, 0, z);
-        sw.aiTarget.set(x, 0, z);
-        sw.group.position.copy(sw.pos);
-        sw.group.rotation.y = 0;
-        swimmers.push(sw);
-      });
-    }
+        homeCoords.forEach(([x, z], idx) => {
+          const sw = createAnatomicalSwimmer(0, idx, homeNat, homeRoster[idx]);
+          sw.pos.set(x, 0, z);
+          sw.homePos.set(x, 0, z);
+          sw.aiTarget.set(x, 0, z);
+          sw.group.position.copy(sw.pos);
+          sw.group.rotation.y = Math.PI;
+          swimmers.push(sw);
+        });
 
-    function spawnSplashBurst(x, z, count = 8) {
-      let spawned = 0;
-      for (let i = 0; i < splashParticles.length && spawned < count; i++) {
-        const p = splashParticles[i];
-        if (p.life <= 0) {
-          p.life = 0.45 + Math.random() * 0.35;
-          p.mesh.visible = true;
-          p.mesh.position.set(x + (Math.random() - 0.5) * 0.4, 0.08, z + (Math.random() - 0.5) * 0.4);
-          p.vel.set((Math.random() - 0.5) * 2.4, 1.8 + Math.random() * 2.2, (Math.random() - 0.5) * 2.4);
-          spawned++;
-        }
+        awayCoords.forEach(([x, z], idx) => {
+          const sw = createAnatomicalSwimmer(1, idx, awayNat, awayRoster[idx]);
+          sw.pos.set(x, 0, z);
+          sw.homePos.set(x, 0, z);
+          sw.aiTarget.set(x, 0, z);
+          sw.group.position.copy(sw.pos);
+          sw.group.rotation.y = 0;
+          swimmers.push(sw);
+        });
+        window.__pushDiag('OK', `Spawned ${swimmers.length} World Aquatics athletes (${homeNat.name} vs ${awayNat.name}).`);
+      } catch (err) {
+        window.__pushDiag('ERR', `Swimmer Spawn Error: ${err.message}`);
       }
     }
 
@@ -1993,7 +2885,7 @@
       shotPower: 0
     };
 
-    const CAM_MODES = ['Broadcast TV', 'Tactical High', 'Poolside Action', 'Goal Cam'];
+    const CAM_MODES = ['Broadcast TV', 'Athlete Close-Up', 'Tactical High', 'Poolside Action', 'Goal Cam'];
     const keys = { up: false, down: false, left: false, right: false, sprint: false };
 
     function setVirtualKey(dir, isDown) {
@@ -2157,368 +3049,385 @@
 
     function handleGoalScored(scoringTeam) {
       const scoringNat = scoringTeam === 0 ? matchState.homeNat : matchState.awayNat;
+      const scorer = swimmers.find(s => s.teamIndex === scoringTeam && !s.isGK && s.throwAnim > 0)
+        || swimmers.find(s => s.teamIndex === scoringTeam && s.playerIndex === 6);
+      const scorerLabel = scorer ? `${scorer.athleteName} (#${scorer.capNum})` : scoringNat.name;
       if (scoringTeam === 0) matchState.homeGoals++;
       else matchState.awayGoals++;
 
       matchState.ballInFlight = false;
       matchState.ballVel.set(0, 0, 0);
       matchState.goalPauseTimer = 2.4;
+      cameraShakeIntensity = 0.35;
 
       const banner = document.getElementById('goal-announcement');
-      const subEl = document.getElementById('goal-ann-sub');
-      const mainEl = document.getElementById('goal-ann-main');
-      if (banner && subEl && mainEl) {
-        subEl.textContent = `WORLD AQUATICS GOAL • ${matchState.homeNat.id} ${matchState.homeGoals} - ${matchState.awayGoals} ${matchState.awayNat.id}`;
-        mainEl.textContent = `${scoringNat.flag} ${scoringNat.name.toUpperCase()} SCORES!`;
+      const sub = document.getElementById('goal-ann-sub');
+      const main = document.getElementById('goal-ann-main');
+      if (banner && sub && main) {
+        sub.textContent = `${scorerLabel.toUpperCase()} • ${matchState.homeGoals} - ${matchState.awayGoals}`;
+        main.textContent = `${scoringNat.flag} ${scoringNat.name.toUpperCase()} SCORES!`;
         banner.classList.remove('hidden');
       }
-
-      spawnSplashBurst(matchState.ballPos.x, matchState.ballPos.z, 18);
-      playWhistleSFX(0.55);
-      speakAnnouncer(`Goal for ${scoringNat.name}! The score is now ${matchState.homeNat.name} ${matchState.homeGoals}, ${matchState.awayNat.name} ${matchState.awayGoals}.`, true);
+      playWhistleSFX(0.6);
+      speakAnnouncer(`Goal for ${scoringNat.name} by ${scorerLabel}! The score is now ${matchState.homeNat.name} ${matchState.homeGoals}, ${matchState.awayNat.name} ${matchState.awayGoals}.`, true);
       resetFaceoff(scoringTeam === 0 ? 1 : 0);
       updateMatchHud();
     }
 
-    function lerpAngle(a, b, t) {
-      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-      if (diff < -Math.PI) diff += Math.PI * 2;
-      return a + diff * t;
+    function updateMatchHud() {
+      const hScoreEl = document.getElementById('hud-home-score');
+      const aScoreEl = document.getElementById('hud-away-score');
+      const periodEl = document.getElementById('hud-period');
+      const clockEl = document.getElementById('hud-clock');
+      const shotEl = document.getElementById('hud-shot-clock');
+      const capBadge = document.getElementById('hud-cap-badge');
+      const pNameEl = document.getElementById('hud-player-name');
+      const statusEl = document.getElementById('hud-possession-status');
+      const pwrFill = document.getElementById('hud-power-fill');
+      const pwrPct = document.getElementById('hud-power-pct');
+
+      if (hScoreEl) hScoreEl.textContent = matchState.homeGoals;
+      if (aScoreEl) aScoreEl.textContent = matchState.awayGoals;
+      if (periodEl) periodEl.textContent = `Q${matchState.quarter} • 4K LIVE`;
+
+      if (clockEl) {
+        const secs = Math.max(0, Math.ceil(matchState.quarterClock));
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        clockEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      if (shotEl) shotEl.textContent = Math.max(0, Math.ceil(matchState.shotClock));
+
+      const activeSw = swimmers[matchState.controlledIdx] || swimmers[5];
+      const holderSw = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
+      if (activeSw) {
+        if (capBadge) capBadge.textContent = `#${activeSw.capNum}`;
+        if (pNameEl) pNameEl.textContent = `${activeSw.athleteName} • ${activeSw.athletePos}`;
+      }
+      if (statusEl) {
+        if (holderSw) {
+          statusEl.textContent = holderSw.teamIndex === 0 ? `${holderSw.nation.id} POSSESSION` : `${holderSw.nation.id} ATTACKING`;
+          statusEl.className = holderSw.teamIndex === 0 ? 'text-sky-300' : 'text-rose-300';
+        } else {
+          statusEl.textContent = 'LOOSE BALL';
+          statusEl.className = 'text-amber-300';
+        }
+      }
+      const pct = Math.round(matchState.shotPower * 100);
+      if (pwrFill) pwrFill.style.width = `${pct}%`;
+      if (pwrPct) pwrPct.textContent = `${pct}%`;
+    }
+
+    function setSwimmerFacialExpression(sw, expr) {
+      if (!sw || !sw.headSkinMat || !sw.faceTextures || sw.currentExpr === expr) return;
+      const tex = sw.faceTextures[expr];
+      if (tex) {
+        sw.headSkinMat.map = tex;
+        sw.headSkinMat.needsUpdate = true;
+        sw.currentExpr = expr;
+      }
     }
 
     function updateMatchSimulation(dt) {
-      if (!matchState.active) {
-        // Desynchronized natural treading in background preview
-        swimmers.forEach((sw, idx) => {
-          sw.phase += dt * 6.2 * sw.cadence;
-          const eggL = sw.phase * 1.4;
-          const eggR = sw.phase * 1.4 + Math.PI;
-          sw.torsoGroup.position.y = -0.40 + Math.sin(sw.phase * 2) * 0.025;
-          sw.torsoGroup.rotation.z = Math.sin(sw.phase * 0.9) * 0.05;
-          sw.legL.hipPivot.rotation.x = -0.65 + Math.sin(eggL) * 0.24;
-          sw.legL.hipPivot.rotation.z = -0.45 + Math.cos(eggL) * 0.22;
-          sw.legL.kneePivot.rotation.x = 1.15 + Math.sin(eggL - 0.8) * 0.34;
-          sw.legR.hipPivot.rotation.x = -0.65 + Math.sin(eggR) * 0.24;
-          sw.legR.hipPivot.rotation.z = 0.45 - Math.cos(eggR) * 0.22;
-          sw.legR.kneePivot.rotation.x = 1.15 + Math.sin(eggR - 0.8) * 0.34;
-        });
-        return;
-      }
+      if (!swimmers.length) return;
 
-      if (matchState.goalPauseTimer > 0) {
-        matchState.goalPauseTimer -= dt;
-        if (matchState.goalPauseTimer <= 0) {
-          document.getElementById('goal-announcement').classList.add('hidden');
+      // Idle Hub Preview Mode
+      if (!matchState.active) {
+        swimmers.forEach((sw, idx) => {
+          sw.phase += dt * 4.2 * sw.cadence;
+          sw.blinkTimer -= dt;
+          if (sw.blinkTimer <= 0) {
+            setSwimmerFacialExpression(sw, 'blink');
+            if (sw.blinkTimer < -0.14) {
+              sw.blinkTimer = 2.2 + Math.random() * 3.8;
+              setSwimmerFacialExpression(sw, 'neutral');
+            }
+          }
+          const bob = Math.sin(sw.phase * 1.6) * 0.024;
+          sw.torsoGroup.position.y = bob;
+          sw.torsoGroup.rotation.x = 0.08 + Math.sin(sw.phase) * 0.04;
+          sw.armL.shoulderPivot.rotation.x = -0.35 + Math.sin(sw.phase) * 0.25;
+          sw.armR.shoulderPivot.rotation.x = -0.35 - Math.sin(sw.phase) * 0.25;
+          sw.legL.hipPivot.rotation.x = Math.sin(sw.phase * 1.4) * 0.45;
+          sw.legR.hipPivot.rotation.x = -Math.sin(sw.phase * 1.4) * 0.45;
+          sw.wakeRing.scale.setScalar(0.92 + Math.sin(sw.phase * 2) * 0.14);
+        });
+        if (ballMesh) {
+          ballMesh.position.set(0, 0.22 + Math.sin(performance.now() * 0.004) * 0.03, 0);
         }
         return;
       }
 
-      // Clocks
+      // Goal Celebration Pause
+      if (matchState.goalPauseTimer > 0) {
+        matchState.goalPauseTimer -= dt;
+        swimmers.forEach(sw => setSwimmerFacialExpression(sw, 'celebrate'));
+        if (matchState.goalPauseTimer <= 0) {
+          const banner = document.getElementById('goal-announcement');
+          if (banner) banner.classList.add('hidden');
+          swimmers.forEach(sw => setSwimmerFacialExpression(sw, 'neutral'));
+        }
+        return;
+      }
+
+      // Clocks & Shot Charging
       matchState.quarterClock -= dt;
       matchState.shotClock -= dt;
+      if (matchState.chargingShot) {
+        matchState.shotPower = Math.min(1, matchState.shotPower + dt * 1.35);
+      }
+
       if (matchState.shotClock <= 0) {
-        const nextTeam = matchState.ballHolderIdx >= 0 && swimmers[matchState.ballHolderIdx]?.teamIndex === 0 ? 1 : 0;
-        matchState.ballHolderIdx = nextTeam === 0 ? 5 : 12;
-        matchState.ballInFlight = false;
-        matchState.shotClock = 30;
         playHornBuzzerSFX();
-        showToast('⏱️ 30s Shot Clock Turnover!');
+        const holder = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
+        const nextTeam = holder && holder.teamIndex === 0 ? 1 : 0;
+        matchState.ballHolderIdx = nextTeam === 0 ? 5 : 12;
+        matchState.shotClock = 30;
       }
 
       if (matchState.quarterClock <= 0) {
         if (matchState.quarter < 4) {
           matchState.quarter++;
           matchState.quarterClock = 75;
-          resetFaceoff(matchState.quarter % 2);
+          matchState.shotClock = 30;
           playHornBuzzerSFX();
-          setTimeout(() => playWhistleSFX(0.45), 650);
-          speakAnnouncer(`Quarter ${matchState.quarter} is underway!`);
-          showToast(`📣 Quarter ${matchState.quarter} Underway!`);
+          speakAnnouncer(`End of quarter ${matchState.quarter - 1}! Score: ${matchState.homeNat.name} ${matchState.homeGoals}, ${matchState.awayNat.name} ${matchState.awayGoals}.`, true);
+          resetFaceoff(matchState.quarter % 2 === 1 ? 0 : 1);
         } else {
-          // Match Finished
+          playHornBuzzerSFX();
           const hG = matchState.homeGoals;
           const aG = matchState.awayGoals;
-          playHornBuzzerSFX();
-          speakAnnouncer(`Full time! Final score: ${matchState.homeNat.name} ${hG}, ${matchState.awayNat.name} ${aG}.`, true);
-          showToast(`🏁 FINAL: ${matchState.homeNat.name} ${hG} - ${aG} ${matchState.awayNat.name}`);
           exitMatchToHub();
-          advanceTournamentAfterMatch(hG, aG);
+          advanceTournamentAfterMatch(hG, aG, false);
+          showToast(`🏁 Full Time! ${matchState.homeNat.name} ${hG} - ${aG} ${matchState.awayNat.name}`);
           return;
         }
       }
 
-      if (matchState.chargingShot) {
-        matchState.shotPower = Math.min(1.0, matchState.shotPower + dt * 1.35);
-      }
-
-      const homeStats = getPowerStats(matchState.homeNat);
-      const awayStats = getPowerStats(matchState.awayNat);
-
-      // Identify the single closest chaser per team when ball is loose
-      let closestHomeChaser = -1, closestAwayChaser = -1;
-      if (matchState.ballInFlight) {
-        let bestH = Infinity, bestA = Infinity;
-        swimmers.forEach((s, i) => {
-          if (s.isGK) return;
-          const d = s.pos.distanceTo(matchState.ballPos);
-          if (s.teamIndex === 0 && d < bestH) { bestH = d; closestHomeChaser = i; }
-          if (s.teamIndex === 1 && d < bestA) { bestA = d; closestAwayChaser = i; }
-        });
-      }
-
-      // Update Ball Physics
+      // Ball Flight Physics & Catch / Goal Detection
       if (matchState.ballInFlight) {
         matchState.ballVel.y -= 9.8 * dt;
         matchState.ballPos.addScaledVector(matchState.ballVel, dt);
-        if (matchState.ballPos.y <= 0.22) {
-          matchState.ballPos.y = 0.22;
-          matchState.ballVel.y = Math.abs(matchState.ballVel.y) * 0.45;
-          matchState.ballVel.multiplyScalar(0.84);
-          spawnSplashBurst(matchState.ballPos.x, matchState.ballPos.z, 4);
+        if (ballMesh) {
+          ballMesh.position.copy(matchState.ballPos);
+          ballMesh.rotation.x += dt * 14;
+          ballMesh.rotation.z += dt * 9;
         }
 
-        // Goal Detection
-        if (Math.abs(matchState.ballPos.x) < 1.55 && matchState.ballPos.y < 1.05) {
-          if (matchState.ballPos.z <= -POOL_HALF_L + 0.35) {
-            handleGoalScored(0);
-            return;
-          } else if (matchState.ballPos.z >= POOL_HALF_L - 0.35) {
-            handleGoalScored(1);
-            return;
+        // Check Goal Lines
+        if (matchState.ballPos.z <= -POOL_HALF_L + 0.15 && Math.abs(matchState.ballPos.x) < 1.55 && matchState.ballPos.y < 1.05) {
+          handleGoalScored(0);
+          return;
+        }
+        if (matchState.ballPos.z >= POOL_HALF_L - 0.15 && Math.abs(matchState.ballPos.x) < 1.55 && matchState.ballPos.y < 1.05) {
+          handleGoalScored(1);
+          return;
+        }
+
+        // Water Splash Bounce
+        if (matchState.ballPos.y <= 0.22) {
+          matchState.ballPos.y = 0.22;
+          matchState.ballVel.y = Math.abs(matchState.ballVel.y) * 0.35;
+          matchState.ballVel.multiplyScalar(0.65);
+          spawnSplashBurst(matchState.ballPos.x, matchState.ballPos.z, 5);
+          if (matchState.ballVel.length() < 1.8) {
+            matchState.ballInFlight = false;
           }
         }
 
-        // Out of bounds / Interception / Catch
-        if (Math.abs(matchState.ballPos.x) > POOL_HALF_W || Math.abs(matchState.ballPos.z) > POOL_HALF_L + 0.6) {
-          matchState.ballInFlight = false;
-          matchState.ballHolderIdx = matchState.ballPos.z < 0 ? 7 : 0;
-          matchState.shotClock = 30;
-        } else {
-          for (let i = 0; i < swimmers.length; i++) {
-            const sw = swimmers[i];
-            const catchR = sw.isGK ? 1.15 : 0.72;
-            if (sw.pos.distanceTo(matchState.ballPos) < catchR && matchState.ballVel.length() < 22) {
-              if (sw.teamIndex !== matchState.ballShooterTeam || matchState.ballVel.length() < 9.5) {
-                matchState.ballInFlight = false;
-                matchState.ballHolderIdx = i;
-                if (sw.teamIndex === 0) matchState.controlledIdx = i;
-                matchState.shotClock = 30;
-                break;
-              }
+        // Catch / Interception Check
+        for (let i = 0; i < swimmers.length; i++) {
+          const sw = swimmers[i];
+          if (sw.throwAnim > 0.2) continue;
+          const d = Math.hypot(sw.pos.x - matchState.ballPos.x, sw.pos.z - matchState.ballPos.z);
+          if (d < (sw.isGK ? 1.15 : 0.78) && matchState.ballPos.y < 1.25) {
+            if (sw.isGK && sw.teamIndex !== matchState.ballShooterTeam) {
+              sw.diveAnim = 0.65;
+              sw.diveDir = matchState.ballPos.x >= sw.pos.x ? 1 : -1;
+              spawnSplashBurst(sw.pos.x, sw.pos.z, 12);
+              playSplashSFX(1.3);
             }
+            matchState.ballInFlight = false;
+            matchState.ballHolderIdx = i;
+            matchState.shotClock = 30;
+            if (sw.teamIndex === 0) matchState.controlledIdx = i;
+            break;
           }
         }
       } else if (matchState.ballHolderIdx >= 0 && swimmers[matchState.ballHolderIdx]) {
         const holder = swimmers[matchState.ballHolderIdx];
-        const fwdZ = holder.teamIndex === 0 ? -0.45 : 0.45;
-        matchState.ballPos.set(holder.pos.x + 0.22, 0.26, holder.pos.z + fwdZ);
+        matchState.ballPos.set(holder.pos.x + 0.28, 0.34, holder.pos.z);
+        if (ballMesh) ballMesh.position.copy(matchState.ballPos);
+
+        // AI Ball-Carrier Decision Making (for Away team or Spectate mode)
+        if (holder.teamIndex === 1 || matchState.spectateAI) {
+          holder.thinkTimer -= dt;
+          if (holder.thinkTimer <= 0) {
+            holder.thinkTimer = 0.9 + Math.random() * 1.1;
+            const goalZ = holder.teamIndex === 0 ? -POOL_HALF_L : POOL_HALF_L;
+            const distToGoal = Math.abs(holder.pos.z - goalZ);
+            if (!holder.isGK && distToGoal < 9.5 && Math.random() < 0.52) {
+              const target = new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.55, goalZ);
+              launchBallToward(holder, target, 19.5);
+            } else {
+              const teamStart = holder.teamIndex === 0 ? 1 : 8;
+              const mateIdx = teamStart + Math.floor(Math.random() * 6);
+              if (mateIdx !== matchState.ballHolderIdx && swimmers[mateIdx]) {
+                launchBallToward(holder, swimmers[mateIdx].pos.clone().add(new THREE.Vector3(0, 0.35, 0)), 14.5);
+              }
+            }
+          }
+        }
+      } else {
+        // Loose ball pickup
+        let nearestIdx = -1;
+        let nearestD = 1.1;
+        swimmers.forEach((sw, idx) => {
+          const d = Math.hypot(sw.pos.x - matchState.ballPos.x, sw.pos.z - matchState.ballPos.z);
+          if (d < nearestD) { nearestD = d; nearestIdx = idx; }
+        });
+        if (nearestIdx !== -1) {
+          matchState.ballHolderIdx = nearestIdx;
+          matchState.shotClock = 30;
+          if (swimmers[nearestIdx].teamIndex === 0) matchState.controlledIdx = nearestIdx;
+        }
       }
 
-      if (ballMesh) {
-        ballMesh.position.copy(matchState.ballPos);
+      // Find closest player on each team to a loose ball
+      let closestHomeLoose = -1, minHomeD = Infinity;
+      let closestAwayLoose = -1, minAwayD = Infinity;
+      if (matchState.ballHolderIdx === -1) {
+        swimmers.forEach((sw, idx) => {
+          if (sw.isGK) return;
+          const d = Math.hypot(sw.pos.x - matchState.ballPos.x, sw.pos.z - matchState.ballPos.z);
+          if (sw.teamIndex === 0 && d < minHomeD) { minHomeD = d; closestHomeLoose = idx; }
+          if (sw.teamIndex === 1 && d < minAwayD) { minAwayD = d; closestAwayLoose = idx; }
+        });
       }
 
-      // Update All 14 Swimmers (Smooth Velocity, Eggbeater Legs & Tactical AI)
+      // Individual Swimmer AI, Separation Physics & Kinematics
       swimmers.forEach((sw, idx) => {
-        const isHome = sw.teamIndex === 0;
-        const teamNat = isHome ? matchState.homeNat : matchState.awayNat;
-        const teamStats = isHome ? homeStats : awayStats;
-        const maxSpeed = 3.6 + (teamStats.spd - 60) * 0.045;
+        if (sw.throwAnim > 0) sw.throwAnim = Math.max(0, sw.throwAnim - dt);
+        if (sw.diveAnim > 0) sw.diveAnim = Math.max(0, sw.diveAnim - dt);
 
-        const isUserControlled = !matchState.spectateAI && isHome && idx === matchState.controlledIdx;
-        sw.ringMat.opacity = isUserControlled ? 0.75 : (idx === matchState.ballHolderIdx ? 0.45 : 0.0);
-
-        let desiredVel = new THREE.Vector3(0, 0, 0);
+        const isUserControlled = !matchState.spectateAI && idx === matchState.controlledIdx;
+        const desiredVel = new THREE.Vector3(0, 0, 0);
 
         if (isUserControlled) {
+          const moveSpeed = keys.sprint ? 5.2 : 3.6;
           if (keys.up) desiredVel.z -= 1;
           if (keys.down) desiredVel.z += 1;
           if (keys.left) desiredVel.x -= 1;
           if (keys.right) desiredVel.x += 1;
-          if (desiredVel.lengthSq() > 0) {
-            desiredVel.normalize().multiplyScalar(maxSpeed * (keys.sprint ? 1.28 : 1.0));
-          }
+          if (desiredVel.lengthSq() > 0) desiredVel.normalize().multiplyScalar(moveSpeed);
+        } else if (sw.isGK) {
+          const goalZ = sw.teamIndex === 0 ? POOL_HALF_L - 1.1 : -POOL_HALF_L + 1.1;
+          const clampX = Math.max(-1.45, Math.min(1.45, matchState.ballPos.x * 0.45));
+          sw.aiTarget.set(clampX, 0, goalZ);
+          desiredVel.subVectors(sw.aiTarget, sw.pos).multiplyScalar(3.2);
+        } else if (idx === closestHomeLoose || idx === closestAwayLoose) {
+          sw.aiTarget.set(matchState.ballPos.x, 0, matchState.ballPos.z);
+          desiredVel.subVectors(sw.aiTarget, sw.pos).normalize().multiplyScalar(4.2);
         } else {
-          sw.thinkTimer -= dt;
-          if (sw.thinkTimer <= 0) {
-            sw.thinkTimer = 0.24 + Math.random() * 0.28;
-            const holder = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
-            const attackGoalZ = isHome ? -POOL_HALF_L : POOL_HALF_L;
-            const defendGoalZ = isHome ? POOL_HALF_L : -POOL_HALF_L;
-            const isDesignatedChaser = (isHome && idx === closestHomeChaser) || (!isHome && idx === closestAwayChaser);
-
-            if (sw.isGK) {
-              const clampX = Math.max(-1.45, Math.min(1.45, matchState.ballPos.x * 0.75));
-              sw.aiTarget.set(clampX, 0, defendGoalZ + (isHome ? -1.1 : 1.1));
-            } else if (idx === matchState.ballHolderIdx) {
-              // Ball carrier drives into open lane toward attacking 6m zone
-              const goalDist = Math.abs(sw.pos.z - attackGoalZ);
-              const laneDrift = Math.sin(sw.phase * 0.35 + sw.playerIndex) * 1.4;
-              sw.aiTarget.set(
-                Math.max(-POOL_HALF_W + 2.2, Math.min(POOL_HALF_W - 2.2, sw.homePos.x * 0.72 + laneDrift)),
-                0,
-                attackGoalZ + (isHome ? 6.0 : -6.0)
-              );
-
-              if (goalDist < 8.6 && Math.random() < 0.36) {
-                const shotAcc = 0.55 + (teamStats.atk - 70) * 0.012;
-                const aimX = (Math.random() - 0.5) * (3.1 - shotAcc);
-                launchBallToward(sw, new THREE.Vector3(aimX, 0.55, attackGoalZ), 18 + (teamStats.atk - 60) * 0.22);
-              } else if (Math.random() < teamNat.passRate * 0.45) {
-                const mates = swimmers.filter(m => m.teamIndex === sw.teamIndex && !m.isGK && m !== sw);
-                const pick = mates[Math.floor(Math.random() * mates.length)];
-                if (pick) launchBallToward(sw, pick.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 15);
-              }
-            } else if (matchState.ballInFlight && isDesignatedChaser) {
-              // Only the nearest player per team sprints for a loose ball
-              sw.aiTarget.copy(matchState.ballPos);
-            } else if (holder && holder.teamIndex === sw.teamIndex) {
-              // Role-based offensive umbrella spacing (wings stay wide, drivers cut, 2m posts up)
-              const pushZ = isHome ? -5.8 : 5.8;
-              const dynamicCutX = Math.sin(sw.phase * 0.28 + sw.playerIndex * 1.7) * 1.35;
-              const dynamicCutZ = Math.cos(sw.phase * 0.24 + sw.playerIndex * 1.3) * 1.15;
-              sw.aiTarget.set(
-                Math.max(-POOL_HALF_W + 1.6, Math.min(POOL_HALF_W - 1.6, sw.homePos.x * 1.08 + dynamicCutX)),
-                0,
-                Math.max(-POOL_HALF_L + 2.4, Math.min(POOL_HALF_L - 2.4, sw.homePos.z + pushZ + dynamicCutZ))
-              );
-            } else {
-              // Individual man-to-man defensive assignment (each defender guards their own counterpart)
-              const oppTeamOffset = isHome ? 7 : 0;
-              const assignedOpp = swimmers[oppTeamOffset + sw.playerIndex];
-              if (assignedOpp) {
-                const goalSideZ = isHome ? 1.35 : -1.35;
-                const pressFactor = 0.52 + teamNat.pressAggro * 0.35;
-                const markSpot = assignedOpp.pos.clone().add(new THREE.Vector3(0, 0, goalSideZ));
-                sw.aiTarget.lerpVectors(sw.homePos, markSpot, pressFactor);
-              }
-            }
-          }
-
-          const toTarget = sw.aiTarget.clone().sub(sw.pos);
-          toTarget.y = 0;
-          if (toTarget.length() > 0.45) {
-            desiredVel.copy(toTarget.normalize().multiplyScalar(maxSpeed * (0.82 + (sw.cadence - 1) * 0.25)));
-          }
+          const holder = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
+          const teamAttacking = holder && holder.teamIndex === sw.teamIndex;
+          const zShift = teamAttacking ? (sw.teamIndex === 0 ? -9.5 : 9.5) : (sw.teamIndex === 0 ? 4.5 : -4.5);
+          sw.aiTarget.set(
+            sw.homePos.x * 1.15 + Math.sin(performance.now() * 0.001 + idx) * 0.8,
+            0,
+            Math.max(-POOL_HALF_L + 2.4, Math.min(POOL_HALF_L - 2.4, sw.homePos.z + zShift))
+          );
+          const toT = sw.aiTarget.clone().sub(sw.pos);
+          if (toT.length() > 0.4) desiredVel.copy(toT.normalize().multiplyScalar(3.2));
         }
 
-        // Personal-space separation force so swimmers never merge into one clump
-        const sepForce = new THREE.Vector3(0, 0, 0);
+        // Personal-space separation force so athletes never merge
         const minPersonalSpace = 1.75;
         for (let j = 0; j < swimmers.length; j++) {
           if (j === idx) continue;
           const other = swimmers[j];
-          const diff = sw.pos.clone().sub(other.pos);
-          diff.y = 0;
-          const dist = diff.length();
+          const dx = sw.pos.x - other.pos.x;
+          const dz = sw.pos.z - other.pos.z;
+          const dist = Math.hypot(dx, dz);
           if (dist > 0.001 && dist < minPersonalSpace) {
-            const strength = ((minPersonalSpace - dist) / minPersonalSpace) * 3.4;
-            sepForce.addScaledVector(diff.normalize(), strength);
+            const push = ((minPersonalSpace - dist) / minPersonalSpace) * 4.5;
+            desiredVel.x += (dx / dist) * push;
+            desiredVel.z += (dz / dist) * push;
           }
         }
-        desiredVel.add(sepForce);
 
-        // Smooth velocity damping so swimmers never jitter
-        sw.smoothVel.lerp(desiredVel, Math.min(1, dt * 7.5));
+        sw.smoothVel.lerp(desiredVel, Math.min(1, dt * 6.5));
         sw.pos.addScaledVector(sw.smoothVel, dt);
-        sw.pos.x = Math.max(-POOL_HALF_W + 0.8, Math.min(POOL_HALF_W - 0.8, sw.pos.x));
-        sw.pos.z = Math.max(-POOL_HALF_L + 0.8, Math.min(POOL_HALF_L - 0.8, sw.pos.z));
+        sw.pos.x = Math.max(-POOL_HALF_W + 0.9, Math.min(POOL_HALF_W - 0.9, sw.pos.x));
+        sw.pos.z = Math.max(-POOL_HALF_L + 0.9, Math.min(POOL_HALF_L - 0.9, sw.pos.z));
         sw.group.position.copy(sw.pos);
 
-        const speedNow = sw.smoothVel.length();
-        const targetSwimRatio = speedNow > 0.28 ? Math.min(1, speedNow / maxSpeed) : 0;
-        sw.swimRatio += (targetSwimRatio - sw.swimRatio) * Math.min(1, dt * 6.0);
+        const speed = sw.smoothVel.length();
+        sw.swimRatio = Math.min(1, speed / 4.2);
+        sw.phase += dt * (4.5 + sw.swimRatio * 6.5) * sw.cadence;
 
-        if (speedNow > 0.32) {
+        // Facial Expressions & Blinking
+        if (sw.throwAnim > 0 || sw.diveAnim > 0 || (isUserControlled && matchState.chargingShot) || sw.swimRatio > 0.72) {
+          setSwimmerFacialExpression(sw, 'effort');
+        } else {
+          sw.blinkTimer -= dt;
+          if (sw.blinkTimer <= 0) {
+            setSwimmerFacialExpression(sw, 'blink');
+            if (sw.blinkTimer < -0.14) {
+              sw.blinkTimer = 2.0 + Math.random() * 3.5;
+              setSwimmerFacialExpression(sw, 'neutral');
+            }
+          } else if (sw.currentExpr !== 'blink') {
+            setSwimmerFacialExpression(sw, 'neutral');
+          }
+        }
+
+        // Face movement direction or ball
+        if (speed > 0.35) {
           const targetYaw = Math.atan2(sw.smoothVel.x, sw.smoothVel.z);
-          sw.group.rotation.y = lerpAngle(sw.group.rotation.y, targetYaw, Math.min(1, dt * 8.0));
+          sw.group.rotation.y = targetYaw;
         } else {
-          // Face the ball with subtle individual stance angle when treading
-          const toBallYaw = Math.atan2(matchState.ballPos.x - sw.pos.x, matchState.ballPos.z - sw.pos.z) + sw.idleYawOffset;
-          sw.group.rotation.y = lerpAngle(sw.group.rotation.y, toBallYaw, Math.min(1, dt * 3.5));
+          const toBallYaw = Math.atan2(matchState.ballPos.x - sw.pos.x, matchState.ballPos.z - sw.pos.z);
+          sw.group.rotation.y = toBallYaw + sw.idleYawOffset * 0.25;
         }
 
-        // Authentic Water Polo Buoyancy & Underwater Eggbeater Leg Kinematics
-        const mR = sw.swimRatio;
-        sw.phase += dt * (7.2 + mR * 6.4) * sw.cadence;
-        const eggL = sw.phase * 1.45;
-        const eggR = sw.phase * 1.45 + Math.PI;
-        const verticalBob = Math.sin(sw.phase * 2.0) * 0.025;
+        // Hydro-dynamic pitch, eggbeater/flutter kick & throwing/diving kinematics
+        sw.torsoGroup.position.y = Math.sin(sw.phase * 1.8) * 0.022;
+        sw.torsoGroup.rotation.x = sw.swimRatio * 0.68;
 
-        sw.torsoGroup.position.y = -0.38 + verticalBob;
-        sw.torsoGroup.rotation.x = mR * 0.28;
-        sw.torsoGroup.rotation.z = Math.sin(sw.phase * 0.9) * (0.04 + mR * 0.06);
-
-        // Underwater Rotary Eggbeater Leg Kicks
-        sw.legL.hipPivot.rotation.x = -0.65 + Math.sin(eggL) * 0.26;
-        sw.legL.hipPivot.rotation.z = -0.45 + Math.cos(eggL) * 0.24;
-        sw.legL.kneePivot.rotation.x = 1.15 + Math.sin(eggL - 0.8) * 0.36;
-
-        sw.legR.hipPivot.rotation.x = -0.65 + Math.sin(eggR) * 0.26;
-        sw.legR.hipPivot.rotation.z = 0.45 - Math.cos(eggR) * 0.24;
-        sw.legR.kneePivot.rotation.x = 1.15 + Math.sin(eggR - 0.8) * 0.36;
-
-        // Arm Sculling, Swimming & Throwing Motion
-        if (sw.throwAnim > 0) {
-          sw.throwAnim = Math.max(0, sw.throwAnim - dt);
-          sw.armR.shoulderPivot.rotation.x = -2.4 + (0.45 - sw.throwAnim) * 6.5;
-          sw.armR.elbowPivot.rotation.x = -0.35;
-        } else if (mR > 0.25) {
-          sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase) * 1.35 * mR;
-          sw.armL.elbowPivot.rotation.x = -0.45;
-          sw.armR.shoulderPivot.rotation.x = Math.sin(sw.phase + Math.PI) * 1.35 * mR;
-          sw.armR.elbowPivot.rotation.x = -0.45;
+        if (sw.diveAnim > 0) {
+          sw.torsoGroup.rotation.z = sw.diveDir * Math.sin((sw.diveAnim / 0.65) * Math.PI) * 1.15;
+          sw.armR.shoulderPivot.rotation.x = -2.6;
+          sw.armL.shoulderPivot.rotation.x = -2.6;
         } else {
-          sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase * 0.8) * 0.22;
-          sw.armL.shoulderPivot.rotation.z = -0.42 + Math.cos(sw.phase * 0.8) * 0.16;
-          sw.armL.elbowPivot.rotation.x = -0.55;
-          sw.armR.shoulderPivot.rotation.x = Math.cos(sw.phase * 0.8) * 0.22;
-          sw.armR.shoulderPivot.rotation.z = 0.42 - Math.sin(sw.phase * 0.8) * 0.16;
-          sw.armR.elbowPivot.rotation.x = -0.55;
+          sw.torsoGroup.rotation.z = 0;
+          if (sw.throwAnim > 0 || (isUserControlled && matchState.chargingShot)) {
+            sw.armR.shoulderPivot.rotation.x = -2.45;
+            sw.armR.elbowPivot.rotation.x = -0.85;
+            sw.armL.shoulderPivot.rotation.x = -0.45 + Math.sin(sw.phase) * 0.25;
+          } else if (sw.swimRatio > 0.35) {
+            sw.armL.shoulderPivot.rotation.x = Math.sin(sw.phase) * 1.35;
+            sw.armR.shoulderPivot.rotation.x = -Math.sin(sw.phase) * 1.35;
+            sw.armL.elbowPivot.rotation.x = -0.35;
+            sw.armR.elbowPivot.rotation.x = -0.35;
+          } else {
+            sw.armL.shoulderPivot.rotation.x = -0.35 + Math.sin(sw.phase) * 0.28;
+            sw.armR.shoulderPivot.rotation.x = -0.35 - Math.sin(sw.phase) * 0.28;
+            sw.armL.elbowPivot.rotation.x = -0.45;
+            sw.armR.elbowPivot.rotation.x = -0.45;
+          }
         }
+
+        sw.legL.hipPivot.rotation.x = Math.sin(sw.phase * 1.6) * (0.45 + sw.swimRatio * 0.35);
+        sw.legR.hipPivot.rotation.x = -Math.sin(sw.phase * 1.6) * (0.45 + sw.swimRatio * 0.35);
+        sw.legL.kneePivot.rotation.x = 0.35 + Math.cos(sw.phase * 1.6) * 0.3;
+        sw.legR.kneePivot.rotation.x = 0.35 - Math.cos(sw.phase * 1.6) * 0.3;
+
+        sw.ringMat.opacity = isUserControlled ? 0.85 : 0.0;
+        sw.wakeRing.scale.setScalar(0.9 + sw.swimRatio * 0.45 + Math.sin(sw.phase * 2) * 0.12);
       });
 
       updateMatchHud();
-    }
-
-    function updateMatchHud() {
-      const hScore = document.getElementById('hud-home-score');
-      const aScore = document.getElementById('hud-away-score');
-      const periodEl = document.getElementById('hud-period');
-      const clockEl = document.getElementById('hud-clock');
-      const shotEl = document.getElementById('hud-shot-clock');
-      const capEl = document.getElementById('hud-cap-badge');
-      const nameEl = document.getElementById('hud-player-name');
-      const possEl = document.getElementById('hud-possession-status');
-      const fillEl = document.getElementById('hud-power-fill');
-      const pctEl = document.getElementById('hud-power-pct');
-
-      if (hScore) hScore.textContent = matchState.homeGoals;
-      if (aScore) aScore.textContent = matchState.awayGoals;
-      if (periodEl) periodEl.textContent = `Q${matchState.quarter} • ${tournamentState.is4K ? '4K UHD' : 'HD LIVE'}`;
-
-      if (clockEl) {
-        const secs = Math.max(0, Math.ceil(matchState.quarterClock));
-        const m = String(Math.floor(secs / 60)).padStart(2, '0');
-        const s = String(secs % 60).padStart(2, '0');
-        clockEl.textContent = `${m}:${s}`;
-      }
-      if (shotEl) shotEl.textContent = Math.max(0, Math.ceil(matchState.shotClock));
-
-      const activeSw = swimmers[matchState.controlledIdx] || swimmers[5];
-      if (activeSw && capEl && nameEl) {
-        capEl.textContent = `#${activeSw.capNum}`;
-        nameEl.textContent = `${matchState.homeNat?.name || 'Home'} #${activeSw.capNum}`;
-      }
-
-      const holder = matchState.ballHolderIdx >= 0 ? swimmers[matchState.ballHolderIdx] : null;
-      if (possEl) {
-        possEl.textContent = !holder ? 'BALL IN AIR' : holder.teamIndex === 0 ? 'HOME POSSESSION' : 'DEFENDING';
-      }
-
-      const pct = Math.round(matchState.shotPower * 100);
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      if (pctEl) pctEl.textContent = `${pct}%`;
     }
 
     function updateBroadcastCamera(dt, nowSec) {
@@ -2527,12 +3436,22 @@
       const desiredCam = new THREE.Vector3();
 
       if (!matchState.active) {
-        desiredCam.set(Math.sin(nowSec * 0.25) * 14, 9.5, Math.cos(nowSec * 0.25) * 18);
-        targetLook.set(0, 0.2, 0);
+        if (hubShowcaseActive && swimmers[6]) {
+          const hero = swimmers[6];
+          desiredCam.set(hero.pos.x + Math.sin(nowSec * 0.55) * 1.65, 0.85, hero.pos.z + Math.cos(nowSec * 0.55) * 1.65);
+          targetLook.set(hero.pos.x, 0.12, hero.pos.z);
+        } else {
+          desiredCam.set(Math.sin(nowSec * 0.25) * 14, 9.5, Math.cos(nowSec * 0.25) * 18);
+          targetLook.set(0, 0.2, 0);
+        }
       } else {
         const mode = CAM_MODES[matchState.camIndex];
+        const focusSw = swimmers[matchState.controlledIdx] || swimmers[5];
         if (mode === 'Broadcast TV') {
           desiredCam.set(14.5, 10.5, matchState.ballPos.z * 0.65 + 8.5);
+        } else if (mode === 'Athlete Close-Up' && focusSw) {
+          desiredCam.set(focusSw.pos.x + 1.8, 1.35, focusSw.pos.z + 2.4);
+          targetLook.set(focusSw.pos.x, 0.18, focusSw.pos.z);
         } else if (mode === 'Tactical High') {
           desiredCam.set(0, 21.5, matchState.ballPos.z * 0.4 + 13.5);
         } else if (mode === 'Poolside Action') {
@@ -2543,27 +3462,78 @@
       }
 
       camera.position.lerp(desiredCam, Math.min(1, dt * 4.5));
+      if (cameraShakeIntensity > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * cameraShakeIntensity;
+        camera.position.y += (Math.random() - 0.5) * cameraShakeIntensity;
+        cameraShakeIntensity *= Math.pow(0.08, dt);
+      }
       camera.lookAt(targetLook);
     }
 
-    function animateWaterAndParticles(dt, nowSec) {
+    function createPoolTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.25)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      // Olympic dark blue lane lines
+      ctx.fillStyle = '#0c4a6e';
+      for (let x = 64; x < 512; x += 128) {
+        ctx.fillRect(x - 6, 24, 12, 464);
+        ctx.fillRect(x - 22, 24, 44, 10);
+        ctx.fillRect(x - 22, 478, 44, 10);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 6);
+      return tex;
+    }
+
+    function createCausticTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 38; i++) {
+        const x = (i * 67) % 256;
+        const y = (i * 97) % 256;
+        const r = 18 + (i % 5) * 9;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 8);
+      return tex;
+    }
+
+    function updateWaterAndSplashes(dt, nowSec) {
       if (waterMesh && waterMesh.geometry) {
         const pos = waterMesh.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const y = pos.getY(i);
-          const wave = Math.sin(x * 0.65 + nowSec * 2.4) * 0.032 + Math.cos(y * 0.55 + nowSec * 1.9) * 0.028;
+          const wave = Math.sin(x * 0.65 + nowSec * 2.4) * 0.032 + Math.cos(y * 0.55 + nowSec * 2.1) * 0.028;
           pos.setZ(i, wave);
         }
         pos.needsUpdate = true;
       }
-
       if (causticMesh && causticMesh.material.map) {
         causticMesh.material.map.offset.x = (nowSec * 0.04) % 1;
         causticMesh.material.map.offset.y = (nowSec * 0.03) % 1;
       }
-
-      splashParticles.forEach(p => {
+      for (let i = 0; i < splashParticles.length; i++) {
+        const p = splashParticles[i];
         if (p.life > 0) {
           p.life -= dt;
           p.vel.y -= 9.8 * dt;
@@ -2573,25 +3543,30 @@
             p.mesh.visible = false;
           }
         }
-      });
+      }
     }
 
-    function animateLoop(now) {
-      requestAnimationFrame(animateLoop);
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
-      const nowSec = now * 0.001;
+      const nowSec = now / 1000;
 
       frameCounter++;
       if (now - fpsLastTime >= 1000) {
         currentFps = frameCounter;
         frameCounter = 0;
         fpsLastTime = now;
+        const statusBar = document.getElementById('diag-status-bar');
+        if (statusBar) {
+          statusBar.textContent = `FPS: ${currentFps} | Teams: ${NATIONS.length} Federations | Swimmers: ${swimmers.length} | Active Match: ${matchState.active ? 'LIVE' : 'PREVIEW'}`;
+        }
       }
 
       try {
         updateMatchSimulation(dt);
-        animateWaterAndParticles(dt, nowSec);
+        updateWaterAndSplashes(dt, nowSec);
         updateBroadcastCamera(dt, nowSec);
         if (renderer && scene && camera) {
           renderer.render(scene, camera);
@@ -2602,62 +3577,56 @@
     }
 
     // =========================================================================
-    // 7. DIAGNOSTICS, TOASTS & INITIALIZATION
+    // 7. DIAGNOSTICS, TOAST & WINDOW BOOTSTRAP
     // =========================================================================
-    function showToast(msg) {
-      const box = document.getElementById('toast-box');
-      if (!box) return;
-      box.textContent = msg;
-      box.style.display = 'block';
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { box.style.display = 'none'; }, 3600);
-    }
-
     function toggleDiagDrawer() {
       const d = document.getElementById('diag-drawer');
       if (!d) return;
-      const opening = d.style.display === 'none';
-      d.style.display = opening ? 'flex' : 'none';
-      if (opening) {
-        const sb = document.getElementById('diag-status-bar');
-        if (sb) {
-          sb.innerHTML = `THREE.js: <b>${typeof THREE !== 'undefined' ? 'Loaded (r128)' : 'Missing'}</b> • FPS: <b>${currentFps}</b> • Nations: <b>${NATIONS.length}</b> • Swimmers: <b>${swimmers.length}</b>`;
-        }
-      }
+      d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
     }
 
     function copyDiagLogs() {
-      const text = window.__DIAG_LOGS__.map(l => `[${l.ts}] [${l.level}] ${l.msg}`).join('\n') || 'No diagnostic errors logged.';
+      const text = window.__DIAG_LOGS__.map(l => `[${l.ts}] [${l.level}] ${l.msg}`).join('\n');
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('📋 Diagnostic logs copied to clipboard.');
+      showToast('📋 Diagnostic logs copied.');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.style.display = 'none'; }, 2800);
     }
 
     window.addEventListener('resize', () => {
-      if (camera && renderer) {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      try {
+        initThreeJS();
+        initTournamentForNation('GRE', 'HUN');
+        renderHubUI();
+        spawnMatchTeams(getNation('GRE'), getNation('HUN'));
+        syncApiKeyUI();
+        runSilentStartupModelCheck();
+        animate();
+        window.__pushDiag('OK', 'World Aquatics 4K Water Polo Championship booted cleanly.');
+      } catch (err) {
+        window.__pushDiag('ERR', `Boot Error: ${err.message}`);
       }
-    });
-
-    // Immediate UI & 3D Bootstrap
-    initTournamentForNation('GRE');
-    renderHubUI();
-
-    window.addEventListener('load', () => {
-      initThreeJS();
-      const userNat = getNation(tournamentState.selectedNationId);
-      const oppNat = getNation((tournamentState.fixtures[0] || { away: 'HUN' }).away);
-      spawnMatchTeams(userNat, oppNat);
-      lastFrameTime = performance.now();
-      requestAnimationFrame(animateLoop);
-      runSilentStartupModelCheck();
-    });
+    };
   </script>
 </body>
 </html>
