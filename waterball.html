@@ -175,7 +175,7 @@
         </div>
 
         <!-- Confederation Filter Bar + Selected Nation Pathway Preview -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col gap-3">
           <div id="confed-filter-bar" class="flex flex-wrap gap-1.5">
             <button onclick="setConfedFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">All 24 Nations</button>
             <button onclick="setConfedFilter('EUR')" id="filter-EUR" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🇪🇺 Europe (LEN)</button>
@@ -187,10 +187,12 @@
               <span>✨ AI Scouting & Form</span>
             </button>
           </div>
-          <div id="selected-pathway-preview" class="bg-slate-900/80 border border-sky-500/35 rounded-xl px-3.5 py-2 text-xs text-slate-200 flex items-center gap-2"></div>
+
+          <!-- Detailed National Team Power & Attribute Breakdown Card -->
+          <div id="selected-pathway-preview" class="bg-slate-900/85 border border-sky-500/40 rounded-2xl p-3.5 sm:p-4 text-xs text-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3"></div>
         </div>
 
-        <div id="nations-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[38vh] overflow-y-auto pr-1"></div>
+        <div id="nations-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[34vh] overflow-y-auto pr-1"></div>
       </div>
 
       <!-- STEP B: ACTIVE TOURNAMENT DASHBOARD (Visible once nation is chosen) -->
@@ -338,63 +340,63 @@
           🎮 Manual Control
         </button>
 
-        <button onclick="cycleGraphicsQuality()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:border-sky-400 transition">
-          <span id="quality-label-hud">4K ULTRA</span>
-        </button>
-
-        <button onclick="returnToTournamentHub()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-950/80 border-rose-500/40 transition">
-          ✕ Hub
-        </button>
-      </div>
-    </div>
-
-    <!-- Center Goal / Whistle Announcement Banner -->
-    <div id="goal-announcement" class="hidden self-center glass-panel px-8 py-4 rounded-2xl border-2 border-sky-400 text-center shadow-2xl">
-      <div id="goal-subtext" class="text-xs font-extrabold uppercase tracking-[0.25em] text-sky-300">WORLD AQUATICS GOAL</div>
-      <div id="goal-maintext" class="font-broadcast text-4xl sm:text-5xl font-black text-white uppercase mt-1">GOAL! HUNGARY</div>
-    </div>
-
-    <!-- Bottom Active Player & Shot Power Bar + Mobile Touch Controls -->
-    <div class="flex flex-col gap-3 pointer-events-auto">
-      
-      <div class="glass-panel rounded-2xl px-4 py-2.5 max-w-xl w-full mx-auto flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div id="hud-cap-badge" class="w-9 h-9 rounded-full bg-white text-slate-950 font-black flex items-center justify-center text-sm border-2 border-sky-400 shrink-0">#7</div>
-          <div class="min-w-0">
-            <div id="hud-player-name" class="text-xs sm:text-sm font-bold text-white truncate">Dénes Varga (Driver)</div>
-            <div id="hud-possession-status" class="text-[11px] text-sky-300 font-semibold truncate">In Possession — Hold SPACE to Shoot</div>
+      <div class="flex items-end justify-between max-w-4xl w-full mx-auto px-1 gap-2">
+        <!-- Always-Available Touch & Mouse Virtual Swim Pad (Mobile + Desktop) -->
+        <div class="flex items-center gap-2">
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-950/60 p-1.5 rounded-2xl border border-sky-400/30 backdrop-blur-md">
+            <div></div>
+            <button
+              onmousedown="setTouchKey('KeyW', true)" onmouseup="setTouchKey('KeyW', false)" onmouseleave="setTouchKey('KeyW', false)"
+              ontouchstart="event.preventDefault(); setTouchKey('KeyW', true)" ontouchend="event.preventDefault(); setTouchKey('KeyW', false)"
+              class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl glass-panel flex flex-col items-center justify-center text-white font-bold active:bg-sky-500 hover:border-sky-400 transition" title="Swim Up (W / ↑)">
+              <span class="text-sm leading-none">▲</span>
+              <span class="text-[9px] text-sky-300 font-mono">W</span>
+            </button>
+            <div></div>
+            <button
+              onmousedown="setTouchKey('KeyA', true)" onmouseup="setTouchKey('KeyA', false)" onmouseleave="setTouchKey('KeyA', false)"
+              ontouchstart="event.preventDefault(); setTouchKey('KeyA', true)" ontouchend="event.preventDefault(); setTouchKey('KeyA', false)"
+              class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl glass-panel flex flex-col items-center justify-center text-white font-bold active:bg-sky-500 hover:border-sky-400 transition" title="Swim Left (A / ←)">
+              <span class="text-sm leading-none">◀</span>
+              <span class="text-[9px] text-sky-300 font-mono">A</span>
+            </button>
+            <button
+              onmousedown="setTouchKey('KeyS', true)" onmouseup="setTouchKey('KeyS', false)" onmouseleave="setTouchKey('KeyS', false)"
+              ontouchstart="event.preventDefault(); setTouchKey('KeyS', true)" ontouchend="event.preventDefault(); setTouchKey('KeyS', false)"
+              class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl glass-panel flex flex-col items-center justify-center text-white font-bold active:bg-sky-500 hover:border-sky-400 transition" title="Swim Down (S / ↓)">
+              <span class="text-sm leading-none">▼</span>
+              <span class="text-[9px] text-sky-300 font-mono">S</span>
+            </button>
+            <button
+              onmousedown="setTouchKey('KeyD', true)" onmouseup="setTouchKey('KeyD', false)" onmouseleave="setTouchKey('KeyD', false)"
+              ontouchstart="event.preventDefault(); setTouchKey('KeyD', true)" ontouchend="event.preventDefault(); setTouchKey('KeyD', false)"
+              class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl glass-panel flex flex-col items-center justify-center text-white font-bold active:bg-sky-500 hover:border-sky-400 transition" title="Swim Right (D / →)">
+              <span class="text-sm leading-none">▶</span>
+              <span class="text-[9px] text-sky-300 font-mono">D</span>
+            </button>
           </div>
+
+          <button
+            onmousedown="setTouchKey('ShiftLeft', true)" onmouseup="setTouchKey('ShiftLeft', false)" onmouseleave="setTouchKey('ShiftLeft', false)"
+            ontouchstart="event.preventDefault(); setTouchKey('ShiftLeft', true)" ontouchend="event.preventDefault(); setTouchKey('ShiftLeft', false)"
+            class="h-14 px-3 rounded-2xl glass-panel hover:border-purple-400 active:bg-purple-600 text-xs font-extrabold text-purple-200 flex flex-col items-center justify-center transition" title="Hold to Sprint (Shift)">
+            <span>⚡ SPRINT</span>
+            <span class="text-[9px] font-mono text-purple-300">SHIFT</span>
+          </button>
         </div>
 
-        <div class="w-36 sm:w-48 shrink-0">
-          <div class="flex justify-between text-[10px] font-bold uppercase text-slate-300 mb-1">
-            <span>Shot Power</span>
-            <span id="hud-power-pct" class="text-sky-400">0%</span>
-          </div>
-          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
-            <div id="hud-power-fill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between max-w-3xl w-full mx-auto px-1">
-        <div class="grid grid-cols-3 gap-1.5 sm:hidden">
-          <div></div>
-          <button ontouchstart="setTouchKey('KeyW', true)" ontouchend="setTouchKey('KeyW', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▲</button>
-          <div></div>
-          <button ontouchstart="setTouchKey('KeyA', true)" ontouchend="setTouchKey('KeyA', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">◀</button>
-          <button ontouchstart="setTouchKey('KeyS', true)" ontouchend="setTouchKey('KeyS', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▼</button>
-          <button ontouchstart="setTouchKey('KeyD', true)" ontouchend="setTouchKey('KeyD', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▶</button>
-        </div>
-
-        <div class="flex items-center gap-2 ml-auto">
-          <button onclick="triggerSwitchPlayer()" class="px-3.5 py-2.5 rounded-xl glass-panel hover:border-sky-400 text-xs font-bold text-slate-200 active:scale-95 transition">
+        <!-- Action Buttons (Switch, Pass/Steal, Power Shoot) -->
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button onclick="triggerSwitchPlayer()" class="px-3.5 py-3 rounded-xl glass-panel hover:border-sky-400 text-xs font-bold text-slate-200 active:scale-95 transition">
             🔄 Switch (Q)
           </button>
-          <button onclick="triggerPassOrSteal()" class="px-4 py-2.5 rounded-xl glass-panel hover:border-emerald-400 text-xs font-bold text-emerald-300 active:scale-95 transition">
+          <button onclick="triggerPassOrSteal()" class="px-4 py-3 rounded-xl glass-panel hover:border-emerald-400 text-xs font-bold text-emerald-300 active:scale-95 transition">
             💧 Pass / Steal (P)
           </button>
-          <button onmousedown="startChargingShot()" onmouseup="releaseShot()" ontouchstart="startChargingShot()" ontouchend="releaseShot()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-rose-500/30 active:scale-95 transition">
+          <button
+            onmousedown="startChargingShot()" onmouseup="releaseShot()" onmouseleave="releaseShot()"
+            ontouchstart="event.preventDefault(); startChargingShot()" ontouchend="event.preventDefault(); releaseShot()"
+            class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-rose-500/30 active:scale-95 transition">
             🔥 Shoot (Space)
           </button>
         </div>
@@ -1151,43 +1153,35 @@
       const mB = sortStandings(tournamentState.groupsStage2['MON-B'].standings);
       const mC = sortStandings(tournamentState.groupsStage2['MON-C'].standings);
 
-      const thirds = sortStandings([mA[2], mB[2], mC[2]]);
-      const qf8 = [mA[0].id, mB[0].id, mC[0].id, mA[1].id, mB[1].id, mC[1].id, thirds[0].id, thirds[1].id];
+      const runnersUp = [mA[1], mB[1], mC[1]].sort((x, y) => {
+        if (y.pts !== x.pts) return y.pts - x.pts;
+        return (y.gf - y.ga) - (x.gf - x.ga);
+      });
+      const thirds = [mA[2], mB[2], mC[2]].sort((x, y) => {
+        if (y.pts !== x.pts) return y.pts - x.pts;
+        return (y.gf - y.ga) - (x.gf - x.ga);
+      });
 
-      tournamentState.stage = 3;
-      tournamentState.roundIndex = 0;
-      tournamentState.activeTab = 'stage3';
-
-      tournamentState.knockoutMatches.qf = [
-        { home: qf8[0], away: qf8[7], played: false, homeScore: 0, awayScore: 0 },
-        { home: qf8[4], away: qf8[5], played: false, homeScore: 0, awayScore: 0 },
-        { home: qf8[1], away: qf8[6], played: false, homeScore: 0, awayScore: 0 },
-        { home: qf8[2], away: qf8[3], played: false, homeScore: 0, awayScore: 0 }
+      const qfTeams = [
+        mA[0].id, mB[0].id, mC[0].id,
+        runnersUp[0].id, runnersUp[1].id, runnersUp[2].id,
+        thirds[0].id, thirds[1].id
       ];
 
-      document.getElementById('news-ticker').textContent = '🔥 FINAL CHAMPIONSHIP WEEK BEGINS! Top 8 Mondial Nations clash in the Quarterfinals!';
-      showToast('Welcome to the Mondial Championship Final Week!');
+      tournamentState.stage = 3;
+      tournamentState.activeTab = 'stage3';
+      tournamentState.roundIndex = 0;
+      tournamentState.knockoutMatches.qf = [
+        { home: qfTeams[0], away: qfTeams[7], played: false, homeScore: 0, awayScore: 0 },
+        { home: qfTeams[3], away: qfTeams[4], played: false, homeScore: 0, awayScore: 0 },
+        { home: qfTeams[1], away: qfTeams[6], played: false, homeScore: 0, awayScore: 0 },
+        { home: qfTeams[2], away: qfTeams[5], played: false, homeScore: 0, awayScore: 0 }
+      ];
+
+      document.getElementById('news-ticker').textContent = '🔥 FINAL WEEK IS LIVE! Top 8 Mondial Nations enter the Quarterfinal Knockout Bracket!';
+      showToast('Advanced to Mondial Championship Final Week!');
     }
 
-    function quickSimulateRound() {
-      const active = getUserCurrentFixture();
-      let hScore = 10, aScore = 8;
-      if (active) {
-        const res = simulateAiMatchResult(active.fixture.home, active.fixture.away);
-        hScore = res.homeScore;
-        aScore = res.awayScore;
-        const hNat = getNation(active.fixture.home);
-        const aNat = getNation(active.fixture.away);
-        showToast(`Simulated: ${hNat.flag} ${hNat.id} ${hScore} - ${aScore} ${aNat.id} ${aNat.flag}`);
-      } else {
-        showToast('Simulated remaining tournament fixtures');
-      }
-      advanceAfterUserMatch(hScore, aScore);
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. TOURNAMENT HUB UI RENDERING
-    // -------------------------------------------------------------------------
     function setConfedFilter(code) {
       tournamentState.confedFilter = code;
       ['ALL', 'EUR', 'AME', 'ASI', 'OCE', 'AFR'].forEach(c => {
@@ -1200,18 +1194,79 @@
       renderNationsGrid();
     }
 
+    function quickSimulateRound() {
+      const next = getUserCurrentFixture();
+      if (!next) {
+        if (tournamentState.stage === 3 && !tournamentState.championId) {
+          advanceAfterUserMatch(10, 9);
+        }
+        return;
+      }
+      const res = simulateAiMatchResult(next.fixture.home, next.fixture.away);
+      tournamentState.currentFixture = next;
+      advanceAfterUserMatch(res.homeScore, res.awayScore);
+      const h = getNation(next.fixture.home);
+      const a = getNation(next.fixture.away);
+      showToast(`Simulated: ${h.flag} ${h.id} ${res.homeScore} - ${res.awayScore} ${a.id} ${a.flag}`);
+    }
+
+    function getNationPowerStats(nat) {
+      const r = nat.rating;
+      const hash = nat.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const attack = Math.min(99, Math.max(70, r + ((hash % 5) - 2)));
+      const defense = Math.min(99, Math.max(70, r + (((hash >> 1) % 5) - 2)));
+      const swim = Math.min(99, Math.max(70, r + (((hash >> 2) % 5) - 2)));
+      const keeper = Math.min(99, Math.max(70, r + (((hash >> 3) % 5) - 2)));
+      return { overall: r, attack, defense, swim, keeper };
+    }
+
     function updateSelectedNationPathwayPreview() {
       const nat = getNation(tournamentState.selectedNationId);
       const conf = CONFEDERATIONS[nat.confed];
+      const stats = getNationPowerStats(nat);
       const preview = document.getElementById('selected-pathway-preview');
       const startBtn = document.getElementById('btn-start-career');
 
       if (preview) {
+        const deltaHtml = nat.formDelta !== 0
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-black ${nat.formDelta > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${nat.formDelta > 0 ? '+' : ''}${nat.formDelta} AI Form</span>`
+          : '';
+
         preview.innerHTML = `
-          <span class="text-xl shrink-0">${nat.flag}</span>
-          <div class="min-w-0">
-            <div class="font-bold text-white truncate">${nat.name} • <span class="text-sky-400">${conf.name}</span> <span class="text-amber-300">(OVR ${nat.rating})</span></div>
-            <div class="text-[11px] text-slate-300 truncate">${nat.aiScoutNote}</div>
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-3xl sm:text-4xl shrink-0">${nat.flag}</span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-broadcast text-lg font-bold text-white uppercase">${nat.name}</span>
+                <span class="text-[11px] font-bold text-sky-400">• ${conf.name}</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-xs">TEAM POWER ${stats.overall}/99</span>
+                ${deltaHtml}
+              </div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${nat.aiScoutNote}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 shrink-0 bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-center px-1.5">
+              <div class="text-[9px] uppercase font-bold text-slate-400">Attack</div>
+              <div class="text-sm font-black text-rose-400">${stats.attack}</div>
+              <div class="w-12 h-1 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-rose-400" style="width:${stats.attack}%"></div></div>
+            </div>
+            <div class="text-center px-1.5">
+              <div class="text-[9px] uppercase font-bold text-slate-400">Defense</div>
+              <div class="text-sm font-black text-sky-400">${stats.defense}</div>
+              <div class="w-12 h-1 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-sky-400" style="width:${stats.defense}%"></div></div>
+            </div>
+            <div class="text-center px-1.5">
+              <div class="text-[9px] uppercase font-bold text-slate-400">Swim Pace</div>
+              <div class="text-sm font-black text-emerald-400">${stats.swim}</div>
+              <div class="w-12 h-1 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${stats.swim}%"></div></div>
+            </div>
+            <div class="text-center px-1.5">
+              <div class="text-[9px] uppercase font-bold text-slate-400">Keeper</div>
+              <div class="text-sm font-black text-amber-300">${stats.keeper}</div>
+              <div class="w-12 h-1 bg-slate-800 rounded-full mt-1 overflow-hidden"><div class="h-full bg-amber-300" style="width:${stats.keeper}%"></div></div>
+            </div>
           </div>
         `;
       }
@@ -1237,21 +1292,26 @@
           : (nat.formDelta < 0 ? `<span class="text-[9px] text-rose-400 font-bold ml-0.5">${nat.formDelta}</span>` : '');
 
         const card = document.createElement('button');
-        card.className = `glass-card rounded-xl p-3 text-left flex items-center justify-between gap-2 ${isSel ? 'selected' : ''}`;
+        card.className = `glass-card rounded-xl p-3 text-left flex flex-col gap-2 ${isSel ? 'selected' : ''}`;
         card.onclick = () => {
           tournamentState.selectedNationId = nat.id;
           renderNationsGrid();
         };
         card.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="text-2xl sm:text-3xl shrink-0">${nat.flag}</span>
-            <div class="min-w-0">
-              <div class="font-bold text-sm text-white truncate">${nat.name}</div>
-              <div class="text-[10px] text-sky-300 font-semibold truncate">${conf.badge}</div>
+          <div class="flex items-center justify-between gap-2 w-full">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl sm:text-3xl shrink-0">${nat.flag}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">${nat.name}</div>
+                <div class="text-[10px] text-sky-300 font-semibold truncate">${conf.badge}</div>
+              </div>
+            </div>
+            <div class="px-2 py-0.5 rounded bg-slate-900/85 border border-amber-400/35 text-xs font-black text-amber-300 shrink-0">
+              PWR ${nat.rating}${deltaBadge}
             </div>
           </div>
-          <div class="px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-xs font-black text-amber-300 shrink-0">
-            ${nat.rating}${deltaBadge}
+          <div class="w-full h-1.5 bg-slate-950/90 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-sky-400 to-amber-400 rounded-full" style="width: ${nat.rating}%"></div>
           </div>
         `;
         grid.appendChild(card);
