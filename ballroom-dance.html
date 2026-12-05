@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grand Ballroom World Championship — 3D WebGL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-light: #f5e08e;
+      --velvet: #0b0914;
+      --velvet-card: rgba(16, 13, 28, 0.86);
+      --crimson: #8b1e3f;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #06050b;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #f8f5ee;
+    }
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom Glass & Gold Broadcast Styling */
+    .broadcast-panel {
+      background: linear-gradient(145deg, rgba(18, 14, 32, 0.88), rgba(9, 7, 18, 0.92));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 236, 179, 0.15);
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff3c4 0%, #d4af37 45%, #aa7c11 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #e5c158 0%, #c59b27 50%, #9c7412 100%);
+      color: #120d04;
+      font-weight: 700;
+      border: 1px solid #ffebb3;
+      box-shadow: 0 6px 24px rgba(212, 175, 55, 0.35);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gold-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(212, 175, 55, 0.55);
+      filter: brightness(1.08);
+    }
+    .gold-btn:active {
+      transform: translateY(1px);
+    }
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      color: #f3e7c3;
+      transition: all 0.2s ease;
+    }
+    .secondary-btn:hover {
+      background: rgba(212, 175, 55, 0.18);
+      border-color: #f5e08e;
+    }
+
+    /* Rhythm Beat Ring & Cue Keys */
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .beat-pulse {
+      animation: pulseBeat 0.6s infinite ease-in-out;
+    }
+    .rhythm-key-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+    .rhythm-key-btn:active, .rhythm-key-btn.pressed {
+      transform: scale(0.92);
+      box-shadow: 0 0 25px rgba(245, 224, 142, 0.9);
+      background: rgba(212, 175, 55, 0.45);
+    }
+
+    /* Judge Paddle Flip Animation */
+    @keyframes paddleRaise {
+      0% { transform: translateY(40px) rotateX(65deg); opacity: 0; }
+      100% { transform: translateY(0) rotateX(0deg); opacity: 1; }
+    }
+    .judge-card-anim {
+      animation: paddleRaise 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom scrollbar for tournament lists */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 8, 18, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+
+  <!-- Import Map for Three.js & Post-Processing -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Broadcast Header Bar -->
+  <header id="top-hud" class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-3 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+    <div class="broadcast-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center text-black font-black font-display text-lg shadow-lg">
+        ♛
+      </div>
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.25em] text-amber-300/80 font-semibold">WDSF Grand Slam • 4K Live</div>
+        <div class="font-display font-bold text-sm sm:text-base tracking-wide text-white" id="hud-stage-title">WORLD BALLROOM CHAMPIONSHIP</div>
+      </div>
+    </div>
+
+    <!-- Center Live Performance Telemetry (Hidden on Title Screen) -->
+    <div id="live-dance-banner" class="hidden broadcast-panel rounded-2xl px-5 py-2 flex items-center gap-5 pointer-events-auto">
+      <div class="flex items-center gap-2.5">
+        <span id="hud-couple-flag" class="text-2xl">🇮🇹</span>
+        <div>
+          <div id="hud-couple-names" class="font-bold text-xs sm:text-sm text-amber-100">Lorenzo & Sofia</div>
+          <div id="hud-dance-style" class="text-[11px] uppercase tracking-widest text-amber-400 font-semibold">Viennese Waltz • 3/4</div>
+        </div>
+      </div>
+      <div class="h-7 w-px bg-amber-500/25"></div>
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Live Tech Score</div>
+        <div id="hud-live-score" class="font-display font-bold text-lg sm:text-xl text-amber-300">0.00</div>
+      </div>
+      <div class="text-center hidden sm:block">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Streak</div>
+        <div id="hud-combo" class="font-display font-bold text-lg text-emerald-300">0x</div>
+      </div>
+    </div>
+
+    <!-- Right Controls: Camera Angle, Audio & Bracket -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-camera-angle" class="secondary-btn rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5" title="Switch Broadcast Camera">
+        <span>🎥</span>
+        <span id="camera-mode-label" class="hidden sm:inline">Broadcast</span>
+      </button>
+      <button id="btn-toggle-audio" class="secondary-btn rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5" title="Toggle Orchestral Audio">
+        <span id="audio-icon">🔊</span>
+        <span class="hidden sm:inline">Orchestra</span>
+      </button>
+      <button id="btn-open-bracket" class="hidden secondary-btn rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+        <span>🏆</span>
+        <span>Bracket</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: MAIN TITLE & COUNTRY / COUPLE SELECTION -->
+  <section id="screen-setup" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-t from-black/85 via-black/45 to-black/65">
+    <div class="broadcast-panel rounded-3xl max-w-4xl w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div class="text-center mb-6">
+        <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs uppercase tracking-[0.25em] mb-2">
+          Vienna • Blackpool • Tokyo • Buenos Aires
+        </div>
+        <h1 class="font-display font-black text-3xl sm:text-5xl gold-gradient-text tracking-tight">
+          SALONIC BALLROOM WORLD CUP
+        </h1>
+        <p class="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto mt-2">
+          Represent your nation on the mirror-polished parquet floor. Master the Waltz, Tango, Viennese Waltz, and Quickstep before a 5-judge international panel from Qualifications to the Grand Final.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Nation & Couple Selector -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">1. Select Your Nation & Couple</h2>
+            <span class="text-xs text-slate-400">12 Nations Competing</span>
+          </div>
+          <div id="country-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- Right: Customization & Tournament Format -->
+        <div class="lg:col-span-5 space-y-4 bg-black/35 rounded-2xl p-4 border border-amber-500/20">
+          <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">2. Couple & Gown Styling</h2>
+          
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Leader Name</label>
+              <input id="input-leader" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" value="Lorenzo" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Follower Name</label>
+              <input id="input-follower" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" value="Sofia" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1.5">Evening Gown Couture Color</label>
+            <div id="gown-color-picker" class="flex flex-wrap gap-2">
+              <!-- Swatches injected by JS -->
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs text-slate-300">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Stage 1:</span>
+              <span class="font-semibold text-amber-200">World Qualifications (Top 8 Advance)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Stage 2:</span>
+              <span class="font-semibold text-amber-200">Quarterfinals & Semifinals (1v1)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Stage 3:</span>
+              <span class="font-semibold text-amber-200">Championship Grand Final</span>
+            </div>
+          </div>
+
+          <button id="btn-start-tournament" class="gold-btn w-full py-3.5 rounded-2xl font-display text-base tracking-wider uppercase mt-2 cursor-pointer">
+            Enter Grand Ballroom ✨
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: ROUND BRIEFING / TOURNAMENT HUB -->
+  <section id="screen-hub" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="broadcast-panel rounded-3xl max-w-4xl w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/25 pb-4 mb-5">
+        <div>
+          <div id="hub-round-badge" class="text-xs uppercase tracking-[0.22em] text-amber-400 font-bold">STAGE 1 • QUALIFICATION ROUND</div>
+          <h2 id="hub-round-title" class="font-display font-bold text-2xl sm:text-3xl text-white mt-0.5">International Qualification Showcase</h2>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-400">Assigned Dance</div>
+          <div id="hub-dance-badge" class="font-display font-bold text-lg text-amber-300">Viennese Waltz</div>
+        </div>
+      </div>
+
+      <div id="hub-content" class="space-y-5">
+        <!-- Dynamic Matchup or Qualification Leaderboard -->
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-300">
+          <span class="text-amber-300 font-semibold">Controls:</span> Press <kbd class="px-1.5 py-0.5 bg-white/10 rounded border border-white/20">← ↑ ↓ →</kbd> or <kbd class="px-1.5 py-0.5 bg-white/10 rounded border border-white/20">W A S D</kbd> & <kbd class="px-1.5 py-0.5 bg-white/10 rounded border border-white/20">SPACE</kbd> (or tap on-screen pads) when notes enter the golden ring!
+        </div>
+        <button id="btn-take-floor" class="gold-btn px-7 py-3 rounded-2xl font-display text-sm sm:text-base tracking-wider uppercase cursor-pointer">
+          Take the Dance Floor 💃🕺
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: ACTIVE RHYTHM PERFORMANCE HUD -->
+  <section id="screen-gameplay" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+    <!-- Top Spacer -->
+    <div class="h-16"></div>
+
+    <!-- Center Floating Feedback Toast -->
+    <div class="flex flex-col items-center justify-center my-auto">
+      <div id="rhythm-feedback" class="font-display font-black text-3xl sm:text-5xl tracking-wider opacity-0 transition-all duration-150 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+        PERFEKT!
+      </div>
+      <div id="choreo-move-label" class="mt-1 px-3 py-1 rounded-full bg-black/50 border border-amber-400/30 text-amber-200 text-xs uppercase tracking-[0.2em]">
+        Natural Turn & Whisk
+      </div>
+    </div>
+
+    <!-- Bottom Rhythm Highway & Touch/Key Controls -->
+    <div class="w-full max-w-2xl mx-auto pointer-events-auto">
+      <!-- Progress & Grace Meters -->
+      <div class="broadcast-panel rounded-2xl p-3 sm:p-4 mb-3">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-amber-200 font-semibold flex items-center gap-1.5">
+            <span>✨ Musicality & Posture</span>
+          </span>
+          <span id="gameplay-timer" class="font-mono text-amber-300 font-bold">0:35</span>
+        </div>
+        <div class="w-full h-2 bg-black/60 rounded-full overflow-hidden mb-3">
+          <div id="song-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 w-0 transition-all duration-100"></div>
+        </div>
+
+        <!-- Note Track / Highway -->
+        <div class="relative h-16 sm:h-20 bg-black/65 rounded-xl border border-amber-500/30 overflow-hidden flex items-center">
+          <!-- Target Hit Zone on the Left -->
+          <div id="hit-zone-ring" class="absolute left-6 sm:left-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-amber-300 bg-amber-400/15 shadow-[0_0_20px_rgba(245,224,142,0.45)] flex items-center justify-center z-10">
+            <div class="w-3 h-3 rounded-full bg-amber-200"></div>
+          </div>
+          <!-- Incoming Notes Container -->
+          <div id="note-highway" class="relative w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Dance Command Pads (Touch & Mouse friendly + Keyboard synced) -->
+      <div class="grid grid-cols-5 gap-2 sm:gap-3">
+        <button data-cue="LEFT" class="rhythm-key-btn broadcast-panel rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center cursor-pointer hover:border-amber-300">
+          <span class="text-lg sm:text-xl font-bold text-amber-300">←</span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">Left Turn</span>
+        </button>
+        <button data-cue="UP" class="rhythm-key-btn broadcast-panel rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center cursor-pointer hover:border-amber-300">
+          <span class="text-lg sm:text-xl font-bold text-amber-300">↑</span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">Promenade</span>
+        </button>
+        <button data-cue="POSE" class="rhythm-key-btn broadcast-panel rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center border-amber-400/60 bg-amber-500/15 cursor-pointer hover:border-amber-200">
+          <span class="text-lg sm:text-xl font-bold text-yellow-200">✦</span>
+          <span class="text-[10px] uppercase tracking-wider text-amber-200 font-bold mt-0.5">Dip / Spin</span>
+        </button>
+        <button data-cue="DOWN" class="rhythm-key-btn broadcast-panel rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center cursor-pointer hover:border-amber-300">
+          <span class="text-lg sm:text-xl font-bold text-amber-300">↓</span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">Sway</span>
+        </button>
+        <button data-cue="RIGHT" class="rhythm-key-btn broadcast-panel rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center cursor-pointer hover:border-amber-300">
+          <span class="text-lg sm:text-xl font-bold text-amber-300">→</span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">Right Turn</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: 5-JUDGE SCORING PANEL REVEAL -->
+  <section id="screen-judges" class="hidden fixed inset-0 z-30 flex items-end sm:items-center justify-center p-4 bg-gradient-to-t from-black/85 via-black/35 to-transparent">
+    <div class="broadcast-panel rounded-3xl max-w-4xl w-full p-5 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <div class="text-xs uppercase tracking-[0.22em] text-amber-400 font-semibold">Official Adjudication Panel</div>
+          <h3 id="judge-couple-heading" class="font-display font-bold text-xl sm:text-2xl text-white">🇮🇹 Lorenzo & Sofia — Marks</h3>
+        </div>
+        <div class="px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-right">
+          <div class="text-[10px] uppercase tracking-widest text-amber-200">Total Panel Score</div>
+          <div id="judge-total-score" class="font-display font-black text-2xl sm:text-3xl text-amber-300">47.50</div>
+        </div>
+      </div>
+
+      <!-- 5 Judge Paddles -->
+      <div id="judges-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 my-4">
+        <!-- Injected dynamically -->
+      </div>
+
+      <!-- Head Judge Commentary & Round Outcome -->
+      <div id="judge-commentary-box" class="bg-black/45 border border-white/10 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-amber-300 font-bold">Head Judge Critique:</span>
+          <span id="judge-commentary-text">"Exquisite topline posture and effortless floor craft during the Viennese rotations."</span>
+        </div>
+        <button id="btn-continue-after-judges" class="gold-btn px-6 py-2.5 rounded-xl font-display text-xs sm:text-sm uppercase tracking-wider shrink-0 cursor-pointer">
+          Continue →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: TOURNAMENT BRACKET MODAL -->
+  <section id="screen-bracket" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="broadcast-panel rounded-3xl max-w-5xl w-full p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-500/25 pb-3 mb-4">
+        <h3 class="font-display font-bold text-xl sm:text-2xl text-amber-300">🏆 Championship Tournament Standings & Bracket</h3>
+        <button id="btn-close-bracket" class="secondary-btn rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer">✕ Close</button>
+      </div>
+      <div id="bracket-modal-body" class="space-y-6"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: GRAND CHAMPION / ELIMINATION FINALE -->
+  <section id="screen-finale" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="broadcast-panel rounded-3xl max-w-2xl w-full p-7 sm:p-9 text-center">
+      <div id="finale-trophy-icon" class="text-6xl sm:text-7xl mb-3 drop-shadow-[0_0_25px_rgba(245,224,142,0.8)]">🏆</div>
+      <div id="finale-subtitle" class="text-xs uppercase tracking-[0.28em] text-amber-400 font-bold">WDSF World Ballroom Champions</div>
+      <h2 id="finale-title" class="font-display font-black text-3xl sm:text-5xl gold-gradient-text mt-1 mb-3">
+        WORLD CHAMPIONS!
+      </h2>
+      <p id="finale-description" class="text-slate-200 text-sm sm:text-base max-w-lg mx-auto mb-6">
+        With breathtaking musicality and unmatched poise, your couple has lifted the Golden Salonic Trophy!
+      </p>
+      <div id="finale-podium" class="grid grid-cols-3 gap-2.5 mb-6 text-left"></div>
+      <button id="btn-play-again" class="gold-btn px-8 py-3.5 rounded-2xl font-display text-sm sm:text-base uppercase tracking-wider cursor-pointer">
+        New World Championship ↻
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN 3D ENGINE, AUDIO SYNTHESIZER & TOURNAMENT LOGIC -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // =========================================================================
+    // 1. GLOBAL DATA: NATIONS, JUDGES, DANCE STYLES & GOWN PALETTES
+    // =========================================================================
+    const NATIONS = [
+      { id: 'ITA', country: 'Italy', flag: '🇮🇹', leader: 'Lorenzo', follower: 'Sofia', gown: '#c81d4e', skill: 93 },
+      { id: 'ARG', country: 'Argentina', flag: '🇦🇷', leader: 'Mateo', follower: 'Valentina', gown: '#1e6091', skill: 92 },
+      { id: 'AUT', country: 'Austria', flag: '🇦🇹', leader: 'Lukas', follower: 'Clara', gown: '#d4af37', skill: 91 },
+      { id: 'JPN', country: 'Japan', flag: '🇯🇵', leader: 'Haruto', follower: 'Aoi', gown: '#e05780', skill: 90 },
+      { id: 'POL', country: 'Poland', flag: '🇵🇱', leader: 'Jakub', follower: 'Zofia', gown: '#9b2226', skill: 89 },
+      { id: 'USA', country: 'United States', flag: '🇺🇸', leader: 'Julian', follower: 'Elena', gown: '#2b9348', skill: 88 },
+      { id: 'GBR', country: 'Great Britain', flag: '🇬🇧', leader: 'Arthur', follower: 'Victoria', gown: '#5e60ce', skill: 91 },
+      { id: 'BRA', country: 'Brazil', flag: '🇧🇷', leader: 'Rafael', follower: 'Isabela', gown: '#f77f00', skill: 87 },
+      { id: 'FRA', country: 'France', flag: '🇫🇷', leader: 'Camille', follower: 'Élodie', gown: '#7209b7', skill: 89 },
+      { id: 'ESP', country: 'Spain', flag: '🇪🇸', leader: 'Alejandro', follower: 'Carmen', gown: '#d62828', skill: 88 },
+      { id: 'DEU', country: 'Germany', flag: '🇩🇪', leader: 'Maximilian', follower: 'Hannah', gown: '#0077b6', skill: 87 },
+      { id: 'KOR', country: 'South Korea', flag: '🇰🇷', leader: 'Min-jun', follower: 'Seo-yeon', gown: '#ff4d6d', skill: 90 }
+    ];
+
+    const GOWN_SWATCHES = [
+      { name: 'Imperial Crimson', hex: '#c81d4e' },
+      { name: 'Champagne Gold', hex: '#d4af37' },
+      { name: 'Midnight Sapphire', hex: '#1d4ed8' },
+      { name: 'Emerald Velvet', hex: '#059669' },
+      { name: 'Royal Amethyst', hex: '#7c3aed' },
+      { name: 'Rose Quartz', hex: '#ec4899' }
+    ];
+
+    const JUDGES = [
+      { id: 'J1', name: 'M. Conti', country: '🇮🇹', specialty: 'Posture & Hold' },
+      { id: 'J2', name: 'E. Lindqvist', country: '🇸🇪', specialty: 'Musicality' },
+      { id: 'J3', name: 'H. Takahashi', country: '🇯🇵', specialty: 'Footwork Precision' },
+      { id: 'J4', name: 'C. Moreau', country: '🇫🇷', specialty: 'Floor Craft' },
+      { id: 'J5', name: 'V. Castellanos', country: '🇦🇷', specialty: 'Artistic Expression' }
+    ];
+
+    const DANCE_STYLES = [
+      {
+        id: 'VIENNESE_WALTZ',
+        name: 'Viennese Waltz',
+        timeSig: '3/4 • 174 BPM',
+        bpm: 116,
+        duration: 28,
+        moves: ['Natural Fleckerl', 'Reverse Turn', 'Contra Check', 'Sweeping Promenade', 'Viennese Spin'],
+        chordProgression: [
+          [261.63, 329.63, 392.00], // C maj
+          [220.00, 261.63, 329.63], // A min
+          [174.61, 220.00, 261.63], // F maj
+          [196.00, 246.94, 293.66]  // G maj
+        ]
+      },
+      {
+        id: 'TANGO',
+        name: 'Argentine & Salon Tango',
+        timeSig: '4/4 • 128 BPM',
+        bpm: 120,
+        duration: 30,
+        moves: ['Promenade Link', 'Closed Corte', 'Dramatic Ochos', 'Spanish Drag', 'Tango Oversway'],
+        chordProgression: [
+          [220.00, 261.63, 329.63], // A min
+          [174.61, 220.00, 261.63], // F maj
+          [164.81, 207.65, 246.94], // E7
+          [220.00, 261.63, 329.63]  // A min
+        ]
+      },
+      {
+        id: 'SLOW_WALTZ',
+        name: 'English Slow Waltz',
+        timeSig: '3/4 • 90 BPM',
+        bpm: 96,
+        duration: 30,
+        moves: ['Double Reverse Spin', 'Whisk & Chassé', 'Wing & Telemark', 'Throwaway Oversway', 'Hover Corte'],
+        chordProgression: [
+          [293.66, 369.99, 440.00], // D maj
+          [246.94, 293.66, 369.99], // B min
+          [196.00, 246.94, 293.66], // G maj
+          [220.00, 277.18, 329.63]  // A maj
+        ]
+      },
+      {
+        id: 'QUICKSTEP',
+        name: 'Championship Quickstep',
+        timeSig: '4/4 • 200 BPM',
+        bpm: 136,
+        duration: 32,
+        moves: ['Quarter Turn to Right', 'Scatter Chassés', 'Fishtail Syncopation', 'Pepperpot Hop', 'Grand Finale Dip'],
+        chordProgression: [
+          [261.63, 329.63, 392.00], // C maj
+          [293.66, 349.23, 440.00], // D min
+          [196.00, 246.94, 349.23], // G7
+          [261.63, 329.63, 392.00]  // C maj
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL ORCHESTRAL WEB AUDIO ENGINE
+    // =========================================================================
+    class BallroomOrchestra {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.isPlaying = false;
+        this.stepTimer = null;
+        this.stepIndex = 0;
+        this.currentStyle = DANCE_STYLES[0];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      startMusic(style) {
+        this.init();
+        this.stopMusic();
+        this.currentStyle = style;
+        this.isPlaying = true;
+        this.stepIndex = 0;
+
+        const beatIntervalMs = (60 / style.bpm) * 1000;
+        this.playBeat();
+        this.stepTimer = setInterval(() => {
+          if (this.isPlaying) this.playBeat();
+        }, beatIntervalMs);
+      }
+
+      stopMusic() {
+        this.isPlaying = false;
+        if (this.stepTimer) {
+          clearInterval(this.stepTimer);
+          this.stepTimer = null;
+        }
+      }
+
+      playBeat() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const isWaltz = this.currentStyle.timeSig.startsWith('3/4');
+        const beatsPerBar = isWaltz ? 3 : 4;
+        const barIndex = Math.floor(this.stepIndex / beatsPerBar) % this.currentStyle.chordProgression.length;
+        const beatInBar = this.stepIndex % beatsPerBar;
+        const chord = this.currentStyle.chordProgression[barIndex];
+
+        if (beatInBar === 0) {
+          // Warm Double Bass / Cello root note on beat 1
+          this.triggerTone(chord[0] * 0.5, 'triangle', 0.45, 0.22, now);
+          // Soft timpani/percussion accent
+          this.triggerPercussion(95, 0.14, now);
+        } else {
+          // Lush Strings & Grand Piano accompaniment on beats 2 & 3 (or 2,3,4)
+          chord.forEach((freq, idx) => {
+            this.triggerTone(freq * (idx === 2 ? 2 : 1), 'sine', 0.32, 0.065, now + idx * 0.015);
+          });
+        }
+
+        // Melodic violin lead on select beats
+        if (beatInBar === 0 || (beatInBar === 2 && Math.random() > 0.35)) {
+          const melodyNote = chord[(this.stepIndex + 1) % chord.length] * 2;
+          this.triggerTone(melodyNote, 'triangle', 0.38, 0.075, now);
+        }
+
+        this.stepIndex++;
+      }
+
+      triggerTone(freq, type, duration, volume, startTime) {
+        if (!this.ctx || this.muted) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(volume, startTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      }
+
+      triggerPercussion(freq, volume, startTime) {
+        if (!this.ctx || this.muted) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(35, startTime + 0.14);
+
+        gain.gain.setValueAtTime(volume, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.16);
+      }
+
+      playHitChime(quality) {
+        this.init();
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (quality === 'PERFECT') {
+          this.triggerTone(880, 'sine', 0.25, 0.11, now);
+          this.triggerTone(1318.5, 'triangle', 0.35, 0.09, now + 0.04);
+        } else if (quality === 'GREAT') {
+          this.triggerTone(659.25, 'sine', 0.22, 0.08, now);
+        } else {
+          this.triggerTone(185, 'sawtooth', 0.18, 0.05, now);
+        }
+      }
+
+      playApplause() {
+        this.init();
+        if (this.muted || !this.ctx) return;
+        const duration = 2.4;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.28;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.7;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      }
+    }
+
+    const orchestra = new BallroomOrchestra();
+
+    // =========================================================================
+    // 3. PROCEDURAL HIGH-RES TEXTURES FOR HYPERREALISTIC PARQUET & GOLD
+    // =========================================================================
+    function createParquetTextures() {
+      const size = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      // Base warm honey-oak & walnut herringbone planks
+      ctx.fillStyle = '#3b2110';
+      ctx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#262626';
+      rCtx.fillRect(0, 0, size, size);
+
+      const plankW = 128;
+      const plankH = 32;
+      for (let y = 0; y < size; y += plankH) {
+        const offset = ((y / plankH) % 2) * (plankW / 2);
+        for (let x = -plankW; x < size + plankW; x += plankW) {
+          const shade = 28 + Math.floor(Math.random() * 22);
+          ctx.fillStyle = `rgb(${shade + 42}, ${shade + 14}, ${Math.max(8, shade - 6)})`;
+          ctx.fillRect(x + offset + 1, y + 1, plankW - 2, plankH - 2);
+
+          // Fine wood grain lines
+          ctx.strokeStyle = 'rgba(20, 9, 3, 0.25)';
+          ctx.lineWidth = 1;
+          for (let g = 0; g < 4; g++) {
+            const gy = y + 4 + g * 7;
+            ctx.beginPath();
+            ctx.moveTo(x + offset + 2, gy);
+            ctx.lineTo(x + offset + plankW - 2, gy + (Math.random() - 0.5) * 2);
+            ctx.stroke();
+          }
+
+          // Subtle gloss variation per plank
+          const gloss = 22 + Math.floor(Math.random() * 24);
+          rCtx.fillStyle = `rgb(${gloss}, ${gloss}, ${gloss})`;
+          rCtx.fillRect(x + offset + 1, y + 1, plankW - 2, plankH - 2);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(8, 8);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(8, 8);
+
+      return { map, roughnessMap };
+    }
+
+    function createSequinTexture(hexColor) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = hexColor;
+      ctx.fillRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y += 8) {
+        for (let x = 0; x < size; x += 8) {
+          const sparkle = Math.random();
+          if (sparkle > 0.65) {
+            ctx.fillStyle = `rgba(255, 245, 210, ${(sparkle - 0.6) * 1.4})`;
+            ctx.beginPath();
+            ctx.arc(x + 4, y + 4, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS GRAND BALLROOM 3D SCENE, LIGHTING & ARTICULATED DANCERS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07050e);
+    scene.fog = new THREE.FogExp2(0x090712, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 4.6, 12.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    // Post-Processing Bloom for Chandeliers, Spotlights & Gown Sequins
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.55, // strength
+      0.7,  // radius
+      0.78  // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // --- Ballroom Lighting Rig ---
+    const ambientLight = new THREE.HemisphereLight(0xffe8c2, 0x1a122b, 0.55);
+    scene.add(ambientLight);
+
+    // Primary Tracking Spotlight on the Dancing Couple
+    const heroSpot = new THREE.SpotLight(0xfff1d6, 145);
+    heroSpot.position.set(0, 14, 5);
+    heroSpot.angle = Math.PI / 6.5;
+    heroSpot.penumbra = 0.55;
+    heroSpot.decay = 1.4;
+    heroSpot.distance = 45;
+    heroSpot.castShadow = true;
+    heroSpot.shadow.mapSize.width = 2048;
+    heroSpot.shadow.mapSize.height = 2048;
+    heroSpot.shadow.bias = -0.0004;
+    scene.add(heroSpot);
+    scene.add(heroSpot.target);
+
+    // Warm Golden Rim Light
+    const rimSpot = new THREE.SpotLight(0xffb703, 95);
+    rimSpot.position.set(-8, 10, -9);
+    rimSpot.angle = Math.PI / 5;
+    rimSpot.penumbra = 0.7;
+    scene.add(rimSpot);
+    scene.add(rimSpot.target);
+
+    // Cool Sapphire Edge Fill Light
+    const coolFill = new THREE.PointLight(0x5e81f4, 38, 30);
+    coolFill.position.set(10, 6, -6);
+    scene.add(coolFill);
+
+    // Volumetric Light Beam Cone Mesh (follows dancers subtly)
+    const beamGeo = new THREE.ConeGeometry(4.2, 14.5, 32, 1, true);
+    beamGeo.translate(0, -7.25, 0);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffe8a3,
+      transparent: true,
+      opacity: 0.055,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const volumetricBeam = new THREE.Mesh(beamGeo, beamMat);
+    volumetricBeam.position.set(0, 14, 0);
+    scene.add(volumetricBeam);
+
+    // --- Glossy Mirror-Like Parquet Dance Floor ---
+    const { map: parquetMap, roughnessMap: parquetRough } = createParquetTextures();
+    const floorMat = new THREE.MeshPhysicalMaterial({
+      map: parquetMap,
+      roughnessMap: parquetRough,
+      roughness: 0.16,
+      metalness: 0.08,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.1,
+      reflectivity: 0.95
+    });
+    const danceFloor = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 16.5, 0.3, 64), floorMat);
+    danceFloor.position.y = -0.15;
+    danceFloor.receiveShadow = true;
+    scene.add(danceFloor);
+
+    // Golden Inlaid Championship Medallion Ring on the Floor
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      metalness: 0.88,
+      roughness: 0.22
+    });
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.78, 64), goldMat);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.005;
+    scene.add(innerRing);
+
+    const outerRing = new THREE.Mesh(new THREE.RingGeometry(11.8, 12.05, 64), goldMat);
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.y = 0.005;
+    scene.add(outerRing);
+
+    // --- Grand Ballroom Architecture: Corinthian Pillars, Velvet Curtains & Chandeliers ---
+    const ballroomGroup = new THREE.Group();
+    scene.add(ballroomGroup);
+
+    const marbleMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.25, metalness: 0.05 });
+    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x590d22, roughness: 0.82, metalness: 0.05 });
+
+    const numPillars = 12;
+    const arenaRadius = 15.8;
+    for (let i = 0; i < numPillars; i++) {
+      const angle = (i / numPillars) * Math.PI * 2;
+      const px = Math.cos(angle) * arenaRadius;
+      const pz = Math.sin(angle) * arenaRadius;
+
+      const pillar = new THREE.Group();
+      pillar.position.set(px, 0, pz);
+      pillar.lookAt(0, 0, 0);
+
+      // Base & Capital
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.8, 1.35), goldMat);
+      base.position.y = 0.4;
+      pillar.add(base);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 10.5, 20), marbleMat);
+      shaft.position.y = 5.6;
+      shaft.castShadow = true;
+      pillar.add(shaft);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), goldMat);
+      cap.position.y = 11.1;
+      pillar.add(cap);
+
+      // Draped Crimson Velvet Curtain between pillars
+      const curtain = new THREE.Mesh(new THREE.BoxGeometry(7.2, 11.2, 0.35), velvetMat);
+      curtain.position.set(0, 5.6, -1.2);
+      pillar.add(curtain);
+
+      ballroomGroup.add(pillar);
+    }
+
+    // Crystal Chandeliers Hanging Above
+    function createChandelier(x, y, z, scale = 1) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      group.scale.setScalar(scale);
+
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8e7,
+        emissive: 0xffd166,
+        emissiveIntensity: 1.6,
+        roughness: 0.1
+      });
+
+      const tiers = [1.8, 1.25, 0.7];
+      tiers.forEach((r, idx) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 12, 32), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -idx * 0.65;
+        group.add(ring);
+
+        const bulbs = 10 - idx * 2;
+        for (let b = 0; b < bulbs; b++) {
+          const a = (b / bulbs) * Math.PI * 2;
+          const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), crystalMat);
+          bulb.position.set(Math.cos(a) * r, -idx * 0.65 - 0.15, Math.sin(a) * r);
+          group.add(bulb);
+        }
+      });
+
+      const light = new THREE.PointLight(0xffe099, 25 * scale, 22);
+      light.position.y = -1;
+      group.add(light);
+
+      scene.add(group);
+      return group;
+    }
+
+    const chandeliers = [
+      createChandelier(0, 12.8, 0, 1.25),
+      createChandelier(-7.5, 11.8, -5.5, 0.85),
+      createChandelier(7.5, 11.8, -5.5, 0.85)
+    ];
+
+    // --- Distinguished 5-Judge Panel Table & Seated 3D Judges ---
+    const judgesDeskGroup = new THREE.Group();
+    judgesDeskGroup.position.set(0, 0, -11.4);
+    scene.add(judgesDeskGroup);
+
+    const deskMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(9.6, 1.05, 1.25),
+      new THREE.MeshStandardMaterial({ color: 0x161124, roughness: 0.3, metalness: 0.4 })
+    );
+    deskMesh.position.y = 0.525;
+    deskMesh.castShadow = true;
+    deskMesh.receiveShadow = true;
+    judgesDeskGroup.add(deskMesh);
+
+    const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.1, 1.32), goldMat);
+    deskTrim.position.y = 1.06;
+    judgesDeskGroup.add(deskTrim);
+
+    const judgeMeshes = [];
+    for (let j = 0; j < 5; j++) {
+      const jx = (j - 2) * 1.85;
+      const judge = new THREE.Group();
+      judge.position.set(jx, 0, -0.85);
+
+      const torso = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.24, 0.55, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.5 })
+      );
+      torso.position.y = 1.05;
+      judge.add(torso);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.55 })
+      );
+      head.position.y = 1.58;
+      judge.add(head);
+
+      // Glowing Judge Tablet on Desk
+      const tablet = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.06, 0.38),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd166,
+          emissive: 0xd4af37,
+          emissiveIntensity: 0.8
+        })
+      );
+      tablet.position.set(jx, 1.12, 0.15);
+      tablet.rotation.x = 0.25;
+      judgesDeskGroup.add(tablet);
+
+      judgesDeskGroup.add(judge);
+      judgeMeshes.push(judge);
+    }
+
+    // --- Audience Silhouettes Seated Around the Perimeter ---
+    const audienceGroup = new THREE.Group();
+    scene.add(audienceGroup);
+    const spectatorMat = new THREE.MeshStandardMaterial({ color: 0x120e1c, roughness: 0.75 });
+    for (let a = 0; a < 54; a++) {
+      const theta = (a / 54) * Math.PI * 2;
+      // Leave gap in front of judges' table
+      if (Math.sin(theta) < -0.75 && Math.abs(Math.cos(theta)) < 0.48) continue;
+
+      const rad = 13.4 + (a % 2) * 0.85;
+      const spec = new THREE.Group();
+      spec.position.set(Math.cos(theta) * rad, 0, Math.sin(theta) * rad);
+      spec.lookAt(0, 0, 0);
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.65, 6, 12), spectatorMat);
+      body.position.y = 0.85;
+      spec.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), spectatorMat);
+      head.position.y = 1.45;
+      spec.add(head);
+
+      audienceGroup.add(spec);
+    }
+
+    // --- Floating Golden Dust Motes / Ballroom Sparkles ---
+    const moteCount = 320;
+    const moteGeo = new THREE.BufferGeometry();
+    const motePositions = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePositions[i * 3] = (Math.random() - 0.5) * 24;
+      motePositions[i * 3 + 1] = 0.4 + Math.random() * 10;
+      motePositions[i * 3 + 2] = (Math.random() - 0.5) * 24;
+    }
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+    const moteMat = new THREE.PointsMaterial({
+      color: 0xffe699,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending
+    });
+    const dustMotes = new THREE.Points(moteGeo, moteMat);
+    scene.add(dustMotes);
+
+    // --- Celebration Confetti System (Triggered in Grand Final) ---
+    const confettiCount = 260;
+    const confettiGeo = new THREE.BufferGeometry();
+    const confettiPos = new Float32Array(confettiCount * 3);
+    const confettiVel = [];
+    for (let i = 0; i < confettiCount; i++) {
+      confettiPos[i * 3] = (Math.random() - 0.5) * 14;
+      confettiPos[i * 3 + 1] = 8 + Math.random() * 8;
+      confettiPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      confettiVel.push({
+        vy: -(0.03 + Math.random() * 0.04),
+        vx: (Math.random() - 0.5) * 0.03,
+        vz: (Math.random() - 0.5) * 0.03
+      });
+    }
+    confettiGeo.setAttribute('position', new THREE.BufferAttribute(confettiPos, 3));
+    const confettiMat = new THREE.PointsMaterial({
+      color: 0xffd700,
+      size: 0.18,
+      transparent: true,
+      opacity: 0.95
+    });
+    const confettiSystem = new THREE.Points(confettiGeo, confettiMat);
+    confettiSystem.visible = false;
+    scene.add(confettiSystem);
+
+    // =========================================================================
+    // 5. ARTICULATED 3D DANCING COUPLE RIG & CHOREOGRAPHY ANIMATOR
+    // =========================================================================
+    class BallroomCouple3D {
+      constructor() {
+        this.root = new THREE.Group();
+        scene.add(this.root);
+
+        this.skinMat = new THREE.MeshStandardMaterial({ color: 0xebc2a6, roughness: 0.45 });
+        this.tuxMat = new THREE.MeshStandardMaterial({ color: 0x0f1018, roughness: 0.35, metalness: 0.15 });
+        this.shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+        this.gownMat = new THREE.MeshPhysicalMaterial({
+          color: 0xc81d4e,
+          map: createSequinTexture('#c81d4e'),
+          roughness: 0.28,
+          metalness: 0.25,
+          clearcoat: 0.7,
+          side: THREE.DoubleSide
+        });
+
+        this.buildLeader();
+        this.buildFollower();
+
+        // Choreography state
+        this.orbitAngle = 0;
+        this.orbitRadius = 3.2;
+        this.spinAngle = 0;
+        this.dipAmount = 0;
+        this.targetDip = 0;
+        this.flourishBoost = 0;
+      }
+
+      buildLeader() {
+        this.leader = new THREE.Group();
+        this.leader.position.set(0, 0, 0.24);
+        this.root.add(this.leader);
+
+        // Legs
+        this.lLegL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.75, 8, 12), this.tuxMat);
+        this.lLegL.position.set(-0.12, 0.45, 0);
+        this.lLegL.castShadow = true;
+        this.leader.add(this.lLegL);
+
+        this.lLegR = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.75, 8, 12), this.tuxMat);
+        this.lLegR.position.set(0.12, 0.45, 0);
+        this.lLegR.castShadow = true;
+        this.leader.add(this.lLegR);
+
+        // Torso & Tailcoat
+        this.lTorso = new THREE.Group();
+        this.lTorso.position.set(0, 0.92, 0);
+        this.leader.add(this.lTorso);
+
+        const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.58, 16), this.tuxMat);
+        jacket.position.y = 0.28;
+        jacket.castShadow = true;
+        this.lTorso.add(jacket);
+
+        const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.22), this.shirtMat);
+        shirtFront.position.set(0, 0.32, -0.05);
+        this.lTorso.add(shirtFront);
+
+        // Tailcoat tails
+        const tails = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.04), this.tuxMat);
+        tails.position.set(0, -0.1, 0.16);
+        tails.rotation.x = 0.15;
+        this.lTorso.add(tails);
+
+        // Head & Hair
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 16), this.skinMat);
+        head.position.set(0, 0.72, 0);
+        head.castShadow = true;
+        this.lTorso.add(head);
+
+        const hair = new THREE.Mesh(
+          new THREE.SphereGeometry(0.142, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x1c140f, roughness: 0.4 })
+        );
+        hair.position.set(0, 0.74, 0.02);
+        this.lTorso.add(hair);
+
+        // Ballroom Frame Arms
+        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.48, 6, 10), this.tuxMat);
+        armL.position.set(-0.32, 0.44, -0.16);
+        armL.rotation.set(0.4, 0.2, 1.15);
+        this.lTorso.add(armL);
+
+        const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.48, 6, 10), this.tuxMat);
+        armR.position.set(0.26, 0.42, -0.22);
+        armR.rotation.set(0.85, -0.3, -0.75);
+        this.lTorso.add(armR);
+      }
+
+      buildFollower() {
+        this.follower = new THREE.Group();
+        this.follower.position.set(0.08, 0, -0.24);
+        this.follower.rotation.y = Math.PI; // Facing Leader in closed hold
+        this.root.add(this.follower);
+
+        this.fTorso = new THREE.Group();
+        this.fTorso.position.set(0, 0.88, 0);
+        this.follower.add(this.fTorso);
+
+        // Fitted Bodice
+        const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.48, 16), this.gownMat);
+        bodice.position.y = 0.24;
+        bodice.castShadow = true;
+        this.fTorso.add(bodice);
+
+        // Multi-Layered Flowing Ballroom Skirt
+        this.skirtGroup = new THREE.Group();
+        this.skirtGroup.position.set(0, 0.05, 0);
+        this.fTorso.add(this.skirtGroup);
+
+        const outerSkirt = new THREE.Mesh(
+          new THREE.ConeGeometry(0.68, 0.94, 32, 1, true),
+          this.gownMat
+        );
+        outerSkirt.position.y = -0.45;
+        outerSkirt.castShadow = true;
+        this.skirtGroup.add(outerSkirt);
+
+        const petticoatMat = new THREE.MeshStandardMaterial({
+          color: 0xfff5e4,
+          roughness: 0.4,
+          side: THREE.DoubleSide
+        });
+        const innerSkirt = new THREE.Mesh(
+          new THREE.ConeGeometry(0.56, 0.88, 24, 1, true),
+          petticoatMat
+        );
+        innerSkirt.position.y = -0.44;
+        this.skirtGroup.add(innerSkirt);
+
+        // Head & Elegant Chignon Bun
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), this.skinMat);
+        head.position.set(0, 0.62, 0);
+        head.castShadow = true;
+        this.fTorso.add(head);
+
+        const bunMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.35 });
+        const hairCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.132, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          bunMat
+        );
+        hairCap.position.set(0, 0.63, 0.02);
+        this.fTorso.add(hairCap);
+
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), bunMat);
+        bun.position.set(0, 0.66, 0.14);
+        this.fTorso.add(bun);
+
+        // Follower Arms in Classic Ballroom Frame
+        const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.45, 6, 10), this.skinMat);
+        armR.position.set(0.3, 0.4, -0.16);
+        armR.rotation.set(0.4, -0.2, -1.15);
+        this.fTorso.add(armR);
+
+        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.45, 6, 10), this.skinMat);
+        armL.position.set(-0.24, 0.42, -0.2);
+        armL.rotation.set(0.95, 0.25, 0.7);
+        this.fTorso.add(armL);
+      }
+
+      setGownColor(hex) {
+        this.gownMat.color.set(hex);
+        this.gownMat.map = createSequinTexture(hex);
+        this.gownMat.needsUpdate = true;
+      }
+
+      triggerChoreographyCue(cueType) {
+        this.flourishBoost = 1.0;
+        if (cueType === 'POSE') {
+          this.targetDip = 0.52;
+          setTimeout(() => { this.targetDip = 0; }, 750);
+        } else if (cueType === 'LEFT') {
+          this.spinAngle += Math.PI * 0.65;
+        } else if (cueType === 'RIGHT') {
+          this.spinAngle -= Math.PI * 0.65;
+        } else {
+          this.targetDip = 0.18;
+          setTimeout(() => { this.targetDip = 0; }, 450);
+        }
+      }
+
+      update(elapsed, delta, isDancing, styleId) {
+        const speedMult = styleId === 'QUICKSTEP' ? 1.45 : styleId === 'SLOW_WALTZ' ? 0.75 : 1.05;
+        const t = elapsed * speedMult;
+
+        // Smoothly interpolate dramatic dip & flourish
+        this.dipAmount += (this.targetDip - this.dipAmount) * Math.min(1, delta * 7);
+        this.flourishBoost = Math.max(0, this.flourishBoost - delta * 1.4);
+
+        if (isDancing) {
+          // Sweep around the grand ballroom parquet in a graceful ellipse
+          this.orbitAngle += delta * 0.48 * speedMult;
+          const rx = 4.4;
+          const rz = 3.2;
+          this.root.position.x = Math.cos(this.orbitAngle) * rx;
+          this.root.position.z = Math.sin(this.orbitAngle) * rz;
+
+          // Continuous ballroom rotation (Natural / Reverse turns)
+          this.spinAngle += delta * 2.1 * speedMult * (1 + this.flourishBoost * 0.8);
+          this.root.rotation.y = this.spinAngle;
+
+          // Rise & Fall characteristic of Waltz & Ballroom
+          const riseAndFall = Math.abs(Math.sin(t * 3.14)) * 0.11;
+          this.root.position.y = riseAndFall - this.dipAmount * 0.22;
+
+          // Sway & Dip Posture
+          const sway = Math.sin(t * 2.2) * 0.08;
+          this.lTorso.rotation.z = sway;
+          this.lTorso.rotation.x = this.dipAmount * 0.45;
+
+          // Follower arch back during dips and spins
+          this.fTorso.rotation.z = -sway;
+          this.fTorso.rotation.x = -0.14 - this.dipAmount * 0.85;
+
+          // Skirt centrifugal flare during spins
+          const flare = 1 + Math.abs(Math.sin(t * 2.5)) * 0.14 + this.flourishBoost * 0.22;
+          this.skirtGroup.scale.set(flare, 1, flare);
+          this.skirtGroup.rotation.z = Math.sin(t * 3.1) * 0.12;
+
+          // Footwork stride
+          this.lLegL.rotation.x = Math.sin(t * 4.2) * 0.28;
+          this.lLegR.rotation.x = -Math.sin(t * 4.2) * 0.28;
+        } else {
+          // Poised idle stance at center floor
+          this.root.position.lerp(new THREE.Vector3(0, 0, 0), delta * 3);
+          this.root.rotation.y += delta * 0.35;
+          this.lTorso.rotation.set(0, 0, 0);
+          this.fTorso.rotation.set(-0.08, 0, 0);
+          this.skirtGroup.scale.set(1, 1, 1);
+          this.lLegL.rotation.x = 0;
+          this.lLegR.rotation.x = 0;
+        }
+
+        // Update hero spotlight & volumetric beam to track the couple
+        heroSpot.target.position.copy(this.root.position);
+        heroSpot.target.updateMatrixWorld();
+        volumetricBeam.position.x = this.root.position.x * 0.45;
+        volumetricBeam.position.z = this.root.position.z * 0.45;
+        volumetricBeam.lookAt(this.root.position.x, 0, this.root.position.z);
+        volumetricBeam.rotateX(Math.PI / 2);
+      }
+    }
+
+    const activeCouple3D = new BallroomCouple3D();
+
+    // =========================================================================
+    // 6. TOURNAMENT STATE & RHYTHM GAMEPLAY ENGINE
+    // =========================================================================
+    const state = {
+      selectedNationId: 'ITA',
+      playerLeader: 'Lorenzo',
+      playerFollower: 'Sofia',
+      playerGown: '#c81d4e',
+      competitors: [],
+      stage: 'SETUP', // SETUP | QUALIFICATION | QUARTERFINAL | SEMIFINAL | FINAL | FINALE
+      currentStyle: DANCE_STYLES[0],
+      bracket: {
+        qf: [],
+        sf: [],
+        final: null
+      },
+      cameraMode: 0, // 0: Broadcast Orbit, 1: Close-Up Tracking, 2: Judges POV
+      gameplay: {
+        active: false,
+        startTime: 0,
+        duration: 28,
+        notes: [],
+        nextSpawnTime: 0,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        hits: 0,
+        totalNotes: 0
+      }
+    };
+
+    const CAMERA_MODES = ['Broadcast', 'Close-Up', 'Judges POV'];
+
+    // --- DOM References ---
+    const screens = {
+      setup: document.getElementById('screen-setup'),
+      hub: document.getElementById('screen-hub'),
+      gameplay: document.getElementById('screen-gameplay'),
+      judges: document.getElementById('screen-judges'),
+      bracket: document.getElementById('screen-bracket'),
+      finale: document.getElementById('screen-finale')
+    };
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, el]) => {
+        if (key === name) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+    }
+
+    // --- Initialize Setup Screen ---
+    function initSetupUI() {
+      const grid = document.getElementById('country-grid');
+      grid.innerHTML = '';
+      NATIONS.forEach(nat => {
+        const isSelected = nat.id === state.selectedNationId;
+        const card = document.createElement('button');
+        card.className = `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+          isSelected
+            ? 'bg-amber-500/20 border-amber-300 shadow-[0_0_15px_rgba(212,175,55,0.3)]'
+            : 'bg-white/5 border-white/10 hover:border-amber-400/40'
+        }`;
+        card.innerHTML = `
+          <span class="text-2xl">${nat.flag}</span>
+          <div class="min-w-0">
+            <div class="font-bold text-xs text-white truncate">${nat.country}</div>
+            <div class="text-[10px] text-amber-200/80 truncate">${nat.leader} & ${nat.follower}</div>
+          </div>
+        `;
+        card.onclick = () => {
+          state.selectedNationId = nat.id;
+          state.playerLeader = nat.leader;
+          state.playerFollower = nat.follower;
+          state.playerGown = nat.gown;
+          document.getElementById('input-leader').value = nat.leader;
+          document.getElementById('input-follower').value = nat.follower;
+          activeCouple3D.setGownColor(nat.gown);
+          initSetupUI();
+        };
+        grid.appendChild(card);
+      });
+
+      const picker = document.getElementById('gown-color-picker');
+      picker.innerHTML = '';
+      GOWN_SWATCHES.forEach(sw => {
+        const btn = document.createElement('button');
+        btn.title = sw.name;
+        btn.className = `w-7 h-7 rounded-full border-2 transition-transform cursor-pointer ${
+          state.playerGown === sw.hex ? 'border-white scale-115 shadow-lg' : 'border-white/30'
+        }`;
+        btn.style.backgroundColor = sw.hex;
+        btn.onclick = () => {
+          state.playerGown = sw.hex;
+          activeCouple3D.setGownColor(sw.hex);
+          initSetupUI();
+        };
+        picker.appendChild(btn);
+      });
+    }
+
+    initSetupUI();
+
+    // --- Start Championship ---
+    document.getElementById('btn-start-tournament').onclick = () => {
+      orchestra.init();
+      state.playerLeader = document.getElementById('input-leader').value.trim() || 'Lorenzo';
+      state.playerFollower = document.getElementById('input-follower').value.trim() || 'Sofia';
+      activeCouple3D.setGownColor(state.playerGown);
+
+      // Build 12 competing international couples
+      state.competitors = NATIONS.map(n => {
+        const isPlayer = n.id === state.selectedNationId;
+        return {
+          ...n,
+          isPlayer,
+          leader: isPlayer ? state.playerLeader : n.leader,
+          follower: isPlayer ? state.playerFollower : n.follower,
+          gown: isPlayer ? state.playerGown : n.gown,
+          qualScore: 0,
+          roundScore: 0,
+          eliminated: false
+        };
+      });
+
+      document.getElementById('btn-open-bracket').classList.remove('hidden');
+      enterQualificationStage();
+    };
+
+    function getPlayerCouple() {
+      return state.competitors.find(c => c.isPlayer);
+    }
+
+    // --- Stage 1: Qualification ---
+    function enterQualificationStage() {
+      state.stage = 'QUALIFICATION';
+      state.currentStyle = DANCE_STYLES[0]; // Viennese Waltz
+      document.getElementById('hud-stage-title').textContent = 'WORLD QUALIFICATIONS';
+      document.getElementById('hub-round-badge').textContent = 'STAGE 1 OF 4 • WORLD QUALIFICATIONS';
+      document.getElementById('hub-round-title').textContent = '12 Nations Dance — Top 8 Advance to Knockouts';
+      document.getElementById('hub-dance-badge').textContent = `${state.currentStyle.name} (${state.currentStyle.timeSig})`;
+
+      const player = getPlayerCouple();
+      document.getElementById('hub-content').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-amber-500/10 border border-amber-400/35 rounded-2xl p-4">
+            <div class="text-xs uppercase tracking-wider text-amber-300 font-bold mb-1">Your Representing Couple</div>
+            <div class="flex items-center gap-3">
+              <span class="text-4xl">${player.flag}</span>
+              <div>
+                <div class="font-display font-bold text-xl text-white">${player.leader} & ${player.follower}</div>
+                <div class="text-xs text-slate-300">${player.country} National Champions</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 mt-3 leading-relaxed">
+              Perform a clean routine on the grand floor to impress the 5 international adjudicators. You must place in the <strong>Top 8</strong> out of 12 countries to qualify for the Quarterfinal Knockout Bracket.
+            </p>
+          </div>
+          <div class="bg-black/40 border border-white/10 rounded-2xl p-4">
+            <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Competing Nations Field</div>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              ${state.competitors.map(c => `
+                <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg ${c.isPlayer ? 'bg-amber-500/20 text-amber-200 font-bold' : 'text-slate-300'}">
+                  <span>${c.flag}</span>
+                  <span class="truncate">${c.country}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      showScreen('hub');
+    }
+
+    // --- Rhythm Gameplay Execution ---
+    const CUE_TYPES = ['LEFT', 'UP', 'POSE', 'DOWN', 'RIGHT'];
+    const CUE_SYMBOLS = { LEFT: '←', UP: '↑', POSE: '✦', DOWN: '↓', RIGHT: '→' };
+    const KEY_TO_CUE = {
+      ArrowLeft: 'LEFT', KeyA: 'LEFT',
+      ArrowUp: 'UP', KeyW: 'UP',
+      Space: 'POSE', Enter: 'POSE',
+      ArrowDown: 'DOWN', KeyS: 'DOWN',
+      ArrowRight: 'RIGHT', KeyD: 'RIGHT'
+    };
+
+    document.getElementById('btn-take-floor').onclick = startPerformanceRound;
+
+    function startPerformanceRound() {
+      const player = getPlayerCouple();
+      activeCouple3D.setGownColor(player.gown);
+
+      const style = state.currentStyle;
+      state.gameplay = {
+        active: true,
+        startTime: performance.now(),
+        duration: style.duration,
+        notes: [],
+        nextSpawnTime: 1.2,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        hits: 0,
+        totalNotes: 0
+      };
+
+      document.getElementById('live-dance-banner').classList.remove('hidden');
+      document.getElementById('hud-couple-flag').textContent = player.flag;
+      document.getElementById('hud-couple-names').textContent = `${player.leader} & ${player.follower}`;
+      document.getElementById('hud-dance-style').textContent = `${style.name} • ${style.timeSig.split('•')[0]}`;
+      document.getElementById('hud-live-score').textContent = '0.00';
+      document.getElementById('hud-combo').textContent = '0x';
+      document.getElementById('note-highway').innerHTML = '';
+
+      orchestra.startMusic(style);
+      showScreen('gameplay');
+    }
+
+    function spawnRhythmNote(elapsedSec) {
+      const cue = CUE_TYPES[Math.floor(Math.random() * CUE_TYPES.length)];
+      const travelTime = 2.35; // seconds from right edge to hit ring
+      const noteEl = document.createElement('div');
+      noteEl.className = `absolute top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-lg shadow-lg border-2 ${
+        cue === 'POSE'
+          ? 'bg-gradient-to-br from-amber-300 to-yellow-600 text-black border-white'
+          : 'bg-slate-900/95 text-amber-300 border-amber-400'
+      }`;
+      noteEl.textContent = CUE_SYMBOLS[cue];
+      noteEl.style.left = '95%';
+      document.getElementById('note-highway').appendChild(noteEl);
+
+      state.gameplay.notes.push({
+        cue,
+        hitTime: elapsedSec + travelTime,
+        travelTime,
+        el: noteEl,
+        resolved: false
+      });
+      state.gameplay.totalNotes++;
+    }
+
+    function handlePlayerCueInput(cue) {
+      if (!state.gameplay.active) return;
+
+      // Visual press on pad button
+      const padBtn = document.querySelector(`[data-cue="${cue}"]`);
+      if (padBtn) {
+        padBtn.classList.add('pressed');
+        setTimeout(() => padBtn.classList.remove('pressed'), 120);
+      }
+
+      const elapsed = (performance.now() - state.gameplay.startTime) / 1000;
+      // Find closest unresolved note matching cue within timing window
+      let candidate = null;
+      let bestDiff = 999;
+
+      for (const note of state.gameplay.notes) {
+        if (note.resolved) continue;
+        const diff = Math.abs(note.hitTime - elapsed);
+        if (diff < 0.36 && note.cue === cue && diff < bestDiff) {
+          bestDiff = diff;
+          candidate = note;
+        }
+      }
+
+      if (candidate) {
+        candidate.resolved = true;
+        candidate.el.remove();
+
+        const isPerfect = bestDiff <= 0.14;
+        const pts = isPerfect ? 100 : 65;
+        state.gameplay.combo++;
+        state.gameplay.maxCombo = Math.max(state.gameplay.maxCombo, state.gameplay.combo);
+        state.gameplay.hits++;
+        state.gameplay.score += pts * (1 + Math.min(state.gameplay.combo, 12) * 0.05);
+
+        activeCouple3D.triggerChoreographyCue(cue);
+        orchestra.playHitChime(isPerfect ? 'PERFECT' : 'GREAT');
+        triggerFeedbackToast(isPerfect ? 'PERFEKT! ✨' : 'GRACEFUL!', isPerfect ? '#fde047' : '#6ee7b7');
+
+        // Cycle choreography figure label
+        const moves = state.currentStyle.moves;
+        document.getElementById('choreo-move-label').textContent = moves[state.gameplay.hits % moves.length];
+      } else {
+        // Off-beat step
+        state.gameplay.combo = 0;
+        orchestra.playHitChime('MISS');
+        triggerFeedbackToast('OFF BEAT', '#fda4af');
+      }
+
+      updateLiveScoreHUD();
+    }
+
+    function triggerFeedbackToast(text, color) {
+      const el = document.getElementById('rhythm-feedback');
+      el.textContent = text;
+      el.style.color = color;
+      el.style.opacity = '1';
+      el.style.transform = 'scale(1.08)';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'scale(0.95)';
+      }, 420);
+    }
+
+    function updateLiveScoreHUD() {
+      const g = state.gameplay;
+      const estimatedTenScale = Math.min(10, 6.2 + (g.hits / Math.max(1, g.totalNotes)) * 3.8);
+      document.getElementById('hud-live-score').textContent = (estimatedTenScale * 5).toFixed(2);
+      document.getElementById('hud-combo').textContent = `${g.combo}x`;
+    }
+
+    // Keyboard & Touch Listeners for Rhythm Pads
+    window.addEventListener('keydown', (e) => {
+      if (KEY_TO_CUE[e.code]) {
+        if (state.gameplay.active) e.preventDefault();
+        handlePlayerCueInput(KEY_TO_CUE[e.code]);
+      }
+    });
+
+    document.querySelectorAll('[data-cue]').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handlePlayerCueInput(btn.dataset.cue);
+      });
+    });
+
+    function updateGameplayLoop() {
+      if (!state.gameplay.active) return;
+      const g = state.gameplay;
+      const elapsed = (performance.now() - g.startTime) / 1000;
+      const remaining = Math.max(0, g.duration - elapsed);
+
+      document.getElementById('gameplay-timer').textContent = `0:${Math.ceil(remaining).toString().padStart(2, '0')}`;
+      document.getElementById('song-progress-bar').style.width = `${Math.min(100, (elapsed / g.duration) * 100)}%`;
+
+      // Spawn notes periodically until 2.5s before end
+      if (elapsed >= g.nextSpawnTime && elapsed < g.duration - 2.6) {
+        spawnRhythmNote(elapsed);
+        const interval = state.currentStyle.id === 'QUICKSTEP' ? 0.85 : state.currentStyle.id === 'SLOW_WALTZ' ? 1.25 : 1.05;
+        g.nextSpawnTime = elapsed + interval;
+      }
+
+      // Move notes across highway toward left hit-zone ring (approx 8% from left)
+      const hitTargetPct = 8.5;
+      for (const note of g.notes) {
+        if (note.resolved) continue;
+        const timeUntilHit = note.hitTime - elapsed;
+        const progress = 1 - timeUntilHit / note.travelTime;
+        const pct = 95 - progress * (95 - hitTargetPct);
+        note.el.style.left = `${pct}%`;
+
+        if (timeUntilHit < -0.34) {
+          note.resolved = true;
+          note.el.remove();
+          g.combo = 0;
+          updateLiveScoreHUD();
+        }
+      }
+
+      if (elapsed >= g.duration) {
+        finishPerformanceRound();
+      }
+    }
+
+    // --- End of Performance & 5-Judge Panel Reveal ---
+    function finishPerformanceRound() {
+      state.gameplay.active = false;
+      orchestra.stopMusic();
+      orchestra.playApplause();
+
+      const g = state.gameplay;
+      const accuracy = g.totalNotes > 0 ? g.hits / g.totalNotes : 0.75;
+      const comboBonus = Math.min(0.45, (g.maxCombo / 20) * 0.45);
+      // Base score out of 10.0 per judge (6.8 to 10.0 range)
+      const baseJudgeMark = Math.min(10.0, Math.max(6.8, 6.9 + accuracy * 2.75 + comboBonus));
+
+      const judgeScores = JUDGES.map((j, idx) => {
+        const variance = ((idx % 2 === 0 ? 1 : -1) * 0.15) + (Math.random() - 0.5) * 0.25;
+        const mark = Math.min(10.0, Math.max(6.5, Number((baseJudgeMark + variance).toFixed(1))));
+        return { ...j, mark };
+      });
+
+      const totalPanelScore = Number(judgeScores.reduce((sum, j) => sum + j.mark, 0).toFixed(2));
+      const player = getPlayerCouple();
+      player.roundScore = totalPanelScore;
+      if (state.stage === 'QUALIFICATION') {
+        player.qualScore = totalPanelScore;
+      }
+
+      // Simulate AI competitors' scores for this round
+      state.competitors.forEach(c => {
+        if (!c.isPlayer && !c.eliminated) {
+          const aiBase = (c.skill / 100) * 9.35 + (Math.random() - 0.48) * 0.85;
+          const aiTotal = Number((Math.min(9.9, Math.max(7.2, aiBase)) * 5).toFixed(2));
+          c.roundScore = aiTotal;
+          if (state.stage === 'QUALIFICATION') c.qualScore = aiTotal;
+        }
+      });
+
+      // Render 5-Judge Paddles
+      document.getElementById('judge-couple-heading').textContent = `${player.flag} ${player.leader} & ${player.follower} — Official Marks`;
+      document.getElementById('judge-total-score').textContent = totalPanelScore.toFixed(2);
+
+      const jGrid = document.getElementById('judges-grid');
+      jGrid.innerHTML = '';
+      judgeScores.forEach((js, index) => {
+        const card = document.createElement('div');
+        card.className = 'judge-card-anim bg-black/55 border border-amber-400/40 rounded-2xl p-3 text-center';
+        card.style.animationDelay = `${index * 0.12}s`;
+        card.innerHTML = `
+          <div class="text-[11px] text-slate-400">${js.country} ${js.name}</div>
+          <div class="font-display font-black text-2xl sm:text-3xl text-amber-300 my-1">${js.mark.toFixed(1)}</div>
+          <div class="text-[10px] uppercase tracking-wider text-amber-200/75">${js.specialty}</div>
+        `;
+        jGrid.appendChild(card);
+      });
+
+      const commentary =
+        totalPanelScore >= 46.5
+          ? `"Sensational floor craft and magnetic partnership during the ${state.currentStyle.name}!"`
+          : totalPanelScore >= 42.0
+          ? `"Strong posture and clean footwork, with crisp rhythmic phrasing across the ballroom."`
+          : `"A spirited effort on the grand floor; focus on tighter timing during rapid rotations."`;
+      document.getElementById('judge-commentary-text').textContent = commentary;
+
+      showScreen('judges');
+    }
+
+    // --- Advance Tournament After Judges Score ---
+    document.getElementById('btn-continue-after-judges').onclick = () => {
+      document.getElementById('live-dance-banner').classList.add('hidden');
+
+      if (state.stage === 'QUALIFICATION') {
+        resolveQualification();
+      } else if (state.stage === 'QUARTERFINAL') {
+        resolveKnockoutMatch('QF');
+      } else if (state.stage === 'SEMIFINAL') {
+        resolveKnockoutMatch('SF');
+      } else if (state.stage === 'FINAL') {
+        resolveGrandFinal();
+      }
+    };
+
+    function resolveQualification() {
+      // Rank all 12 couples by qualification score
+      const ranked = [...state.competitors].sort((a, b) => b.qualScore - a.qualScore);
+      const top8 = ranked.slice(0, 8);
+      const player = getPlayerCouple();
+      const playerRank = ranked.findIndex(c => c.isPlayer) + 1;
+
+      if (playerRank > 8) {
+        showEliminationFinale(
+          `Placed #${playerRank} in World Qualifications`,
+          `Only the Top 8 nations advance to the Knockout Quarterfinals. Your couple scored ${player.qualScore.toFixed(2)} pts in the ${state.currentStyle.name}.`,
+          ranked.slice(0, 3)
+        );
+        return;
+      }
+
+      // Mark bottom 4 eliminated
+      ranked.slice(8).forEach(c => { c.eliminated = true; });
+
+      // Seed Quarterfinals (1v8, 4v5, 2v7, 3v6)
+      state.bracket.qf = [
+        { id: 'QF1', c1: top8[0], c2: top8[7], winner: null },
+        { id: 'QF2', c1: top8[3], c2: top8[4], winner: null },
+        { id: 'QF3', c1: top8[1], c2: top8[6], winner: null },
+        { id: 'QF4', c1: top8[2], c2: top8[5], winner: null }
+      ];
+
+      setupKnockoutHub('QUARTERFINAL', DANCE_STYLES[1], 'STAGE 2 OF 4 • QUARTERFINAL KNOCKOUTS', 'Head-to-Head Elimination — Tango');
+    }
+
+    function setupKnockoutHub(stageName, danceStyle, badgeText, titleText) {
+      state.stage = stageName;
+      state.currentStyle = danceStyle;
+      document.getElementById('hud-stage-title').textContent = stageName;
+      document.getElementById('hub-round-badge').textContent = badgeText;
+      document.getElementById('hub-round-title').textContent = titleText;
+      document.getElementById('hub-dance-badge').textContent = `${danceStyle.name} (${danceStyle.timeSig})`;
+
+      const matchList =
+        stageName === 'QUARTERFINAL'
+          ? state.bracket.qf
+          : stageName === 'SEMIFINAL'
+          ? state.bracket.sf
+          : [state.bracket.final];
+
+      const playerMatch = matchList.find(m => m.c1.isPlayer || m.c2.isPlayer);
+      const opponent = playerMatch.c1.isPlayer ? playerMatch.c2 : playerMatch.c1;
+      const player = getPlayerCouple();
+
+      document.getElementById('hub-content').innerHTML = `
+        <div class="bg-gradient-to-r from-amber-500/15 via-black/50 to-crimson/20 border border-amber-400/40 rounded-2xl p-5">
+          <div class="text-center text-xs uppercase tracking-[0.25em] text-amber-300 font-bold mb-3">Featured Center-Floor Duel</div>
+          <div class="grid grid-cols-3 items-center gap-2 text-center">
+            <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-300/40">
+              <div class="text-3xl sm:text-4xl mb-1">${player.flag}</div>
+              <div class="font-display font-bold text-sm sm:text-lg text-white">${player.leader} & ${player.follower}</div>
+              <div class="text-[11px] text-amber-300">${player.country} (You)</div>
+            </div>
+            <div class="font-display font-black text-2xl sm:text-3xl gold-gradient-text">VS</div>
+            <div class="p-3 rounded-xl bg-white/5 border border-white/15">
+              <div class="text-3xl sm:text-4xl mb-1">${opponent.flag}</div>
+              <div class="font-display font-bold text-sm sm:text-lg text-white">${opponent.leader} & ${opponent.follower}</div>
+              <div class="text-[11px] text-slate-300">${opponent.country}</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${matchList.map(m => `
+            <div class="bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span class="${m.c1.isPlayer ? 'text-amber-300 font-bold' : 'text-slate-200'}">${m.c1.flag} ${m.c1.country}</span>
+              <span class="text-slate-500 font-mono">VS</span>
+              <span class="${m.c2.isPlayer ? 'text-amber-300 font-bold' : 'text-slate-200'}">${m.c2.flag} ${m.c2.country}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      showScreen('hub');
+    }
+
+    function resolveKnockoutMatch(roundCode) {
+      const matches = roundCode === 'QF' ? state.bracket.qf : state.bracket.sf;
+      let playerWon = false;
+      let playerOpponent = null;
+
+      matches.forEach(m => {
+        if (m.c1.isPlayer || m.c2.isPlayer) {
+          const player = m.c1.isPlayer ? m.c1 : m.c2;
+          const opp = m.c1.isPlayer ? m.c2 : m.c1;
+          playerOpponent = opp;
+          // Ensure decisive winner even on exact tie
+          if (player.roundScore >= opp.roundScore) {
+            m.winner = player;
+            opp.eliminated = true;
+            playerWon = true;
+          } else {
+            m.winner = opp;
+            player.eliminated = true;
+            playerWon = false;
+          }
+        } else {
+          m.winner = m.c1.roundScore >= m.c2.roundScore ? m.c1 : m.c2;
+          const loser = m.winner === m.c1 ? m.c2 : m.c1;
+          loser.eliminated = true;
+        }
+      });
+
+      const player = getPlayerCouple();
+      if (!playerWon) {
+        showEliminationFinale(
+          `Eliminated in the ${roundCode === 'QF' ? 'Quarterfinals' : 'Semifinals'}`,
+          `${playerOpponent.flag} ${playerOpponent.country} (${playerOpponent.roundScore.toFixed(2)}) edged out ${player.flag} ${player.country} (${player.roundScore.toFixed(2)}) in a thrilling duel.`,
+          [playerOpponent, player, matches[0].winner]
+        );
+        return;
+      }
+
+      if (roundCode === 'QF') {
+        state.bracket.sf = [
+          { id: 'SF1', c1: state.bracket.qf[0].winner, c2: state.bracket.qf[1].winner, winner: null },
+          { id: 'SF2', c1: state.bracket.qf[2].winner, c2: state.bracket.qf[3].winner, winner: null }
+        ];
+        setupKnockoutHub('SEMIFINAL', DANCE_STYLES[2], 'STAGE 3 OF 4 • WORLD SEMIFINALS', 'Final Four Showdown — English Slow Waltz');
+      } else {
+        state.bracket.final = {
+          id: 'FINAL',
+          c1: state.bracket.sf[0].winner,
+          c2: state.bracket.sf[1].winner,
+          winner: null
+        };
+        setupKnockoutHub('FINAL', DANCE_STYLES[3], 'STAGE 4 OF 4 • CHAMPIONSHIP GRAND FINAL', 'The Golden Salonic Trophy — Quickstep');
+      }
+    }
+
+    function resolveGrandFinal() {
+      const f = state.bracket.final;
+      const player = getPlayerCouple();
+      const opp = f.c1.isPlayer ? f.c2 : f.c1;
+
+      if (player.roundScore >= opp.roundScore) {
+        f.winner = player;
+        confettiSystem.visible = true;
+        orchestra.playApplause();
+
+        document.getElementById('finale-trophy-icon').textContent = '🏆';
+        document.getElementById('finale-subtitle').textContent = `${player.flag} ${player.country.toUpperCase()} • UNDISPUTED CHAMPIONS`;
+        document.getElementById('finale-title').textContent = `${player.leader} & ${player.follower}`;
+        document.getElementById('finale-description').textContent = `With a dazzling ${player.roundScore.toFixed(2)} in the Championship Quickstep, you defeated ${opp.flag} ${opp.country} (${opp.roundScore.toFixed(2)}) to win the World Ballroom Cup!`;
+
+        const bronze = state.bracket.sf.find(m => m.winner !== player && m.winner !== opp)?.c1 || state.competitors[2];
+        renderPodium([player, opp, bronze]);
+        showScreen('finale');
+      } else {
+        f.winner = opp;
+        showEliminationFinale(
+          'World Championship Silver Medalists 🥈',
+          `${opp.flag} ${opp.country} (${opp.roundScore.toFixed(2)}) narrowly claimed the gold over your ${player.roundScore.toFixed(2)} in the Grand Final!`,
+          [opp, player, state.competitors[2]]
+        );
+      }
+    }
+
+    function showEliminationFinale(title, desc, top3) {
+      document.getElementById('finale-trophy-icon').textContent = '🎖️';
+      document.getElementById('finale-subtitle').textContent = 'TOURNAMENT JOURNEY COMPLETE';
+      document.getElementById('finale-title').textContent = title;
+      document.getElementById('finale-description').textContent = desc;
+      renderPodium(top3);
+      showScreen('finale');
+    }
+
+    function renderPodium(couples) {
+      const medals = ['🥇 1st', '🥈 2nd', '🥉 3rd'];
+      document.getElementById('finale-podium').innerHTML = couples.slice(0, 3).map((c, idx) => `
+        <div class="bg-black/45 border ${idx === 0 ? 'border-amber-400/60' : 'border-white/10'} rounded-2xl p-3">
+          <div class="text-xs font-bold text-amber-300">${medals[idx]}</div>
+          <div class="text-2xl my-1">${c.flag}</div>
+          <div class="font-bold text-xs text-white truncate">${c.leader} & ${c.follower}</div>
+          <div class="text-[11px] text-slate-400">${c.country}</div>
+        </div>
+      `).join('');
+    }
+
+    // --- Bracket Modal Viewer ---
+    document.getElementById('btn-open-bracket').onclick = () => {
+      const body = document.getElementById('bracket-modal-body');
+      const ranked = [...state.competitors].sort((a, b) => b.qualScore - a.qualScore);
+
+      let html = `
+        <div>
+          <h4 class="font-display font-bold text-sm uppercase tracking-wider text-amber-200 mb-2">Qualification Standings (Top 8 Advance)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${ranked.map((c, i) => `
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${
+                c.isPlayer
+                  ? 'bg-amber-500/20 border-amber-300 text-white font-bold'
+                  : i < 8
+                  ? 'bg-white/5 border-white/10 text-slate-200'
+                  : 'bg-black/40 border-white/5 text-slate-500'
+              }">
+                <span>#${i + 1} ${c.flag} ${c.country}</span>
+                <span class="font-mono text-amber-300">${c.qualScore ? c.qualScore.toFixed(2) : '—'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      if (state.bracket.qf.length) {
+        html += `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+            <div>
+              <h4 class="font-display font-bold text-xs uppercase tracking-wider text-amber-300 mb-2">Quarterfinals</h4>
+              <div class="space-y-2">
+                ${state.bracket.qf.map(m => renderBracketCard(m)).join('')}
+              </div>
+            </div>
+            <div>
+              <h4 class="font-display font-bold text-xs uppercase tracking-wider text-amber-300 mb-2">Semifinals</h4>
+              <div class="space-y-2">
+                ${state.bracket.sf.length ? state.bracket.sf.map(m => renderBracketCard(m)).join('') : '<div class="text-xs text-slate-500">Awaiting Quarterfinal winners...</div>'}
+              </div>
+            </div>
+            <div>
+              <h4 class="font-display font-bold text-xs uppercase tracking-wider text-amber-300 mb-2">Grand Final</h4>
+              <div>
+                ${state.bracket.final ? renderBracketCard(state.bracket.final) : '<div class="text-xs text-slate-500">Awaiting Semifinal winners...</div>'}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = html;
+      screens.bracket.classList.remove('hidden');
+    };
+
+    function renderBracketCard(m) {
+      return `
+        <div class="bg-black/50 border border-amber-500/25 rounded-xl p-2.5 text-xs space-y-1">
+          <div class="flex justify-between ${m.winner === m.c1 ? 'text-amber-300 font-bold' : 'text-slate-300'}">
+            <span>${m.c1.flag} ${m.c1.country}</span>
+            <span>${m.winner ? m.c1.roundScore.toFixed(1) : ''}</span>
+          </div>
+          <div class="flex justify-between ${m.winner === m.c2 ? 'text-amber-300 font-bold' : 'text-slate-300'}">
+            <span>${m.c2.flag} ${m.c2.country}</span>
+            <span>${m.winner ? m.c2.roundScore.toFixed(1) : ''}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById('btn-close-bracket').onclick = () => {
+      screens.bracket.classList.add('hidden');
+    };
+
+    document.getElementById('btn-play-again').onclick = () => {
+      confettiSystem.visible = false;
+      document.getElementById('btn-open-bracket').classList.add('hidden');
+      document.getElementById('hud-stage-title').textContent = 'WORLD BALLROOM CHAMPIONSHIP';
+      initSetupUI();
+      showScreen('setup');
+    };
+
+    // --- Camera Angle & Audio Controls ---
+    document.getElementById('btn-camera-angle').onclick = () => {
+      state.cameraMode = (state.cameraMode + 1) % CAMERA_MODES.length;
+      document.getElementById('camera-mode-label').textContent = CAMERA_MODES[state.cameraMode];
+    };
+
+    document.getElementById('btn-toggle-audio').onclick = () => {
+      const muted = orchestra.toggleMute();
+      document.getElementById('audio-icon').textContent = muted ? '🔇' : '🔊';
+    };
+
+    // =========================================================================
+    // 7. CINEMATIC CAMERA & RENDER ANIMATION LOOP
+    // =========================================================================
+    let lastFrameTime = performance.now();
+
+    function updateCinematicCamera(elapsed, delta) {
+      const targetPos = activeCouple3D.root.position;
+      const desiredCam = new THREE.Vector3();
+
+      if (state.cameraMode === 0) {
+        // Sweeping TV Broadcast Crane Orbit
+        const angle = elapsed * 0.22;
+        desiredCam.set(
+          Math.sin(angle) * 10.5,
+          3.9 + Math.sin(elapsed * 0.4) * 0.65,
+          Math.cos(angle) * 10.5
+        );
+      } else if (state.cameraMode === 1) {
+        // Dynamic Close-Up Steadicam Tracking the Couple
+        desiredCam.set(
+          targetPos.x + Math.sin(elapsed * 0.65) * 3.4,
+          2.15,
+          targetPos.z + Math.cos(elapsed * 0.65) * 3.4
+        );
+      } else {
+        // Judges' Panel Perspective looking out across the floor
+        desiredCam.set(0, 2.35, -9.2);
+      }
+
+      camera.position.lerp(desiredCam, Math.min(1, delta * 2.8));
+      const lookTarget = new THREE.Vector3(targetPos.x, 1.15, targetPos.z);
+      camera.lookAt(lookTarget);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const delta = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      const elapsed = now / 1000;
+
+      // Update Dancers
+      const isDancing = state.gameplay.active || state.stage === 'SETUP';
+      activeCouple3D.update(elapsed, delta, isDancing, state.currentStyle.id);
+
+      // Update Rhythm Gameplay
+      updateGameplayLoop();
+
+      // Gentle Chandelier Sway & Dust Mote Drift
+      chandeliers.forEach((ch, idx) => {
+        ch.rotation.y = elapsed * 0.12 * (idx % 2 === 0 ? 1 : -1);
+      });
+      dustMotes.rotation.y = elapsed * 0.03;
+
+      // Confetti Fall in Grand Final
+      if (confettiSystem.visible) {
+        const posAttr = confettiSystem.geometry.attributes.position;
+        for (let i = 0; i < confettiCount; i++) {
+          let y = posAttr.getY(i) + confettiVel[i].vy;
+          let x = posAttr.getX(i) + confettiVel[i].vx + Math.sin(elapsed * 3 + i) * 0.01;
+          let z = posAttr.getZ(i) + confettiVel[i].vz;
+          if (y < 0.1) y = 11 + Math.random() * 4;
+          posAttr.setXYZ(i, x, y, z);
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      updateCinematicCamera(elapsed, delta);
+      composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = () => {
+      animate();
+    };
+  </script>
+</body>
+</html>
