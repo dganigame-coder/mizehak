@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synesthetic Acoustic Architecture — 4K WebGL Cymatic Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #030407;
+      font-family: 'Inter', sans-serif; color: #e2e8f0;
+    }
+    canvas#gl-canvas {
+      display: block; width: 100%; height: 100%;
+      position: fixed; inset: 0; z-index: 1;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-panel {
+      background: rgba(8, 12, 20, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    /* Custom sleek range slider */
+    input[type=range].freq-slider {
+      -webkit-appearance: none; appearance: none;
+      background: transparent; cursor: pointer;
+    }
+    input[type=range].freq-slider::-webkit-slider-runnable-track {
+      height: 6px; border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 38%, #f59e0b 72%, #fb7185 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    input[type=range].freq-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #ffffff; border: 2px solid #38bdf8;
+      margin-top: -6px;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+      transition: transform 0.12s ease;
+    }
+    input[type=range].freq-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .pulse-ring::after {
+      content: ''; position: absolute; inset: -4px; border-radius: 9999px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      animation: pulseRing 2.2s infinite ease-out;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Primary 4K WebGL Canvas -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Subtle Center Reticle -->
+  <div id="reticle" class="fixed inset-0 pointer-events-none z-10 flex items-center justify-center opacity-60 transition-opacity duration-300">
+    <div class="relative flex items-center justify-center">
+      <div class="w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]"></div>
+      <div id="reticle-ring" class="absolute w-7 h-7 rounded-full border border-cyan-300/30 transition-all duration-150"></div>
+    </div>
+  </div>
+
+  <!-- Zero-Friction Entry Overlay (Live 3D Scene Animates Behind It) -->
+  <div id="entry-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm transition-opacity duration-700">
+    <div class="glass-panel max-w-xl w-full rounded-3xl p-7 sm:p-9 text-center relative overflow-hidden">
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-48 bg-cyan-500/15 blur-3xl pointer-events-none"></div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs mono tracking-widest uppercase mb-4">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+        WebGL2 Cymatic &amp; Acoustic Engine
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-semibold tracking-tight text-white mb-3">
+        Synesthetic Acoustic Architecture
+      </h1>
+      <p class="text-slate-300/90 text-sm sm:text-base leading-relaxed mb-6">
+        Navigate a dark obsidian sanctuary where <span class="text-cyan-300 font-medium">sound waves sculpt physical matter</span>. Emit sonar pulses to illuminate wet stone, ripple liquid mercury pools, and tune your harmonic frequency to crystallize quantum particle bridges across chasms.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2.5 text-left mb-7 text-xs">
+        <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3">
+          <div class="mono text-cyan-300 font-semibold mb-1">WASD / ARROWS</div>
+          <div class="text-slate-400">Move &amp; cross solidified bridges</div>
+        </div>
+        <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3">
+          <div class="mono text-amber-300 font-semibold mb-1">SCROLL / Q &amp; E</div>
+          <div class="text-slate-400">Tune emitter Hz to lock bridges</div>
+        </div>
+        <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3">
+          <div class="mono text-emerald-300 font-semibold mb-1">SPACE / PULSE</div>
+          <div class="text-slate-400">Emit 3D sonar shockwave</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btn-init" class="pulse-ring relative w-full sm:w-auto px-7 py-3.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-semibold text-sm tracking-wide shadow-[0_0_30px_rgba(34,211,238,0.45)] transition-all cursor-pointer">
+          INITIALIZE ACOUSTIC EMITTER
+        </button>
+        <button id="btn-init-4k" class="w-full sm:w-auto px-5 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-amber-300 mono text-xs font-semibold tracking-wider transition-all cursor-pointer">
+          LAUNCH IN 4K UHD (3840×2160)
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-4">
+        Click &amp; drag or lock cursor to look around &bull; Headphone audio recommended
+      </p>
+    </div>
+  </div>
+
+  <!-- Top Telemetry Bar -->
+  <header id="hud-top" class="fixed top-3 left-3 right-3 sm:top-5 sm:left-5 sm:right-5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Chamber & Navigation Status -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto">
+      <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]" id="chamber-dot"></div>
+      <div>
+        <div class="text-[10px] mono uppercase tracking-widest text-slate-400">Acoustic Sanctuary</div>
+        <div id="chamber-name" class="text-xs sm:text-sm font-medium text-white">I. Sub-Bass Vestibule</div>
+      </div>
+      <div class="h-6 w-px bg-white/10 mx-1 hidden sm:block"></div>
+      <div class="hidden sm:flex items-center gap-1.5" id="bridge-status-pills">
+        <span data-b="0" class="px-2 py-0.5 rounded-full text-[10px] mono bg-white/5 border border-white/10 text-slate-400">B1: 174Hz</span>
+        <span data-b="1" class="px-2 py-0.5 rounded-full text-[10px] mono bg-white/5 border border-white/10 text-slate-400">B2: 432Hz</span>
+        <span data-b="2" class="px-2 py-0.5 rounded-full text-[10px] mono bg-white/5 border border-white/10 text-slate-400">B3: 741Hz</span>
+      </div>
+    </div>
+
+    <!-- Action Controls: 4K Toggle, Audio Toggle, Pointer Lock -->
+    <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-4k" title="Toggle Native DPR vs Crisp 4K UHD (3840x2160) Internal Render Target" class="px-3 py-1.5 rounded-xl text-xs mono font-medium bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 transition-all cursor-pointer flex items-center gap-1.5">
+        <span id="badge-4k-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+        <span id="badge-4k-text">4K UHD: OFF</span>
+      </button>
+      <button id="btn-audio" title="Mute / Unmute Procedural Web Audio Synth" class="px-3 py-1.5 rounded-xl text-xs mono font-medium bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 transition-all cursor-pointer">
+        AUDIO: ON
+      </button>
+      <button id="btn-look-lock" title="Engage First-Person Mouse Look (ESC to release)" class="hidden md:inline-flex px-3 py-1.5 rounded-xl text-xs mono font-medium bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 transition-all cursor-pointer">
+        MOUSE LOOK
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast / Event Notification Banner -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    <div class="glass-panel rounded-full px-5 py-2 border border-amber-400/40 text-amber-200 text-xs sm:text-sm mono tracking-wide shadow-[0_0_25px_rgba(251,191,36,0.25)]" id="toast-text">
+      HARMONIC LOCK ACHIEVED — MATTER CRYSTALLIZED
+    </div>
+  </div>
+
+  <!-- Bottom Glassmorphic Acoustic Telemetry & Tuner HUD -->
+  <footer id="hud-bottom" class="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 z-20 flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 pointer-events-none">
+
+    <!-- Left: Live Cymatic Oscilloscope & Chladni Mode Visualizer -->
+    <div class="glass-panel rounded-2xl p-3 flex items-center gap-3.5 pointer-events-auto self-start">
+      <canvas id="cymatic-scope" width="84" height="84" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-black/50 border border-white/10 shrink-0"></canvas>
+      <div class="pr-2">
+        <div class="text-[10px] mono uppercase tracking-widest text-slate-400">Chladni Eigenmode</div>
+        <div id="chladni-mode-label" class="text-sm font-semibold text-cyan-300 mono mt-0.5">(n=2, m=3) &bull; &lambda;=1.97m</div>
+        <div class="text-[11px] text-slate-400 mt-1" id="nearest-bridge-hint">
+          Bridge 1 Target: <span class="text-amber-300 mono font-medium">174.0 Hz</span>
+        </div>
+        <!-- Resonance Lock Progress Bar -->
+        <div class="w-40 sm:w-48 h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden">
+          <div id="resonance-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 via-amber-300 to-emerald-400 transition-all duration-75"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center/Right: Frequency Tuner & Sonar Pulse Trigger -->
+    <div class="glass-panel rounded-2xl p-3.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row items-center gap-3.5 pointer-events-auto flex-1 max-w-2xl lg:ml-auto">
+      <div class="w-full flex-1">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] mono uppercase tracking-widest text-slate-400">Emitter Carrier Frequency</span>
+          <div class="flex items-baseline gap-1.5">
+            <span id="freq-readout" class="text-lg sm:text-xl font-semibold mono text-white">120.0</span>
+            <span class="text-xs mono text-cyan-300">Hz</span>
+          </div>
+        </div>
+        <input id="freq-slider" type="range" min="40" max="960" step="0.5" value="120" class="freq-slider w-full" />
+        <div class="flex justify-between text-[10px] mono text-slate-500 mt-1">
+          <span>40 Hz (Sub)</span>
+          <button type="button" data-preset="174" class="hover:text-amber-300 transition-colors cursor-pointer">174 Hz</button>
+          <button type="button" data-preset="432" class="hover:text-amber-300 transition-colors cursor-pointer">432 Hz</button>
+          <button type="button" data-preset="741" class="hover:text-amber-300 transition-colors cursor-pointer">741 Hz</button>
+          <span>960 Hz</span>
+        </div>
+      </div>
+
+      <button id="btn-pulse" class="w-full sm:w-auto shrink-0 px-5 py-3 rounded-xl bg-gradient-to-br from-cyan-400/20 to-blue-500/20 hover:from-cyan-400/35 hover:to-blue-500/35 active:scale-95 border border-cyan-300/40 text-cyan-200 font-semibold text-xs mono tracking-wider uppercase shadow-[0_0_20px_rgba(34,211,238,0.2)] transition-all cursor-pointer flex items-center justify-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyan-300 animate-ping"></span>
+        EMIT SONAR PULSE
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- Three.js Core + PostProcessing (ES Module via Import Map) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. ARCHITECTURAL & SIMULATION CONSTANTS
+    // =========================================================================
+    const PLATFORMS = [
+      { id: 0, name: 'I. Sub-Bass Vestibule',    zStart:  12.0, zEnd: -10.0, width: 14.0, color: 0x38bdf8 },
+      { id: 1, name: 'II. Harmonic Nave',        zStart: -22.0, zEnd: -44.0, width: 14.0, color: 0x818cf8 },
+      { id: 2, name: 'III. Cymatic Rotunda',     zStart: -56.0, zEnd: -78.0, width: 15.0, color: 0xf59e0b },
+      { id: 3, name: 'IV. Apotheosis Sanctum',   zStart: -90.0, zEnd: -116.0, width: 18.0, color: 0x34d399 }
+    ];
+
+    const BRIDGES = [
+      { id: 0, name: 'Bridge I',   zStart: -10.0, zEnd: -22.0, width: 4.4, targetFreq: 174.0, tolerance: 8.5, locked: false, lockProgress: 0, n: 2, m: 3 },
+      { id: 1, name: 'Bridge II',  zStart: -44.0, zEnd: -56.0, width: 4.4, targetFreq: 432.0, tolerance: 8.5, locked: false, lockProgress: 0, n: 3, m: 5 },
+      { id: 2, name: 'Bridge III', zStart: -78.0, zEnd: -90.0, width: 4.4, targetFreq: 741.0, tolerance: 8.5, locked: false, lockProgress: 0, n: 4, m: 7 }
+    ];
+
+    const MAX_PULSES = 8;
+
+    const state = {
+      started: false,
+      is4K: false,
+      audioEnabled: true,
+      frequency: 120.0,
+      targetFrequency: 120.0,
+      time: 0,
+      playerPos: new THREE.Vector3(0, 2.35, 6.0),
+      playerVel: new THREE.Vector3(0, 0, 0),
+      yaw: 0,
+      pitch: -0.06,
+      keys: {},
+      isDraggingLook: false,
+      lastPointer: { x: 0, y: 0 },
+      pulses: [], // { origin: Vector3, startTime: number, freq: number, strength: number }
+      activeChamber: 0,
+      lockHoldTimers: [0, 0, 0]
+    };
+
+    // Initialize ring buffer of sonar pulses for GLSL uniforms
+    for (let i = 0; i < MAX_PULSES; i++) {
+      state.pulses.push({
+        origin: new THREE.Vector3(0, -100, 0),
+        startTime: -999.0,
+        freq: 174.0,
+        strength: 0.0
+      });
+    }
+    let pulseCursor = 0;
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (Cymatic Harmonics + Cathedral Reverb)
+    // =========================================================================
+    class AcousticSynthEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.droneGain = null;
+        this.oscFund = null;
+        this.oscSub = null;
+        this.oscFifth = null;
+        this.oscOvertone = null;
+        this.filter = null;
+        this.convolver = null;
+        this.initialized = false;
+      }
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        // Master output with dynamics compressor
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.value = -14;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.01;
+        compressor.release.value = 0.25;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = state.audioEnabled ? 0.55 : 0.0;
+
+        // Procedural Impulse Response for Obsidian Cathedral Reverb
+        this.convolver = this.ctx.createConvolver();
+        this.convolver.buffer = this._createReverbImpulse(3.2, 2.6);
+
+        const wetGain = this.ctx.createGain();
+        wetGain.gain.value = 0.42;
+        const dryGain = this.ctx.createGain();
+        dryGain.gain.value = 0.75;
+
+        // Resonant Low-Pass Filter sculpted by frequency
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 680;
+        this.filter.Q.value = 3.2;
+
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.value = 0.14;
+
+        // Harmonic Oscillator Bank
+        this.oscFund = this.ctx.createOscillator();
+        this.oscFund.type = 'sine';
+        this.oscFund.frequency.value = state.frequency;
+
+        this.oscSub = this.ctx.createOscillator();
+        this.oscSub.type = 'triangle';
+        this.oscSub.frequency.value = state.frequency * 0.5;
+        const subGain = this.ctx.createGain();
+        subGain.gain.value = 0.45;
+
+        this.oscFifth = this.ctx.createOscillator();
+        this.oscFifth.type = 'sine';
+        this.oscFifth.frequency.value = state.frequency * 1.498;
+        const fifthGain = this.ctx.createGain();
+        fifthGain.gain.value = 0.16;
+
+        this.oscOvertone = this.ctx.createOscillator();
+        this.oscOvertone.type = 'sine';
+        this.oscOvertone.frequency.value = state.frequency * 2.0;
+        const overGain = this.ctx.createGain();
+        overGain.gain.value = 0.12;
+
+        this.oscFund.connect(this.droneGain);
+        this.oscSub.connect(subGain); subGain.connect(this.droneGain);
+        this.oscFifth.connect(fifthGain); fifthGain.connect(this.droneGain);
+        this.oscOvertone.connect(overGain); overGain.connect(this.droneGain);
+
+        this.droneGain.connect(this.filter);
+        this.filter.connect(dryGain);
+        this.filter.connect(this.convolver);
+        this.convolver.connect(wetGain);
+
+        dryGain.connect(compressor);
+        wetGain.connect(compressor);
+        compressor.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+
+        this.oscFund.start();
+        this.oscSub.start();
+        this.oscFifth.start();
+        this.oscOvertone.start();
+
+        this.initialized = true;
+      }
+
+      _createReverbImpulse(duration, decay) {
+        const rate = this.ctx.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = this.ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      updateFrequency(freq, resonanceProximity) {
+        if (!this.initialized) return;
+        const now = this.ctx.currentTime;
+        this.oscFund.frequency.setTargetAtTime(freq, now, 0.04);
+        this.oscSub.frequency.setTargetAtTime(Math.max(24, freq * 0.5), now, 0.04);
+        this.oscFifth.frequency.setTargetAtTime(freq * 1.5, now, 0.04);
+        this.oscOvertone.frequency.setTargetAtTime(freq * 2.0, now, 0.04);
+
+        // Open filter & boost harmonic shimmer near bridge resonance
+        const cutoff = Math.min(4200, freq * (2.6 + resonanceProximity * 3.5));
+        this.filter.frequency.setTargetAtTime(cutoff, now, 0.06);
+        this.filter.Q.setTargetAtTime(2.5 + resonanceProximity * 6.5, now, 0.06);
+        this.droneGain.gain.setTargetAtTime(0.13 + resonanceProximity * 0.09, now, 0.06);
+      }
+
+      setMuted(muted) {
+        if (!this.initialized) return;
+        this.masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.55, this.ctx.currentTime, 0.08);
+      }
+
+      triggerSonarPulse(freq) {
+        if (!this.initialized || !state.audioEnabled) return;
+        const now = this.ctx.currentTime;
+
+        // 1. Sub-bass acoustic pressure thump
+        const subOsc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        subOsc.type = 'sine';
+        subOsc.frequency.setValueAtTime(Math.min(140, freq * 0.65), now);
+        subOsc.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+
+        subGain.gain.setValueAtTime(0.001, now);
+        subGain.gain.linearRampToValueAtTime(0.42, now + 0.025);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+        subOsc.connect(subGain);
+        subGain.connect(this.masterGain);
+        subOsc.start(now);
+        subOsc.stop(now + 0.9);
+
+        // 2. Crystalline Chladni harmonic ping
+        [1.0, 2.0, 3.0].forEach((mult, idx) => {
+          const chime = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(freq * mult, now);
+
+          const peak = 0.14 / (idx + 1);
+          cGain.gain.setValueAtTime(0.0001, now);
+          cGain.gain.linearRampToValueAtTime(peak, now + 0.015);
+          cGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4 - idx * 0.25);
+
+          chime.connect(cGain);
+          cGain.connect(this.convolver);
+          cGain.connect(this.masterGain);
+          chime.start(now);
+          chime.stop(now + 1.5);
+        });
+      }
+
+      triggerBridgeLockChord(baseFreq) {
+        if (!this.initialized || !state.audioEnabled) return;
+        const now = this.ctx.currentTime;
+        const ratios = [0.5, 1.0, 1.25, 1.5, 2.0, 3.0];
+        ratios.forEach((r, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * r, now + i * 0.045);
+
+          gain.gain.setValueAtTime(0.0001, now + i * 0.045);
+          gain.gain.linearRampToValueAtTime(0.14 / (1 + i * 0.25), now + i * 0.045 + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+
+          osc.connect(gain);
+          gain.connect(this.convolver);
+          gain.connect(this.masterGain);
+          osc.start(now + i * 0.045);
+          osc.stop(now + 2.9);
+        });
+      }
+    }
+
+    const synth = new AcousticSynthEngine();
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, SCENE, CAMERA & 4K POST-PROCESSING PIPELINE
+    // =========================================================================
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false, // Handled cleanly via high-res composer + MSAA target
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020408);
+    scene.fog = new THREE.FogExp2(0x03060c, 0.0145);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 240);
+    camera.position.copy(state.playerPos);
+
+    // High-Precision Render Target for 4K UHD mode & UnrealBloom
+    const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+      type: THREE.HalfFloatType,
+      samples: 4
+    });
+    const composer = new EffectComposer(renderer, renderTarget);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.85,  // strength
+      0.55,  // radius
+      0.72   // threshold
+    );
+    composer.addPass(bloomPass);
+
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    function updateResolution() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
+      if (state.is4K) {
+        // True 4K UHD (3840x2160 scaled to viewport aspect) internal rendering
+        const targetW = 3840;
+        const targetH = Math.round(3840 * (h / w));
+        renderer.setPixelRatio(1);
+        renderer.setSize(targetW, targetH, false);
+        composer.setPixelRatio(1);
+        composer.setSize(targetW, targetH);
+        bloomPass.resolution.set(targetW, targetH);
+      } else {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, false);
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+        bloomPass.resolution.set(w * dpr, h * dpr);
+      }
+    }
+    updateResolution();
+    window.addEventListener('resize', updateResolution);
+
+    // =========================================================================
+    // 4. SHARED GLSL UNIFORMS FOR ACOUSTIC SONAR & FREQUENCY STATE
+    // =========================================================================
+    const sharedAcousticUniforms = {
+      uTime: { value: 0 },
+      uFreq: { value: state.frequency },
+      uPlayerPos: { value: state.playerPos },
+      uPulseOrigins: { value: state.pulses.map(p => p.origin) },
+      uPulseTimes: { value: state.pulses.map(p => p.startTime) },
+      uPulseFreqs: { value: state.pulses.map(p => p.freq) }
+    };
+
+    // =========================================================================
+    // 5. CUSTOM GLSL LIQUID MERCURY & CHLADNI WAVE POOL (320x320 High-Density)
+    // =========================================================================
+    const mercuryVertexShader = /* glsl */`
+      uniform float uTime;
+      uniform float uFreq;
+      uniform vec3 uPlayerPos;
+      uniform vec3 uPulseOrigins[${MAX_PULSES}];
+      uniform float uPulseTimes[${MAX_PULSES}];
+      uniform float uPulseFreqs[${MAX_PULSES}];
+
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vChladni;
+      varying float vWaveEnergy;
+      varying float vShockwaveGlow;
+
+      #define PI 3.14159265359
+
+      // Evaluates Chladni plate standing wave nodal interference + radial ripples
+      float evalSurfaceHeight(vec2 xz, out float chladniVal, out float shockEnergy) {
+        // Map emitter frequency (40 - 960 Hz) to continuous harmonic mode numbers (n, m)
+        float normF = (uFreq - 40.0) / 920.0;
+        float n = 2.0 + floor(normF * 6.0);
+        float m = 3.0 + floor(fract(normF * 6.0) * 5.0) + mod(n, 2.0);
+
+        vec2 p = xz * 0.145;
+        float c1 = cos(n * PI * p.x) * cos(m * PI * p.y) - cos(m * PI * p.x) * cos(n * PI * p.y);
+        float c2 = cos((n + 1.0) * PI * p.x) * cos((m - 1.0) * PI * p.y) - cos((m - 1.0) * PI * p.x) * cos((n + 1.0) * PI * p.y);
+        float blend = smoothstep(0.0, 1.0, fract(normF * 6.0));
+        chladniVal = mix(c1, c2, blend);
+
+        float osc = sin(uTime * (2.5 + normF * 9.0));
+        float h = chladniVal * 0.18 * osc;
+
+        // Continuous radial standing ripples around player's acoustic aura
+        float distPlayer = length(xz - uPlayerPos.xz);
+        float kWave = 0.8 + normF * 3.8;
+        float auraWave = sin(distPlayer * kWave - uTime * (4.0 + normF * 10.0)) * exp(-distPlayer * 0.045);
+        h += auraWave * 0.09;
+
+        // Expanding spherical sonar shockwaves
+        shockEnergy = 0.0;
+        for (int i = 0; i < ${MAX_PULSES}; i++) {
+          float age = uTime - uPulseTimes[i];
+          if (age > 0.0 && age < 6.5) {
+            float radius = age * 19.0;
+            float d = length(xz - uPulseOrigins[i].xz);
+            float band = exp(-pow((d - radius) * 0.55, 2.0)) * exp(-age * 0.42);
+            float pK = 1.5 + ((uPulseFreqs[i] - 40.0) / 920.0) * 4.5;
+            h += sin((d - radius) * pK) * band * 0.34;
+            shockEnergy += band;
+          }
+        }
+        return h;
+      }
+
+      void main() {
+        vec4 worldBase = modelMatrix * vec4(position, 1.0);
+        float chladniVal;
+        float shockEnergy;
+        float h = evalSurfaceHeight(worldBase.xz, chladniVal, shockEnergy);
+
+        // Finite-difference normal computation in GLSL for razor-sharp liquid mercury reflections
+        float eps = 0.14;
+        float dummyC, dummyS;
+        float hX = evalSurfaceHeight(worldBase.xz + vec2(eps, 0.0), dummyC, dummyS);
+        float hZ = evalSurfaceHeight(worldBase.xz + vec2(0.0, eps), dummyC, dummyS);
+        vec3 computedNormal = normalize(vec3(h - hX, eps, h - hZ));
+
+        worldBase.y += h;
+        vWorldPos = worldBase.xyz;
+        vNormal = computedNormal;
+        vChladni = chladniVal;
+        vWaveEnergy = abs(h) * 3.2;
+        vShockwaveGlow = shockEnergy;
+
+        gl_Position = projectionMatrix * viewMatrix * worldBase;
+      }
+    `;
+
+    const mercuryFragmentShader = /* glsl */`
+      uniform float uTime;
+      uniform float uFreq;
+      uniform vec3 uPlayerPos;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vChladni;
+      varying float vWaveEnergy;
+      varying float vShockwaveGlow;
+
+      // Procedural environment sky/sanctuary reflection dome for liquid mercury PBR
+      vec3 sampleSanctuaryEnv(vec3 reflDir, float normF) {
+        float up = clamp(reflDir.y, 0.0, 1.0);
+        // Architectural rib vault reflections in the mercury
+        float ribs = pow(abs(sin(reflDir.x * 14.0 + reflDir.z * 6.0)), 12.0);
+        float zenith = pow(up, 3.0);
+
+        vec3 freqTint = mix(vec3(0.08, 0.72, 0.98), vec3(0.98, 0.68, 0.18), normF);
+        vec3 baseEnv = mix(vec3(0.015, 0.022, 0.038), freqTint * 0.45, zenith);
+        baseEnv += freqTint * ribs * 0.35 * up;
+        return baseEnv;
+      }
+
+      // Iridescent thin-film interference spectrum
+      vec3 thinFilmPalette(float t) {
+        return 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + t));
+      }
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 R = reflect(-V, N);
+
+        float normF = clamp((uFreq - 40.0) / 920.0, 0.0, 1.0);
+
+        // Schlick Fresnel for high-metalness liquid mercury (F0 = 0.92)
+        float NdotV = max(dot(N, V), 0.001);
+        float fresnel = 0.92 + 0.08 * pow(1.0 - NdotV, 5.0);
+
+        vec3 envRefl = sampleSanctuaryEnv(R, normF);
+
+        // Specular highlight from player's traveling acoustic emitter light
+        vec3 toPlayer = uPlayerPos - vWorldPos;
+        float distP = length(toPlayer);
+        vec3 L = normalize(toPlayer + vec3(0.0, 2.5, 0.0));
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), 140.0) * (18.0 / (1.0 + distP * 0.18));
+
+        vec3 emitterColor = mix(vec3(0.15, 0.85, 1.0), vec3(1.0, 0.72, 0.22), normF);
+
+        // Chladni Nodal Filaments: where vChladni crosses 0.0, sand/energy gathers into glowing geometric lines
+        float nodalLine = 1.0 - smoothstep(0.0, 0.075, abs(vChladni));
+        float distFade = exp(-distP * 0.022);
+        vec3 nodalGlow = mix(vec3(0.2, 0.9, 1.0), vec3(1.0, 0.82, 0.35), normF) * nodalLine * (0.35 + 1.35 * distFade);
+
+        // Thin-film interference along high-curvature wave crests & sonar shockwaves
+        vec3 irid = thinFilmPalette(vWaveEnergy * 1.4 + NdotV * 0.8 + uTime * 0.08);
+        vec3 shockColor = irid * vShockwaveGlow * 2.2;
+
+        vec3 color = envRefl * fresnel;
+        color += emitterColor * spec;
+        color += nodalGlow * (0.45 + vShockwaveGlow * 1.6);
+        color += shockColor;
+
+        // Exponential distance fog blend
+        float fogDist = length(vWorldPos - cameraPosition);
+        float fogFactor = 1.0 - exp(-pow(fogDist * 0.0145, 2.0));
+        color = mix(color, vec3(0.012, 0.022, 0.045), clamp(fogFactor, 0.0, 1.0));
+
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `;
+
+    const mercuryGeo = new THREE.PlaneGeometry(110, 175, 320, 320);
+    mercuryGeo.rotateX(-Math.PI / 2);
+    const mercuryMat = new THREE.ShaderMaterial({
+      uniforms: sharedAcousticUniforms,
+      vertexShader: mercuryVertexShader,
+      fragmentShader: mercuryFragmentShader
+    });
+    const mercuryMesh = new THREE.Mesh(mercuryGeo, mercuryMat);
+    mercuryMesh.position.set(0, -1.65, -52);
+    scene.add(mercuryMesh);
+
+    // =========================================================================
+    // 6. PROCEDURAL OBSIDIAN & GILDED CHLADNI STONE TEXTURES + SONAR SHADER
+    // =========================================================================
+    function createObsidianTextures() {
+      const size = 512;
+      const diffCanvas = document.createElement('canvas');
+      diffCanvas.width = diffCanvas.height = size;
+      const dCtx = diffCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      // Deep wet obsidian slate base
+      dCtx.fillStyle = '#0c1018';
+      dCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Subtle micro-grain stone speckles
+      for (let i = 0; i < 9000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const v = Math.floor(14 + Math.random() * 22);
+        dCtx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+        dCtx.fillRect(x, y, 2, 2);
+
+        const bv = Math.floor(105 + Math.random() * 50);
+        bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+        bCtx.fillRect(x, y, 2, 2);
+      }
+
+      // Architectural stone tile grid + sacred cymatic inlay circles
+      dCtx.strokeStyle = 'rgba(212, 168, 83, 0.22)';
+      dCtx.lineWidth = 2;
+      bCtx.strokeStyle = '#303030';
+      bCtx.lineWidth = 3;
+
+      const step = 128;
+      for (let g = 0; g <= size; g += step) {
+        dCtx.beginPath(); dCtx.moveTo(g, 0); dCtx.lineTo(g, size); dCtx.stroke();
+        dCtx.beginPath(); dCtx.moveTo(0, g); dCtx.lineTo(size, g); dCtx.stroke();
+        bCtx.beginPath(); bCtx.moveTo(g, 0); bCtx.lineTo(g, size); bCtx.stroke();
+        bCtx.beginPath(); bCtx.moveTo(0, g); bCtx.lineTo(size, g); bCtx.stroke();
+      }
+
+      // Geometric harmonic rings inside each tile
+      for (let gx = step / 2; gx < size; gx += step) {
+        for (let gy = step / 2; gy < size; gy += step) {
+          dCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          dCtx.beginPath(); dCtx.arc(gx, gy, 38, 0, Math.PI * 2); dCtx.stroke();
+          dCtx.strokeStyle = 'rgba(245, 158, 11, 0.2)';
+          dCtx.strokeRect(gx - 26, gy - 26, 52, 52);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(4, 6);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(4, 6);
+
+      return { map, bumpMap };
+    }
+
+    const { map: obsidianMap, bumpMap: obsidianBump } = createObsidianTextures();
+
+    // Inject real-time Acoustic Sonar Wavefront illumination into PBR StandardMaterial
+    function enhanceWithSonarShader(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = sharedAcousticUniforms.uTime;
+        shader.uniforms.uFreq = sharedAcousticUniforms.uFreq;
+        shader.uniforms.uPlayerPos = sharedAcousticUniforms.uPlayerPos;
+        shader.uniforms.uPulseOrigins = sharedAcousticUniforms.uPulseOrigins;
+        shader.uniforms.uPulseTimes = sharedAcousticUniforms.uPulseTimes;
+        shader.uniforms.uPulseFreqs = sharedAcousticUniforms.uPulseFreqs;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+             varying vec3 vSonarWorldPos;`
+          )
+          .replace(
+            '#include <worldpos_vertex>',
+            `#include <worldpos_vertex>
+             vSonarWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+             uniform float uTime;
+             uniform float uFreq;
+             uniform vec3 uPlayerPos;
+             uniform vec3 uPulseOrigins[${MAX_PULSES}];
+             uniform float uPulseTimes[${MAX_PULSES}];
+             uniform float uPulseFreqs[${MAX_PULSES}];
+             varying vec3 vSonarWorldPos;`
+          )
+          .replace(
+            '#include <dithering_fragment>',
+            `
+             float normF = clamp((uFreq - 40.0) / 920.0, 0.0, 1.0);
+             vec3 auraTint = mix(vec3(0.12, 0.82, 1.0), vec3(1.0, 0.72, 0.22), normF);
+
+             // Subtle standing wave contour lines projected onto architecture from player
+             float dPlayer = length(vSonarWorldPos - uPlayerPos);
+             float standingContour = pow(0.5 + 0.5 * sin(dPlayer * (1.4 + normF * 4.5) - uTime * 3.0), 14.0);
+             float auraFalloff = exp(-dPlayer * 0.075);
+             gl_FragColor.rgb += auraTint * standingContour * auraFalloff * 0.22;
+
+             // Expanding 3D Spherical Sonar Shockwaves illuminating stone micro-facets
+             for (int i = 0; i < ${MAX_PULSES}; i++) {
+               float age = uTime - uPulseTimes[i];
+               if (age > 0.0 && age < 6.5) {
+                 float radius = age * 19.0;
+                 float dist = length(vSonarWorldPos - uPulseOrigins[i]);
+                 float shell = exp(-pow((dist - radius) * 0.75, 2.0)) * exp(-age * 0.42);
+                 float pNorm = clamp((uPulseFreqs[i] - 40.0) / 920.0, 0.0, 1.0);
+                 vec3 pulseCol = mix(vec3(0.18, 0.92, 1.0), vec3(1.0, 0.76, 0.28), pNorm);
+                 // Geometric cymatic interference grid revealed on wavefront
+                 float lattice = abs(sin(vSonarWorldPos.x * 2.5) * cos(vSonarWorldPos.z * 2.5));
+                 gl_FragColor.rgb += pulseCol * shell * (0.55 + lattice * 0.85);
+               }
+             }
+             #include <dithering_fragment>
+            `
+          );
+      };
+    }
+
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      map: obsidianMap,
+      bumpMap: obsidianBump,
+      bumpScale: 0.035,
+      roughness: 0.24,
+      metalness: 0.78
+    });
+    enhanceWithSonarShader(obsidianMat);
+
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: 0xc89b4b,
+      roughness: 0.28,
+      metalness: 0.92
+    });
+    enhanceWithSonarShader(bronzeMat);
+
+    // =========================================================================
+    // 7. BUILD SANCTUARY PLATFORMS, COLONNADES & OVERHEAD RESONATOR RINGS
+    // =========================================================================
+    const sanctuaryGroup = new THREE.Group();
+    scene.add(sanctuaryGroup);
+
+    PLATFORMS.forEach((plat) => {
+      const length = Math.abs(plat.zEnd - plat.zStart);
+      const centerZ = (plat.zStart + plat.zEnd) * 0.5;
+
+      // Main obsidian slab deck (top surface sits cleanly at y = 0.0)
+      const deckGeo = new THREE.BoxGeometry(plat.width, 1.4, length);
+      const deck = new THREE.Mesh(deckGeo, obsidianMat);
+      deck.position.set(0, -0.7, centerZ);
+      sanctuaryGroup.add(deck);
+
+      // Gilded acoustic trim rails along deck edges
+      const railGeo = new THREE.BoxGeometry(0.18, 0.14, length);
+      [-plat.width * 0.5 + 0.1, plat.width * 0.5 - 0.1].forEach((rx) => {
+        const rail = new THREE.Mesh(railGeo, bronzeMat);
+        rail.position.set(rx, 0.05, centerZ);
+        sanctuaryGroup.add(rail);
+      });
+
+      // Fluted obsidian pillars & overhead acoustic archway ribs
+      const pillarSpacing = 7.2;
+      for (let z = plat.zStart - 2.0; z >= plat.zEnd + 2.0; z -= pillarSpacing) {
+        [-plat.width * 0.5 + 0.65, plat.width * 0.5 - 0.65].forEach((px) => {
+          const pGeo = new THREE.CylinderGeometry(0.36, 0.48, 11.5, 12);
+          const pillar = new THREE.Mesh(pGeo, obsidianMat);
+          pillar.position.set(px, 5.75, z);
+          sanctuaryGroup.add(pillar);
+
+          // Bronze harmonic collar
+          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 10, 24), bronzeMat);
+          collar.rotation.x = Math.PI / 2;
+          collar.position.set(px, 3.2, z);
+          sanctuaryGroup.add(collar);
+        });
+
+        // Overhead parabolic rib arch
+        const archGeo = new THREE.TorusGeometry(plat.width * 0.46, 0.22, 10, 36, Math.PI);
+        const arch = new THREE.Mesh(archGeo, obsidianMat);
+        arch.position.set(0, 11.2, z);
+        sanctuaryGroup.add(arch);
+      }
+    });
+
+    // Apotheosis Sanctum Finale Monument (Floating Cymatic Astrolabe at z = -105)
+    const astrolabeGroup = new THREE.Group();
+    astrolabeGroup.position.set(0, 4.5, -105);
+    scene.add(astrolabeGroup);
+
+    const astroRings = [];
+    [2.6, 2.0, 1.4].forEach((rad, i) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(rad, 0.055, 16, 64),
+        bronzeMat
+      );
+      astrolabeGroup.add(ring);
+      astroRings.push(ring);
+    });
+    const coreOrb = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.68, 3),
+      new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+    );
+    astrolabeGroup.add(coreOrb);
+
+    // =========================================================================
+    // 8. FREQUENCY-LOCKED HARMONIC BRIDGES (6,000-Particle Quantum Clouds + Solid Crystal)
+    // =========================================================================
+    const bridgeVisuals = [];
+
+    const bridgeParticleVertexShader = /* glsl */`
+      attribute vec3 aTargetPos;
+      attribute vec3 aChaosSeed;
+      attribute float aPhase;
+
+      uniform float uTime;
+      uniform float uLock;      // 0.0 = chaotic acoustic cloud, 1.0 = crystallized standing wave
+      uniform float uTargetFreq;
+
+      varying float vLock;
+      varying float vAlpha;
+      varying float vSpark;
+
+      void main() {
+        // Chaotic curl-like orbital turbulence when unlocked
+        float t = uTime * (1.2 + aChaosSeed.z * 1.4) + aPhase;
+        vec3 swirl = vec3(
+          sin(t + aTargetPos.z * 0.9) * 2.6 + cos(t * 0.7) * 1.2,
+          cos(t * 1.15 + aTargetPos.x * 1.4) * 2.1 + sin(aPhase * 3.0) * 0.9,
+          sin(t * 0.85 + aTargetPos.y * 2.0) * 1.8
+        ) * (1.0 - uLock);
+
+        // Standing wave micro-vibration along crystallized deck
+        float harmonicRipple = sin(aTargetPos.z * 2.2 + uTime * 6.0) * cos(aTargetPos.x * 2.5) * 0.06 * uLock;
+        vec3 pos = aTargetPos + swirl + vec3(0.0, harmonicRipple, 0.0);
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = mix(18.0, 11.0, uLock) * (1.0 / max(0.6, -mvPosition.z));
+        gl_Position = projectionMatrix * mvPosition;
+
+        vLock = uLock;
+        vAlpha = mix(0.48, 0.92, uLock);
+        vSpark = 0.5 + 0.5 * sin(uTime * 5.0 + aPhase * 6.28);
+      }
+    `;
+
+    const bridgeParticleFragmentShader = /* glsl */`
+      varying float vLock;
+      varying float vAlpha;
+      varying float vSpark;
+
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        if (d > 0.5) discard;
+
+        float core = exp(-d * d * 18.0);
+        vec3 cyanCol = vec3(0.18, 0.85, 1.0);
+        vec3 goldCol = vec3(1.0, 0.82, 0.32);
+        vec3 col = mix(cyanCol, goldCol, clamp(vLock * 0.85 + vSpark * 0.25, 0.0, 1.0));
+
+        gl_FragColor = vec4(col * (1.1 + vLock * 0.8), core * vAlpha);
+      }
+    `;
+
+    // Helper to create a glowing Chladni Resonator Monolith sign above each bridge entrance
+    function createResonanceMonolith(bridge) {
+      const group = new THREE.Group();
+      group.position.set(bridge.width * 0.5 + 1.35, 2.35, bridge.zStart - 0.6);
+
+      // Obsidian stele frame
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.2, 0.24), obsidianMat);
+      group.add(frame);
+
+      // Dynamic canvas texture showing target Hz & live Chladni pattern
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 384;
+      const ctx = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const screenMat = new THREE.MeshBasicMaterial({ map: tex });
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.98), screenMat);
+      screen.position.z = 0.13;
+      group.add(screen);
+
+      scene.add(group);
+      return { group, canvas: c, ctx, texture: tex };
+    }
+
+    BRIDGES.forEach((bridge) => {
+      const length = Math.abs(bridge.zEnd - bridge.zStart);
+      const centerZ = (bridge.zStart + bridge.zEnd) * 0.5;
+
+      // 1. 6,000 Quantum Acoustic Particles forming the bridge
+      const count = 6000;
+      const positions = new Float32Array(count * 3);
+      const targetPositions = new Float32Array(count * 3);
+      const chaosSeeds = new Float32Array(count * 3);
+      const phases = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        // Arrange target positions in a crisp Chladni lattice slab across the chasm
+        const u = (Math.random() - 0.5) * bridge.width;
+        const v = (Math.random() - 0.5) * length;
+        const y = (Math.random() - 0.5) * 0.24 - 0.12;
+
+        targetPositions[i * 3 + 0] = u;
+        targetPositions[i * 3 + 1] = y;
+        targetPositions[i * 3 + 2] = centerZ + v;
+
+        positions[i * 3 + 0] = u;
+        positions[i * 3 + 1] = y;
+        positions[i * 3 + 2] = centerZ + v;
+
+        chaosSeeds[i * 3 + 0] = Math.random();
+        chaosSeeds[i * 3 + 1] = Math.random();
+        chaosSeeds[i * 3 + 2] = Math.random();
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      pGeo.setAttribute('aTargetPos', new THREE.BufferAttribute(targetPositions, 3));
+      pGeo.setAttribute('aChaosSeed', new THREE.BufferAttribute(chaosSeeds, 3));
+      pGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+      const pMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: sharedAcousticUniforms.uTime,
+          uLock: { value: 0.0 },
+          uTargetFreq: { value: bridge.targetFreq }
+        },
+        vertexShader: bridgeParticleVertexShader,
+        fragmentShader: bridgeParticleFragmentShader,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const particles = new THREE.Points(pGeo, pMat);
+      particles.frustumCulled = false;
+      scene.add(particles);
+
+      // 2. Solidified Crystalline Bridge Deck (fades & scales in when frequency locks)
+      const solidGeo = new THREE.BoxGeometry(bridge.width, 0.28, length);
+      const solidMat = new THREE.MeshPhysicalMaterial({
+        color: 0x99f6e4,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.35,
+        roughness: 0.08,
+        metalness: 0.15,
+        transmission: 0.72,
+        transparent: true,
+        opacity: 0.0
+      });
+      const solidMesh = new THREE.Mesh(solidGeo, solidMat);
+      solidMesh.position.set(0, -0.14, centerZ);
+      solidMesh.visible = false;
+      scene.add(solidMesh);
+
+      // Gilded harmonic side veins on solidified bridge
+      const veinGeo = new THREE.BoxGeometry(0.12, 0.32, length);
+      const veinMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.0 });
+      const leftVein = new THREE.Mesh(veinGeo, veinMat);
+      leftVein.position.set(-bridge.width * 0.48, -0.12, centerZ);
+      const rightVein = new THREE.Mesh(veinGeo, veinMat);
+      rightVein.position.set(bridge.width * 0.48, -0.12, centerZ);
+      scene.add(leftVein, rightVein);
+
+      // 3. Monolith Display
+      const monolith = createResonanceMonolith(bridge);
+
+      bridgeVisuals.push({
+        bridge,
+        pMat,
+        solidMesh,
+        solidMat,
+        leftVein,
+        rightVein,
+        veinMat,
+        monolith
+      });
+    });
+
+    // Dynamic Player Acoustic Emitter Point Light (travels with camera)
+    const emitterLight = new THREE.PointLight(0x38bdf8, 8.5, 28, 1.5);
+    scene.add(emitterLight);
+    const ambientLight = new THREE.AmbientLight(0x0b1324, 0.85);
+    scene.add(ambientLight);
+
+    // =========================================================================
+    // 9. SONAR PULSE DISPATCHER & UI / CONTROLS WIRING
+    // =========================================================================
+    const toastBanner = document.getElementById('toast-banner');
+    const toastText = document.getElementById('toast-text');
+    let toastTimeout = null;
+
+    function showToast(msg) {
+      toastText.textContent = msg;
+      toastBanner.classList.remove('opacity-0', '-translate-y-2');
+      toastBanner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBanner.classList.add('opacity-0', '-translate-y-2');
+        toastBanner.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    function emitSonarPulse() {
+      const slot = state.pulses[pulseCursor];
+      slot.origin.copy(state.playerPos);
+      slot.origin.y = 0.2;
+      slot.startTime = state.time;
+      slot.freq = state.frequency;
+      slot.strength = 1.0;
+
+      // Update uniform arrays
+      sharedAcousticUniforms.uPulseOrigins.value[pulseCursor].copy(slot.origin);
+      sharedAcousticUniforms.uPulseTimes.value[pulseCursor] = slot.startTime;
+      sharedAcousticUniforms.uPulseFreqs.value[pulseCursor] = slot.freq;
+
+      pulseCursor = (pulseCursor + 1) % MAX_PULSES;
+
+      // Visual reticle feedback + Web Audio sub-drop chime
+      const ring = document.getElementById('reticle-ring');
+      ring.style.transform = 'scale(2.1)';
+      ring.style.borderColor = 'rgba(251, 191, 36, 0.9)';
+      setTimeout(() => {
+        ring.style.transform = 'scale(1)';
+        ring.style.borderColor = 'rgba(103, 232, 249, 0.3)';
+      }, 220);
+
+      synth.triggerSonarPulse(state.frequency);
+    }
+
+    // Frequency tuning helper
+    const freqSlider = document.getElementById('freq-slider');
+    const freqReadout = document.getElementById('freq-readout');
+
+    function setTargetFrequency(val) {
+      state.targetFrequency = Math.max(40, Math.min(960, val));
+      freqSlider.value = state.targetFrequency.toFixed(1);
+    }
+
+    freqSlider.addEventListener('input', (e) => {
+      setTargetFrequency(parseFloat(e.target.value));
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTargetFrequency(parseFloat(btn.dataset.preset));
+        emitSonarPulse();
+      });
+    });
+
+    // Mouse wheel tunes frequency smoothly
+    window.addEventListener('wheel', (e) => {
+      if (!state.started) return;
+      const delta = Math.sign(e.deltaY) * -6.5;
+      setTargetFrequency(state.targetFrequency + delta);
+    }, { passive: true });
+
+    // Entry overlay buttons
+    const entryOverlay = document.getElementById('entry-overlay');
+    function startExperience(enable4K = false) {
+      state.started = true;
+      if (enable4K) {
+        state.is4K = true;
+        updateResolution();
+        sync4KBadge();
+      }
+      synth.init();
+      entryOverlay.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => { entryOverlay.style.display = 'none'; }, 700);
+      emitSonarPulse();
+    }
+
+    document.getElementById('btn-init').addEventListener('click', () => startExperience(false));
+    document.getElementById('btn-init-4k').addEventListener('click', () => startExperience(true));
+
+    // 4K UHD Toggle
+    const btn4K = document.getElementById('btn-4k');
+    const badge4KDot = document.getElementById('badge-4k-dot');
+    const badge4KText = document.getElementById('badge-4k-text');
+    function sync4KBadge() {
+      if (state.is4K) {
+        badge4KText.textContent = '4K UHD: ON';
+        badge4KText.classList.add('text-amber-300');
+        badge4KDot.classList.replace('bg-slate-500', 'bg-amber-400');
+        badge4KDot.classList.add('shadow-[0_0_8px_#fbbf24]');
+      } else {
+        badge4KText.textContent = '4K UHD: OFF';
+        badge4KText.classList.remove('text-amber-300');
+        badge4KDot.classList.replace('bg-amber-400', 'bg-slate-500');
+        badge4KDot.classList.remove('shadow-[0_0_8px_#fbbf24]');
+      }
+    }
+    btn4K.addEventListener('click', () => {
+      state.is4K = !state.is4K;
+      updateResolution();
+      sync4KBadge();
+      showToast(state.is4K ? '4K UHD INTERNAL RENDER TARGET ENGAGED (3840×2160)' : 'ADAPTIVE NATIVE DPR MODE ENGAGED');
+    });
+
+    // Audio Mute/Unmute Toggle
+    const btnAudio = document.getElementById('btn-audio');
+    btnAudio.addEventListener('click', () => {
+      if (!synth.initialized) synth.init();
+      state.audioEnabled = !state.audioEnabled;
+      synth.setMuted(!state.audioEnabled);
+      btnAudio.textContent = state.audioEnabled ? 'AUDIO: ON' : 'AUDIO: MUTED';
+      btnAudio.classList.toggle('text-cyan-300', state.audioEnabled);
+      btnAudio.classList.toggle('text-slate-400', !state.audioEnabled);
+    });
+
+    // Sonar Pulse Button
+    document.getElementById('btn-pulse').addEventListener('click', () => {
+      if (!synth.initialized) synth.init();
+      emitSonarPulse();
+    });
+
+    // Pointer Lock + Click-Drag Fallback for Seamless Desktop/Iframe Look
+    const btnLookLock = document.getElementById('btn-look-lock');
+    let lastPointerLockExit = 0;
+
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement !== canvas) {
+        lastPointerLockExit = performance.now();
+      }
+    });
+
+    btnLookLock.addEventListener('click', () => {
+      if (!canvas.requestPointerLock || document.pointerLockElement === canvas) return;
+      // Browsers enforce a short cooldown after exiting pointer lock via ESC
+      if (performance.now() - lastPointerLockExit < 1200) {
+        showToast('MOUSE LOOK COOLDOWN — CLICK AGAIN OR DRAG CANVAS');
+        return;
+      }
+      try {
+        const lockPromise = canvas.requestPointerLock();
+        if (lockPromise && typeof lockPromise.catch === 'function') {
+          lockPromise.catch(() => {
+            showToast('POINTER LOCK UNAVAILABLE — CLICK & DRAG TO LOOK');
+          });
+        }
+      } catch (err) {
+        showToast('POINTER LOCK UNAVAILABLE — CLICK & DRAG TO LOOK');
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!state.started) return;
+      state.isDraggingLook = true;
+      state.lastPointer.x = e.clientX;
+      state.lastPointer.y = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.isDraggingLook = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.started) return;
+      if (document.pointerLockElement === canvas) {
+        state.yaw -= e.movementX * 0.0022;
+        state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - e.movementY * 0.0022));
+      } else if (state.isDraggingLook) {
+        const dx = e.clientX - state.lastPointer.x;
+        const dy = e.clientY - state.lastPointer.y;
+        state.lastPointer.x = e.clientX;
+        state.lastPointer.y = e.clientY;
+        state.yaw -= dx * 0.0035;
+        state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - dy * 0.0035));
+      }
+    });
+
+    // Touch look support on mobile
+    canvas.addEventListener('touchstart', (e) => {
+      if (!state.started || e.touches.length === 0) return;
+      state.isDraggingLook = true;
+      state.lastPointer.x = e.touches[0].clientX;
+      state.lastPointer.y = e.touches[0].clientY;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!state.started || !state.isDraggingLook || e.touches.length === 0) return;
+      const dx = e.touches[0].clientX - state.lastPointer.x;
+      const dy = e.touches[0].clientY - state.lastPointer.y;
+      state.lastPointer.x = e.touches[0].clientX;
+      state.lastPointer.y = e.touches[0].clientY;
+      state.yaw -= dx * 0.004;
+      state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch - dy * 0.004));
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => { state.isDraggingLook = false; });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (e.code === 'Space' && state.started) {
+        e.preventDefault();
+        emitSonarPulse();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      state.keys[e.code] = false;
+    });
+
+    // =========================================================================
+    // 10. WALKABLE SURFACE & COLLISION SOLVER (Platforms + Locked Bridges)
+    // =========================================================================
+    function isWalkable(x, z) {
+      // Check main obsidian sanctuary platforms
+      for (const plat of PLATFORMS) {
+        if (z <= plat.zStart - 0.35 && z >= plat.zEnd + 0.35) {
+          if (Math.abs(x) <= plat.width * 0.5 - 0.85) return true;
+        }
+      }
+      // Check solidified harmonic bridges
+      for (const b of BRIDGES) {
+        if (b.locked && z <= b.zStart + 0.45 && z >= b.zEnd - 0.45) {
+          if (Math.abs(x) <= b.width * 0.5 - 0.35) return true;
+        }
+      }
+      return false;
+    }
+
+    function updatePlayerMovement(dt) {
+      if (!state.started) {
+        // Gentle cinematic breathing camera sway before user initializes
+        camera.position.set(Math.sin(state.time * 0.35) * 1.4, 2.45 + Math.cos(state.time * 0.5) * 0.12, 6.5);
+        camera.lookAt(0, 1.5, -24);
+        return;
+      }
+
+      // Fine frequency tuning with Q / E keys
+      if (state.keys['KeyQ']) setTargetFrequency(state.targetFrequency - 85 * dt);
+      if (state.keys['KeyE']) setTargetFrequency(state.targetFrequency + 85 * dt);
+
+      // Compute forward & right vectors on XZ plane
+      const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+      const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+      const moveDir = new THREE.Vector3();
+      if (state.keys['KeyW'] || state.keys['ArrowUp']) moveDir.add(forward);
+      if (state.keys['KeyS'] || state.keys['ArrowDown']) moveDir.sub(forward);
+      if (state.keys['KeyD'] || state.keys['ArrowRight']) moveDir.add(right);
+      if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveDir.sub(right);
+
+      if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+      const speed = (state.keys['ShiftLeft'] || state.keys['ShiftRight']) ? 10.5 : 6.8;
+      state.playerVel.x = THREE.MathUtils.lerp(state.playerVel.x, moveDir.x * speed, 1 - Math.exp(-12 * dt));
+      state.playerVel.z = THREE.MathUtils.lerp(state.playerVel.z, moveDir.z * speed, 1 - Math.exp(-12 * dt));
+
+      const nextX = state.playerPos.x + state.playerVel.x * dt;
+      const nextZ = state.playerPos.z + state.playerVel.z * dt;
+
+      // Sliding collision against chasm edges & outer colonnades
+      if (isWalkable(nextX, state.playerPos.z)) state.playerPos.x = nextX;
+      if (isWalkable(state.playerPos.x, nextZ)) state.playerPos.z = nextZ;
+
+      // Subtle head-bob when walking
+      const horizSpeed = Math.hypot(state.playerVel.x, state.playerVel.z);
+      const bob = horizSpeed > 0.2 ? Math.sin(state.time * 9.5) * 0.045 * Math.min(1, horizSpeed / 6) : 0;
+
+      camera.position.set(state.playerPos.x, state.playerPos.y + bob, state.playerPos.z);
+
+      const euler = new THREE.Euler(state.pitch, state.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+    }
+
+    // =========================================================================
+    // 11. CYMATIC OSCILLOSCOPE & MONOLITH RENDERERS
+    // =========================================================================
+    const scopeCanvas = document.getElementById('cymatic-scope');
+    const scopeCtx = scopeCanvas.getContext('2d');
+
+    function drawCymaticOscilloscope(freq, proximity) {
+      const w = scopeCanvas.width;
+      const h = scopeCanvas.height;
+      scopeCtx.clearRect(0, 0, w, h);
+
+      const normF = (freq - 40) / 920;
+      const n = 2 + Math.floor(normF * 6);
+      const m = 3 + Math.floor((normF * 6 % 1) * 5);
+
+      scopeCtx.save();
+      scopeCtx.translate(w / 2, h / 2);
+
+      // Draw Lissajous / Chladni polar standing wave figure
+      scopeCtx.beginPath();
+      const steps = 160;
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        const r = (w * 0.34) * (0.68 + 0.32 * Math.cos(n * theta + state.time * 2.5) * Math.sin(m * theta - state.time * 1.8));
+        const x = Math.cos(theta) * r;
+        const y = Math.sin(theta) * r;
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.closePath();
+
+      scopeCtx.strokeStyle = proximity > 0.82 ? '#fbbf24' : '#38bdf8';
+      scopeCtx.lineWidth = 1.8;
+      scopeCtx.shadowColor = proximity > 0.82 ? '#fbbf24' : '#22d3ee';
+      scopeCtx.shadowBlur = 8;
+      scopeCtx.stroke();
+      scopeCtx.restore();
+    }
+
+    function updateMonolithCanvas(bv, proximity) {
+      const { ctx, canvas: c, texture } = bv.monolith;
+      const b = bv.bridge;
+
+      ctx.fillStyle = '#060a12';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Border glow
+      ctx.strokeStyle = b.locked ? '#34d399' : (proximity > 0.75 ? '#fbbf24' : '#38bdf8');
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+
+      // Header text
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 18px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.name.toUpperCase(), c.width / 2, 46);
+
+      // Target Frequency Readout
+      ctx.fillStyle = b.locked ? '#34d399' : '#fbbf24';
+      ctx.font = '700 40px "JetBrains Mono", monospace';
+      ctx.fillText(`${b.targetFreq} Hz`, c.width / 2, 96);
+
+      // Live Chladni Nodal Emblem
+      ctx.save();
+      ctx.translate(c.width / 2, 215);
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const a = (i / 140) * Math.PI * 2;
+        const rad = 64 * (0.65 + 0.35 * Math.cos(b.n * a + state.time * (b.locked ? 3.5 : 1.0)) * Math.cos(b.m * a));
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = b.locked ? '#34d399' : '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Status Footer
+      ctx.fillStyle = b.locked ? '#34d399' : '#e2e8f0';
+      ctx.font = '600 20px "JetBrains Mono", monospace';
+      ctx.fillText(b.locked ? 'SOLIDIFIED' : `SYNC: ${Math.round(b.lockProgress * 100)}%`, c.width / 2, 338);
+
+      texture.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 12. MAIN SIMULATION & RENDER LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const chamberNameEl = document.getElementById('chamber-name');
+    const chladniModeLabel = document.getElementById('chladni-mode-label');
+    const nearestBridgeHint = document.getElementById('nearest-bridge-hint');
+    const resonanceBar = document.getElementById('resonance-bar');
+    const bridgePills = document.querySelectorAll('#bridge-status-pills [data-b]');
+
+    let frameCounter = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      state.time += dt;
+      frameCounter++;
+
+      // Smoothly interpolate emitter frequency
+      state.frequency = THREE.MathUtils.lerp(state.frequency, state.targetFrequency, 1 - Math.exp(-14 * dt));
+      freqReadout.textContent = state.frequency.toFixed(1);
+
+      // Update shared GLSL uniforms
+      sharedAcousticUniforms.uTime.value = state.time;
+      sharedAcousticUniforms.uFreq.value = state.frequency;
+
+      // Update Player Movement & Camera
+      updatePlayerMovement(dt);
+
+      // Update Player Acoustic Light Position & Color
+      const normF = (state.frequency - 40) / 920;
+      emitterLight.position.set(state.playerPos.x, state.playerPos.y + 0.6, state.playerPos.z);
+      emitterLight.color.setHSL(0.55 - normF * 0.45, 0.92, 0.58);
+
+      // Rotate Apotheosis Astrolabe
+      astroRings[0].rotation.x = state.time * 0.45;
+      astroRings[0].rotation.y = state.time * 0.25;
+      astroRings[1].rotation.y = -state.time * 0.55;
+      astroRings[1].rotation.z = state.time * 0.35;
+      astroRings[2].rotation.x = -state.time * 0.65;
+      coreOrb.scale.setScalar(1.0 + Math.sin(state.time * 4.0) * 0.08);
+
+      // Determine active sanctuary chamber
+      let currentPlat = PLATFORMS[0];
+      for (const plat of PLATFORMS) {
+        if (state.playerPos.z <= plat.zStart + 2 && state.playerPos.z >= plat.zEnd - 2) {
+          currentPlat = plat;
+          break;
+        }
+      }
+      if (state.activeChamber !== currentPlat.id) {
+        state.activeChamber = currentPlat.id;
+        chamberNameEl.textContent = currentPlat.name;
+      }
+
+      // Evaluate Resonance Lock against Frequency-Locked Bridges
+      let maxProximity = 0;
+      let nextUnlockedBridge = null;
+
+      bridgeVisuals.forEach((bv, idx) => {
+        const b = bv.bridge;
+        const diff = Math.abs(state.frequency - b.targetFreq);
+        const proximity = Math.max(0, 1 - diff / 45.0);
+        if (!b.locked && proximity > maxProximity) maxProximity = proximity;
+        if (!b.locked && !nextUnlockedBridge) nextUnlockedBridge = b;
+
+        if (!b.locked) {
+          if (diff <= b.tolerance) {
+            state.lockHoldTimers[idx] += dt * 1.35;
+          } else {
+            state.lockHoldTimers[idx] = Math.max(0, state.lockHoldTimers[idx] - dt * 0.9);
+          }
+
+          b.lockProgress = Math.min(1, Math.max(proximity * 0.65, state.lockHoldTimers[idx]));
+
+          // Crystallize bridge when held within tolerance!
+          if (state.lockHoldTimers[idx] >= 1.0) {
+            b.locked = true;
+            b.lockProgress = 1.0;
+            bv.solidMesh.visible = true;
+            synth.triggerBridgeLockChord(b.targetFreq);
+            emitSonarPulse();
+            showToast(`${b.name.toUpperCase()} CRYSTALLIZED AT ${b.targetFreq} HZ — PATHWAY SOLIDIFIED`);
+
+            // Update top HUD pill
+            const pill = bridgePills[idx];
+            if (pill) {
+              pill.textContent = `B${idx + 1}: LOCKED`;
+              pill.className = 'px-2 py-0.5 rounded-full text-[10px] mono bg-emerald-500/20 border border-emerald-400/40 text-emerald-300';
+            }
+          }
+        } else {
+          b.lockProgress = 1.0;
+        }
+
+        // Drive GLSL particle phase-lock & solid crystal deck opacity
+        bv.pMat.uniforms.uLock.value = THREE.MathUtils.lerp(bv.pMat.uniforms.uLock.value, b.lockProgress, 0.12);
+        if (b.locked) {
+          bv.solidMat.opacity = THREE.MathUtils.lerp(bv.solidMat.opacity, 0.84, 0.08);
+          bv.veinMat.opacity = THREE.MathUtils.lerp(bv.veinMat.opacity, 0.95, 0.08);
+        }
+
+        // Update monolith displays at 15fps to preserve 4K GPU headroom
+        if (frameCounter % 4 === idx) {
+          updateMonolithCanvas(bv, proximity);
+        }
+      });
+
+      // Update Web Audio Synthesizer Harmonics
+      synth.updateFrequency(state.frequency, maxProximity);
+
+      // Update Bottom HUD Telemetry
+      const nMode = 2 + Math.floor(normF * 6);
+      const mMode = 3 + Math.floor((normF * 6 % 1) * 5) + (nMode % 2);
+      const wavelength = (343.0 / state.frequency).toFixed(2);
+      chladniModeLabel.innerHTML = `(n=${nMode}, m=${mMode}) &bull; &lambda;=${wavelength}m`;
+
+      if (nextUnlockedBridge) {
+        nearestBridgeHint.innerHTML = `${nextUnlockedBridge.name} Target: <span class="text-amber-300 mono font-medium">${nextUnlockedBridge.targetFreq.toFixed(1)} Hz</span>`;
+        const p = Math.max(0, 1 - Math.abs(state.frequency - nextUnlockedBridge.targetFreq) / 45.0);
+        resonanceBar.style.width = `${Math.round(p * 100)}%`;
+      } else {
+        nearestBridgeHint.innerHTML = `<span class="text-emerald-300 mono font-medium">ALL HARMONIC BRIDGES SOLIDIFIED</span>`;
+        resonanceBar.style.width = '100%';
+      }
+
+      drawCymaticOscilloscope(state.frequency, maxProximity);
+
+      // Render 4K / High-DPR Scene through ACES Filmic + UnrealBloom Composer
+      composer.render();
+    }
+
+    // Start animation immediately on window load
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>

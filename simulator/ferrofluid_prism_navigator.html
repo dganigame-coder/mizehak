@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ferrofluid Prism Navigator — 4K Magnetic Field &amp; Rosensweig Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #030508;
+      font-family: 'Inter', sans-serif; color: #e2e8f0;
+    }
+    canvas#gl-canvas {
+      display: block; width: 100%; height: 100%;
+      position: fixed; inset: 0; z-index: 1;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-panel {
+      background: rgba(8, 11, 18, 0.68);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    input[type=range].mag-slider {
+      -webkit-appearance: none; appearance: none;
+      background: transparent; cursor: pointer;
+    }
+    input[type=range].mag-slider::-webkit-slider-runnable-track {
+      height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 45%, #f59e0b 100%);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+    input[type=range].mag-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #ffffff; border: 2px solid #38bdf8;
+      margin-top: -5.5px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.95);
+      transition: transform 0.12s ease;
+    }
+    input[type=range].mag-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Primary 4K WebGL Viewport -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Zero-Friction Entry Overlay -->
+  <div id="entry-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity duration-700">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl p-7 sm:p-9 text-center relative overflow-hidden">
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-amber-500/15 blur-3xl pointer-events-none"></div>
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-300 text-xs mono tracking-widest uppercase mb-4">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        GLSL Raymarched Rosensweig &amp; Dipole Engine
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-semibold tracking-tight text-white mb-3">
+        Ferrofluid Prism Navigator
+      </h1>
+      <p class="text-slate-300/90 text-sm sm:text-base leading-relaxed mb-6 max-w-xl mx-auto">
+        Pilot a micro-probe drone inside a sealed borosilicate glass prism filled with clear mineral oil and colloidal ferrofluid. Position and tune <span class="text-amber-300 font-medium">3D magnetic dipoles</span> to pull spiked liquid-metal bridges across sensor nodes and unlock a conductive path to the <span class="text-cyan-300 font-medium">Core Nexus</span>.
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left mb-7 text-xs">
+        <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
+          <div class="mono text-amber-300 font-semibold mb-1">DRAG DIPOLES</div>
+          <div class="text-slate-400">Move magnets in 3D &amp; sculpt spikes</div>
+        </div>
+        <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
+          <div class="mono text-cyan-300 font-semibold mb-1">WASD + SPACE</div>
+          <div class="text-slate-400">Pilot micro-drone across bridges</div>
+        </div>
+        <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
+          <div class="mono text-emerald-300 font-semibold mb-1">Q/E OR WHEEL</div>
+          <div class="text-slate-400">Adjust dipole height or zoom camera</div>
+        </div>
+        <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
+          <div class="mono text-violet-300 font-semibold mb-1">CLICK NODE</div>
+          <div class="text-slate-400">Auto-glide drone along active conduit</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btn-launch" class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-cyan-300 hover:brightness-110 text-slate-950 font-semibold text-sm tracking-wide shadow-[0_0_30px_rgba(251,191,36,0.4)] transition-all cursor-pointer">
+          INITIALIZE PRISM CHAMBER
+        </button>
+        <button id="btn-launch-4k" class="w-full sm:w-auto px-6 py-3.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-cyan-300 mono text-xs font-semibold tracking-wider transition-all cursor-pointer">
+          LAUNCH IN 4K UHD (3840×2160)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Scientific Telemetry Header -->
+  <header class="fixed top-3 left-3 right-3 sm:top-5 sm:left-5 sm:right-5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Node Conduit Chain Status -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div id="nexus-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></div>
+      <div>
+        <div class="text-[10px] mono uppercase tracking-widest text-slate-400">Optical Prism Chamber</div>
+        <div id="mission-status" class="text-xs sm:text-sm font-medium text-white">Bridge Nodes to Reach Core Nexus</div>
+      </div>
+      <div class="h-6 w-px bg-white/10 hidden md:block"></div>
+      <div class="hidden md:flex items-center gap-1.5 text-[10px] mono" id="node-pills">
+        <span data-node="0" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">ORIGIN</span>
+        <span class="text-slate-500">&rarr;</span>
+        <span data-node="1" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">ALPHA</span>
+        <span class="text-slate-500">&rarr;</span>
+        <span data-node="2" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">BETA</span>
+        <span class="text-slate-500">&rarr;</span>
+        <span data-node="3" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">GAMMA</span>
+        <span class="text-slate-500">&rarr;</span>
+        <span data-node="4" class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">NEXUS</span>
+      </div>
+    </div>
+
+    <!-- Top Right Utility Controls -->
+    <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-flux" title="Toggle 3D Magnetic Field Flux Streamlines (F)" class="px-3 py-1.5 rounded-xl text-xs mono font-medium bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 transition-all cursor-pointer">
+        FLUX LINES: ON
+      </button>
+      <button id="btn-4k" title="Toggle Native DPR vs Crisp 4K UHD (3840x2160)" class="px-3 py-1.5 rounded-xl text-xs mono font-medium bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 transition-all cursor-pointer flex items-center gap-1.5">
+        <span id="dot-4k" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+        <span id="txt-4k">4K UHD: OFF</span>
+      </button>
+      <button id="btn-audio" title="Mute / Unmute Magnetic Resonance Synth" class="px-3 py-1.5 rounded-xl text-xs mono font-medium bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 transition-all cursor-pointer">
+        AUDIO: ON
+      </button>
+      <button id="btn-cam-mode" title="Toggle Orbit Camera vs Drone Follow Camera (C)" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs mono font-medium bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-slate-300 transition-all cursor-pointer">
+        CAM: ORBIT
+      </button>
+    </div>
+  </header>
+
+  <!-- Event Notification Toast -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    <div id="toast-text" class="glass-panel rounded-full px-5 py-2 border border-cyan-400/40 text-cyan-200 text-xs mono tracking-wide shadow-[0_0_25px_rgba(34,211,238,0.3)]">
+      CONDUIT ESTABLISHED — FERROFLUID BRIDGE LOCKED
+    </div>
+  </div>
+
+  <!-- Bottom Glassmorphism Dipole Sculpting & Drone Navigation HUD -->
+  <footer class="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 z-20 flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 pointer-events-none">
+
+    <!-- Left: Selected Magnetic Dipole Inspector -->
+    <div class="glass-panel rounded-2xl p-3.5 sm:p-4 pointer-events-auto flex-1 max-w-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] mono uppercase tracking-widest text-slate-400">Active Dipole:</span>
+          <div class="flex items-center gap-1" id="dipole-selector">
+            <button data-dip="0" class="dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-cyan-500/25 border border-cyan-400/50 text-white cursor-pointer">M1</button>
+            <button data-dip="1" class="dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-white/5 border border-white/10 text-slate-400 cursor-pointer">M2</button>
+            <button data-dip="2" class="dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-white/5 border border-white/10 text-slate-400 cursor-pointer">M3</button>
+            <button data-dip="3" class="dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-white/5 border border-white/10 text-slate-400 cursor-pointer">M4</button>
+          </div>
+        </div>
+
+        <button id="btn-polarity" class="px-3 py-1 rounded-lg text-xs mono font-semibold bg-rose-500/20 border border-rose-400/45 text-rose-200 hover:brightness-110 transition-all cursor-pointer">
+          POLARITY: +N NORTH
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Magnetic Field Strength Slider -->
+        <div>
+          <div class="flex justify-between text-[11px] mono mb-1">
+            <span class="text-slate-400">FLUX DENSITY |B|</span>
+            <span id="val-strength" class="text-cyan-300 font-semibold">420 mT</span>
+          </div>
+          <input id="slider-strength" type="range" min="0" max="650" step="5" value="420" class="mag-slider w-full" />
+        </div>
+
+        <!-- Dipole Vertical Lift Y Slider -->
+        <div>
+          <div class="flex justify-between text-[11px] mono mb-1">
+            <span class="text-slate-400">ELEVATION Y (Q/E)</span>
+            <span id="val-height" class="text-amber-300 font-semibold">+0.35 m</span>
+          </div>
+          <input id="slider-height" type="range" min="-1.1" max="1.85" step="0.02" value="0.35" class="mag-slider w-full" />
+        </div>
+      </div>
+
+      <!-- Preset Configurations -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-white/10">
+        <span class="text-[10px] mono uppercase tracking-widest text-slate-400">Bridge Presets:</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="preset-sculpt" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[11px] mono text-slate-200 transition-all cursor-pointer">
+            1. Free Sculpt
+          </button>
+          <button id="preset-partial" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[11px] mono text-amber-300 transition-all cursor-pointer">
+            2. Twin Arches
+          </button>
+          <button id="preset-full-nexus" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[11px] mono text-emerald-200 transition-all cursor-pointer">
+            3. Full Nexus Conduit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Micro-Drone Telemetry & Auto-Traverse Controls -->
+    <div class="glass-panel rounded-2xl p-3.5 sm:p-4 pointer-events-auto flex flex-col justify-between gap-2.5 lg:w-80">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[10px] mono uppercase tracking-widest text-slate-400">Micro-Probe Drone</div>
+          <div id="drone-loc-label" class="text-sm font-semibold text-cyan-300 mono mt-0.5">Docked: Origin Node</div>
+        </div>
+        <div class="text-right mono text-[11px]">
+          <span class="text-slate-400 block text-[10px]">CONDUITS</span>
+          <span id="conduit-count" class="text-white font-semibold">0 / 4 LINKED</span>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-400 leading-snug">
+        Drag glowing magnet rings to sculpt ferrofluid bridges. Fly drone with <span class="mono text-slate-200">WASD</span> or click a linked node to glide across.
+      </div>
+
+      <button id="btn-auto-advance" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500/25 to-emerald-500/25 hover:from-cyan-500/40 hover:to-emerald-500/40 border border-cyan-400/40 text-cyan-200 mono text-xs font-semibold tracking-wider uppercase transition-all cursor-pointer">
+        GLIDE TO NEXT LINKED NODE
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- Three.js & PostProcessing ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. OPTICAL PRISM DIMENSIONS, SENSOR NODES & DIPOLE CONFIGURATION
+    // =========================================================================
+    const PRISM = {
+      halfW: 4.6,
+      halfH: 2.3,
+      halfD: 2.6,
+      poolFloorY: -1.42
+    };
+
+    // 5 Gold-Anodized Sensor Nodes suspended across the mineral-oil prism chamber
+    const NODES = [
+      { id: 0, name: 'Origin Node',  short: 'ORIGIN', pos: new THREE.Vector3(-3.35, -0.45,  0.55), reached: true },
+      { id: 1, name: 'Node Alpha',   short: 'ALPHA',  pos: new THREE.Vector3(-1.45,  0.15, -0.55), reached: false },
+      { id: 2, name: 'Node Beta',    short: 'BETA',   pos: new THREE.Vector3( 0.45,  0.55,  0.60), reached: false },
+      { id: 3, name: 'Node Gamma',   short: 'GAMMA',  pos: new THREE.Vector3( 2.15,  0.10, -0.50), reached: false },
+      { id: 4, name: 'Core Nexus',   short: 'NEXUS',  pos: new THREE.Vector3( 3.55,  0.65,  0.15), reached: false }
+    ];
+
+    // 4 Interactive 3D Magnetic Dipoles controlled by the user
+    const DIPOLES = [
+      { id: 0, pos: new THREE.Vector3(-2.35,  0.25,  0.00), strength: 420, polarity:  1 },
+      { id: 1, pos: new THREE.Vector3(-0.50,  0.75,  0.05), strength: 440, polarity: -1 },
+      { id: 2, pos: new THREE.Vector3( 1.35,  0.65,  0.05), strength: 360, polarity:  1 },
+      { id: 3, pos: new THREE.Vector3( 2.85,  0.80, -0.15), strength: 340, polarity: -1 }
+    ];
+
+    // Edge connectivity states for the 4 spans between consecutive nodes (0-1, 1-2, 2-3, 3-4)
+    const EDGES = [
+      { a: 0, b: 1, connected: false, integrity: 0.0 },
+      { a: 1, b: 2, connected: false, integrity: 0.0 },
+      { a: 2, b: 3, connected: false, integrity: 0.0 },
+      { a: 3, b: 4, connected: false, integrity: 0.0 }
+    ];
+
+    const state = {
+      started: false,
+      is4K: false,
+      audioEnabled: true,
+      showFluxLines: true,
+      cameraMode: 'ORBIT', // 'ORBIT' | 'FOLLOW'
+      selectedDipole: 0,
+      time: 0,
+
+      // Micro-probe drone navigation state
+      dronePos: NODES[0].pos.clone().add(new THREE.Vector3(0, 0.35, 0)),
+      droneVel: new THREE.Vector3(0, 0, 0),
+      droneTargetNode: null,
+      currentNodeId: 0,
+      nexusUnlocked: false,
+
+      keys: {},
+      draggingDipoleIdx: -1,
+      dragPlane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO MAGNETIC HUM & FERROFLUID RESONANCE ENGINE
+    // =========================================================================
+    class MagneticAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.oscBase = null;
+        this.oscHarm = null;
+        this.filter = null;
+        this.initialized = false;
+      }
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = state.audioEnabled ? 0.28 : 0.0;
+
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 240;
+        this.filter.Q.value = 4.5;
+
+        this.oscBase = this.ctx.createOscillator();
+        this.oscBase.type = 'sawtooth';
+        this.oscBase.frequency.value = 55;
+
+        this.oscHarm = this.ctx.createOscillator();
+        this.oscHarm.type = 'sine';
+        this.oscHarm.frequency.value = 110;
+
+        const baseGain = this.ctx.createGain();
+        baseGain.gain.value = 0.14;
+        const harmGain = this.ctx.createGain();
+        harmGain.gain.value = 0.18;
+
+        this.oscBase.connect(baseGain);
+        this.oscHarm.connect(harmGain);
+        baseGain.connect(this.filter);
+        harmGain.connect(this.filter);
+        this.filter.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        this.oscBase.start();
+        this.oscHarm.start();
+        this.initialized = true;
+      }
+
+      update(totalTesla, linkedCount) {
+        if (!this.initialized) return;
+        const now = this.ctx.currentTime;
+        const freq = 52 + totalTesla * 0.025 + linkedCount * 14;
+        this.oscBase.frequency.setTargetAtTime(freq, now, 0.08);
+        this.oscHarm.frequency.setTargetAtTime(freq * 2.0, now, 0.08);
+        this.filter.frequency.setTargetAtTime(180 + totalTesla * 0.35 + linkedCount * 110, now, 0.08);
+      }
+
+      playConduitChime(stepIdx) {
+        if (!this.initialized || !state.audioEnabled) return;
+        const now = this.ctx.currentTime;
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        const f = notes[stepIdx % notes.length];
+
+        [1.0, 1.5, 2.0].forEach((mult, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f * mult, now + i * 0.04);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.04);
+          gain.gain.linearRampToValueAtTime(0.16 / (i + 1), now + i * 0.04 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now + i * 0.04);
+          osc.stop(now + 1.5);
+        });
+      }
+
+      setMuted(muted) {
+        if (!this.initialized) return;
+        this.master.gain.setTargetAtTime(muted ? 0.0 : 0.28, this.ctx.currentTime, 0.08);
+      }
+    }
+
+    const magAudio = new MagneticAudioEngine();
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, PMREM ENVIRONMENT & 4K POST-PROCESSING PIPELINE
+    // =========================================================================
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.14;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x04070d);
+    scene.fog = new THREE.FogExp2(0x050912, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0.0, 1.85, 8.6);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = 3.8;
+    controls.maxDistance = 15.5;
+    controls.maxPolarAngle = Math.PI * 0.85;
+    controls.target.set(0, -0.05, 0);
+
+    // Studio & Optical Lab Environment Map via PMREMGenerator
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x080d18);
+    const topStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 6),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide })
+    );
+    topStrip.rotation.x = Math.PI / 2;
+    topStrip.position.y = 8;
+    const warmSide = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+    );
+    warmSide.rotation.y = Math.PI / 2;
+    warmSide.position.set(-10, 2, 0);
+    const coolSide = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+    );
+    coolSide.rotation.y = -Math.PI / 2;
+    coolSide.position.set(10, 2, 0);
+    envScene.add(topStrip, warmSide, coolSide);
+    scene.environment = pmrem.fromScene(envScene, 0.035).texture;
+    pmrem.dispose();
+
+    // 4K UHD RenderTarget + UnrealBloomPass Composer
+    const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+      type: THREE.HalfFloatType,
+      samples: 4
+    });
+    const composer = new EffectComposer(renderer, renderTarget);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.68, // strength
+      0.50, // radius
+      0.76  // threshold
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    function updateResolution() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
+      if (state.is4K) {
+        const targetW = 3840;
+        const targetH = Math.round(3840 * (h / w));
+        renderer.setPixelRatio(1);
+        renderer.setSize(targetW, targetH, false);
+        composer.setPixelRatio(1);
+        composer.setSize(targetW, targetH);
+        bloomPass.resolution.set(targetW, targetH);
+      } else {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, false);
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+        bloomPass.resolution.set(w * dpr, h * dpr);
+      }
+    }
+    updateResolution();
+    window.addEventListener('resize', updateResolution);
+
+    // =========================================================================
+    // 4. SHARED MATHEMATICAL FIELD SOLVER (1:1 MATCH BETWEEN JS PHYSICS & GLSL)
+    // =========================================================================
+    // Smooth minimum polynomial (smin) for organic ferrofluid meniscus & catenary tendrils
+    function smin(a, b, k) {
+      const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+      return Math.min(a, b) - h * h * k * 0.25;
+    }
+
+    // Distance from point P to line segment AB
+    function sdCapsule(p, a, b, r) {
+      const pa = new THREE.Vector3().subVectors(p, a);
+      const ba = new THREE.Vector3().subVectors(b, a);
+      const h = Math.max(0.0, Math.min(1.0, pa.dot(ba) / ba.lengthSq()));
+      return pa.sub(ba.multiplyScalar(h)).length() - r;
+    }
+
+    // Evaluates the smooth macro ferrofluid SDF at world point P (used to verify conductive bridges)
+    function evaluateMacroFerrofluidSDF(p) {
+      // 1. Base liquid ferrofluid reservoir at the bottom of the optical prism
+      let d = p.y - PRISM.poolFloorY;
+
+      // 2. Magnetic dipole attraction domes + vertical rising columns from reservoir
+      for (let i = 0; i < DIPOLES.length; i++) {
+        const dip = DIPOLES[i];
+        const normS = dip.strength / 650.0;
+        if (normS <= 0.02) continue;
+
+        const blobRadius = 0.26 + normS * 0.42;
+        const dBlob = p.distanceTo(dip.pos) - blobRadius;
+
+        // Rising meniscus column connecting reservoir floor to elevated dipole
+        const basePt = new THREE.Vector3(dip.pos.x, PRISM.poolFloorY - 0.1, dip.pos.z);
+        const colRadius = 0.11 + normS * 0.24;
+        const dColumn = sdCapsule(p, basePt, dip.pos, colRadius);
+
+        const dMag = smin(dBlob, dColumn, 0.52);
+        d = smin(d, dMag, 0.48);
+      }
+
+      // 3. Flux catenary filaments bridging between nearby strong dipoles and sensor nodes
+      for (let i = 0; i < DIPOLES.length; i++) {
+        const dA = DIPOLES[i];
+        const sA = dA.strength / 650.0;
+        if (sA < 0.18) continue;
+
+        // Bridge dipole -> nearby sensor nodes
+        for (let n = 0; n < NODES.length; n++) {
+          const nodePos = NODES[n].pos;
+          const dist = dA.pos.distanceTo(nodePos);
+          const reach = 0.85 + sA * 1.45;
+          if (dist < reach) {
+            const thickness = (0.14 + sA * 0.16) * (1.0 - dist / (reach * 1.18));
+            if (thickness > 0.02) {
+              const dTendril = sdCapsule(p, dA.pos, nodePos, thickness);
+              d = smin(d, dTendril, 0.36);
+            }
+          }
+        }
+
+        // Bridge dipole <-> dipole flux filaments (especially strong between opposite polarities)
+        for (let j = i + 1; j < DIPOLES.length; j++) {
+          const dB = DIPOLES[j];
+          const sB = dB.strength / 650.0;
+          if (sB < 0.18) continue;
+          const dist = dA.pos.distanceTo(dB.pos);
+          const polarityBonus = (dA.polarity !== dB.polarity) ? 1.22 : 0.92;
+          const reach = (1.1 + (sA + sB) * 1.15) * polarityBonus;
+          if (dist < reach) {
+            const thickness = (0.12 + Math.min(sA, sB) * 0.20) * (1.0 - dist / (reach * 1.15));
+            if (thickness > 0.02) {
+              const dBridge = sdCapsule(p, dA.pos, dB.pos, thickness);
+              d = smin(d, dBridge, 0.38);
+            }
+          }
+        }
+      }
+
+      return d;
+    }
+
+    // Verifies whether a continuous conductive ferrofluid bridge exists between Node A and Node B
+    function checkSpanConductivity(nodeA, nodeB) {
+      const samples = 14;
+      const pt = new THREE.Vector3();
+      let maxSdf = -999;
+      for (let i = 1; i < samples; i++) {
+        const t = i / samples;
+        pt.lerpVectors(nodeA.pos, nodeB.pos, t);
+        // Allow natural catenary sag or upward arch
+        const sdf = evaluateMacroFerrofluidSDF(pt);
+        if (sdf > maxSdf) maxSdf = sdf;
+      }
+      // Connected if the entire path lies inside or within 0.08m of the ferrofluid surface
+      const connected = maxSdf <= 0.08;
+      const integrity = Math.max(0, Math.min(1, 1.0 - (maxSdf - 0.02) / 0.45));
+      return { connected, integrity };
+    }
+
+    // =========================================================================
+    // 5. FULL-PRISM GLSL RAYMARCHED FERROFLUID + ROSENSWEIG SPIKE SHADER
+    // =========================================================================
+    // Renders the hyper-realistic spiked ferrofluid inside the prism volume with
+    // true depth writing (`gl_FragDepth`) so Three.js glass, nodes, drone, and
+    // magnetic field lines occlude and intersect seamlessly!
+    const ferroUniforms = {
+      uTime: { value: 0 },
+      uDipolePos: { value: DIPOLES.map(d => d.pos) },
+      uDipoleParams: { value: DIPOLES.map(d => new THREE.Vector3(d.strength / 650.0, d.polarity, 0)) },
+      uNodePos: { value: NODES.map(n => n.pos) },
+      uNodeActive: { value: [1, 0, 0, 0, 0] },
+      uPrismHalf: { value: new THREE.Vector3(PRISM.halfW - 0.08, PRISM.halfH - 0.08, PRISM.halfD - 0.08) },
+      uPoolFloorY: { value: PRISM.poolFloorY },
+      uStepCount: { value: 96 },
+      uViewProjMatrix: { value: new THREE.Matrix4() }
+    };
+
+    const ferroVertexShader = /* glsl */`
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `;
+
+    const ferroFragmentShader = /* glsl */`
+      precision highp float;
+
+      uniform float uTime;
+      uniform vec3 uDipolePos[4];
+      uniform vec3 uDipoleParams[4]; // x = normStrength (0..1), y = polarity (+1/-1)
+      uniform vec3 uNodePos[5];
+      uniform float uNodeActive[5];
+      uniform vec3 uPrismHalf;
+      uniform float uPoolFloorY;
+      uniform int uStepCount;
+      uniform mat4 uViewProjMatrix;
+
+      varying vec3 vWorldPos;
+
+      float smin(float a, float b, float k) {
+        float h = max(k - abs(a - b), 0.0) / k;
+        return min(a, b) - h * h * k * 0.25;
+      }
+
+      float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+        vec3 pa = p - a;
+        vec3 ba = b - a;
+        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        return length(pa - ba * h) - r;
+      }
+
+      // Compute local magnetic vector B(p) and scalar intensity |B|
+      vec3 computeMagneticField(vec3 p, out float fieldMag) {
+        vec3 B = vec3(0.0);
+        for (int i = 0; i < 4; i++) {
+          float s = uDipoleParams[i].x;
+          float pol = uDipoleParams[i].y;
+          if (s > 0.01) {
+            vec3 r = p - uDipolePos[i];
+            float dist2 = dot(r, r) + 0.08;
+            float dist = sqrt(dist2);
+            vec3 rHat = r / dist;
+            // Dipole moment oriented vertically along Y * polarity
+            vec3 m = vec3(0.0, pol * s * 2.2, 0.0);
+            vec3 bDip = (3.0 * rHat * dot(m, rHat) - m) / (dist2 * dist);
+            B += bDip;
+          }
+        }
+        fieldMag = length(B);
+        return fieldMag > 0.0001 ? (B / fieldMag) : vec3(0.0, 1.0, 0.0);
+      }
+
+      // Macro ferrofluid SDF (reservoir + magnetic attraction blobs + catenary bridges)
+      float mapMacroFerrofluid(vec3 p) {
+        // Gentle mineral-oil surface ripples on the reservoir
+        float ripple = sin(p.x * 3.2 + uTime * 1.8) * cos(p.z * 3.5 - uTime * 1.4) * 0.018;
+        float d = p.y - (uPoolFloorY + ripple);
+
+        // Dipole domes & vertical columns
+        for (int i = 0; i < 4; i++) {
+          float s = uDipoleParams[i].x;
+          if (s <= 0.02) continue;
+
+          vec3 dPos = uDipolePos[i];
+          float blobR = 0.26 + s * 0.42;
+          float dBlob = length(p - dPos) - blobR;
+
+          vec3 basePt = vec3(dPos.x, uPoolFloorY - 0.1, dPos.z);
+          float colR = 0.11 + s * 0.24;
+          float dCol = sdCapsule(p, basePt, dPos, colR);
+
+          d = smin(d, smin(dBlob, dCol, 0.52), 0.48);
+        }
+
+        // Flux filaments connecting dipoles to sensor nodes & opposite-polarity dipoles
+        for (int i = 0; i < 4; i++) {
+          float sA = uDipoleParams[i].x;
+          if (sA < 0.18) continue;
+          vec3 pA = uDipolePos[i];
+
+          for (int n = 0; n < 5; n++) {
+            vec3 nPos = uNodePos[n];
+            float dist = length(pA - nPos);
+            float reach = 0.85 + sA * 1.45;
+            if (dist < reach) {
+              float thick = (0.14 + sA * 0.16) * (1.0 - dist / (reach * 1.18));
+              if (thick > 0.02) {
+                d = smin(d, sdCapsule(p, pA, nPos, thick), 0.36);
+              }
+            }
+          }
+
+          for (int j = 0; j < 4; j++) {
+            if (j <= i) continue;
+            float sB = uDipoleParams[j].x;
+            if (sB < 0.18) continue;
+            vec3 pB = uDipolePos[j];
+            float dist = length(pA - pB);
+            float polBonus = (uDipoleParams[i].y != uDipoleParams[j].y) ? 1.22 : 0.92;
+            float reach = (1.1 + (sA + sB) * 1.15) * polBonus;
+            if (dist < reach) {
+              float thick = (0.12 + min(sA, sB) * 0.20) * (1.0 - dist / (reach * 1.15));
+              if (thick > 0.02) {
+                d = smin(d, sdCapsule(p, pA, pB, thick), 0.38);
+              }
+            }
+          }
+        }
+
+        return d;
+      }
+
+      // Full SDF including Rosensweig Normal-Field Instability Spikes
+      float mapFerrofluid(vec3 p, out float spikeHeight) {
+        float dMacro = mapMacroFerrofluid(p);
+        spikeHeight = 0.0;
+
+        // Only evaluate high-frequency Rosensweig needle spikes near the surface (bounding optimization)
+        if (dMacro < 0.45) {
+          float bMag;
+          vec3 bDir = computeMagneticField(p, bMag);
+          float spikeIntensity = clamp((bMag - 0.18) * 0.65, 0.0, 1.0);
+
+          if (spikeIntensity > 0.01) {
+            // Project coordinates onto plane orthogonal to local magnetic field vector B
+            vec3 upRef = abs(bDir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            vec3 t1 = normalize(cross(bDir, upRef));
+            vec3 t2 = cross(bDir, t1);
+
+            vec2 uvField = vec2(dot(p, t1), dot(p, t2)) * 13.5;
+            // Hexagonal close-packed Rosensweig peak lattice
+            float h1 = sin(uvField.x + uTime * 1.5) * sin(uvField.y - uTime * 1.2);
+            float h2 = cos((uvField.x * 0.5 + uvField.y * 0.866) * 1.15);
+            float h3 = cos((-uvField.x * 0.5 + uvField.y * 0.866) * 1.15);
+            float lattice = max(0.0, (h1 + h2 + h3) * 0.333 + 0.35);
+
+            // Sharpen peaks into crisp needle cones (pow 3.2)
+            float needles = pow(lattice, 3.2) * spikeIntensity * 0.26;
+            spikeHeight = needles;
+            dMacro -= needles * 0.68;
+          }
+        }
+        return dMacro;
+      }
+
+      // Central difference normal estimation
+      vec3 calcNormal(vec3 p) {
+        float dummy;
+        vec2 e = vec2(0.0045, 0.0);
+        return normalize(vec3(
+          mapFerrofluid(p + e.xyy, dummy) - mapFerrofluid(p - e.xyy, dummy),
+          mapFerrofluid(p + e.yxy, dummy) - mapFerrofluid(p - e.yxy, dummy),
+          mapFerrofluid(p + e.yyx, dummy) - mapFerrofluid(p - e.yyx, dummy)
+        ));
+      }
+
+      // Ray-AABB intersection for the inner prism fluid volume
+      vec2 intersectPrismBox(vec3 ro, vec3 rd, vec3 boxHalf) {
+        vec3 invRd = 1.0 / rd;
+        vec3 t0 = (-boxHalf - ro) * invRd;
+        vec3 t1 = ( boxHalf - ro) * invRd;
+        vec3 tmin = min(t0, t1);
+        vec3 tmax = max(t0, t1);
+        float tNear = max(max(tmin.x, tmin.y), tmin.z);
+        float tFar  = min(min(tmax.x, tmax.y), tmax.z);
+        return vec2(max(tNear, 0.0), tFar);
+      }
+
+      // Obsidian-Chrome Ferrofluid Shading inside Clear Mineral Oil
+      vec3 shadeFerrofluid(vec3 p, vec3 rd, vec3 N, float spikeH) {
+        vec3 V = -rd;
+        vec3 R = reflect(rd, N);
+
+        // Schlick Fresnel (high oil-to-ferrofluid metallic reflectance)
+        float NdotV = max(dot(N, V), 0.001);
+        float fresnel = 0.78 + 0.22 * pow(1.0 - NdotV, 4.0);
+
+        // Synthetic optical laboratory reflection environment
+        float skyGrad = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 envColor = mix(vec3(0.02, 0.03, 0.06), vec3(0.16, 0.24, 0.36), pow(skyGrad, 2.0));
+
+        // Overhead optical strip reflection
+        float topBand = smoothstep(0.65, 0.96, R.y) * smoothstep(0.45, 0.0, abs(R.z));
+        envColor += vec3(0.85, 0.94, 1.0) * topBand * 1.15;
+
+        // Key light & Rim light specular highlights (dual-lobe oily chrome sheen)
+        vec3 L1 = normalize(vec3(0.35, 0.88, 0.45));
+        vec3 H1 = normalize(L1 + V);
+        float specSharp = pow(max(dot(N, H1), 0.0), 180.0) * 2.4;
+        float specBroad = pow(max(dot(N, H1), 0.0), 24.0) * 0.38;
+
+        vec3 L2 = normalize(vec3(-0.65, 0.45, -0.55));
+        vec3 H2 = normalize(L2 + V);
+        float specRim = pow(max(dot(N, H2), 0.0), 64.0) * 0.85;
+
+        // Ambient Occlusion in Rosensweig spike valleys (tips gleam bright, valleys dark obsidian)
+        float valleyAO = clamp(0.38 + spikeH * 4.2, 0.35, 1.18);
+
+        // Local illumination from glowing sensor nodes & dipole cores
+        vec3 localGlow = vec3(0.0);
+        for (int n = 0; n < 5; n++) {
+          vec3 toNode = uNodePos[n] - p;
+          float d2 = dot(toNode, toNode) + 0.15;
+          vec3 lDir = normalize(toNode);
+          float diff = max(dot(N, lDir), 0.0);
+          float specN = pow(max(dot(N, normalize(lDir + V)), 0.0), 48.0);
+          vec3 nCol = uNodeActive[n] > 0.5 ? vec3(0.12, 0.92, 1.0) : vec3(1.0, 0.68, 0.18);
+          localGlow += nCol * (diff * 0.45 + specN * 1.35) / d2;
+        }
+
+        for (int i = 0; i < 4; i++) {
+          float s = uDipoleParams[i].x;
+          if (s > 0.05) {
+            vec3 toDip = uDipolePos[i] - p;
+            float d2 = dot(toDip, toDip) + 0.25;
+            vec3 dCol = uDipoleParams[i].y > 0.0 ? vec3(0.98, 0.35, 0.45) : vec3(0.22, 0.72, 1.0);
+            localGlow += dCol * s * 0.45 / d2;
+          }
+        }
+
+        vec3 baseObsidian = vec3(0.025, 0.032, 0.048) * valleyAO;
+        vec3 color = baseObsidian + envColor * fresnel * valleyAO;
+        color += vec3(0.95, 0.98, 1.0) * (specSharp + specBroad);
+        color += vec3(0.45, 0.78, 1.0) * specRim;
+        color += localGlow * valleyAO;
+
+        // Subtle mineral-oil depth attenuation
+        return color;
+      }
+
+      void main() {
+        vec3 ro = cameraPosition;
+        vec3 rd = normalize(vWorldPos - cameraPosition);
+
+        vec2 hitBox = intersectPrismBox(ro, rd, uPrismHalf);
+        if (hitBox.x > hitBox.y) discard;
+
+        float t = hitBox.x;
+        float tMax = hitBox.y;
+        bool hit = false;
+        float finalSpikeH = 0.0;
+
+        for (int i = 0; i < 128; i++) {
+          if (i >= uStepCount || t > tMax) break;
+          vec3 p = ro + rd * t;
+          float d = mapFerrofluid(p, finalSpikeH);
+          if (d < 0.0022) {
+            hit = true;
+            break;
+          }
+          t += max(d * 0.72, 0.008);
+        }
+
+        if (!hit) discard;
+
+        vec3 hitPos = ro + rd * t;
+        vec3 N = calcNormal(hitPos);
+        vec3 col = shadeFerrofluid(hitPos, rd, N, finalSpikeH);
+
+        // Write accurate clip-space depth so Three.js meshes intersect cleanly!
+        vec4 clipPos = uViewProjMatrix * vec4(hitPos, 1.0);
+        float ndcDepth = clipPos.z / clipPos.w;
+        gl_FragDepth = ndcDepth * 0.5 + 0.5;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // Proxy bounding box mesh rendered from BackSide so raymarching runs whether camera is outside or inside prism
+    const ferroVolumeGeo = new THREE.BoxGeometry(
+      PRISM.halfW * 2 - 0.12,
+      PRISM.halfH * 2 - 0.12,
+      PRISM.halfD * 2 - 0.12
+    );
+    const ferroMat = new THREE.ShaderMaterial({
+      uniforms: ferroUniforms,
+      vertexShader: ferroVertexShader,
+      fragmentShader: ferroFragmentShader,
+      side: THREE.BackSide
+    });
+    const ferroVolumeMesh = new THREE.Mesh(ferroVolumeGeo, ferroMat);
+    ferroVolumeMesh.renderOrder = 1;
+    scene.add(ferroVolumeMesh);
+
+    // =========================================================================
+    // 6. OPTICAL BOROSILICATE GLASS PRISM CHAMBER & LAB PEDESTAL
+    // =========================================================================
+    const prismGroup = new THREE.Group();
+    scene.add(prismGroup);
+
+    // Anodized Titanium & Brass Optical Frame Struts along the 12 prism edges
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2532,
+      roughness: 0.25,
+      metalness: 0.92
+    });
+    const brassAccentMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a348,
+      roughness: 0.22,
+      metalness: 0.95
+    });
+
+    const w = PRISM.halfW * 2;
+    const h = PRISM.halfH * 2;
+    const d = PRISM.halfD * 2;
+    const strutT = 0.09;
+
+    // 4 Horizontal X-beams, 4 Z-beams, 4 Vertical Y-pillars
+    [[-PRISM.halfH, -PRISM.halfD], [-PRISM.halfH, PRISM.halfD], [PRISM.halfH, -PRISM.halfD], [PRISM.halfH, PRISM.halfD]].forEach(([sy, sz]) => {
+      const beamX = new THREE.Mesh(new THREE.BoxGeometry(w + strutT, strutT, strutT), frameMat);
+      beamX.position.set(0, sy, sz);
+      prismGroup.add(beamX);
+    });
+    [[-PRISM.halfW, -PRISM.halfH], [-PRISM.halfW, PRISM.halfH], [PRISM.halfW, -PRISM.halfH], [PRISM.halfW, PRISM.halfH]].forEach(([sx, sy]) => {
+      const beamZ = new THREE.Mesh(new THREE.BoxGeometry(strutT, strutT, d + strutT), frameMat);
+      beamZ.position.set(sx, sy, 0);
+      prismGroup.add(beamZ);
+    });
+    [[-PRISM.halfW, -PRISM.halfD], [-PRISM.halfW, PRISM.halfD], [PRISM.halfW, -PRISM.halfD], [PRISM.halfW, PRISM.halfD]].forEach(([sx, sz]) => {
+      const postY = new THREE.Mesh(new THREE.BoxGeometry(strutT, h + strutT, strutT), brassAccentMat);
+      postY.position.set(sx, 0, sz);
+      prismGroup.add(postY);
+    });
+
+    // Dark Optical Base Plinth underneath the glass prism
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.65, 0.42, d + 0.65),
+      new THREE.MeshStandardMaterial({ color: 0x0a0d14, roughness: 0.32, metalness: 0.85 })
+    );
+    plinth.position.set(0, -PRISM.halfH - 0.22, 0);
+    prismGroup.add(plinth);
+
+    // Subtle Optical Calibration Grid etched onto the rear glass wall (z = -PRISM.halfD)
+    function createOpticalEtchTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 1024, 512);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let x = 64; x < 1024; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+      }
+      for (let y = 64; y < 512; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+      }
+      // Center optical crosshair & millimeter scale ticks
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.beginPath(); ctx.arc(512, 256, 90, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(512, 256, 180, 0, Math.PI * 2); ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const rearEtchPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.15, h - 0.15),
+      new THREE.MeshBasicMaterial({ map: createOpticalEtchTexture(), transparent: true, depthWrite: false })
+    );
+    rearEtchPlane.position.set(0, 0, -PRISM.halfD + 0.01);
+    prismGroup.add(rearEtchPlane);
+
+    // Translucent Borosilicate Glass Walls with Fresnel Specular Sheen
+    const glassWallMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      roughness: 0.04,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.11,
+      ior: 1.51,
+      reflectivity: 0.95,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const glassBox = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glassWallMat);
+    glassBox.renderOrder = 4;
+    prismGroup.add(glassBox);
+
+    // =========================================================================
+    // 7. GOLD-ANODIZED SENSOR NODES, CONDUIT BEAMS & INTERACTIVE 3D DIPOLES
+    // =========================================================================
+    const nodeMeshes = [];
+    const clickableTargets = [];
+
+    NODES.forEach((node, idx) => {
+      const g = new THREE.Group();
+      g.position.copy(node.pos);
+
+      // Gold-anodized sensor housing ring
+      const torus = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.036, 16, 40), brassAccentMat);
+      g.add(torus);
+
+      // Inner vertical stabilizer stem anchored to prism floor
+      const stemHeight = node.pos.y - (-PRISM.halfH);
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.035, stemHeight, 12),
+        frameMat
+      );
+      stem.position.y = -stemHeight * 0.5 - 0.22;
+      g.add(stem);
+
+      // Emissive status core sphere (Amber = Unlinked, Cyan/Emerald = Conductive)
+      const isInitial = idx === 0;
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: isInitial ? 0x22d3ee : 0xf59e0b
+      });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 24), coreMat);
+      core.userData = { type: 'node', nodeId: idx };
+      g.add(core);
+      clickableTargets.push(core);
+
+      // Outer diagnostic halo ring
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: isInitial ? 0x22d3ee : 0xf59e0b,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+      });
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.34, 36), haloMat);
+      g.add(halo);
+
+      scene.add(g);
+      nodeMeshes.push({ group: g, torus, core, coreMat, halo, haloMat });
+    });
+
+    // Glowing Conduit Energy Arcs between consecutive nodes (visible when bridge locks!)
+    const edgeVisuals = EDGES.map((edge) => {
+      const a = NODES[edge.a].pos;
+      const b = NODES[edge.b].pos;
+      const dist = a.distanceTo(b);
+      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+
+      const tubeGeo = new THREE.CylinderGeometry(0.025, 0.025, dist, 12, 1, true);
+      tubeGeo.rotateX(Math.PI / 2);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      mesh.position.copy(mid);
+      mesh.lookAt(b);
+      scene.add(mesh);
+      return { mesh, tubeMat };
+    });
+
+    // Interactive 3D Magnetic Dipole Handles (Draggable in 3D space!)
+    const dipoleHandles = [];
+    DIPOLES.forEach((dip, idx) => {
+      const g = new THREE.Group();
+      g.position.copy(dip.pos);
+
+      const isNorth = dip.polarity > 0;
+      const colHex = isNorth ? 0xf43f5e : 0x38bdf8;
+
+      // Magnetic coil torus
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: colHex,
+        emissive: colHex,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+        metalness: 0.8
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.028, 14, 36), ringMat);
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+
+      // Invisible generous hit-sphere for effortless mouse/touch raycast dragging
+      const hitMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 16, 16),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.userData = { type: 'dipole', dipoleId: idx };
+      g.add(hitMesh);
+      clickableTargets.push(hitMesh);
+
+      // Selection indicator bracket ring
+      const selRingMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: idx === state.selectedDipole ? 0.9 : 0.0,
+        side: THREE.DoubleSide
+      });
+      const selRing = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.31, 32), selRingMat);
+      selRing.rotation.x = Math.PI / 2;
+      g.add(selRing);
+
+      scene.add(g);
+      dipoleHandles.push({ group: g, ring, ringMat, selRingMat, hitMesh });
+    });
+
+    // =========================================================================
+    // 8. 3D MAGNETIC FIELD FLUX STREAMLINES & SUSPENDED MINERAL OIL PARTICLES
+    // =========================================================================
+    const NUM_STREAMLINES = 36;
+    const STREAM_STEPS = 28;
+    const fluxLineGeo = new THREE.BufferGeometry();
+    const fluxPositions = new Float32Array(NUM_STREAMLINES * (STREAM_STEPS - 1) * 2 * 3);
+    fluxLineGeo.setAttribute('position', new THREE.BufferAttribute(fluxPositions, 3));
+
+    const fluxLineMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const fluxLinesMesh = new THREE.LineSegments(fluxLineGeo, fluxLineMat);
+    scene.add(fluxLinesMesh);
+
+    function computeFieldVectorJS(p, outVec) {
+      outVec.set(0, 0, 0);
+      for (let i = 0; i < DIPOLES.length; i++) {
+        const dip = DIPOLES[i];
+        const s = dip.strength / 650.0;
+        if (s <= 0.01) continue;
+        const rx = p.x - dip.pos.x;
+        const ry = p.y - dip.pos.y;
+        const rz = p.z - dip.pos.z;
+        const d2 = rx * rx + ry * ry + rz * rz + 0.08;
+        const invD3 = 1.0 / (d2 * Math.sqrt(d2));
+        const mY = dip.polarity * s * 2.2;
+        const dotMR = mY * (ry / Math.sqrt(d2));
+        const rHatX = rx / Math.sqrt(d2);
+        const rHatY = ry / Math.sqrt(d2);
+        const rHatZ = rz / Math.sqrt(d2);
+
+        outVec.x += (3.0 * rHatX * dotMR) * invD3;
+        outVec.y += (3.0 * rHatY * dotMR - mY) * invD3;
+        outVec.z += (3.0 * rHatZ * dotMR) * invD3;
+      }
+      return outVec;
+    }
+
+    function updateFluxStreamlines() {
+      if (!state.showFluxLines) return;
+      const posAttr = fluxLineGeo.attributes.position.array;
+      let cursor = 0;
+      const p = new THREE.Vector3();
+      const bVec = new THREE.Vector3();
+
+      for (let s = 0; s < NUM_STREAMLINES; s++) {
+        const dip = DIPOLES[s % DIPOLES.length];
+        const ringIdx = Math.floor(s / DIPOLES.length);
+        const angle = (ringIdx / (NUM_STREAMLINES / DIPOLES.length)) * Math.PI * 2 + state.time * 0.25;
+        const rad = 0.24;
+
+        p.set(
+          dip.pos.x + Math.cos(angle) * rad,
+          dip.pos.y + dip.polarity * 0.12,
+          dip.pos.z + Math.sin(angle) * rad
+        );
+
+        for (let step = 0; step < STREAM_STEPS - 1; step++) {
+          const x0 = p.x, y0 = p.y, z0 = p.z;
+          computeFieldVectorJS(p, bVec);
+          if (bVec.lengthSq() > 0.0001) {
+            bVec.normalize().multiplyScalar(0.16 * dip.polarity);
+            p.add(bVec);
+          }
+          // Clamp inside prism walls
+          p.x = Math.max(-PRISM.halfW + 0.15, Math.min(PRISM.halfW - 0.15, p.x));
+          p.y = Math.max(PRISM.poolFloorY, Math.min(PRISM.halfH - 0.15, p.y));
+          p.z = Math.max(-PRISM.halfD + 0.15, Math.min(PRISM.halfD - 0.15, p.z));
+
+          posAttr[cursor++] = x0; posAttr[cursor++] = y0; posAttr[cursor++] = z0;
+          posAttr[cursor++] = p.x; posAttr[cursor++] = p.y; posAttr[cursor++] = p.z;
+        }
+      }
+      fluxLineGeo.attributes.position.needsUpdate = true;
+    }
+
+    // Suspended Microscopic Mineral-Oil Bubbles / Particulates
+    const bubbleCount = 260;
+    const bubblePositions = new Float32Array(bubbleCount * 3);
+    for (let i = 0; i < bubbleCount; i++) {
+      bubblePositions[i * 3 + 0] = (Math.random() - 0.5) * (PRISM.halfW * 1.9);
+      bubblePositions[i * 3 + 1] = (Math.random() - 0.5) * (PRISM.halfH * 1.85);
+      bubblePositions[i * 3 + 2] = (Math.random() - 0.5) * (PRISM.halfD * 1.9);
+    }
+    const bubbleGeo = new THREE.BufferGeometry();
+    bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
+    const bubbleMat = new THREE.PointsMaterial({
+      color: 0xbae6fd,
+      size: 0.032,
+      transparent: true,
+      opacity: 0.42
+    });
+    const bubblePoints = new THREE.Points(bubbleGeo, bubbleMat);
+    scene.add(bubblePoints);
+
+    // =========================================================================
+    // 9. MICRO-PROBE DRONE MESH & PRISM LIGHTING
+    // =========================================================================
+    const droneGroup = new THREE.Group();
+    droneGroup.position.copy(state.dronePos);
+    scene.add(droneGroup);
+
+    const droneHull = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14, 2),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.9 })
+    );
+    droneHull.scale.set(1.3, 0.65, 1.3);
+    droneGroup.add(droneHull);
+
+    const droneRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.21, 0.018, 12, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    droneRing.rotation.x = Math.PI / 2;
+    droneGroup.add(droneRing);
+
+    const droneLight = new THREE.PointLight(0x38bdf8, 4.5, 4.5, 1.6);
+    droneGroup.add(droneLight);
+
+    // Studio Lighting around the Prism
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.1);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(4, 9, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 10. RAYCASTING (3D DIPOLE DRAGGING & NODE CLICK NAVIGATION) & HUD WIRING
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const intersectPt = new THREE.Vector3();
+
+    const toastBanner = document.getElementById('toast-banner');
+    const toastText = document.getElementById('toast-text');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastText.textContent = msg;
+      toastBanner.classList.remove('opacity-0', '-translate-y-2');
+      toastBanner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBanner.classList.add('opacity-0', '-translate-y-2');
+        toastBanner.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    const sliderStrength = document.getElementById('slider-strength');
+    const valStrength = document.getElementById('val-strength');
+    const sliderHeight = document.getElementById('slider-height');
+    const valHeight = document.getElementById('val-height');
+    const btnPolarity = document.getElementById('btn-polarity');
+    const dipoleTabs = document.querySelectorAll('.dip-tab');
+
+    function syncDipoleInspectorUI() {
+      const dip = DIPOLES[state.selectedDipole];
+      dipoleTabs.forEach((tab, idx) => {
+        const active = idx === state.selectedDipole;
+        tab.className = active
+          ? 'dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-cyan-500/25 border border-cyan-400/50 text-white cursor-pointer'
+          : 'dip-tab px-2.5 py-1 rounded-lg text-xs mono font-semibold bg-white/5 border border-white/10 text-slate-400 cursor-pointer';
+      });
+
+      dipoleHandles.forEach((dh, idx) => {
+        dh.selRingMat.opacity = idx === state.selectedDipole ? 0.92 : 0.0;
+      });
+
+      sliderStrength.value = dip.strength;
+      valStrength.textContent = `${Math.round(dip.strength)} mT`;
+
+      sliderHeight.value = dip.pos.y.toFixed(2);
+      valHeight.textContent = `${dip.pos.y >= 0 ? '+' : ''}${dip.pos.y.toFixed(2)} m`;
+
+      const isNorth = dip.polarity > 0;
+      btnPolarity.textContent = isNorth ? 'POLARITY: +N NORTH' : 'POLARITY: -S SOUTH';
+      btnPolarity.className = isNorth
+        ? 'px-3 py-1 rounded-lg text-xs mono font-semibold bg-rose-500/20 border border-rose-400/45 text-rose-200 hover:brightness-110 transition-all cursor-pointer'
+        : 'px-3 py-1 rounded-lg text-xs mono font-semibold bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 hover:brightness-110 transition-all cursor-pointer';
+    }
+
+    dipoleTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.selectedDipole = parseInt(tab.dataset.dip, 10);
+        syncDipoleInspectorUI();
+      });
+    });
+
+    sliderStrength.addEventListener('input', (e) => {
+      const dip = DIPOLES[state.selectedDipole];
+      dip.strength = parseFloat(e.target.value);
+      valStrength.textContent = `${Math.round(dip.strength)} mT`;
+    });
+
+    sliderHeight.addEventListener('input', (e) => {
+      const dip = DIPOLES[state.selectedDipole];
+      dip.pos.y = parseFloat(e.target.value);
+      valHeight.textContent = `${dip.pos.y >= 0 ? '+' : ''}${dip.pos.y.toFixed(2)} m`;
+    });
+
+    btnPolarity.addEventListener('click', () => {
+      const dip = DIPOLES[state.selectedDipole];
+      dip.polarity *= -1;
+      const colHex = dip.polarity > 0 ? 0xf43f5e : 0x38bdf8;
+      dipoleHandles[state.selectedDipole].ringMat.color.setHex(colHex);
+      dipoleHandles[state.selectedDipole].ringMat.emissive.setHex(colHex);
+      syncDipoleInspectorUI();
+    });
+
+    // Presets
+    function applyDipolePreset(configs, label) {
+      configs.forEach((cfg, idx) => {
+        DIPOLES[idx].pos.set(cfg.x, cfg.y, cfg.z);
+        DIPOLES[idx].strength = cfg.s;
+        DIPOLES[idx].polarity = cfg.p;
+        const colHex = cfg.p > 0 ? 0xf43f5e : 0x38bdf8;
+        dipoleHandles[idx].ringMat.color.setHex(colHex);
+        dipoleHandles[idx].ringMat.emissive.setHex(colHex);
+      });
+      syncDipoleInspectorUI();
+      showToast(`PRESET LOADED: ${label.toUpperCase()}`);
+    }
+
+    document.getElementById('preset-sculpt').addEventListener('click', () => {
+      applyDipolePreset([
+        { x: -2.50, y: -0.25, z:  0.15, s: 380, p:  1 },
+        { x: -0.75, y:  0.10, z: -0.20, s: 320, p: -1 },
+        { x:  1.10, y: -0.35, z:  0.25, s: 350, p:  1 },
+        { x:  2.75, y:  0.05, z: -0.10, s: 310, p: -1 }
+      ], 'Free Rosensweig Sculpt');
+    });
+
+    document.getElementById('preset-partial').addEventListener('click', () => {
+      applyDipolePreset([
+        { x: -2.40, y: -0.15, z:  0.00, s: 540, p:  1 },
+        { x: -0.50, y:  0.38, z:  0.02, s: 560, p: -1 },
+        { x:  1.45, y: -0.45, z:  0.10, s: 240, p:  1 },
+        { x:  2.95, y: -0.40, z: -0.10, s: 220, p: -1 }
+      ], 'Twin Spiked Arches');
+    });
+
+    document.getElementById('preset-full-nexus').addEventListener('click', () => {
+      applyDipolePreset([
+        { x: -2.40, y: -0.15, z:  0.00, s: 560, p:  1 },
+        { x: -0.50, y:  0.36, z:  0.02, s: 580, p: -1 },
+        { x:  1.30, y:  0.34, z:  0.05, s: 580, p:  1 },
+        { x:  2.85, y:  0.38, z: -0.18, s: 560, p: -1 }
+      ], 'Full Nexus Conductive Conduit');
+    });
+
+    // Pointer Interaction for 3D Dipole Dragging & Node Auto-Glide
+    function updatePointerNDC(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.started) return;
+      updatePointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(clickableTargets, false);
+
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        if (hitObj.userData.type === 'dipole') {
+          const idx = hitObj.userData.dipoleId;
+          state.selectedDipole = idx;
+          state.draggingDipoleIdx = idx;
+          controls.enabled = false;
+          syncDipoleInspectorUI();
+
+          // Drag on horizontal/camera-facing plane passing through the selected dipole
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          camDir.y = 0.25;
+          camDir.normalize();
+          state.dragPlane.setFromNormalAndCoplanarPoint(camDir, DIPOLES[idx].pos);
+        } else if (hitObj.userData.type === 'node') {
+          const nId = hitObj.userData.nodeId;
+          if (NODES[nId].reached) {
+            state.droneTargetNode = nId;
+            showToast(`AUTO-GLIDING DRONE TO ${NODES[nId].name.toUpperCase()}`);
+          } else {
+            showToast(`${NODES[nId].name.toUpperCase()} UNLINKED — SCULPT FERROFLUID BRIDGE FIRST`);
+          }
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (state.draggingDipoleIdx === -1) return;
+      updatePointerNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (raycaster.ray.intersectPlane(state.dragPlane, intersectPt)) {
+        const dip = DIPOLES[state.draggingDipoleIdx];
+        dip.pos.x = Math.max(-PRISM.halfW + 0.45, Math.min(PRISM.halfW - 0.45, intersectPt.x));
+        dip.pos.y = Math.max(-1.10, Math.min(PRISM.halfH - 0.45, intersectPt.y));
+        dip.pos.z = Math.max(-PRISM.halfD + 0.45, Math.min(PRISM.halfD - 0.45, intersectPt.z));
+        syncDipoleInspectorUI();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (state.draggingDipoleIdx !== -1) {
+        state.draggingDipoleIdx = -1;
+        controls.enabled = true;
+      }
+    });
+
+    // Auto-Glide to Next Linked Node Button
+    document.getElementById('btn-auto-advance').addEventListener('click', () => {
+      // Find furthest reached node ahead of current drone position
+      let target = -1;
+      for (let i = NODES.length - 1; i >= 0; i--) {
+        if (NODES[i].reached && i !== state.currentNodeId) {
+          target = i;
+          break;
+        }
+      }
+      if (target !== -1) {
+        state.droneTargetNode = target;
+        showToast(`GLIDING ALONG MAGNETIC CONDUIT TO ${NODES[target].name.toUpperCase()}`);
+      } else {
+        showToast('NO NEW LINKED NODES — BRIDGE THE NEXT SPAN WITH DIPOLES');
+      }
+    });
+
+    // Entry Overlay Buttons
+    const entryOverlay = document.getElementById('entry-overlay');
+    function startPrismSim(enable4K = false) {
+      state.started = true;
+      if (enable4K) {
+        state.is4K = true;
+        updateResolution();
+        sync4KUI();
+      }
+      magAudio.init();
+      entryOverlay.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => { entryOverlay.style.display = 'none'; }, 700);
+    }
+    document.getElementById('btn-launch').addEventListener('click', () => startPrismSim(false));
+    document.getElementById('btn-launch-4k').addEventListener('click', () => startPrismSim(true));
+
+    // Top Bar Toggles
+    const btnFlux = document.getElementById('btn-flux');
+    btnFlux.addEventListener('click', () => {
+      state.showFluxLines = !state.showFluxLines;
+      fluxLinesMesh.visible = state.showFluxLines;
+      btnFlux.textContent = state.showFluxLines ? 'FLUX LINES: ON' : 'FLUX LINES: OFF';
+    });
+
+    const btn4K = document.getElementById('btn-4k');
+    const dot4K = document.getElementById('dot-4k');
+    const txt4K = document.getElementById('txt-4k');
+    function sync4KUI() {
+      if (state.is4K) {
+        txt4K.textContent = '4K UHD: ON';
+        txt4K.classList.add('text-cyan-300');
+        dot4K.classList.replace('bg-slate-500', 'bg-cyan-400');
+        dot4K.classList.add('shadow-[0_0_8px_#22d3ee]');
+      } else {
+        txt4K.textContent = '4K UHD: OFF';
+        txt4K.classList.remove('text-cyan-300');
+        dot4K.classList.replace('bg-cyan-400', 'bg-slate-500');
+        dot4K.classList.remove('shadow-[0_0_8px_#22d3ee]');
+      }
+    }
+    btn4K.addEventListener('click', () => {
+      state.is4K = !state.is4K;
+      updateResolution();
+      sync4KUI();
+      showToast(state.is4K ? '4K UHD INTERNAL RENDER TARGET ACTIVE (3840×2160)' : 'ADAPTIVE NATIVE DPR MODE');
+    });
+
+    const btnAudio = document.getElementById('btn-audio');
+    btnAudio.addEventListener('click', () => {
+      if (!magAudio.initialized) magAudio.init();
+      state.audioEnabled = !state.audioEnabled;
+      magAudio.setMuted(!state.audioEnabled);
+      btnAudio.textContent = state.audioEnabled ? 'AUDIO: ON' : 'AUDIO: MUTED';
+    });
+
+    const btnCamMode = document.getElementById('btn-cam-mode');
+    btnCamMode.addEventListener('click', () => {
+      state.cameraMode = state.cameraMode === 'ORBIT' ? 'FOLLOW' : 'ORBIT';
+      btnCamMode.textContent = `CAM: ${state.cameraMode}`;
+      showToast(`CAMERA MODE: ${state.cameraMode}`);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      state.keys[e.code] = true;
+      if (!state.started) return;
+      if (e.code === 'KeyF') btnFlux.click();
+      if (e.code === 'KeyC') btnCamMode.click();
+      if (e.code === 'Digit1') { state.selectedDipole = 0; syncDipoleInspectorUI(); }
+      if (e.code === 'Digit2') { state.selectedDipole = 1; syncDipoleInspectorUI(); }
+      if (e.code === 'Digit3') { state.selectedDipole = 2; syncDipoleInspectorUI(); }
+      if (e.code === 'Digit4') { state.selectedDipole = 3; syncDipoleInspectorUI(); }
+    });
+    window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+
+    // =========================================================================
+    // 11. MICRO-DRONE NAVIGATION & CONDUIT SOLVER
+    // =========================================================================
+    const nodePills = document.querySelectorAll('#node-pills [data-node]');
+    const conduitCountEl = document.getElementById('conduit-count');
+    const droneLocLabel = document.getElementById('drone-loc-label');
+    const missionStatusEl = document.getElementById('mission-status');
+    const nexusDot = document.getElementById('nexus-dot');
+
+    function updateConduitsAndNodes() {
+      let linkedSpans = 0;
+
+      // 1. Evaluate mathematical bridge continuity for each span
+      EDGES.forEach((edge, idx) => {
+        const res = checkSpanConductivity(NODES[edge.a], NODES[edge.b]);
+        if (res.connected && !edge.connected) {
+          magAudio.playConduitChime(idx);
+          showToast(`CONDUIT LINKED: ${NODES[edge.a].short} ↔ ${NODES[edge.b].short}`);
+        }
+        edge.connected = res.connected;
+        edge.integrity = res.integrity;
+        if (edge.connected) linkedSpans++;
+
+        // Animate glowing conduit arc
+        const ev = edgeVisuals[idx];
+        ev.tubeMat.opacity = edge.connected
+          ? (0.45 + 0.25 * Math.sin(state.time * 5.0 + idx))
+          : (edge.integrity * 0.14);
+      });
+
+      // 2. Propagate conductivity chain starting from Origin Node (id = 0)
+      NODES[0].reached = true;
+      for (let i = 1; i < NODES.length; i++) {
+        NODES[i].reached = NODES[i - 1].reached && EDGES[i - 1].connected;
+      }
+
+      // 3. Update Node Visuals & Top HUD Pills
+      NODES.forEach((node, idx) => {
+        const nm = nodeMeshes[idx];
+        const active = node.reached;
+        ferroUniforms.uNodeActive.value[idx] = active ? 1.0 : 0.0;
+
+        const targetColor = idx === 4 && active ? 0x34d399 : (active ? 0x22d3ee : 0xf59e0b);
+        nm.coreMat.color.setHex(targetColor);
+        nm.haloMat.color.setHex(targetColor);
+        nm.torus.rotation.y = state.time * (active ? 1.2 : 0.3) + idx;
+        nm.halo.lookAt(camera.position);
+
+        const pill = nodePills[idx];
+        if (pill) {
+          if (idx === 4 && active) {
+            pill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-300';
+          } else if (active) {
+            pill.className = 'px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300';
+          } else {
+            pill.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300';
+          }
+        }
+      });
+
+      conduitCountEl.textContent = `${linkedSpans} / 4 LINKED`;
+
+      if (NODES[4].reached && !state.nexusUnlocked) {
+        state.nexusUnlocked = true;
+        missionStatusEl.textContent = 'CORE NEXUS ENERGIZED — FULL PRISM CONDUIT ACTIVE';
+        nexusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]';
+        showToast('CORE NEXUS REACHED — ALL SENSOR NODES SYNCHRONIZED');
+      } else if (!NODES[4].reached) {
+        state.nexusUnlocked = false;
+        missionStatusEl.textContent = 'Bridge Nodes to Reach Core Nexus';
+        nexusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]';
+      }
+    }
+
+    function updateDroneNavigation(dt) {
+      if (!state.started) return;
+
+      // Q / E keyboard vertical lift for selected dipole
+      const dip = DIPOLES[state.selectedDipole];
+      if (state.keys['KeyQ']) {
+        dip.pos.y = Math.max(-1.10, dip.pos.y - 1.25 * dt);
+        syncDipoleInspectorUI();
+      }
+      if (state.keys['KeyE']) {
+        dip.pos.y = Math.min(PRISM.halfH - 0.45, dip.pos.y + 1.25 * dt);
+        syncDipoleInspectorUI();
+      }
+
+      // Manual WASD + Space/Shift micro-probe piloting
+      const move = new THREE.Vector3();
+      if (state.keys['KeyW'] || state.keys['ArrowUp']) move.z -= 1;
+      if (state.keys['KeyS'] || state.keys['ArrowDown']) move.z += 1;
+      if (state.keys['KeyA'] || state.keys['ArrowLeft']) move.x -= 1;
+      if (state.keys['KeyD'] || state.keys['ArrowRight']) move.x += 1;
+      if (state.keys['Space']) move.y += 1;
+      if (state.keys['ShiftLeft'] || state.keys['ShiftRight']) move.y -= 1;
+
+      if (move.lengthSq() > 0) {
+        state.droneTargetNode = null; // Manual flight cancels auto-glide
+        move.normalize().multiplyScalar(2.6);
+        state.droneVel.lerp(move, 1 - Math.exp(-8 * dt));
+      } else if (state.droneTargetNode !== null) {
+        const dest = NODES[state.droneTargetNode].pos.clone().add(new THREE.Vector3(0, 0.34, 0));
+        const toDest = dest.clone().sub(state.dronePos);
+        const dist = toDest.length();
+        if (dist < 0.06) {
+          state.dronePos.copy(dest);
+          state.droneVel.set(0, 0, 0);
+          state.droneTargetNode = null;
+        } else {
+          toDest.normalize().multiplyScalar(Math.min(3.2, dist * 4.5));
+          state.droneVel.lerp(toDest, 1 - Math.exp(-8 * dt));
+        }
+      } else {
+        state.droneVel.multiplyScalar(Math.exp(-7 * dt));
+      }
+
+      const nextPos = state.dronePos.clone().addScaledVector(state.droneVel, dt);
+      // Constrain drone inside the sealed glass prism
+      nextPos.x = Math.max(-PRISM.halfW + 0.35, Math.min(PRISM.halfW - 0.35, nextPos.x));
+      nextPos.y = Math.max(PRISM.poolFloorY + 0.25, Math.min(PRISM.halfH - 0.35, nextPos.y));
+      nextPos.z = Math.max(-PRISM.halfD + 0.35, Math.min(PRISM.halfD - 0.35, nextPos.z));
+
+      // Keep drone riding smoothly above or along conductive ferrofluid bridges
+      const sdf = evaluateMacroFerrofluidSDF(nextPos);
+      if (sdf < 0.14) {
+        nextPos.y += (0.14 - sdf) * 0.65;
+      }
+
+      state.dronePos.copy(nextPos);
+      droneGroup.position.set(
+        state.dronePos.x,
+        state.dronePos.y + Math.sin(state.time * 4.2) * 0.025,
+        state.dronePos.z
+      );
+      droneRing.rotation.z = state.time * 2.5;
+
+      // Detect nearest sensor node for telemetry readout
+      let closestId = 0;
+      let minD = 999;
+      NODES.forEach((n, idx) => {
+        const d = state.dronePos.distanceTo(n.pos);
+        if (d < minD) { minD = d; closestId = idx; }
+      });
+      state.currentNodeId = closestId;
+      droneLocLabel.textContent = minD < 0.85
+        ? `Docked: ${NODES[closestId].name}`
+        : `In Transit (${NODES[closestId].short})`;
+
+      if (state.cameraMode === 'FOLLOW') {
+        controls.target.lerp(state.dronePos, 0.08);
+      }
+    }
+
+    // =========================================================================
+    // 12. MAIN ANIMATION & 4K RENDER LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    syncDipoleInspectorUI();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      state.time += dt;
+
+      // Update GLSL raymarching uniforms
+      ferroUniforms.uTime.value = state.time;
+      let totalStrength = 0;
+      for (let i = 0; i < DIPOLES.length; i++) {
+        const dip = DIPOLES[i];
+        dipoleHandles[i].group.position.copy(dip.pos);
+        dipoleHandles[i].ring.rotation.z = state.time * 1.4 * dip.polarity;
+
+        ferroUniforms.uDipolePos.value[i].copy(dip.pos);
+        ferroUniforms.uDipoleParams.value[i].set(dip.strength / 650.0, dip.polarity, 0);
+        totalStrength += dip.strength;
+      }
+
+      // Adaptive raymarch step budget for high frame rate in 4K mode
+      ferroUniforms.uStepCount.value = state.is4K ? 84 : 104;
+
+      updateConduitsAndNodes();
+      updateDroneNavigation(dt);
+      updateFluxStreamlines();
+
+      // Gentle upward drift of micro-bubbles inside mineral oil
+      const bArr = bubbleGeo.attributes.position.array;
+      for (let i = 0; i < bubbleCount; i++) {
+        bArr[i * 3 + 1] += dt * 0.08;
+        if (bArr[i * 3 + 1] > PRISM.halfH - 0.15) {
+          bArr[i * 3 + 1] = -PRISM.halfH + 0.15;
+        }
+      }
+      bubbleGeo.attributes.position.needsUpdate = true;
+
+      const linkedCount = EDGES.filter(e => e.connected).length;
+      magAudio.update(totalStrength, linkedCount);
+
+      controls.update();
+      camera.updateMatrixWorld();
+      ferroUniforms.uViewProjMatrix.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      composer.render();
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>
