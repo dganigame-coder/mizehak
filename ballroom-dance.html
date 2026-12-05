@@ -206,28 +206,32 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Left: Nation & Couple Selector -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">1. Select Your Nation & Couple</h2>
-            <span class="text-xs text-slate-400">12 Nations Competing</span>
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">1. Select From All 195 World Nations</h2>
+            <span id="nation-count-badge" class="text-xs text-amber-200/80 font-semibold">195 Countries Available</span>
           </div>
-          <div id="country-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <!-- Instant Country Search Bar -->
+          <div class="relative">
+            <input id="input-country-search" type="text" placeholder="🔍 Search any country in the world (e.g., Israel, Italy, Brazil, Japan, France...)" class="w-full bg-black/50 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-300" />
+          </div>
+          <div id="country-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1">
             <!-- Populated dynamically by JS -->
           </div>
         </div>
 
-        <!-- Right: Customization & Tournament Format -->
-        <div class="lg:col-span-5 space-y-4 bg-black/35 rounded-2xl p-4 border border-amber-500/20">
-          <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">2. Couple & Gown Styling</h2>
+        <!-- Right: Customization & Your Role -->
+        <div class="lg:col-span-5 space-y-3.5 bg-black/35 rounded-2xl p-4 border border-amber-500/20">
+          <h2 class="font-display font-bold text-sm uppercase tracking-wider text-amber-300">2. Couple Styling & Your Role</h2>
           
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Leader Name</label>
-              <input id="input-leader" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" value="Lorenzo" />
+              <input id="input-leader" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-400" value="Lorenzo" />
             </div>
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Follower Name</label>
-              <input id="input-follower" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" value="Sofia" />
+              <input id="input-follower" type="text" maxlength="16" class="w-full bg-white/5 border border-amber-500/30 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-400" value="Sofia" />
             </div>
           </div>
 
@@ -238,22 +242,15 @@
             </div>
           </div>
 
-          <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs text-slate-300">
-            <div class="flex justify-between">
-              <span class="text-slate-400">Stage 1:</span>
-              <span class="font-semibold text-amber-200">World Qualifications (Top 8 Advance)</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Stage 2:</span>
-              <span class="font-semibold text-amber-200">Quarterfinals & Semifinals (1v1)</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Stage 3:</span>
-              <span class="font-semibold text-amber-200">Championship Grand Final</span>
-            </div>
+          <!-- Clear Explanation of Player Role -->
+          <div class="bg-amber-500/10 border border-amber-400/30 rounded-xl p-3 text-xs text-slate-200 space-y-1">
+            <div class="font-bold text-amber-300 uppercase tracking-wider text-[11px]">🎭 Your Role: Lead Choreographer & Dancer</div>
+            <p class="text-[11px] leading-relaxed text-slate-300">
+              You directly control your couple's live 3D choreography while <strong>rival nations dance alongside you</strong> on the floor! Hit each rhythmic cue on the beat to execute real moves—<strong>Sweeping Promenade</strong>, <strong>Tango Sway</strong>, <strong>360° Fleckerl Spins</strong>, and <strong>Dramatic Back-Bending Dips</strong>—to outscore rival couples before the 5 judges.
+            </p>
           </div>
 
-          <button id="btn-start-tournament" class="gold-btn w-full py-3.5 rounded-2xl font-display text-base tracking-wider uppercase mt-2 cursor-pointer">
+          <button id="btn-start-tournament" class="gold-btn w-full py-3 rounded-2xl font-display text-base tracking-wider uppercase cursor-pointer">
             Enter Grand Ballroom ✨
           </button>
         </div>
@@ -300,8 +297,8 @@
       <div id="rhythm-feedback" class="font-display font-black text-3xl sm:text-5xl tracking-wider opacity-0 transition-all duration-150 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
         PERFEKT!
       </div>
-      <div id="choreo-move-label" class="mt-1 px-3 py-1 rounded-full bg-black/50 border border-amber-400/30 text-amber-200 text-xs uppercase tracking-[0.2em]">
-        Natural Turn & Whisk
+      <div id="choreo-move-label" class="mt-1 px-4 py-1.5 rounded-full bg-black/65 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold uppercase tracking-[0.2em] shadow-lg">
+        Closed Ballroom Hold — Watch the Beat Ring!
       </div>
     </div>
 
@@ -425,22 +422,89 @@
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
     // =========================================================================
-    // 1. GLOBAL DATA: NATIONS, JUDGES, DANCE STYLES & GOWN PALETTES
+    // 1. GLOBAL DATA: ALL 195 WORLD NATIONS, JUDGES, DANCE STYLES & PALETTES
     // =========================================================================
-    const NATIONS = [
-      { id: 'ITA', country: 'Italy', flag: '🇮🇹', leader: 'Lorenzo', follower: 'Sofia', gown: '#c81d4e', skill: 93 },
-      { id: 'ARG', country: 'Argentina', flag: '🇦🇷', leader: 'Mateo', follower: 'Valentina', gown: '#1e6091', skill: 92 },
-      { id: 'AUT', country: 'Austria', flag: '🇦🇹', leader: 'Lukas', follower: 'Clara', gown: '#d4af37', skill: 91 },
-      { id: 'JPN', country: 'Japan', flag: '🇯🇵', leader: 'Haruto', follower: 'Aoi', gown: '#e05780', skill: 90 },
-      { id: 'POL', country: 'Poland', flag: '🇵🇱', leader: 'Jakub', follower: 'Zofia', gown: '#9b2226', skill: 89 },
-      { id: 'USA', country: 'United States', flag: '🇺🇸', leader: 'Julian', follower: 'Elena', gown: '#2b9348', skill: 88 },
-      { id: 'GBR', country: 'Great Britain', flag: '🇬🇧', leader: 'Arthur', follower: 'Victoria', gown: '#5e60ce', skill: 91 },
-      { id: 'BRA', country: 'Brazil', flag: '🇧🇷', leader: 'Rafael', follower: 'Isabela', gown: '#f77f00', skill: 87 },
-      { id: 'FRA', country: 'France', flag: '🇫🇷', leader: 'Camille', follower: 'Élodie', gown: '#7209b7', skill: 89 },
-      { id: 'ESP', country: 'Spain', flag: '🇪🇸', leader: 'Alejandro', follower: 'Carmen', gown: '#d62828', skill: 88 },
-      { id: 'DEU', country: 'Germany', flag: '🇩🇪', leader: 'Maximilian', follower: 'Hannah', gown: '#0077b6', skill: 87 },
-      { id: 'KOR', country: 'South Korea', flag: '🇰🇷', leader: 'Min-jun', follower: 'Seo-yeon', gown: '#ff4d6d', skill: 90 }
+    const FEATURED_COUPLES = {
+      IL: { leader: 'Noam', follower: 'Maya', gown: '#1d4ed8', skill: 92 },
+      IT: { leader: 'Lorenzo', follower: 'Sofia', gown: '#c81d4e', skill: 94 },
+      AR: { leader: 'Mateo', follower: 'Valentina', gown: '#0284c7', skill: 93 },
+      AT: { leader: 'Lukas', follower: 'Clara', gown: '#d4af37', skill: 92 },
+      JP: { leader: 'Haruto', follower: 'Aoi', gown: '#e05780', skill: 91 },
+      PL: { leader: 'Jakub', follower: 'Zofia', gown: '#9b2226', skill: 90 },
+      US: { leader: 'Julian', follower: 'Elena', gown: '#2b9348', skill: 90 },
+      GB: { leader: 'Arthur', follower: 'Victoria', gown: '#5e60ce', skill: 92 },
+      BR: { leader: 'Rafael', follower: 'Isabela', gown: '#f77f00', skill: 89 },
+      FR: { leader: 'Camille', follower: 'Élodie', gown: '#7209b7', skill: 91 },
+      ES: { leader: 'Alejandro', follower: 'Carmen', gown: '#d62828', skill: 90 },
+      DE: { leader: 'Maximilian', follower: 'Hannah', gown: '#0077b6', skill: 89 },
+      KR: { leader: 'Min-jun', follower: 'Seo-yeon', gown: '#ff4d6d', skill: 91 },
+      UA: { leader: 'Oleksandr', follower: 'Anastasiia', gown: '#eab308', skill: 91 },
+      CA: { leader: 'Liam', follower: 'Chloe', gown: '#dc2626', skill: 88 },
+      AU: { leader: 'Lachlan', follower: 'Sienna', gown: '#059669', skill: 89 }
+    };
+
+    const WORLD_COUNTRIES_RAW = [
+      ['AF','Afghanistan'],['AL','Albania'],['DZ','Algeria'],['AD','Andorra'],['AO','Angola'],
+      ['AG','Antigua and Barbuda'],['AR','Argentina'],['AM','Armenia'],['AU','Australia'],['AT','Austria'],
+      ['AZ','Azerbaijan'],['BS','Bahamas'],['BH','Bahrain'],['BD','Bangladesh'],['BB','Barbados'],
+      ['BY','Belarus'],['BE','Belgium'],['BZ','Belize'],['BJ','Benin'],['BT','Bhutan'],
+      ['BO','Bolivia'],['BA','Bosnia and Herzegovina'],['BW','Botswana'],['BR','Brazil'],['BN','Brunei'],
+      ['BG','Bulgaria'],['BF','Burkina Faso'],['BI','Burundi'],['CV','Cabo Verde'],['KH','Cambodia'],
+      ['CM','Cameroon'],['CA','Canada'],['CF','Central African Republic'],['TD','Chad'],['CL','Chile'],
+      ['CN','China'],['CO','Colombia'],['KM','Comoros'],['CG','Congo'],['CD','DR Congo'],
+      ['CR','Costa Rica'],['CI',"Côte d'Ivoire"],['HR','Croatia'],['CU','Cuba'],['CY','Cyprus'],
+      ['CZ','Czechia'],['DK','Denmark'],['DJ','Djibouti'],['DM','Dominica'],['DO','Dominican Republic'],
+      ['EC','Ecuador'],['EG','Egypt'],['SV','El Salvador'],['GQ','Equatorial Guinea'],['ER','Eritrea'],
+      ['EE','Estonia'],['SZ','Eswatini'],['ET','Ethiopia'],['FJ','Fiji'],['FI','Finland'],
+      ['FR','France'],['GA','Gabon'],['GM','Gambia'],['GE','Georgia'],['DE','Germany'],
+      ['GH','Ghana'],['GR','Greece'],['GD','Grenada'],['GT','Guatemala'],['GN','Guinea'],
+      ['GW','Guinea-Bissau'],['GY','Guyana'],['HT','Haiti'],['HN','Honduras'],['HU','Hungary'],
+      ['IS','Iceland'],['IN','India'],['ID','Indonesia'],['IR','Iran'],['IQ','Iraq'],
+      ['IE','Ireland'],['IL','Israel'],['IT','Italy'],['JM','Jamaica'],['JP','Japan'],
+      ['JO','Jordan'],['KZ','Kazakhstan'],['KE','Kenya'],['KI','Kiribati'],['KP','North Korea'],
+      ['KR','South Korea'],['KW','Kuwait'],['KG','Kyrgyzstan'],['LA','Laos'],['LV','Latvia'],
+      ['LB','Lebanon'],['LS','Lesotho'],['LR','Liberia'],['LY','Libya'],['LI','Liechtenstein'],
+      ['LT','Lithuania'],['LU','Luxembourg'],['MG','Madagascar'],['MW','Malawi'],['MY','Malaysia'],
+      ['MV','Maldives'],['ML','Mali'],['MT','Malta'],['MH','Marshall Islands'],['MR','Mauritania'],
+      ['MU','Mauritius'],['MX','Mexico'],['FM','Micronesia'],['MD','Moldova'],['MC','Monaco'],
+      ['MN','Mongolia'],['ME','Montenegro'],['MA','Morocco'],['MZ','Mozambique'],['MM','Myanmar'],
+      ['NA','Namibia'],['NR','Nauru'],['NP','Nepal'],['NL','Netherlands'],['NZ','New Zealand'],
+      ['NI','Nicaragua'],['NE','Niger'],['NG','Nigeria'],['MK','North Macedonia'],['NO','Norway'],
+      ['OM','Oman'],['PK','Pakistan'],['PW','Palau'],['PS','Palestine'],['PA','Panama'],
+      ['PG','Papua New Guinea'],['PY','Paraguay'],['PE','Peru'],['PH','Philippines'],['PL','Poland'],
+      ['PT','Portugal'],['QA','Qatar'],['RO','Romania'],['RU','Russia'],['RW','Rwanda'],
+      ['KN','Saint Kitts and Nevis'],['LC','Saint Lucia'],['VC','Saint Vincent'],['WS','Samoa'],['SM','San Marino'],
+      ['ST','Sao Tome and Principe'],['SA','Saudi Arabia'],['SN','Senegal'],['RS','Serbia'],['SC','Seychelles'],
+      ['SL','Sierra Leone'],['SG','Singapore'],['SK','Slovakia'],['SI','Slovenia'],['SB','Solomon Islands'],
+      ['SO','Somalia'],['ZA','South Africa'],['SS','South Sudan'],['ES','Spain'],['LK','Sri Lanka'],
+      ['SD','Sudan'],['SR','Suriname'],['SE','Sweden'],['CH','Switzerland'],['SY','Syria'],
+      ['TW','Taiwan'],['TJ','Tajikistan'],['TZ','Tanzania'],['TH','Thailand'],['TL','Timor-Leste'],
+      ['TG','Togo'],['TO','Tonga'],['TT','Trinidad and Tobago'],['TN','Tunisia'],['TR','Turkey'],
+      ['TM','Turkmenistan'],['TV','Tuvalu'],['UG','Uganda'],['UA','Ukraine'],['AE','United Arab Emirates'],
+      ['GB','United Kingdom'],['US','United States'],['UY','Uruguay'],['UZ','Uzbekistan'],['VU','Vanuatu'],
+      ['VA','Vatican City'],['VE','Venezuela'],['VN','Vietnam'],['YE','Yemen'],['ZM','Zambia'],['ZW','Zimbabwe']
     ];
+
+    const FIRST_NAMES_M = ['Alexander','Daniel','Lucas','Mateo','Gabriel','Sebastian','Julian','Adrian','David','Liam','Noah','Ethan','Leo','Arthur','Victor','Marco','Stefan','Anton','nikolai','Henrik'];
+    const FIRST_NAMES_F = ['Elena','Clara','Aria','Isabella','Camila','mia','Victoria','Natalia','Anastasia','Eva','Maya','Noa','Sophie','Hanna','Katarina','Amelie','Lucia','Valeria','Sienna','Nadia'];
+    const GOWN_PALETTE_HEX = ['#c81d4e','#d4af37','#1d4ed8','#059669','#7c3aed','#ec4899','#0284c7','#dc2626','#d97706','#4f46e5'];
+
+    function isoToFlagEmoji(iso) {
+      return iso.toUpperCase().replace(/./g, char => String.fromCodePoint(127397 + char.charCodeAt(0)));
+    }
+
+    const NATIONS = WORLD_COUNTRIES_RAW.map(([iso, country], idx) => {
+      const preset = FEATURED_COUPLES[iso];
+      return {
+        id: iso,
+        country,
+        flag: isoToFlagEmoji(iso),
+        leader: preset ? preset.leader : FIRST_NAMES_M[idx % FIRST_NAMES_M.length],
+        follower: preset ? preset.follower : FIRST_NAMES_F[(idx * 3) % FIRST_NAMES_F.length],
+        gown: preset ? preset.gown : GOWN_PALETTE_HEX[idx % GOWN_PALETTE_HEX.length],
+        skill: preset ? preset.skill : 82 + (idx % 12)
+      };
+    });
 
     const GOWN_SWATCHES = [
       { name: 'Imperial Crimson', hex: '#c81d4e' },
@@ -768,488 +832,435 @@
       return tex;
     }
 
+    function createHumanFaceTexture(isFemale) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Warm realistic skin tone base with subtle cheek & forehead shading
+      const grad = ctx.createRadialGradient(128, 120, 20, 128, 128, 128);
+      grad.addColorStop(0, '#f6d2ba');
+      grad.addColorStop(0.7, '#e4b394');
+      grad.addColorStop(1, '#c99272');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Soft rosy blush on cheeks
+      ctx.fillStyle = isFemale ? 'rgba(215, 95, 115, 0.24)' : 'rgba(195, 105, 95, 0.14)';
+      ctx.beginPath();
+      ctx.arc(92, 142, 20, 0, Math.PI * 2);
+      ctx.arc(164, 142, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyebrows
+      ctx.strokeStyle = '#3a2316';
+      ctx.lineWidth = isFemale ? 3.2 : 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(82, 104);
+      ctx.quadraticCurveTo(98, 98, 114, 103);
+      ctx.moveTo(142, 103);
+      ctx.quadraticCurveTo(158, 98, 174, 104);
+      ctx.stroke();
+
+      // Eyes (Sclera, Iris, Pupil, Catchlight)
+      [98, 158].forEach(ex => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex, 118, 12, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isFemale ? '#3b6e8c' : '#4a3222';
+        ctx.beginPath();
+        ctx.arc(ex, 118, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(ex, 118, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eye specular catchlight
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 1.8, 116.2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Nose bridge shadow & tip highlight
+      ctx.strokeStyle = 'rgba(155, 102, 75, 0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(128, 115);
+      ctx.lineTo(125, 140);
+      ctx.lineTo(132, 142);
+      ctx.stroke();
+
+      // Lips
+      ctx.fillStyle = isFemale ? '#c84b63' : '#b86b62';
+      ctx.beginPath();
+      ctx.moveTo(111, 166);
+      ctx.quadraticCurveTo(128, 160, 145, 166);
+      ctx.quadraticCurveTo(128, 177, 111, 166);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCoupleNameplateSprite(flag, labelText, isPlayer) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isPlayer ? 'rgba(20, 14, 5, 0.88)' : 'rgba(12, 10, 22, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(16, 20, 480, 88, 44);
+      ctx.fill();
+
+      ctx.lineWidth = isPlayer ? 5 : 2.5;
+      ctx.strokeStyle = isPlayer ? '#f5e08e' : 'rgba(212, 175, 55, 0.45)';
+      ctx.stroke();
+
+      ctx.font = 'bold 34px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = isPlayer ? '#fde047' : '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${flag} ${labelText}`, 256, 65);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.3, 0.58, 1);
+      sprite.position.set(0, 2.28, 0);
+      return sprite;
+    }
+
     // =========================================================================
     // 4. THREE.JS GRAND BALLROOM 3D SCENE, LIGHTING & ARTICULATED DANCERS
     // =========================================================================
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07050e);
-    scene.fog = new THREE.FogExp2(0x090712, 0.016);
-
-    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.position.set(0, 4.6, 12.5);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
-    container.appendChild(renderer.domElement);
-
-    // Post-Processing Bloom for Chandeliers, Spotlights & Gown Sequins
-    const composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
-
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.55, // strength
-      0.7,  // radius
-      0.78  // threshold
-    );
-    composer.addPass(bloomPass);
-
-    // --- Ballroom Lighting Rig ---
-    const ambientLight = new THREE.HemisphereLight(0xffe8c2, 0x1a122b, 0.55);
-    scene.add(ambientLight);
-
-    // Primary Tracking Spotlight on the Dancing Couple
-    const heroSpot = new THREE.SpotLight(0xfff1d6, 145);
-    heroSpot.position.set(0, 14, 5);
-    heroSpot.angle = Math.PI / 6.5;
-    heroSpot.penumbra = 0.55;
-    heroSpot.decay = 1.4;
-    heroSpot.distance = 45;
-    heroSpot.castShadow = true;
-    heroSpot.shadow.mapSize.width = 2048;
-    heroSpot.shadow.mapSize.height = 2048;
-    heroSpot.shadow.bias = -0.0004;
-    scene.add(heroSpot);
-    scene.add(heroSpot.target);
-
-    // Warm Golden Rim Light
-    const rimSpot = new THREE.SpotLight(0xffb703, 95);
-    rimSpot.position.set(-8, 10, -9);
-    rimSpot.angle = Math.PI / 5;
-    rimSpot.penumbra = 0.7;
-    scene.add(rimSpot);
-    scene.add(rimSpot.target);
-
-    // Cool Sapphire Edge Fill Light
-    const coolFill = new THREE.PointLight(0x5e81f4, 38, 30);
-    coolFill.position.set(10, 6, -6);
-    scene.add(coolFill);
-
-    // Volumetric Light Beam Cone Mesh (follows dancers subtly)
-    const beamGeo = new THREE.ConeGeometry(4.2, 14.5, 32, 1, true);
-    beamGeo.translate(0, -7.25, 0);
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xffe8a3,
-      transparent: true,
-      opacity: 0.055,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    });
-    const volumetricBeam = new THREE.Mesh(beamGeo, beamMat);
-    volumetricBeam.position.set(0, 14, 0);
-    scene.add(volumetricBeam);
-
-    // --- Glossy Mirror-Like Parquet Dance Floor ---
-    const { map: parquetMap, roughnessMap: parquetRough } = createParquetTextures();
-    const floorMat = new THREE.MeshPhysicalMaterial({
-      map: parquetMap,
-      roughnessMap: parquetRough,
-      roughness: 0.16,
-      metalness: 0.08,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
-      reflectivity: 0.95
-    });
-    const danceFloor = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 16.5, 0.3, 64), floorMat);
-    danceFloor.position.y = -0.15;
-    danceFloor.receiveShadow = true;
-    scene.add(danceFloor);
-
-    // Golden Inlaid Championship Medallion Ring on the Floor
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xd4af37,
-      metalness: 0.88,
-      roughness: 0.22
-    });
-    const innerRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.78, 64), goldMat);
-    innerRing.rotation.x = -Math.PI / 2;
-    innerRing.position.y = 0.005;
-    scene.add(innerRing);
-
-    const outerRing = new THREE.Mesh(new THREE.RingGeometry(11.8, 12.05, 64), goldMat);
-    outerRing.rotation.x = -Math.PI / 2;
-    outerRing.position.y = 0.005;
-    scene.add(outerRing);
-
-    // --- Grand Ballroom Architecture: Corinthian Pillars, Velvet Curtains & Chandeliers ---
-    const ballroomGroup = new THREE.Group();
-    scene.add(ballroomGroup);
-
-    const marbleMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.25, metalness: 0.05 });
-    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x590d22, roughness: 0.82, metalness: 0.05 });
-
-    const numPillars = 12;
-    const arenaRadius = 15.8;
-    for (let i = 0; i < numPillars; i++) {
-      const angle = (i / numPillars) * Math.PI * 2;
-      const px = Math.cos(angle) * arenaRadius;
-      const pz = Math.sin(angle) * arenaRadius;
-
-      const pillar = new THREE.Group();
-      pillar.position.set(px, 0, pz);
-      pillar.lookAt(0, 0, 0);
-
-      // Base & Capital
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.8, 1.35), goldMat);
-      base.position.y = 0.4;
-      pillar.add(base);
-
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 10.5, 20), marbleMat);
-      shaft.position.y = 5.6;
-      shaft.castShadow = true;
-      pillar.add(shaft);
-
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), goldMat);
-      cap.position.y = 11.1;
-      pillar.add(cap);
-
-      // Draped Crimson Velvet Curtain between pillars
-      const curtain = new THREE.Mesh(new THREE.BoxGeometry(7.2, 11.2, 0.35), velvetMat);
-      curtain.position.set(0, 5.6, -1.2);
-      pillar.add(curtain);
-
-      ballroomGroup.add(pillar);
-    }
-
-    // Crystal Chandeliers Hanging Above
-    function createChandelier(x, y, z, scale = 1) {
-      const group = new THREE.Group();
-      group.position.set(x, y, z);
-      group.scale.setScalar(scale);
-
-      const crystalMat = new THREE.MeshStandardMaterial({
-        color: 0xfff8e7,
-        emissive: 0xffd166,
-        emissiveIntensity: 1.6,
-        roughness: 0.1
-      });
-
-      const tiers = [1.8, 1.25, 0.7];
-      tiers.forEach((r, idx) => {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 12, 32), goldMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = -idx * 0.65;
-        group.add(ring);
-
-        const bulbs = 10 - idx * 2;
-        for (let b = 0; b < bulbs; b++) {
-          const a = (b / bulbs) * Math.PI * 2;
-          const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), crystalMat);
-          bulb.position.set(Math.cos(a) * r, -idx * 0.65 - 0.15, Math.sin(a) * r);
-          group.add(bulb);
-        }
-      });
-
-      const light = new THREE.PointLight(0xffe099, 25 * scale, 22);
-      light.position.y = -1;
-      group.add(light);
-
-      scene.add(group);
-      return group;
-    }
-
-    const chandeliers = [
-      createChandelier(0, 12.8, 0, 1.25),
-      createChandelier(-7.5, 11.8, -5.5, 0.85),
-      createChandelier(7.5, 11.8, -5.5, 0.85)
-    ];
-
-    // --- Distinguished 5-Judge Panel Table & Seated 3D Judges ---
-    const judgesDeskGroup = new THREE.Group();
-    judgesDeskGroup.position.set(0, 0, -11.4);
-    scene.add(judgesDeskGroup);
-
-    const deskMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 1.05, 1.25),
-      new THREE.MeshStandardMaterial({ color: 0x161124, roughness: 0.3, metalness: 0.4 })
-    );
-    deskMesh.position.y = 0.525;
-    deskMesh.castShadow = true;
-    deskMesh.receiveShadow = true;
-    judgesDeskGroup.add(deskMesh);
-
-    const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.1, 1.32), goldMat);
-    deskTrim.position.y = 1.06;
-    judgesDeskGroup.add(deskTrim);
-
-    const judgeMeshes = [];
-    for (let j = 0; j < 5; j++) {
-      const jx = (j - 2) * 1.85;
-      const judge = new THREE.Group();
-      judge.position.set(jx, 0, -0.85);
-
-      const torso = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.24, 0.55, 8, 16),
-        new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.5 })
-      );
-      torso.position.y = 1.05;
-      judge.add(torso);
-
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.18, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.55 })
-      );
-      head.position.y = 1.58;
-      judge.add(head);
-
-      // Glowing Judge Tablet on Desk
-      const tablet = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.06, 0.38),
-        new THREE.MeshStandardMaterial({
-          color: 0xffd166,
-          emissive: 0xd4af37,
-          emissiveIntensity: 0.8
-        })
-      );
-      tablet.position.set(jx, 1.12, 0.15);
-      tablet.rotation.x = 0.25;
-      judgesDeskGroup.add(tablet);
-
-      judgesDeskGroup.add(judge);
-      judgeMeshes.push(judge);
-    }
-
-    // --- Audience Silhouettes Seated Around the Perimeter ---
-    const audienceGroup = new THREE.Group();
-    scene.add(audienceGroup);
-    const spectatorMat = new THREE.MeshStandardMaterial({ color: 0x120e1c, roughness: 0.75 });
-    for (let a = 0; a < 54; a++) {
-      const theta = (a / 54) * Math.PI * 2;
-      // Leave gap in front of judges' table
-      if (Math.sin(theta) < -0.75 && Math.abs(Math.cos(theta)) < 0.48) continue;
-
-      const rad = 13.4 + (a % 2) * 0.85;
-      const spec = new THREE.Group();
-      spec.position.set(Math.cos(theta) * rad, 0, Math.sin(theta) * rad);
-      spec.lookAt(0, 0, 0);
-
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.65, 6, 12), spectatorMat);
-      body.position.y = 0.85;
-      spec.add(body);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), spectatorMat);
-      head.position.y = 1.45;
-      spec.add(head);
-
-      audienceGroup.add(spec);
-    }
-
-    // --- Floating Golden Dust Motes / Ballroom Sparkles ---
-    const moteCount = 320;
-    const moteGeo = new THREE.BufferGeometry();
-    const motePositions = new Float32Array(moteCount * 3);
-    for (let i = 0; i < moteCount; i++) {
-      motePositions[i * 3] = (Math.random() - 0.5) * 24;
-      motePositions[i * 3 + 1] = 0.4 + Math.random() * 10;
-      motePositions[i * 3 + 2] = (Math.random() - 0.5) * 24;
-    }
-    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
-    const moteMat = new THREE.PointsMaterial({
-      color: 0xffe699,
-      size: 0.08,
-      transparent: true,
-      opacity: 0.75,
-      blending: THREE.AdditiveBlending
-    });
-    const dustMotes = new THREE.Points(moteGeo, moteMat);
-    scene.add(dustMotes);
-
-    // --- Celebration Confetti System (Triggered in Grand Final) ---
-    const confettiCount = 260;
-    const confettiGeo = new THREE.BufferGeometry();
-    const confettiPos = new Float32Array(confettiCount * 3);
-    const confettiVel = [];
-    for (let i = 0; i < confettiCount; i++) {
-      confettiPos[i * 3] = (Math.random() - 0.5) * 14;
-      confettiPos[i * 3 + 1] = 8 + Math.random() * 8;
-      confettiPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
-      confettiVel.push({
-        vy: -(0.03 + Math.random() * 0.04),
-        vx: (Math.random() - 0.5) * 0.03,
-        vz: (Math.random() - 0.5) * 0.03
-      });
-    }
-    confettiGeo.setAttribute('position', new THREE.BufferAttribute(confettiPos, 3));
-    const confettiMat = new THREE.PointsMaterial({
-      color: 0xffd700,
-      size: 0.18,
-      transparent: true,
-      opacity: 0.95
-    });
-    const confettiSystem = new THREE.Points(confettiGeo, confettiMat);
-    confettiSystem.visible = false;
-    scene.add(confettiSystem);
-
+    // 5. HYPER-REALISTIC 3D DANCING COUPLE RIG & EXPRESSIVE CHOREOGRAPHY
     // =========================================================================
-    // 5. ARTICULATED 3D DANCING COUPLE RIG & CHOREOGRAPHY ANIMATOR
-    // =========================================================================
+    const leaderFaceTex = createHumanFaceTexture(false);
+    const followerFaceTex = createHumanFaceTexture(true);
+
     class BallroomCouple3D {
-      constructor() {
+      constructor(options = {}) {
+        this.isPlayer = Boolean(options.isPlayer);
+        this.orbitPhase = options.orbitPhase || 0;
+        this.orbitRx = options.orbitRx || 4.4;
+        this.orbitRz = options.orbitRz || 3.2;
+
         this.root = new THREE.Group();
         scene.add(this.root);
 
-        this.skinMat = new THREE.MeshStandardMaterial({ color: 0xebc2a6, roughness: 0.45 });
-        this.tuxMat = new THREE.MeshStandardMaterial({ color: 0x0f1018, roughness: 0.35, metalness: 0.15 });
-        this.shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+        this.skinMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf0c6ab,
+          roughness: 0.42,
+          metalness: 0.02,
+          sheen: 0.35,
+          sheenColor: new THREE.Color(0xffbfa3)
+        });
+        this.leaderHeadMat = new THREE.MeshPhysicalMaterial({
+          map: leaderFaceTex,
+          roughness: 0.4,
+          sheen: 0.3
+        });
+        this.followerHeadMat = new THREE.MeshPhysicalMaterial({
+          map: followerFaceTex,
+          roughness: 0.38,
+          sheen: 0.35
+        });
+
+        this.tuxMat = new THREE.MeshPhysicalMaterial({
+          color: 0x0d0e15,
+          roughness: 0.32,
+          metalness: 0.12,
+          sheen: 0.25
+        });
+        this.satinLapelMat = new THREE.MeshPhysicalMaterial({
+          color: 0x161824,
+          roughness: 0.16,
+          metalness: 0.25
+        });
+        this.shirtMat = new THREE.MeshStandardMaterial({ color: 0xfefefe, roughness: 0.28 });
+        this.shoeMat = new THREE.MeshPhysicalMaterial({ color: 0x09090d, roughness: 0.12, clearcoat: 0.9 });
+
+        const initialGown = options.gown || '#c81d4e';
         this.gownMat = new THREE.MeshPhysicalMaterial({
-          color: 0xc81d4e,
-          map: createSequinTexture('#c81d4e'),
-          roughness: 0.28,
-          metalness: 0.25,
-          clearcoat: 0.7,
+          color: initialGown,
+          map: createSequinTexture(initialGown),
+          roughness: 0.24,
+          metalness: 0.22,
+          clearcoat: 0.78,
+          sheen: 0.65,
+          sheenColor: new THREE.Color(0xfff0d4),
           side: THREE.DoubleSide
         });
 
         this.buildLeader();
         this.buildFollower();
+        this.buildFloorAura();
 
-        // Choreography state
-        this.orbitAngle = 0;
-        this.orbitRadius = 3.2;
+        this.nameSprite = null;
+        if (options.flag && options.label) {
+          this.setNameplate(options.flag, options.label, this.isPlayer);
+        }
+
+        // Expressive Choreography State
+        this.orbitAngle = this.orbitPhase;
         this.spinAngle = 0;
+        this.spinVelocityBoost = 0;
         this.dipAmount = 0;
         this.targetDip = 0;
+        this.promenadeOpen = 0;
+        this.targetPromenade = 0;
+        this.swayTilt = 0;
+        this.targetSwayTilt = 0;
         this.flourishBoost = 0;
+      }
+
+      setNameplate(flag, label, isPlayer) {
+        if (this.nameSprite) {
+          this.root.remove(this.nameSprite);
+        }
+        this.nameSprite = createCoupleNameplateSprite(flag, label, isPlayer);
+        this.root.add(this.nameSprite);
+      }
+
+      buildFloorAura() {
+        const ringGeo = new THREE.RingGeometry(0.68, this.isPlayer ? 0.82 : 0.74, 48);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: this.isPlayer ? 0xfde047 : 0x94a3b8,
+          transparent: true,
+          opacity: this.isPlayer ? 0.65 : 0.25,
+          side: THREE.DoubleSide
+        });
+        this.floorRing = new THREE.Mesh(ringGeo, ringMat);
+        this.floorRing.rotation.x = -Math.PI / 2;
+        this.floorRing.position.y = 0.012;
+        this.root.add(this.floorRing);
       }
 
       buildLeader() {
         this.leader = new THREE.Group();
-        this.leader.position.set(0, 0, 0.24);
+        this.leader.position.set(0, 0, 0.25);
         this.root.add(this.leader);
 
-        // Legs
-        this.lLegL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.75, 8, 12), this.tuxMat);
-        this.lLegL.position.set(-0.12, 0.45, 0);
-        this.lLegL.castShadow = true;
+        // Tailored Trousers & Patent Leather Dance Shoes
+        this.lLegL = new THREE.Group();
+        this.lLegL.position.set(-0.11, 0.88, 0);
         this.leader.add(this.lLegL);
+        const legMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 10, 16), this.tuxMat);
+        legMeshL.position.y = -0.4;
+        legMeshL.castShadow = true;
+        this.lLegL.add(legMeshL);
+        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), this.shoeMat);
+        shoeL.position.set(0, -0.82, -0.04);
+        this.lLegL.add(shoeL);
 
-        this.lLegR = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.75, 8, 12), this.tuxMat);
-        this.lLegR.position.set(0.12, 0.45, 0);
-        this.lLegR.castShadow = true;
+        this.lLegR = new THREE.Group();
+        this.lLegR.position.set(0.11, 0.88, 0);
         this.leader.add(this.lLegR);
+        const legMeshR = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 10, 16), this.tuxMat);
+        legMeshR.position.y = -0.4;
+        legMeshR.castShadow = true;
+        this.lLegR.add(legMeshR);
+        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), this.shoeMat);
+        shoeR.position.set(0, -0.82, -0.04);
+        this.lLegR.add(shoeR);
 
-        // Torso & Tailcoat
+        // Athletic V-Taper Tailcoat Torso
         this.lTorso = new THREE.Group();
-        this.lTorso.position.set(0, 0.92, 0);
+        this.lTorso.position.set(0, 0.9, 0);
         this.leader.add(this.lTorso);
 
-        const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.58, 16), this.tuxMat);
-        jacket.position.y = 0.28;
-        jacket.castShadow = true;
-        this.lTorso.add(jacket);
+        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.155, 0.56, 20), this.tuxMat);
+        chest.scale.set(1.08, 1, 0.76);
+        chest.position.y = 0.28;
+        chest.castShadow = true;
+        this.lTorso.add(chest);
 
-        const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.22), this.shirtMat);
-        shirtFront.position.set(0, 0.32, -0.05);
+        // White Piqué Vest, Shirt & Bow Tie
+        const shirtFront = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.44, 16), this.shirtMat);
+        shirtFront.scale.set(0.95, 1, 0.65);
+        shirtFront.position.set(0, 0.31, -0.065);
         this.lTorso.add(shirtFront);
 
-        // Tailcoat tails
-        const tails = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.04), this.tuxMat);
-        tails.position.set(0, -0.1, 0.16);
-        tails.rotation.x = 0.15;
-        this.lTorso.add(tails);
+        const bowTie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.04), this.shirtMat);
+        bowTie.position.set(0, 0.53, -0.14);
+        this.lTorso.add(bowTie);
 
-        // Head & Hair
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 16), this.skinMat);
-        head.position.set(0, 0.72, 0);
+        // Satin Peak Lapels
+        const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), this.satinLapelMat);
+        lapelL.position.set(-0.075, 0.37, -0.13);
+        lapelL.rotation.z = -0.22;
+        this.lTorso.add(lapelL);
+
+        const lapelR = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), this.satinLapelMat);
+        lapelR.position.set(0.075, 0.37, -0.13);
+        lapelR.rotation.z = 0.22;
+        this.lTorso.add(lapelR);
+
+        // Swallowtail Coat Tails
+        const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.025), this.tuxMat);
+        tailL.position.set(-0.07, -0.12, 0.14);
+        tailL.rotation.set(0.14, 0, -0.05);
+        this.lTorso.add(tailL);
+
+        const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.025), this.tuxMat);
+        tailR.position.set(0.07, -0.12, 0.14);
+        tailR.rotation.set(0.14, 0, 0.05);
+        this.lTorso.add(tailR);
+
+        // Sculpted Neck & Realistic Head Facing Partner (-Z)
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, 14), this.skinMat);
+        neck.position.set(0, 0.6, 0);
+        this.lTorso.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 24), this.leaderHeadMat);
+        head.scale.set(0.92, 1.08, 0.96);
+        head.rotation.y = Math.PI / 2; // Align textured face toward -Z
+        head.position.set(0, 0.74, 0);
         head.castShadow = true;
         this.lTorso.add(head);
 
         const hair = new THREE.Mesh(
-          new THREE.SphereGeometry(0.142, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-          new THREE.MeshStandardMaterial({ color: 0x1c140f, roughness: 0.4 })
+          new THREE.SphereGeometry(0.136, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.32 })
         );
-        hair.position.set(0, 0.74, 0.02);
+        hair.scale.set(0.94, 1.06, 0.98);
+        hair.position.set(0, 0.75, 0.015);
         this.lTorso.add(hair);
 
-        // Ballroom Frame Arms
-        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.48, 6, 10), this.tuxMat);
-        armL.position.set(-0.32, 0.44, -0.16);
-        armL.rotation.set(0.4, 0.2, 1.15);
-        this.lTorso.add(armL);
+        // Articulated Ballroom Frame Arms & Hands
+        this.lArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.48, 8, 12), this.tuxMat);
+        this.lArmL.position.set(-0.33, 0.44, -0.17);
+        this.lArmL.rotation.set(0.42, 0.2, 1.15);
+        this.lTorso.add(this.lArmL);
 
-        const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.48, 6, 10), this.tuxMat);
-        armR.position.set(0.26, 0.42, -0.22);
-        armR.rotation.set(0.85, -0.3, -0.75);
-        this.lTorso.add(armR);
+        const handL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), this.skinMat);
+        handL.position.set(-0.54, 0.52, -0.28);
+        this.lTorso.add(handL);
+
+        this.lArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.46, 8, 12), this.tuxMat);
+        this.lArmR.position.set(0.25, 0.41, -0.23);
+        this.lArmR.rotation.set(0.88, -0.3, -0.75);
+        this.lTorso.add(this.lArmR);
       }
 
       buildFollower() {
         this.follower = new THREE.Group();
-        this.follower.position.set(0.08, 0, -0.24);
-        this.follower.rotation.y = Math.PI; // Facing Leader in closed hold
+        this.follower.position.set(0.06, 0, -0.25);
+        this.follower.rotation.y = Math.PI; // Facing Leader
         this.root.add(this.follower);
 
+        // Slender Legs & Satin Ballroom Heels
+        this.fLegL = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.68, 8, 14), this.skinMat);
+        this.fLegL.position.set(-0.08, 0.42, 0);
+        this.follower.add(this.fLegL);
+
+        this.fLegR = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.68, 8, 14), this.skinMat);
+        this.fLegR.position.set(0.08, 0.42, 0);
+        this.follower.add(this.fLegR);
+
         this.fTorso = new THREE.Group();
-        this.fTorso.position.set(0, 0.88, 0);
+        this.fTorso.position.set(0, 0.86, 0);
         this.follower.add(this.fTorso);
 
-        // Fitted Bodice
-        const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.48, 16), this.gownMat);
-        bodice.position.y = 0.24;
+        // Contoured Couture Bodice & Bare Shoulders
+        const shoulders = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.14, 18), this.skinMat);
+        shoulders.scale.set(1.05, 1, 0.74);
+        shoulders.position.y = 0.43;
+        this.fTorso.add(shoulders);
+
+        const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.125, 0.42, 20), this.gownMat);
+        bodice.scale.set(1.04, 1, 0.76);
+        bodice.position.y = 0.21;
         bodice.castShadow = true;
         this.fTorso.add(bodice);
 
-        // Multi-Layered Flowing Ballroom Skirt
+        // Multi-Tiered Flowing Satin & Organza Ballroom Gown Skirt
         this.skirtGroup = new THREE.Group();
-        this.skirtGroup.position.set(0, 0.05, 0);
+        this.skirtGroup.position.set(0, 0.04, 0);
         this.fTorso.add(this.skirtGroup);
 
         const outerSkirt = new THREE.Mesh(
-          new THREE.ConeGeometry(0.68, 0.94, 32, 1, true),
+          new THREE.ConeGeometry(0.72, 0.96, 40, 1, true),
           this.gownMat
         );
-        outerSkirt.position.y = -0.45;
+        outerSkirt.position.y = -0.46;
         outerSkirt.castShadow = true;
         this.skirtGroup.add(outerSkirt);
 
+        const midRuffle = new THREE.Mesh(
+          new THREE.ConeGeometry(0.64, 0.92, 32, 1, true),
+          this.gownMat
+        );
+        midRuffle.position.y = -0.45;
+        this.skirtGroup.add(midRuffle);
+
         const petticoatMat = new THREE.MeshStandardMaterial({
-          color: 0xfff5e4,
-          roughness: 0.4,
+          color: 0xfff7eb,
+          roughness: 0.38,
           side: THREE.DoubleSide
         });
         const innerSkirt = new THREE.Mesh(
-          new THREE.ConeGeometry(0.56, 0.88, 24, 1, true),
+          new THREE.ConeGeometry(0.55, 0.88, 28, 1, true),
           petticoatMat
         );
         innerSkirt.position.y = -0.44;
         this.skirtGroup.add(innerSkirt);
 
-        // Head & Elegant Chignon Bun
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), this.skinMat);
-        head.position.set(0, 0.62, 0);
+        // Graceful Neck, Realistic Face & Chignon Updo with Crystal Tiara
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 14), this.skinMat);
+        neck.position.set(0, 0.53, 0);
+        this.fTorso.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), this.followerHeadMat);
+        head.scale.set(0.92, 1.06, 0.95);
+        head.rotation.y = Math.PI / 2;
+        head.position.set(0, 0.66, 0);
         head.castShadow = true;
         this.fTorso.add(head);
 
-        const bunMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.35 });
+        const bunMat = new THREE.MeshStandardMaterial({ color: 0x3a2012, roughness: 0.3 });
         const hairCap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.132, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          new THREE.SphereGeometry(0.126, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
           bunMat
         );
-        hairCap.position.set(0, 0.63, 0.02);
+        hairCap.scale.set(0.94, 1.05, 0.97);
+        hairCap.position.set(0, 0.67, 0.015);
         this.fTorso.add(hairCap);
 
-        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), bunMat);
-        bun.position.set(0, 0.66, 0.14);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 14), bunMat);
+        bun.position.set(0, 0.69, 0.13);
         this.fTorso.add(bun);
 
-        // Follower Arms in Classic Ballroom Frame
-        const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.45, 6, 10), this.skinMat);
-        armR.position.set(0.3, 0.4, -0.16);
-        armR.rotation.set(0.4, -0.2, -1.15);
-        this.fTorso.add(armR);
+        // Sparkling Crystal Hairpin / Tiara
+        const tiara = new THREE.Mesh(
+          new THREE.TorusGeometry(0.095, 0.012, 8, 20, Math.PI),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe699, emissiveIntensity: 1.4 })
+        );
+        tiara.position.set(0, 0.74, -0.02);
+        tiara.rotation.x = -0.35;
+        this.fTorso.add(tiara);
 
-        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.45, 6, 10), this.skinMat);
-        armL.position.set(-0.24, 0.42, -0.2);
-        armL.rotation.set(0.95, 0.25, 0.7);
-        this.fTorso.add(armL);
+        // Graceful Follower Frame Arms
+        this.fArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.46, 8, 12), this.skinMat);
+        this.fArmR.position.set(0.31, 0.4, -0.17);
+        this.fArmR.rotation.set(0.42, -0.2, -1.15);
+        this.fTorso.add(this.fArmR);
+
+        this.fArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.44, 8, 12), this.skinMat);
+        this.fArmL.position.set(-0.23, 0.42, -0.2);
+        this.fArmL.rotation.set(0.95, 0.25, 0.7);
+        this.fTorso.add(this.fArmL);
       }
 
       setGownColor(hex) {
@@ -1260,88 +1271,170 @@
 
       triggerChoreographyCue(cueType) {
         this.flourishBoost = 1.0;
+
         if (cueType === 'POSE') {
-          this.targetDip = 0.52;
-          setTimeout(() => { this.targetDip = 0; }, 750);
+          // Dramatic Back-Bending Ballroom Dip & Follower Leg Extension
+          this.targetDip = 0.82;
+          this.targetPromenade = 0.35;
+          clearTimeout(this._poseTimer);
+          this._poseTimer = setTimeout(() => {
+            this.targetDip = 0;
+            this.targetPromenade = 0;
+          }, 900);
         } else if (cueType === 'LEFT') {
-          this.spinAngle += Math.PI * 0.65;
+          // Rapid Counter-Clockwise Fleckerl Spin + Skirt Flare
+          this.spinVelocityBoost = 7.5;
+          this.targetSwayTilt = 0.24;
+          clearTimeout(this._swayTimer);
+          this._swayTimer = setTimeout(() => { this.targetSwayTilt = 0; }, 750);
         } else if (cueType === 'RIGHT') {
-          this.spinAngle -= Math.PI * 0.65;
-        } else {
-          this.targetDip = 0.18;
-          setTimeout(() => { this.targetDip = 0; }, 450);
+          // Rapid Clockwise Natural Spin + Skirt Flare
+          this.spinVelocityBoost = -7.5;
+          this.targetSwayTilt = -0.24;
+          clearTimeout(this._swayTimer);
+          this._swayTimer = setTimeout(() => { this.targetSwayTilt = 0; }, 750);
+        } else if (cueType === 'UP') {
+          // Open Sweeping Promenade Extension (Couple opens outward like a V)
+          this.targetPromenade = 0.72;
+          this.targetDip = 0.22;
+          clearTimeout(this._promTimer);
+          this._promTimer = setTimeout(() => {
+            this.targetPromenade = 0;
+            this.targetDip = 0;
+          }, 850);
+        } else if (cueType === 'DOWN') {
+          // Deep Tango Oversway & Side Lunge
+          this.targetSwayTilt = 0.36;
+          this.targetDip = 0.38;
+          clearTimeout(this._downTimer);
+          this._downTimer = setTimeout(() => {
+            this.targetSwayTilt = 0;
+            this.targetDip = 0;
+          }, 850);
         }
       }
 
       update(elapsed, delta, isDancing, styleId) {
-        const speedMult = styleId === 'QUICKSTEP' ? 1.45 : styleId === 'SLOW_WALTZ' ? 0.75 : 1.05;
+        const speedMult = styleId === 'QUICKSTEP' ? 1.4 : styleId === 'SLOW_WALTZ' ? 0.78 : 1.05;
         const t = elapsed * speedMult;
 
-        // Smoothly interpolate dramatic dip & flourish
-        this.dipAmount += (this.targetDip - this.dipAmount) * Math.min(1, delta * 7);
-        this.flourishBoost = Math.max(0, this.flourishBoost - delta * 1.4);
+        // Smoothly interpolate all theatrical choreography parameters
+        this.dipAmount += (this.targetDip - this.dipAmount) * Math.min(1, delta * 8.5);
+        this.promenadeOpen += (this.targetPromenade - this.promenadeOpen) * Math.min(1, delta * 8.0);
+        this.swayTilt += (this.targetSwayTilt - this.swayTilt) * Math.min(1, delta * 8.0);
+        this.spinVelocityBoost *= Math.pow(0.08, delta);
+        this.flourishBoost = Math.max(0, this.flourishBoost - delta * 1.1);
+
+        if (this.floorRing) {
+          this.floorRing.scale.setScalar(1 + this.flourishBoost * 0.38);
+          if (this.isPlayer) {
+            this.floorRing.material.opacity = 0.55 + this.flourishBoost * 0.45;
+          }
+        }
 
         if (isDancing) {
           // Sweep around the grand ballroom parquet in a graceful ellipse
-          this.orbitAngle += delta * 0.48 * speedMult;
-          const rx = 4.4;
-          const rz = 3.2;
-          this.root.position.x = Math.cos(this.orbitAngle) * rx;
-          this.root.position.z = Math.sin(this.orbitAngle) * rz;
+          this.orbitAngle += delta * 0.44 * speedMult;
+          this.root.position.x = Math.cos(this.orbitAngle) * this.orbitRx;
+          this.root.position.z = Math.sin(this.orbitAngle) * this.orbitRz;
 
-          // Continuous ballroom rotation (Natural / Reverse turns)
-          this.spinAngle += delta * 2.1 * speedMult * (1 + this.flourishBoost * 0.8);
+          // Continuous ballroom rotation + burst spins from LEFT/RIGHT cues
+          this.spinAngle += delta * (1.85 * speedMult + this.spinVelocityBoost);
           this.root.rotation.y = this.spinAngle;
 
-          // Rise & Fall characteristic of Waltz & Ballroom
-          const riseAndFall = Math.abs(Math.sin(t * 3.14)) * 0.11;
-          this.root.position.y = riseAndFall - this.dipAmount * 0.22;
+          // Rise & Fall + Lunge crouch during Dips
+          const riseAndFall = Math.abs(Math.sin(t * 3.14)) * 0.1;
+          this.root.position.y = riseAndFall - this.dipAmount * 0.26;
 
-          // Sway & Dip Posture
-          const sway = Math.sin(t * 2.2) * 0.08;
+          // Promenade V-opening between Leader & Follower
+          this.leader.rotation.y = -this.promenadeOpen * 0.55;
+          this.follower.rotation.y = Math.PI + this.promenadeOpen * 0.65;
+          this.follower.position.x = 0.06 + this.promenadeOpen * 0.24;
+
+          // Leader Posture (leans forward into Dip, tilts into Oversway)
+          const sway = Math.sin(t * 2.2) * 0.08 + this.swayTilt;
           this.lTorso.rotation.z = sway;
-          this.lTorso.rotation.x = this.dipAmount * 0.45;
+          this.lTorso.rotation.x = this.dipAmount * 0.52;
 
-          // Follower arch back during dips and spins
-          this.fTorso.rotation.z = -sway;
-          this.fTorso.rotation.x = -0.14 - this.dipAmount * 0.85;
+          // Follower Dramatic Back-Arch & Extended Leg in Dip
+          this.fTorso.rotation.z = -sway * 1.15;
+          this.fTorso.rotation.x = -0.14 - this.dipAmount * 0.95;
+          this.fLegR.rotation.x = this.dipAmount * 0.78;
+          this.fLegL.rotation.x = -this.dipAmount * 0.22;
 
-          // Skirt centrifugal flare during spins
-          const flare = 1 + Math.abs(Math.sin(t * 2.5)) * 0.14 + this.flourishBoost * 0.22;
-          this.skirtGroup.scale.set(flare, 1, flare);
-          this.skirtGroup.rotation.z = Math.sin(t * 3.1) * 0.12;
+          // Centrifugal Gown Skirt Flare during Spins & Flourishes
+          const spinIntensity = Math.min(1.5, Math.abs(this.spinVelocityBoost) * 0.16 + this.flourishBoost * 0.32);
+          const flare = 1 + Math.abs(Math.sin(t * 2.5)) * 0.14 + spinIntensity;
+          this.skirtGroup.scale.set(flare, 1 - spinIntensity * 0.12, flare);
+          this.skirtGroup.rotation.z = Math.sin(t * 3.1) * 0.14 + this.swayTilt * 0.4;
 
-          // Footwork stride
-          this.lLegL.rotation.x = Math.sin(t * 4.2) * 0.28;
-          this.lLegR.rotation.x = -Math.sin(t * 4.2) * 0.28;
+          // Leader Footwork Stride & Lunge
+          this.lLegL.rotation.x = Math.sin(t * 4.2) * 0.32 + this.dipAmount * 0.42;
+          this.lLegR.rotation.x = -Math.sin(t * 4.2) * 0.32 - this.dipAmount * 0.48;
         } else {
-          // Poised idle stance at center floor
-          this.root.position.lerp(new THREE.Vector3(0, 0, 0), delta * 3);
+          // Poised Showcase Stance
+          this.root.position.lerp(
+            new THREE.Vector3(Math.cos(this.orbitPhase) * (this.isPlayer ? 0 : 3.6), 0, Math.sin(this.orbitPhase) * (this.isPlayer ? 0 : 2.8)),
+            delta * 3
+          );
           this.root.rotation.y += delta * 0.35;
           this.lTorso.rotation.set(0, 0, 0);
           this.fTorso.rotation.set(-0.08, 0, 0);
+          this.fLegR.rotation.x = 0;
+          this.fLegL.rotation.x = 0;
           this.skirtGroup.scale.set(1, 1, 1);
           this.lLegL.rotation.x = 0;
           this.lLegR.rotation.x = 0;
         }
 
-        // Update hero spotlight & volumetric beam to track the couple
-        heroSpot.target.position.copy(this.root.position);
-        heroSpot.target.updateMatrixWorld();
-        volumetricBeam.position.x = this.root.position.x * 0.45;
-        volumetricBeam.position.z = this.root.position.z * 0.45;
-        volumetricBeam.lookAt(this.root.position.x, 0, this.root.position.z);
-        volumetricBeam.rotateX(Math.PI / 2);
+        if (this.isPlayer) {
+          heroSpot.target.position.copy(this.root.position);
+          heroSpot.target.updateMatrixWorld();
+          volumetricBeam.position.x = this.root.position.x * 0.45;
+          volumetricBeam.position.z = this.root.position.z * 0.45;
+          volumetricBeam.lookAt(this.root.position.x, 0, this.root.position.z);
+          volumetricBeam.rotateX(Math.PI / 2);
+        }
       }
     }
 
-    const activeCouple3D = new BallroomCouple3D();
+    const activeCouple3D = new BallroomCouple3D({ isPlayer: true, orbitPhase: 0, orbitRx: 4.2, orbitRz: 3.0 });
+    const rivalCouples3D = [];
+
+    function clearRivalCouples3D() {
+      while (rivalCouples3D.length > 0) {
+        const rc = rivalCouples3D.pop();
+        scene.remove(rc.root);
+      }
+    }
+
+    function spawnRivalCouplesOnFloor(rivalList) {
+      clearRivalCouples3D();
+      const count = Math.min(5, rivalList.length);
+      for (let i = 0; i < count; i++) {
+        const comp = rivalList[i];
+        const phase = ((i + 1) / (count + 1)) * Math.PI * 2;
+        const rx = 5.4 + (i % 2) * 1.4;
+        const rz = 4.0 + (i % 2) * 1.1;
+        const couple3D = new BallroomCouple3D({
+          isPlayer: false,
+          gown: comp.gown,
+          flag: comp.flag,
+          label: comp.country,
+          orbitPhase: phase,
+          orbitRx: rx,
+          orbitRz: rz
+        });
+        rivalCouples3D.push({ comp, mesh: couple3D, nextCueTime: 1.5 + i * 0.9 });
+      }
+    }
 
     // =========================================================================
     // 6. TOURNAMENT STATE & RHYTHM GAMEPLAY ENGINE
     // =========================================================================
     const state = {
-      selectedNationId: 'ITA',
+      selectedNationId: 'IT',
+      countrySearchQuery: '',
       playerLeader: 'Lorenzo',
       playerFollower: 'Sofia',
       playerGown: '#c81d4e',
@@ -1390,17 +1483,28 @@
     // --- Initialize Setup Screen ---
     function initSetupUI() {
       const grid = document.getElementById('country-grid');
+      const countBadge = document.getElementById('nation-count-badge');
       grid.innerHTML = '';
-      NATIONS.forEach(nat => {
+
+      const q = state.countrySearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? NATIONS.filter(n => n.country.toLowerCase().includes(q) || n.id.toLowerCase() === q)
+        : NATIONS;
+
+      if (countBadge) {
+        countBadge.textContent = `${filtered.length} of ${NATIONS.length} Nations`;
+      }
+
+      filtered.forEach(nat => {
         const isSelected = nat.id === state.selectedNationId;
         const card = document.createElement('button');
-        card.className = `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+        card.className = `p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
           isSelected
-            ? 'bg-amber-500/20 border-amber-300 shadow-[0_0_15px_rgba(212,175,55,0.3)]'
+            ? 'bg-amber-500/25 border-amber-300 shadow-[0_0_15px_rgba(212,175,55,0.35)]'
             : 'bg-white/5 border-white/10 hover:border-amber-400/40'
         }`;
         card.innerHTML = `
-          <span class="text-2xl">${nat.flag}</span>
+          <span class="text-xl shrink-0">${nat.flag}</span>
           <div class="min-w-0">
             <div class="font-bold text-xs text-white truncate">${nat.country}</div>
             <div class="text-[10px] text-amber-200/80 truncate">${nat.leader} & ${nat.follower}</div>
@@ -1414,6 +1518,7 @@
           document.getElementById('input-leader').value = nat.leader;
           document.getElementById('input-follower').value = nat.follower;
           activeCouple3D.setGownColor(nat.gown);
+          activeCouple3D.setNameplate(nat.flag, `${nat.country} (YOU)`, true);
           initSetupUI();
         };
         grid.appendChild(card);
@@ -1439,6 +1544,20 @@
 
     initSetupUI();
 
+    document.getElementById('input-country-search').addEventListener('input', (e) => {
+      state.countrySearchQuery = e.target.value;
+      initSetupUI();
+    });
+
+    // Spawn 4 showcase international couples on the ballroom floor right on the title screen
+    spawnRivalCouplesOnFloor([
+      NATIONS.find(n => n.id === 'IL'),
+      NATIONS.find(n => n.id === 'AR'),
+      NATIONS.find(n => n.id === 'JP'),
+      NATIONS.find(n => n.id === 'FR')
+    ].filter(Boolean));
+    activeCouple3D.setNameplate('🇮🇹', 'Italy (YOU)', true);
+
     // --- Start Championship ---
     document.getElementById('btn-start-tournament').onclick = () => {
       orchestra.init();
@@ -1446,9 +1565,14 @@
       state.playerFollower = document.getElementById('input-follower').value.trim() || 'Sofia';
       activeCouple3D.setGownColor(state.playerGown);
 
-      // Build 12 competing international couples
-      state.competitors = NATIONS.map(n => {
-        const isPlayer = n.id === state.selectedNationId;
+      // Select 15 diverse international rivals + player's nation = 16-nation World Championship field
+      const playerNat = NATIONS.find(n => n.id === state.selectedNationId) || NATIONS[0];
+      const otherNations = NATIONS.filter(n => n.id !== playerNat.id);
+      const shuffledRivals = [...otherNations].sort(() => Math.random() - 0.5).slice(0, 15);
+      const tournamentPool = [playerNat, ...shuffledRivals];
+
+      state.competitors = tournamentPool.map(n => {
+        const isPlayer = n.id === playerNat.id;
         return {
           ...n,
           isPlayer,
@@ -1461,6 +1585,7 @@
         };
       });
 
+      activeCouple3D.setNameplate(playerNat.flag, `${playerNat.country} (YOU)`, true);
       document.getElementById('btn-open-bracket').classList.remove('hidden');
       enterQualificationStage();
     };
@@ -1475,10 +1600,13 @@
       state.currentStyle = DANCE_STYLES[0]; // Viennese Waltz
       document.getElementById('hud-stage-title').textContent = 'WORLD QUALIFICATIONS';
       document.getElementById('hub-round-badge').textContent = 'STAGE 1 OF 4 • WORLD QUALIFICATIONS';
-      document.getElementById('hub-round-title').textContent = '12 Nations Dance — Top 8 Advance to Knockouts';
+      document.getElementById('hub-round-title').textContent = '16 Nations Dance — Top 8 Advance to Knockouts';
       document.getElementById('hub-dance-badge').textContent = `${state.currentStyle.name} (${state.currentStyle.timeSig})`;
 
       const player = getPlayerCouple();
+      const rivals = state.competitors.filter(c => !c.isPlayer);
+      spawnRivalCouplesOnFloor(rivals.slice(0, 5));
+
       document.getElementById('hub-content').innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-amber-500/10 border border-amber-400/35 rounded-2xl p-4">
@@ -1491,12 +1619,12 @@
               </div>
             </div>
             <p class="text-xs text-slate-300 mt-3 leading-relaxed">
-              Perform a clean routine on the grand floor to impress the 5 international adjudicators. You must place in the <strong>Top 8</strong> out of 12 countries to qualify for the Quarterfinal Knockout Bracket.
+              You will dance live on the floor alongside 5 rival nations in your heat! Hit the directional & pose cues on beat to perform dramatic spins, promenades, and dips and finish in the <strong>Top 8</strong>.
             </p>
           </div>
           <div class="bg-black/40 border border-white/10 rounded-2xl p-4">
-            <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Competing Nations Field</div>
-            <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">16 Qualified World Nations</div>
+            <div class="grid grid-cols-2 gap-1.5 text-xs max-h-40 overflow-y-auto">
               ${state.competitors.map(c => `
                 <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg ${c.isPlayer ? 'bg-amber-500/20 text-amber-200 font-bold' : 'text-slate-300'}">
                   <span>${c.flag}</span>
@@ -1829,6 +1957,9 @@
       const opponent = playerMatch.c1.isPlayer ? playerMatch.c2 : playerMatch.c1;
       const player = getPlayerCouple();
 
+      // Put your direct 1v1 knockout opponent on the 3D floor alongside you!
+      spawnRivalCouplesOnFloor([opponent]);
+
       document.getElementById('hub-content').innerHTML = `
         <div class="bg-gradient-to-r from-amber-500/15 via-black/50 to-crimson/20 border border-amber-400/40 rounded-2xl p-5">
           <div class="text-center text-xs uppercase tracking-[0.25em] text-amber-300 font-bold mb-3">Featured Center-Floor Duel</div>
@@ -2097,9 +2228,18 @@
       lastFrameTime = now;
       const elapsed = now / 1000;
 
-      // Update Dancers
+      // Update Player Dancers & Rival International Couples on the Floor
       const isDancing = state.gameplay.active || state.stage === 'SETUP';
       activeCouple3D.update(elapsed, delta, isDancing, state.currentStyle.id);
+
+      rivalCouples3D.forEach((rc, idx) => {
+        rc.mesh.update(elapsed + idx * 0.4, delta, isDancing, state.currentStyle.id);
+        if (isDancing && elapsed >= rc.nextCueTime) {
+          const randomCue = CUE_TYPES[Math.floor(Math.random() * CUE_TYPES.length)];
+          rc.mesh.triggerChoreographyCue(randomCue);
+          rc.nextCueTime = elapsed + 2.4 + Math.random() * 2.2;
+        }
+      });
 
       // Update Rhythm Gameplay
       updateGameplayLoop();
