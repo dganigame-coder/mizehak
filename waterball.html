@@ -1,0 +1,3680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AQUA 4K // World Water Polo Championship</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040b14;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+    .font-broadcast {
+      font-family: 'Oswald', sans-serif;
+      letter-spacing: 0.04em;
+    }
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom Glassmorphism Broadcast Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(8, 22, 42, 0.84), rgba(4, 12, 26, 0.90));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(15, 35, 64, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-card:hover {
+      background: rgba(24, 54, 96, 0.72);
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-2px);
+    }
+    .glass-card.selected {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(14, 165, 233, 0.22));
+      border-color: #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 16, 30, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.65);
+    }
+    /* Shot Power Bar Pulse */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.4); }
+      50% { box-shadow: 0 0 26px rgba(56, 189, 248, 0.85); }
+    }
+    .glow-active {
+      animation: pulseGlow 1.8s infinite;
+    }
+    /* Broadcast Banner Slide */
+    @keyframes goalBannerAnim {
+      0% { transform: scale(0.7) translateY(20px); opacity: 0; }
+      15% { transform: scale(1.04) translateY(0); opacity: 1; }
+      85% { transform: scale(1) translateY(0); opacity: 1; }
+      100% { transform: scale(0.95) translateY(-15px); opacity: 0; }
+    }
+    .goal-banner-show {
+      animation: goalBannerAnim 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Olympic Pool Viewport -->
+  <div id="webgl-container"></div>
+
+  <!-- Toast / Message Box (Replaces alert) -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOURNAMENT HUB & ROAD TO FINAL WEEK OVERLAY                        -->
+  <!-- ===================================================================== -->
+  <div id="tournament-overlay" class="fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-5 md:p-6 overflow-y-auto bg-gradient-to-b from-[#030914]/75 via-[#051224]/65 to-[#030914]/88 backdrop-blur-[4px]">
+    
+    <!-- Top Header Bar -->
+    <header class="glass-panel rounded-2xl px-4 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-4 max-w-7xl w-full mx-auto">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 flex items-center justify-center shadow-lg shadow-sky-500/30 border border-sky-300/40">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-sky-400 bg-sky-500/15 px-2 py-0.5 rounded-full border border-sky-400/30">4K HDR WebGL Engine</span>
+            <span id="stage-badge" class="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30">Stage 1: Continental Qualification</span>
+          </div>
+          <h1 class="font-broadcast text-xl sm:text-2xl md:text-3xl font-bold tracking-wide text-white uppercase mt-0.5">
+            World Aquatics <span class="text-sky-400">Water Polo</span> Championship
+          </h1>
+        </div>
+      </div>
+
+      <!-- Graphics & Audio Quick Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-quality-hub" onclick="cycleGraphicsQuality()" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="quality-label-hub">Render: 4K ULTRA</span>
+        </button>
+        <button id="btn-audio-hub" onclick="toggleAudio()" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600/50 text-xs font-semibold text-slate-200 transition">
+          🔊 Arena Audio
+        </button>
+        <button onclick="resetFullTournament()" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/40 text-xs font-semibold text-rose-200 transition">
+          ↺ New Campaign
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Tournament Content Area -->
+    <main class="max-w-7xl w-full mx-auto my-4 flex-1 flex flex-col gap-4">
+
+      <!-- Stage Progress Stepper -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div id="step-1" class="rounded-xl p-3 border border-sky-400/50 bg-sky-500/15 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-sky-500 text-slate-950 font-black flex items-center justify-center text-sm shrink-0">01</div>
+          <div class="min-w-0">
+            <div id="step-1-sub" class="text-[11px] uppercase tracking-wider text-sky-300 font-bold">Continental Cup</div>
+            <div id="step-1-title" class="text-sm font-bold text-white truncate">Regional Confederation Quals</div>
+          </div>
+        </div>
+        <div id="step-2" class="rounded-xl p-3 border border-slate-700/60 bg-slate-900/40 flex items-center gap-3 opacity-70">
+          <div class="w-8 h-8 rounded-lg bg-slate-700 text-slate-200 font-black flex items-center justify-center text-sm shrink-0">02</div>
+          <div class="min-w-0">
+            <div id="step-2-sub" class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">World Qualification & Groups</div>
+            <div id="step-2-title" class="text-sm font-bold text-white truncate">Mondial Groups / Play-Offs</div>
+          </div>
+        </div>
+        <div id="step-3" class="rounded-xl p-3 border border-slate-700/60 bg-slate-900/40 flex items-center gap-3 opacity-70">
+          <div class="w-8 h-8 rounded-lg bg-slate-700 text-slate-200 font-black flex items-center justify-center text-sm shrink-0">03</div>
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Championship Week</div>
+            <div class="text-sm font-bold text-white truncate">Mondial Quarterfinals → Grand Final</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP A: NATION SELECTION SCREEN (Visible before tournament starts) -->
+      <div id="nation-select-view" class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
+          <div>
+            <h2 class="font-broadcast text-2xl font-bold uppercase text-white">Select Your National Federation (24 Nations • 5 Confederations)</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Your tournament route adapts automatically to your country's confederation (<span class="text-sky-400 font-semibold">European Cup</span>, <span class="text-amber-300 font-semibold">PanAm Cup</span>, <span class="text-rose-300 font-semibold">Asian Cup</span>, <span class="text-teal-300 font-semibold">Oceania Cup</span>, or <span class="text-emerald-300 font-semibold">African Cup</span>) leading to the <span class="text-purple-300 font-semibold">Mondial Finals</span>.</p>
+          </div>
+          <button id="btn-start-career" onclick="startCareerWithSelectedNation()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm uppercase tracking-wider shadow-lg shadow-sky-500/30 transition transform hover:scale-[1.02] shrink-0">
+            Enter European Cup →
+          </button>
+        </div>
+
+        <!-- Confederation Filter Bar + Selected Nation Pathway Preview -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div id="confed-filter-bar" class="flex flex-wrap gap-1.5">
+            <button onclick="setConfedFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">All 24 Nations</button>
+            <button onclick="setConfedFilter('EUR')" id="filter-EUR" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🇪🇺 Europe (LEN)</button>
+            <button onclick="setConfedFilter('AME')" id="filter-AME" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🌎 PanAm</button>
+            <button onclick="setConfedFilter('ASI')" id="filter-ASI" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🌏 Asia</button>
+            <button onclick="setConfedFilter('OCE')" id="filter-OCE" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🌊 Oceania</button>
+            <button onclick="setConfedFilter('AFR')" id="filter-AFR" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🌍 Africa</button>
+          </div>
+          <div id="selected-pathway-preview" class="bg-slate-900/80 border border-sky-500/35 rounded-xl px-3.5 py-2 text-xs text-slate-200 flex items-center gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div id="nations-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[38vh] overflow-y-auto pr-1">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- STEP B: ACTIVE TOURNAMENT DASHBOARD (Visible once nation is chosen) -->
+      <div id="tournament-dashboard-view" class="hidden grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- Left Column: User Next Match Card & Controls (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border-sky-400/40">
+            <div class="flex items-center justify-between gap-2">
+              <span id="next-match-round-label" class="text-xs font-extrabold uppercase tracking-widest text-sky-400 bg-sky-500/15 px-3 py-1 rounded-full border border-sky-400/30 truncate">European Cup — Matchday 1</span>
+              <span class="text-xs text-slate-400 font-semibold shrink-0">Olympic Pool Arena</span>
+            </div>
+
+            <!-- Matchup Hero Box -->
+            <div id="next-match-card" class="bg-slate-950/65 rounded-2xl p-4 border border-slate-700/60 flex items-center justify-between gap-2">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div id="dashboard-action-buttons" class="flex flex-col sm:flex-row gap-2.5">
+              <button id="btn-play-live" onclick="launchLiveMatch(false)" class="flex-1 py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-sky-500/30 transition flex items-center justify-center gap-2">
+                <span>🏊 Play Match Live (3D)</span>
+              </button>
+              <button id="btn-watch-ai" onclick="launchLiveMatch(true)" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-300 font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5" title="Watch AI vs AI in 4K Broadcast Mode">
+                <span>📺 Watch 4K Sim</span>
+              </button>
+              <button id="btn-quick-sim" onclick="quickSimulateRound()" class="py-3.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-xs uppercase tracking-wider transition">
+                ⚡ Fast Sim
+              </button>
+            </div>
+          </div>
+
+          <!-- Controls & Physics Guide -->
+          <div class="glass-panel rounded-2xl p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-2.5 flex items-center justify-between">
+              <span>Pro Pool Controls & Mechanics</span>
+              <span class="text-[10px] text-slate-400">Mouse / Touch / Keyboard</span>
+            </h3>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-900/60 rounded-lg p-2 border border-slate-800 flex items-center gap-2">
+                <kbd class="px-2 py-0.5 bg-slate-800 rounded text-sky-300 font-mono font-bold">WASD</kbd>
+                <span class="text-slate-300">Freestyle Swim / Eggbeater</span>
+              </div>
+              <div class="bg-slate-900/60 rounded-lg p-2 border border-slate-800 flex items-center gap-2">
+                <kbd class="px-2 py-0.5 bg-slate-800 rounded text-amber-300 font-mono font-bold">SPACE</kbd>
+                <span class="text-slate-300">Hold & Release Power Shot</span>
+              </div>
+              <div class="bg-slate-900/60 rounded-lg p-2 border border-slate-800 flex items-center gap-2">
+                <kbd class="px-2 py-0.5 bg-slate-800 rounded text-emerald-300 font-mono font-bold">P / E</kbd>
+                <span class="text-slate-300">Dry-Pass / Steal Lunge</span>
+              </div>
+              <div class="bg-slate-900/60 rounded-lg p-2 border border-slate-800 flex items-center gap-2">
+                <kbd class="px-2 py-0.5 bg-slate-800 rounded text-purple-300 font-mono font-bold">SHIFT / Q</kbd>
+                <span class="text-slate-300">Sprint Burst / Switch Cap</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Standings / Mondial Groups / Final Week Bracket (7 cols) -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 max-h-[56vh] overflow-y-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 pb-2.5">
+            <h3 id="standings-title" class="font-broadcast text-lg sm:text-xl font-bold uppercase text-white">
+              Stage 1: Continental Confederation Cups
+            </h3>
+            <div class="flex flex-wrap gap-1.5" id="view-tabs">
+              <button onclick="setBracketTab('stage1')" id="tab-stage1" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950">Stage 1: Continental</button>
+              <button onclick="setBracketTab('stage2')" id="tab-stage2" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">Stage 2: Mondial</button>
+              <button onclick="setBracketTab('stage3')" id="tab-stage3" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">Stage 3: Final Week</button>
+            </div>
+          </div>
+
+          <div id="tournament-tables-container" class="flex flex-col gap-4">
+            <!-- Populated dynamically with Standings Tables or Knockout Bracket -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Ticker -->
+    <footer class="glass-panel rounded-xl px-4 py-2 max-w-7xl w-full mx-auto flex items-center justify-between text-[11px] text-slate-400">
+      <div class="flex items-center gap-2 truncate">
+        <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold uppercase">LIVE FEED</span>
+        <span id="news-ticker" class="truncate text-slate-200">Welcome to the World Aquatics Water Polo Championship. Select your nation to begin Regional Qualifications!</span>
+      </div>
+      <span class="hidden sm:inline text-slate-500 shrink-0">30m × 20m FINA Regulation Pool • Custom GLSL Caustics & Subsurface Skin</span>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. LIVE 4K TV BROADCAST HUD (Visible during active 3D match)          -->
+  <!-- ===================================================================== -->
+  <div id="match-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+    
+    <!-- Top TV Broadcast Scorebug -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pointer-events-auto">
+      
+      <!-- Scoreboard Bug -->
+      <div class="glass-panel rounded-2xl overflow-hidden flex items-stretch shadow-2xl border border-sky-400/30">
+        <!-- Competition Tag -->
+        <div class="bg-gradient-to-b from-sky-500 to-blue-700 px-3 py-2 flex flex-col justify-center items-center text-center">
+          <span class="text-[9px] font-black uppercase tracking-widest text-sky-100">AQUA 4K</span>
+          <span id="hud-stage-short" class="font-broadcast text-xs font-bold text-white uppercase">QUAL</span>
+        </div>
+
+        <!-- Home Team (White Caps) -->
+        <div class="px-3.5 py-2 flex items-center gap-2.5 bg-slate-900/80 border-r border-slate-700/60">
+          <span class="w-3 h-6 rounded-sm bg-white border border-slate-400 shadow-inner" title="White Caps"></span>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="hud-home-flag" class="text-lg">🇭🇺</span>
+              <span id="hud-home-code" class="font-broadcast text-lg font-bold text-white tracking-wider">HUN</span>
+            </div>
+            <div class="text-[9px] text-slate-400 uppercase font-semibold">White Caps</div>
+          </div>
+          <span id="hud-home-score" class="font-broadcast text-3xl font-black text-white ml-2">0</span>
+        </div>
+
+        <!-- Clock & Shot Clock -->
+        <div class="px-3.5 py-1.5 bg-slate-950/90 flex flex-col items-center justify-center min-w-[92px]">
+          <div class="flex items-center gap-1.5">
+            <span id="hud-quarter" class="text-[10px] font-extrabold text-sky-400 uppercase">Q1</span>
+            <span class="text-slate-600">•</span>
+            <span id="hud-game-clock" class="font-mono text-sm font-bold text-white">02:00</span>
+          </div>
+          <div class="mt-0.5 px-2 py-0.2 rounded bg-amber-500/20 border border-amber-400/40 flex items-center gap-1">
+            <span class="text-[9px] text-amber-300 font-bold uppercase">SHOT</span>
+            <span id="hud-shot-clock" class="font-mono text-sm font-black text-amber-400">30</span>
+          </div>
+        </div>
+
+        <!-- Away Team (Blue Caps) -->
+        <div class="px-3.5 py-2 flex items-center gap-2.5 bg-slate-900/80 border-l border-slate-700/60">
+          <span id="hud-away-score" class="font-broadcast text-3xl font-black text-sky-400 mr-2">0</span>
+          <div class="text-right">
+            <div class="flex items-center justify-end gap-1.5">
+              <span id="hud-away-code" class="font-broadcast text-lg font-bold text-white tracking-wider">ESP</span>
+              <span id="hud-away-flag" class="text-lg">🇪🇸</span>
+            </div>
+            <div class="text-[9px] text-sky-300 uppercase font-semibold">Blue Caps</div>
+          </div>
+          <span class="w-3 h-6 rounded-sm bg-blue-600 border border-sky-300 shadow-inner" title="Blue Caps"></span>
+        </div>
+      </div>
+
+      <!-- Camera & Broadcast Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+          <button onclick="setCameraMode('broadcast')" id="cam-broadcast" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition">TV Cam</button>
+          <button onclick="setCameraMode('action')" id="cam-action" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">Action</button>
+          <button onclick="setCameraMode('goal')" id="cam-goal" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">Goal Hero</button>
+          <button onclick="setCameraMode('orbit')" id="cam-orbit" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">Free 360°</button>
+        </div>
+
+        <button id="btn-toggle-ai-mode" onclick="toggleMatchAiMode()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-amber-300 hover:border-amber-400 transition">
+          🎮 Manual Control
+        </button>
+
+        <button onclick="cycleGraphicsQuality()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:border-sky-400 transition">
+          <span id="quality-label-hud">4K ULTRA</span>
+        </button>
+
+        <button onclick="returnToTournamentHub()" class="glass-panel px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-950/80 border-rose-500/40 transition">
+          ✕ Hub
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Goal / Whistle Announcement Banner -->
+    <div id="goal-announcement" class="hidden self-center glass-panel px-8 py-4 rounded-2xl border-2 border-sky-400 text-center shadow-2xl">
+      <div id="goal-subtext" class="text-xs font-extrabold uppercase tracking-[0.25em] text-sky-300">WORLD AQUATICS GOAL</div>
+      <div id="goal-maintext" class="font-broadcast text-4xl sm:text-5xl font-black text-white uppercase mt-1">GOAL! HUNGARY</div>
+    </div>
+
+    <!-- Bottom Active Player & Shot Power Bar + Mobile Touch Controls -->
+    <div class="flex flex-col gap-3 pointer-events-auto">
+      
+      <!-- Power Gauge & Active Athlete Pill -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 max-w-xl w-full mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="hud-cap-badge" class="w-9 h-9 rounded-full bg-white text-slate-950 font-black flex items-center justify-center text-sm border-2 border-sky-400 shrink-0">#7</div>
+          <div class="min-w-0">
+            <div id="hud-player-name" class="text-xs sm:text-sm font-bold text-white truncate">Dénes Varga (Driver)</div>
+            <div id="hud-possession-status" class="text-[11px] text-sky-300 font-semibold truncate">In Possession — Hold SPACE to Shoot</div>
+          </div>
+        </div>
+
+        <!-- Shot Power Meter -->
+        <div class="w-36 sm:w-48 shrink-0">
+          <div class="flex justify-between text-[10px] font-bold uppercase text-slate-300 mb-1">
+            <span>Shot Power</span>
+            <span id="hud-power-pct" class="text-sky-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="hud-power-fill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-75"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Touch / Mouse Action Pad (Great on Mobile & Tablet) -->
+      <div class="flex items-center justify-between max-w-3xl w-full mx-auto px-1">
+        <!-- Virtual D-Pad for Touch -->
+        <div class="grid grid-cols-3 gap-1.5 sm:hidden">
+          <div></div>
+          <button ontouchstart="setTouchKey('KeyW', true)" ontouchend="setTouchKey('KeyW', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▲</button>
+          <div></div>
+          <button ontouchstart="setTouchKey('KeyA', true)" ontouchend="setTouchKey('KeyA', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">◀</button>
+          <button ontouchstart="setTouchKey('KeyS', true)" ontouchend="setTouchKey('KeyS', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▼</button>
+          <button ontouchstart="setTouchKey('KeyD', true)" ontouchend="setTouchKey('KeyD', false)" class="w-11 h-11 rounded-xl glass-panel flex items-center justify-center text-white font-bold active:bg-sky-500">▶</button>
+        </div>
+
+        <!-- Action Triggers -->
+        <div class="flex items-center gap-2 ml-auto">
+          <button onclick="triggerSwitchPlayer()" class="px-3.5 py-2.5 rounded-xl glass-panel hover:border-sky-400 text-xs font-bold text-slate-200 active:scale-95 transition">
+            🔄 Switch (Q)
+          </button>
+          <button onclick="triggerPassOrSteal()" class="px-4 py-2.5 rounded-xl glass-panel hover:border-emerald-400 text-xs font-bold text-emerald-300 active:scale-95 transition">
+            💧 Pass / Steal (P)
+          </button>
+          <button onmousedown="startChargingShot()" onmouseup="releaseShot()" ontouchstart="startChargingShot()" ontouchend="releaseShot()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-rose-500/30 active:scale-95 transition">
+            🔥 Shoot (Space)
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. POST-MATCH & CHAMPIONSHIP TROPHY MODAL                             -->
+  <!-- ===================================================================== -->
+  <div id="post-match-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center border-sky-400/50 shadow-2xl flex flex-col gap-5">
+      <div id="post-match-badge" class="mx-auto px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-xs font-extrabold uppercase tracking-widest text-sky-300">
+        Full Time Result
+      </div>
+      <h2 id="post-match-title" class="font-broadcast text-3xl sm:text-4xl font-black text-white uppercase">
+        Match Complete
+      </h2>
+      <div id="post-match-scorebox" class="bg-slate-900/80 rounded-2xl p-5 border border-slate-700/70 flex items-center justify-around">
+        <!-- Filled dynamically -->
+      </div>
+      <p id="post-match-summary" class="text-sm text-slate-300">
+        Standings have been updated across all qualification groups.
+      </p>
+      <button onclick="closePostMatchModal()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-sky-500/30 transition">
+        Continue Tournament →
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * AQUA 4K // WORLD WATER POLO CHAMPIONSHIP — CORE ARCHITECTURE
+     * =========================================================================
+     * 1. Procedural Web Audio Stadium & Water Splash Synthesizer
+     * 2. International Water Polo Database (16 Countries, Rosters, Caps, Stats)
+     * 3. Multi-Stage Tournament Engine:
+     *      - Stage 1: Europe Cup Qualification (Groups A & B) + Intercontinental Qualifiers (Groups C & D)
+     *      - Stage 2: Mondial (World Championship) Qualification Super-Groups (2 Groups of 4)
+     *      - Stage 3: Championship Final Week (Quarterfinals -> Semifinals -> Bronze & Grand Final)
+     * 4. Photorealistic 4K WebGL & Three.js Renderer:
+     *      - Custom GLSL Caustic & Fresnel Refractive Water Surface Shader
+     *      - Anatomically Sculpted 3D Human Swimmers with Wet Subsurface-Specular Skin,
+     *        Team Caps with Ear Guards, Swimsuits, & Eggbeater / Freestyle / Shooting Rig
+     *      - 30m x 20m Olympic Pool Arena, Floating Goals with Netting, Volumetric Spotlights
+     * 5. Real-Time Water Polo Physics, AI Tactics, Goalkeeper Diving & Camera System
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (Zero External MP3s Required)
+    // -------------------------------------------------------------------------
+    class StadiumAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playSplash(intensity = 0.6) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const duration = 0.25 + intensity * 0.35;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.pow(1 - i / bufferSize, 1.8);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(650 + intensity * 550, now);
+        filter.Q.value = 1.1;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(Math.min(0.32, 0.08 + intensity * 0.22), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playWhistle(long = false) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const dur = long ? 0.65 : 0.24;
+
+        const osc = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2850, now);
+        osc.frequency.linearRampToValueAtTime(2720, now + dur);
+
+        // Referee pea-trill modulation
+        mod.type = 'sine';
+        mod.frequency.value = 38;
+        modGain.gain.value = 95;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+        gain.gain.setValueAtTime(0.14, now + dur - 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        mod.start(now);
+        osc.stop(now + dur);
+        mod.stop(now + dur);
+      }
+
+      playBallShot() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+        this.playSplash(0.55);
+      }
+
+      playCrowdCheer() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const dur = 1.9;
+        const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const t = i / bufferSize;
+          const env = Math.sin(Math.PI * Math.pow(t, 0.55));
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      }
+    }
+
+    const audio = new StadiumAudioEngine();
+
+    function toggleAudio() {
+      audio.enabled = !audio.enabled;
+      const btn = document.getElementById('btn-audio-hub');
+      if (btn) btn.textContent = audio.enabled ? '🔊 Arena Audio' : '🔇 Muted';
+      showToast(audio.enabled ? 'Stadium Audio Enabled' : 'Stadium Audio Muted');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'glass-panel px-4 py-2 rounded-full text-xs font-bold text-sky-200 border border-sky-400/50 shadow-lg transition-all duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-10px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. INTERNATIONAL WATER POLO NATIONS DATABASE (16 NATIONS WORLDWIDE)
+    // -------------------------------------------------------------------------
+    const NATIONS = [
+      // EUROPE CUP QUALIFICATION GROUPS (8 Nations)
+      { id: 'HUN', name: 'Hungary', flag: '🇭🇺', region: 'Europe Cup Qual.', group: 'EUR-A', rating: 95, primary: 0xc8102e, secondary: 0x008751, skinTone: 0xd99b78, roster: ['Vogel', 'Manhercz', 'Vámos', 'Zalánki', 'Jansik', 'Angyal', 'Varga'] },
+      { id: 'ESP', name: 'Spain', flag: '🇪🇸', region: 'Europe Cup Qual.', group: 'EUR-A', rating: 94, primary: 0xaa151b, secondary: 0xf1bf00, skinTone: 0xc98a63, roster: ['Aguirre', 'Munárriz', 'Granados', 'Sanahuja', 'Tahull', 'Larumbe', 'Perrone'] },
+      { id: 'MNE', name: 'Montenegro', flag: '🇲🇪', region: 'Europe Cup Qual.', group: 'EUR-A', rating: 88, primary: 0xc40308, secondary: 0xd4af37, skinTone: 0xd49672, roster: ['Tešanović', 'Perković', 'Ukropina', 'Vidović', 'Spaić', 'Matković', 'Radović'] },
+      { id: 'ISR', name: 'Israel', flag: '🇮🇱', region: 'Europe Cup Qual.', group: 'EUR-A', rating: 83, primary: 0x0038b8, secondary: 0xffffff, skinTone: 0xc88964, roster: ['Fire', 'Gros', 'Goldschmidt', 'Buzaglo', 'Begun', 'Schlein', 'Rendler'] },
+
+      { id: 'SRB', name: 'Serbia', flag: '🇷🇸', region: 'Europe Cup Qual.', group: 'EUR-B', rating: 94, primary: 0xc6363c, secondary: 0x0c4076, skinTone: 0xd69974, roster: ['Filipović', 'Mandić', 'Jakšić', 'Ranđelović', 'Ćuk', 'Ubović', 'Rašović'] },
+      { id: 'CRO', name: 'Croatia', flag: '🇭🇷', region: 'Europe Cup Qual.', group: 'EUR-B', rating: 93, primary: 0xff0000, secondary: 0x171796, skinTone: 0xd79b77, roster: ['Bijač', 'Fatović', 'Lončar', 'Bukić', 'Žuvela', 'Vukičević', 'Harkov'] },
+      { id: 'GRE', name: 'Greece', flag: '🇬🇷', region: 'Europe Cup Qual.', group: 'EUR-B', rating: 92, primary: 0x0d5eaf, secondary: 0xffffff, skinTone: 0xc68761, roster: ['Zerdevas', 'Genidounias', 'Skoumpakis', 'Argyropoulos', 'Papanastasiou', 'Kakaris', 'Vlachopoulos'] },
+      { id: 'ITA', name: 'Italy', flag: '🇮🇹', region: 'Europe Cup Qual.', group: 'EUR-B', rating: 93, primary: 0x0066cc, secondary: 0x009246, skinTone: 0xc98a64, roster: ['Del Lungo', 'Di Fulvio', 'Fondelli', 'Marziali', 'Presciutti', 'Echenique', 'Dolce'] },
+
+      // INTERCONTINENTAL & AMERICAS / ASIA-OCEANIA QUALIFIERS (8 Nations)
+      { id: 'USA', name: 'United States', flag: '🇺🇸', region: 'Intercontinental Qual.', group: 'INT-C', rating: 90, primary: 0x0a3161, secondary: 0xb31942, skinTone: 0xd49674, roster: ['Weinberg', 'Hooper', 'Bowen', 'Hallock', 'Daube', 'Irving', 'Cupido'] },
+      { id: 'AUS', name: 'Australia', flag: '🇦🇺', region: 'Intercontinental Qual.', group: 'INT-C', rating: 87, primary: 0x00843d, secondary: 0xffcd00, skinTone: 0xd99e7c, roster: ['Porter', 'Power', 'Edwards', 'Pavillard', 'Byrnes', 'Mercep', 'Maksimovic'] },
+      { id: 'BRA', name: 'Brazil', flag: '🇧🇷', region: 'Intercontinental Qual.', group: 'INT-C', rating: 82, primary: 0x009c3b, secondary: 0xffdf00, skinTone: 0x9e6340, roster: ['Fernandes', 'Real', 'Guimarães', 'Coutinho', 'Freitas', 'Perrone R.', 'Silva'] },
+      { id: 'CAN', name: 'Canada', flag: '🇨🇦', region: 'Intercontinental Qual.', group: 'INT-C', rating: 81, primary: 0xd80621, secondary: 0xffffff, skinTone: 0xd89d7c, roster: ['Radjenovic', 'Constantin-Bicari', 'D’Souza', 'Spooner', 'Patterson', 'Cote', 'Gardijan'] },
+
+      { id: 'FRA', name: 'France', flag: '🇫🇷', region: 'Europe Trophy Qual.', group: 'INT-D', rating: 89, primary: 0x002395, secondary: 0xed2939, skinTone: 0xd59774, roster: ['Fontani', 'Vernoux', 'Crousillat', 'Marzouki', 'Bodegas', 'Khasz', 'Bouet'] },
+      { id: 'NED', name: 'Netherlands', flag: '🇳🇱', region: 'Europe Trophy Qual.', group: 'INT-D', rating: 85, primary: 0xf36c21, secondary: 0x21468b, skinTone: 0xdca382, roster: ['Wagenaar', 'Van Ijperen', 'Winkelhorst', 'Koopman', 'Te Riele', 'Gielen', 'Lucas'] },
+      { id: 'JPN', name: 'Japan', flag: '🇯🇵', region: 'Asian Cup Qual.', group: 'INT-D', rating: 86, primary: 0xbc002d, secondary: 0x1e293b, skinTone: 0xd2976e, roster: ['Tanamura', 'Inaba', 'Adachi', 'Suzuki', 'Date', 'Takata', 'Araki'] },
+      { id: 'GER', name: 'Germany', flag: '🇩🇪', region: 'Europe Trophy Qual.', group: 'INT-D', rating: 84, primary: 0x111827, secondary: 0xffce00, skinTone: 0xdba07e, roster: ['Schenkel', 'Strelezkij', 'Bozic', 'Gielen', 'Restovic', 'Schütze', 'Zech'] }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. MULTI-STAGE TOURNAMENT ENGINE (Stage 1 -> Stage 2 -> Stage 3)
+    // -------------------------------------------------------------------------
+    const tournamentState = {
+      selectedNationId: 'HUN',
+      started: false,
+      activeTab: 'stage1',
+      stage: 1, // 1 = Regional Quals, 2 = Mondial Qualification, 3 = Final Championship Week
+      roundIndex: 0, // Matchday index within current stage
+      groupsStage1: {},
+      groupsStage2: {},
+      knockoutMatches: {
+        qf: [],
+        sf: [],
+        bronze: null,
+        final: null
+      },
+      championId: null,
+      currentFixture: null
+    };
+
+    function createGroupTable(teamIds) {
+      return teamIds.map(id => ({
+        id,
+        p: 0,
+        w: 0,
+        l: 0,
+        gf: 0,
+        ga: 0,
+        pts: 0
+      }));
+    }
+
+    function generateRoundRobinFixtures(teamIds) {
+      // 4 teams -> 3 matchdays of 2 matches each
+      const [a, b, c, d] = teamIds;
+      return [
+        [ { home: a, away: b, played: false, homeScore: 0, awayScore: 0 }, { home: c, away: d, played: false, homeScore: 0, awayScore: 0 } ],
+        [ { home: a, away: c, played: false, homeScore: 0, awayScore: 0 }, { home: b, away: d, played: false, homeScore: 0, awayScore: 0 } ],
+        [ { home: a, away: d, played: false, homeScore: 0, awayScore: 0 }, { home: b, away: c, played: false, homeScore: 0, awayScore: 0 } ]
+      ];
+    }
+
+    function initTournamentData() {
+      tournamentState.stage = 1;
+      tournamentState.roundIndex = 0;
+      tournamentState.activeTab = 'stage1';
+      tournamentState.championId = null;
+
+      const groupNames = ['EUR-A', 'EUR-B', 'INT-C', 'INT-D'];
+      const groupTitles = {
+        'EUR-A': 'Europe Cup Qualification — Group A',
+        'EUR-B': 'Europe Cup Qualification — Group B',
+        'INT-C': 'Intercontinental Qualification — Group C',
+        'INT-D': 'Eurasia & Americas Qualification — Group D'
+      };
+
+      tournamentState.groupsStage1 = {};
+      groupNames.forEach(g => {
+        const ids = NATIONS.filter(n => n.group === g).map(n => n.id);
+        tournamentState.groupsStage1[g] = {
+          title: groupTitles[g],
+          standings: createGroupTable(ids),
+          fixtures: generateRoundRobinFixtures(ids)
+        };
+      });
+
+      tournamentState.groupsStage2 = {};
+      tournamentState.knockoutMatches = { qf: [], sf: [], bronze: null, final: null };
+    }
+
+    function getNation(id) {
+      return NATIONS.find(n => n.id === id) || NATIONS[0];
+    }
+
+    function sortStandings(standings) {
+      return [...standings].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const gdA = a.gf - a.ga;
+        const gdB = b.gf - b.ga;
+        if (gdB !== gdA) return gdB - gdA;
+        return b.gf - a.gf;
+      });
+    }
+
+    function simulateAiMatchResult(homeId, awayId) {
+      const h = getNation(homeId);
+      const a = getNation(awayId);
+      const diff = (h.rating - a.rating) * 0.14;
+      let homeScore = Math.max(5, Math.round(9 + diff + (Math.random() * 6 - 3)));
+      let awayScore = Math.max(4, Math.round(8.5 - diff + (Math.random() * 6 - 3)));
+      // Water polo matches resolve ties via penalty shootout
+      if (homeScore === awayScore) {
+        if (Math.random() + diff * 0.05 >= 0.5) homeScore += 1;
+        else awayScore += 1;
+      }
+      return { homeScore, awayScore };
+    }
+
+    function applyGroupMatchResult(groupObj, fixture, homeScore, awayScore) {
+      if (fixture.played) return;
+      fixture.played = true;
+      fixture.homeScore = homeScore;
+      fixture.awayScore = awayScore;
+
+      const hRow = groupObj.standings.find(r => r.id === fixture.home);
+      const aRow = groupObj.standings.find(r => r.id === fixture.away);
+      if (!hRow || !aRow) return;
+
+      hRow.p++; aRow.p++;
+      hRow.gf += homeScore; hRow.ga += awayScore;
+      aRow.gf += awayScore; aRow.ga += homeScore;
+
+      if (homeScore > awayScore) {
+        hRow.w++; hRow.pts += 3;
+        aRow.l++;
+      } else {
+        aRow.w++; aRow.pts += 3;
+        hRow.l++;
+      }
+    }
+
+    function getUserCurrentFixture() {
+      const uid = tournamentState.selectedNationId;
+      if (tournamentState.stage === 1) {
+        for (const gKey of Object.keys(tournamentState.groupsStage1)) {
+          const grp = tournamentState.groupsStage1[gKey];
+          const dayFixtures = grp.fixtures[tournamentState.roundIndex] || [];
+          const match = dayFixtures.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (match) return { stage: 1, groupKey: gKey, fixture: match, label: `${grp.title} • Matchday ${tournamentState.roundIndex + 1}` };
+        }
+      } else if (tournamentState.stage === 2) {
+        for (const gKey of Object.keys(tournamentState.groupsStage2)) {
+          const grp = tournamentState.groupsStage2[gKey];
+          const dayFixtures = grp.fixtures[tournamentState.roundIndex] || [];
+          const match = dayFixtures.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (match) return { stage: 2, groupKey: gKey, fixture: match, label: `${grp.title} • Matchday ${tournamentState.roundIndex + 1}` };
+        }
+      } else if (tournamentState.stage === 3) {
+        const ko = tournamentState.knockoutMatches;
+        if (tournamentState.roundIndex === 0) {
+          const m = ko.qf.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (m) return { stage: 3, round: 'qf', fixture: m, label: 'Final Week • Quarterfinal' };
+        } else if (tournamentState.roundIndex === 1) {
+          const m = ko.sf.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (m) return { stage: 3, round: 'sf', fixture: m, label: 'Final Week • Semifinal' };
+        } else if (tournamentState.roundIndex === 2) {
+          if (ko.final && !ko.final.played && (ko.final.home === uid || ko.final.away === uid)) {
+            return { stage: 3, round: 'final', fixture: ko.final, label: 'Final Week • WORLD CHAMPIONSHIP GRAND FINAL' };
+          }
+          if (ko.bronze && !ko.bronze.played && (ko.bronze.home === uid || ko.bronze.away === uid)) {
+            return { stage: 3, round: 'bronze', fixture: ko.bronze, label: 'Final Week • Bronze Medal Match' };
+          }
+        }
+      }
+      return null;
+    }
+
+    function advanceAfterUserMatch(homeScore, awayScore) {
+      const active = tournamentState.currentFixture || getUserCurrentFixture();
+
+      if (tournamentState.stage === 1) {
+        if (active && active.fixture && !active.fixture.played) {
+          applyGroupMatchResult(tournamentState.groupsStage1[active.groupKey], active.fixture, homeScore, awayScore);
+        }
+        // Simulate all other Stage 1 matches on current matchday
+        Object.keys(tournamentState.groupsStage1).forEach(gKey => {
+          const grp = tournamentState.groupsStage1[gKey];
+          const dayMatches = grp.fixtures[tournamentState.roundIndex] || [];
+          dayMatches.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              applyGroupMatchResult(grp, m, res.homeScore, res.awayScore);
+            }
+          });
+        });
+
+        tournamentState.roundIndex++;
+        if (tournamentState.roundIndex >= 3) {
+          promoteToStage2MondialQualification();
+        }
+      } else if (tournamentState.stage === 2) {
+        if (active && active.fixture && !active.fixture.played) {
+          applyGroupMatchResult(tournamentState.groupsStage2[active.groupKey], active.fixture, homeScore, awayScore);
+        }
+        Object.keys(tournamentState.groupsStage2).forEach(gKey => {
+          const grp = tournamentState.groupsStage2[gKey];
+          const dayMatches = grp.fixtures[tournamentState.roundIndex] || [];
+          dayMatches.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              applyGroupMatchResult(grp, m, res.homeScore, res.awayScore);
+            }
+          });
+        });
+
+        tournamentState.roundIndex++;
+        if (tournamentState.roundIndex >= 3) {
+          promoteToStage3FinalWeek();
+        }
+      } else if (tournamentState.stage === 3) {
+        const ko = tournamentState.knockoutMatches;
+        if (active && active.fixture && !active.fixture.played) {
+          active.fixture.played = true;
+          active.fixture.homeScore = homeScore;
+          active.fixture.awayScore = awayScore;
+        }
+
+        if (tournamentState.roundIndex === 0) {
+          // Quarterfinals
+          ko.qf.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          const qfWinners = ko.qf.map(m => m.homeScore > m.awayScore ? m.home : m.away);
+          ko.sf = [
+            { home: qfWinners[0], away: qfWinners[1], played: false, homeScore: 0, awayScore: 0 },
+            { home: qfWinners[2], away: qfWinners[3], played: false, homeScore: 0, awayScore: 0 }
+          ];
+          tournamentState.roundIndex = 1;
+        } else if (tournamentState.roundIndex === 1) {
+          // Semifinals
+          ko.sf.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          const sfWinners = ko.sf.map(m => m.homeScore > m.awayScore ? m.home : m.away);
+          const sfLosers = ko.sf.map(m => m.homeScore > m.awayScore ? m.away : m.home);
+          ko.final = { home: sfWinners[0], away: sfWinners[1], played: false, homeScore: 0, awayScore: 0 };
+          ko.bronze = { home: sfLosers[0], away: sfLosers[1], played: false, homeScore: 0, awayScore: 0 };
+          tournamentState.roundIndex = 2;
+        } else if (tournamentState.roundIndex === 2) {
+          // Grand Final & Bronze
+          [ko.bronze, ko.final].forEach(m => {
+            if (m && !m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          tournamentState.championId = ko.final.homeScore > ko.final.awayScore ? ko.final.home : ko.final.away;
+          const champ = getNation(tournamentState.championId);
+          document.getElementById('news-ticker').textContent = `🏆 ${champ.flag} ${champ.name.toUpperCase()} ARE CROWNED WORLD WATER POLO CHAMPIONS!`;
+          audio.playCrowdCheer();
+        }
+      }
+
+      tournamentState.currentFixture = null;
+      renderTournamentDashboard();
+    }
+
+    function promoteToStage2MondialQualification() {
+      // Top 3 from each of the 4 Stage 1 groups -> Top 12 qualify, seeded into 2 Mondial Super-Groups of 4 (Top 2 from each group)
+      const eurA = sortStandings(tournamentState.groupsStage1['EUR-A'].standings);
+      const eurB = sortStandings(tournamentState.groupsStage1['EUR-B'].standings);
+      const intC = sortStandings(tournamentState.groupsStage1['INT-C'].standings);
+      const intD = sortStandings(tournamentState.groupsStage1['INT-D'].standings);
+
+      const mondialAIds = [eurA[0].id, eurB[1].id, intC[0].id, intD[1].id];
+      const mondialBIds = [eurB[0].id, eurA[1].id, intD[0].id, intC[1].id];
+
+      // Ensure user's team advances if they finished 3rd in a tight group so they can experience Mondial Qualification
+      const uid = tournamentState.selectedNationId;
+      if (!mondialAIds.includes(uid) && !mondialBIds.includes(uid)) {
+        mondialBIds[3] = uid;
+      }
+
+      tournamentState.stage = 2;
+      tournamentState.roundIndex = 0;
+      tournamentState.activeTab = 'stage2';
+      tournamentState.groupsStage2 = {
+        'MON-1': {
+          title: 'Mondial Qualification — Super Group I',
+          standings: createGroupTable(mondialAIds),
+          fixtures: generateRoundRobinFixtures(mondialAIds)
+        },
+        'MON-2': {
+          title: 'Mondial Qualification — Super Group II',
+          standings: createGroupTable(mondialBIds),
+          fixtures: generateRoundRobinFixtures(mondialBIds)
+        }
+      };
+
+      document.getElementById('news-ticker').textContent = '🌍 Stage 1 Complete! Top 8 Nations enter the Mondial Qualification Super-Groups!';
+      showToast('Qualified for Mondial Qualification Stage!');
+    }
+
+    function promoteToStage3FinalWeek() {
+      const m1 = sortStandings(tournamentState.groupsStage2['MON-1'].standings);
+      const m2 = sortStandings(tournamentState.groupsStage2['MON-2'].standings);
+
+      tournamentState.stage = 3;
+      tournamentState.roundIndex = 0;
+      tournamentState.activeTab = 'stage3';
+
+      tournamentState.knockoutMatches.qf = [
+        { home: m1[0].id, away: m2[3].id, played: false, homeScore: 0, awayScore: 0 },
+        { home: m2[1].id, away: m1[2].id, played: false, homeScore: 0, awayScore: 0 },
+        { home: m2[0].id, away: m1[3].id, played: false, homeScore: 0, awayScore: 0 },
+        { home: m1[1].id, away: m2[2].id, played: false, homeScore: 0, awayScore: 0 }
+      ];
+
+      document.getElementById('news-ticker').textContent = '🔥 FINAL CHAMPIONSHIP WEEK BEGINS! Quarterfinals set at the Olympic Aquatics Arena!';
+      showToast('Welcome to the Championship Final Week!');
+    }
+
+    function quickSimulateRound() {
+      const active = getUserCurrentFixture();
+      let hScore = 10, aScore = 8;
+      if (active) {
+        const res = simulateAiMatchResult(active.fixture.home, active.fixture.away);
+        hScore = res.homeScore;
+        aScore = res.awayScore;
+        const hNat = getNation(active.fixture.home);
+        const aNat = getNation(active.fixture.away);
+        showToast(`Simulated: ${hNat.flag} ${hNat.id} ${hScore} - ${aScore} ${aNat.id} ${aNat.flag}`);
+      } else {
+        showToast('Simulated remaining tournament fixtures');
+      }
+      advanceAfterUserMatch(hScore, aScore);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. TOURNAMENT HUB UI RENDERING
+    // -------------------------------------------------------------------------
+    function renderNationsGrid() {
+      const grid = document.getElementById('nations-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      NATIONS.forEach(nat => {
+        const isSel = nat.id === tournamentState.selectedNationId;
+        const card = document.createElement('button');
+        card.className = `glass-card rounded-xl p-3 text-left flex items-center justify-between gap-2 ${isSel ? 'selected' : ''}`;
+        card.onclick = () => {
+          tournamentState.selectedNationId = nat.id;
+          renderNationsGrid();
+        };
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">${nat.flag}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${nat.name}</div>
+              <div class="text-[10px] text-sky-300 font-semibold truncate">${nat.region}</div>
+            </div>
+          </div>
+          <div class="px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-xs font-black text-amber-300 shrink-0">
+            ${nat.rating}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function startCareerWithSelectedNation() {
+      audio.init();
+      audio.playWhistle(false);
+      initTournamentData();
+      tournamentState.started = true;
+      document.getElementById('nation-select-view').classList.add('hidden');
+      const dash = document.getElementById('tournament-dashboard-view');
+      dash.classList.remove('hidden');
+      dash.classList.add('grid');
+      renderTournamentDashboard();
+    }
+
+    function resetFullTournament() {
+      tournamentState.started = false;
+      document.getElementById('nation-select-view').classList.remove('hidden');
+      const dash = document.getElementById('tournament-dashboard-view');
+      dash.classList.add('hidden');
+      dash.classList.remove('grid');
+      renderNationsGrid();
+    }
+
+    function setBracketTab(tab) {
+      tournamentState.activeTab = tab;
+      renderTournamentDashboard();
+    }
+
+    function renderTournamentDashboard() {
+      // Update Stepper UI
+      [1, 2, 3].forEach(s => {
+        const el = document.getElementById(`step-${s}`);
+        if (!el) return;
+        if (tournamentState.stage === s) {
+          el.className = 'rounded-xl p-3 border border-sky-400/70 bg-sky-500/20 flex items-center gap-3 shadow-lg shadow-sky-500/10';
+        } else if (tournamentState.stage > s) {
+          el.className = 'rounded-xl p-3 border border-emerald-400/50 bg-emerald-500/10 flex items-center gap-3';
+        } else {
+          el.className = 'rounded-xl p-3 border border-slate-700/60 bg-slate-900/40 flex items-center gap-3 opacity-60';
+        }
+      });
+
+      const stageBadge = document.getElementById('stage-badge');
+      if (stageBadge) {
+        if (tournamentState.stage === 1) stageBadge.textContent = 'Stage 1: Europe Cup & Intercontinental Quals';
+        else if (tournamentState.stage === 2) stageBadge.textContent = 'Stage 2: Mondial Qualification';
+        else stageBadge.textContent = 'Stage 3: Championship Final Week';
+      }
+
+      // Render Next User Match Card
+      const nextMatch = getUserCurrentFixture();
+      const roundLabel = document.getElementById('next-match-round-label');
+      const matchCard = document.getElementById('next-match-card');
+      const actionBtns = document.getElementById('dashboard-action-buttons');
+
+      if (tournamentState.championId) {
+        const champ = getNation(tournamentState.championId);
+        roundLabel.textContent = 'WORLD CHAMPIONSHIP CROWNED';
+        matchCard.innerHTML = `
+          <div class="w-full text-center py-3">
+            <div class="text-4xl mb-1">🏆 ${champ.flag}</div>
+            <div class="font-broadcast text-2xl font-black text-amber-300 uppercase">${champ.name}</div>
+            <div class="text-xs text-slate-300 mt-1">World Aquatics Water Polo Champions</div>
+          </div>
+        `;
+        actionBtns.innerHTML = `
+          <button onclick="resetFullTournament()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-black text-sm uppercase tracking-wider">
+            Start New World Championship
+          </button>
+        `;
+      } else if (nextMatch) {
+        const h = getNation(nextMatch.fixture.home);
+        const a = getNation(nextMatch.fixture.away);
+        roundLabel.textContent = nextMatch.label;
+        matchCard.innerHTML = `
+          <div class="flex flex-col items-center text-center flex-1">
+            <span class="text-4xl mb-1">${h.flag}</span>
+            <span class="font-broadcast text-lg font-bold text-white uppercase">${h.name}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-white text-slate-950 font-bold mt-1">White Caps • OVR ${h.rating}</span>
+          </div>
+          <div class="px-3 flex flex-col items-center">
+            <span class="font-broadcast text-2xl font-black text-sky-400">VS</span>
+            <span class="text-[10px] text-slate-400 uppercase mt-1">4 Quarters</span>
+          </div>
+          <div class="flex flex-col items-center text-center flex-1">
+            <span class="text-4xl mb-1">${a.flag}</span>
+            <span class="font-broadcast text-lg font-bold text-white uppercase">${a.name}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-blue-600 text-white font-bold mt-1">Blue Caps • OVR ${a.rating}</span>
+          </div>
+        `;
+      } else {
+        // User eliminated in knockout round, allow simming remainder of Final Week
+        roundLabel.textContent = 'Final Week • Remaining Fixtures';
+        matchCard.innerHTML = `
+          <div class="w-full text-center py-2">
+            <div class="text-sm font-bold text-slate-200">Your nation has completed its bracket run.</div>
+            <div class="text-xs text-slate-400 mt-1">Simulate or watch the remaining Final Week clashes to crown the Champion.</div>
+          </div>
+        `;
+      }
+
+      // Tabs Styling
+      ['stage1', 'stage2', 'stage3'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        btn.className = tournamentState.activeTab === t
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+
+      // Render Standings or Bracket
+      const container = document.getElementById('tournament-tables-container');
+      const titleEl = document.getElementById('standings-title');
+      container.innerHTML = '';
+
+      if (tournamentState.activeTab === 'stage1') {
+        titleEl.textContent = 'Stage 1: Europe Cup & Intercontinental Qualification';
+        Object.values(tournamentState.groupsStage1).forEach(grp => {
+          container.appendChild(buildGroupTableElement(grp));
+        });
+      } else if (tournamentState.activeTab === 'stage2') {
+        titleEl.textContent = 'Stage 2: Mondial Qualification Super-Groups';
+        if (Object.keys(tournamentState.groupsStage2).length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-slate-900/50 rounded-xl border border-slate-800">Complete Stage 1 Regional Qualifications to unlock the Mondial Qualification Super-Groups.</div>`;
+        } else {
+          Object.values(tournamentState.groupsStage2).forEach(grp => {
+            container.appendChild(buildGroupTableElement(grp));
+          });
+        }
+      } else if (tournamentState.activeTab === 'stage3') {
+        titleEl.textContent = 'Stage 3: Championship Final Week Bracket';
+        if (tournamentState.knockoutMatches.qf.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-slate-900/50 rounded-xl border border-slate-800">Top 8 nations from Mondial Qualification advance to the Final Championship Week.</div>`;
+        } else {
+          container.appendChild(buildKnockoutBracketElement());
+        }
+      }
+    }
+
+    function buildGroupTableElement(grp) {
+      const sorted = sortStandings(grp.standings);
+      const wrap = document.createElement('div');
+      wrap.className = 'bg-slate-900/65 rounded-xl border border-slate-700/60 overflow-hidden';
+
+      let rowsHtml = sorted.map((row, idx) => {
+        const nat = getNation(row.id);
+        const isUser = row.id === tournamentState.selectedNationId;
+        const qualifies = idx < 2;
+        return `
+          <tr class="border-t border-slate-800/80 ${isUser ? 'bg-sky-500/20 font-bold' : ''}">
+            <td class="py-2 px-3 text-xs">
+              <span class="inline-block w-5 h-5 leading-5 text-center rounded ${qualifies ? 'bg-emerald-500/25 text-emerald-300 font-bold' : 'text-slate-400'}">${idx + 1}</span>
+            </td>
+            <td class="py-2 px-2 text-xs text-white flex items-center gap-2">
+              <span>${nat.flag}</span>
+              <span>${nat.name}</span>
+              ${isUser ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-400 text-slate-950 font-black">YOU</span>' : ''}
+            </td>
+            <td class="py-2 px-2 text-xs text-center text-slate-300">${row.p}</td>
+            <td class="py-2 px-2 text-xs text-center text-emerald-400">${row.w}</td>
+            <td class="py-2 px-2 text-xs text-center text-rose-400">${row.l}</td>
+            <td class="py-2 px-2 text-xs text-center text-slate-300">${row.gf - row.ga >= 0 ? '+' : ''}${row.gf - row.ga}</td>
+            <td class="py-2 px-3 text-xs text-right font-black text-sky-300">${row.pts}</td>
+          </tr>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `
+        <div class="px-3.5 py-2 bg-slate-800/80 flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">${grp.title}</span>
+          <span class="text-[10px] text-emerald-300 font-semibold">Top 2 Advance</span>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[10px] uppercase text-slate-400 bg-slate-950/50">
+              <th class="py-1.5 px-3">#</th>
+              <th class="py-1.5 px-2">Nation</th>
+              <th class="py-1.5 px-2 text-center">P</th>
+              <th class="py-1.5 px-2 text-center">W</th>
+              <th class="py-1.5 px-2 text-center">L</th>
+              <th class="py-1.5 px-2 text-center">GD</th>
+              <th class="py-1.5 px-3 text-right">PTS</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      return wrap;
+    }
+
+    function buildKnockoutBracketElement() {
+      const ko = tournamentState.knockoutMatches;
+      const wrap = document.createElement('div');
+      wrap.className = 'grid grid-cols-1 md:grid-cols-3 gap-3';
+
+      const renderTie = (m, label) => {
+        if (!m) return '';
+        const h = getNation(m.home);
+        const a = getNation(m.away);
+        return `
+          <div class="bg-slate-900/75 rounded-xl p-2.5 border border-slate-700/70 flex flex-col gap-1.5">
+            <div class="text-[10px] font-bold uppercase text-sky-400">${label}</div>
+            <div class="flex items-center justify-between text-xs ${m.played && m.homeScore > m.awayScore ? 'text-emerald-300 font-bold' : 'text-white'}">
+              <span>${h.flag} ${h.name}</span>
+              <span class="font-mono font-bold">${m.played ? m.homeScore : '-'}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs ${m.played && m.awayScore > m.homeScore ? 'text-emerald-300 font-bold' : 'text-white'}">
+              <span>${a.flag} ${a.name}</span>
+              <span class="font-mono font-bold">${m.played ? m.awayScore : '-'}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      wrap.innerHTML = `
+        <div class="flex flex-col gap-2">
+          <div class="text-xs font-extrabold uppercase text-slate-300">Quarterfinals</div>
+          ${ko.qf.map((m, i) => renderTie(m, `QF ${i + 1}`)).join('')}
+        </div>
+        <div class="flex flex-col gap-2 justify-center">
+          <div class="text-xs font-extrabold uppercase text-slate-300">Semifinals</div>
+          ${ko.sf.length ? ko.sf.map((m, i) => renderTie(m, `SF ${i + 1}`)).join('') : '<div class="text-xs text-slate-500 p-3 bg-slate-900/40 rounded-xl">Awaiting QF Winners</div>'}
+        </div>
+        <div class="flex flex-col gap-2 justify-center">
+          <div class="text-xs font-extrabold uppercase text-amber-300">Medal Matches</div>
+          ${ko.final ? renderTie(ko.final, '🏆 GRAND FINAL') : '<div class="text-xs text-slate-500 p-3 bg-slate-900/40 rounded-xl">Awaiting Finalists</div>'}
+          ${ko.bronze ? renderTie(ko.bronze, '🥉 BRONZE MATCH') : ''}
+        </div>
+      `;
+      return wrap;
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. PHOTOREALISTIC 4K WEBGL & THREE.JS SCENE (Custom Water + Human Swimmers)
+    // -------------------------------------------------------------------------
+    let scene, camera, renderer, clock;
+    let waterMesh, waterUniforms, causticsUniforms;
+    let ballMesh, ballShadowMesh;
+    let ripplePool = [];
+    let splashParticles = [];
+    let athletes = []; // 14 3D articulated human water polo athletes
+    let graphicsQualityIndex = 0; // 0 = 4K ULTRA, 1 = HIGH, 2 = PERFORMANCE
+    const QUALITY_LEVELS = [
+      { label: '4K ULTRA', maxDpr: 2.5, shadows: true },
+      { label: '2K HIGH', maxDpr: 1.5, shadows: true },
+      { label: '60FPS PRO', maxDpr: 1.0, shadows: false }
+    ];
+
+    // Olympic Pool Dimensions (Meters): 30m length (X: -15 to +15) x 20m width (Z: -10 to +10)
+    const POOL_HALF_X = 15.0;
+    const POOL_HALF_Z = 10.0;
+
+    // Custom GLSL Water Surface Shader with Multi-Octave Waves, Fresnel Sky Reflection & Ripples
+    const waterVertexShader = `
+      uniform float uTime;
+      uniform vec4 uRipples[16]; // xy = world pos, z = startTime, w = strength
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vFoam;
+
+      float waveHeight(vec2 p, float t) {
+        float w = 0.0;
+        w += sin(p.x * 1.15 + t * 2.1) * cos(p.y * 0.95 + t * 1.7) * 0.042;
+        w += sin(p.x * 2.4 - t * 2.8 + p.y * 1.6) * 0.024;
+        w += cos(p.x * 4.7 + p.y * 3.9 - t * 3.6) * 0.011;
+        w += sin(p.x * 8.2 - p.y * 7.4 + t * 4.8) * 0.005;
+
+        for (int i = 0; i < 16; i++) {
+          vec4 rip = uRipples[i];
+          if (rip.w > 0.001) {
+            float age = t - rip.z;
+            if (age > 0.0 && age < 2.6) {
+              float d = distance(p, rip.xy);
+              float ring = sin(d * 7.5 - age * 11.0) * exp(-d * 0.75) * exp(-age * 1.45);
+              w += ring * rip.w * 0.085;
+            }
+          }
+        }
+        return w;
+      }
+
+      void main() {
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vec2 p = worldPosition.xz;
+
+        float eps = 0.08;
+        float h  = waveHeight(p, uTime);
+        float hx = waveHeight(p + vec2(eps, 0.0), uTime);
+        float hz = waveHeight(p + vec2(0.0, eps), uTime);
+
+        worldPosition.y += h;
+        vWorldPos = worldPosition.xyz;
+        vNormal = normalize(vec3(h - hx, eps, h - hz));
+        vFoam = clamp(abs(h) * 9.5 + length(vec2(h - hx, h - hz)) * 2.2, 0.0, 1.0);
+
+        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+      }
+    `;
+
+    const waterFragmentShader = `
+      uniform float uTime;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vFoam;
+
+      // Procedural high-frequency water micro-ripples & caustics
+      float causticPattern(vec2 uv, float t) {
+        vec2 p = mod(uv * 6.28318, 6.28318) - 250.0;
+        vec2 i = p;
+        float c = 1.0;
+        float inten = 0.005;
+        for (int n = 0; n < 4; n++) {
+          float time = t * (1.0 - (3.5 / float(n + 1)));
+          i = p + vec2(cos(time - i.x) + sin(time + i.y), sin(time - i.y) + cos(time + i.x));
+          c += 1.0 / length(vec2(p.x / (sin(i.x + time) / inten), p.y / (cos(i.y + time) / inten)));
+        }
+        c /= 4.0;
+        c = 1.17 - pow(c, 1.4);
+        return pow(abs(c), 7.5);
+      }
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(uCamPos - vWorldPos);
+        vec3 L = normalize(uSunDir);
+
+        // Schlick Fresnel for realistic grazing-angle sky/arena reflections
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+        fresnel = clamp(0.08 + fresnel * 0.88, 0.0, 0.96);
+
+        // Refracted pool floor tiles + crisp underwater caustics
+        vec2 refractedXZ = vWorldPos.xz + N.xz * 0.45;
+        float tileX = smoothstep(0.92, 0.98, abs(sin(refractedXZ.x * 6.283)));
+        float tileZ = smoothstep(0.92, 0.98, abs(sin(refractedXZ.y * 6.283)));
+        float grout = max(tileX, tileZ);
+
+        // Official dark-blue Olympic lane lines on pool floor
+        float laneLine = smoothstep(0.14, 0.08, abs(mod(refractedXZ.y + 1.25, 2.5) - 1.25)) * step(abs(refractedXZ.x), 13.0);
+
+        float caust = causticPattern(refractedXZ * 0.14, uTime * 0.75);
+
+        vec3 deepWaterCol = vec3(0.01, 0.24, 0.46);
+        vec3 shallowAquaCol = vec3(0.04, 0.56, 0.78);
+        vec3 floorCol = mix(shallowAquaCol, vec3(0.02, 0.36, 0.58), grout * 0.45);
+        floorCol = mix(floorCol, vec3(0.01, 0.11, 0.28), laneLine * 0.85);
+        floorCol += vec3(0.45, 0.88, 1.0) * caust * 0.65;
+
+        vec3 underwater = mix(deepWaterCol, floorCol, 0.78);
+
+        // Arena roof & stadium spotlight reflection
+        vec3 R = reflect(-V, N);
+        float skyGrad = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 arenaRefl = mix(vec3(0.05, 0.14, 0.28), vec3(0.55, 0.82, 0.98), pow(skyGrad, 1.4));
+
+        // Crisp specular sun/stadium floodlight glints
+        vec3 H = normalize(L + V);
+        float spec1 = pow(max(dot(N, H), 0.0), 260.0) * 2.8;
+        vec3 L2 = normalize(vec3(-0.6, 0.85, -0.5));
+        float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 180.0) * 1.6;
+
+        vec3 color = mix(underwater, arenaRefl, fresnel);
+        color += vec3(1.0, 0.98, 0.94) * (spec1 + spec2);
+
+        // Aerated white splash foam around swimmers
+        float foamMask = smoothstep(0.48, 0.92, vFoam);
+        color = mix(color, vec3(0.92, 0.98, 1.0), foamMask * 0.62);
+
+        float alpha = mix(0.84, 0.97, fresnel + foamMask * 0.25);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `;
+
+    function initThreeJS() {
+      const container = document.getElementById('webgl-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050d1a);
+      scene.fog = new THREE.FogExp2(0x061121, 0.0095);
+
+      camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 13.5, 22.5);
+      camera.lookAt(0, 0.4, 0);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_LEVELS[0].maxDpr));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      buildOlympicArena();
+      buildWaterSurface();
+      buildWaterPoloBall();
+      buildSplashParticles();
+      spawnTeamsForMatch(getNation('HUN'), getNation('ESP'));
+
+      window.addEventListener('resize', onWindowResize);
+      setupOrbitControls();
+    }
+
+    function cycleGraphicsQuality() {
+      graphicsQualityIndex = (graphicsQualityIndex + 1) % QUALITY_LEVELS.length;
+      const q = QUALITY_LEVELS[graphicsQualityIndex];
+      if (renderer) {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr));
+        renderer.shadowMap.enabled = q.shadows;
+      }
+      const l1 = document.getElementById('quality-label-hub');
+      const l2 = document.getElementById('quality-label-hud');
+      if (l1) l1.textContent = `Render: ${q.label}`;
+      if (l2) l2.textContent = q.label;
+      showToast(`Graphics Preset: ${q.label}`);
+    }
+
+    function buildOlympicArena() {
+      // 1. Stadium Arena Floodlights & Rim Lighting
+      const ambient = new THREE.HemisphereLight(0xdbeafe, 0x0c2442, 0.72);
+      scene.add(ambient);
+
+      const mainSpot = new THREE.DirectionalLight(0xfff8eb, 1.35);
+      mainSpot.position.set(14, 26, 16);
+      mainSpot.castShadow = true;
+      mainSpot.shadow.mapSize.width = 2048;
+      mainSpot.shadow.mapSize.height = 2048;
+      mainSpot.shadow.camera.near = 2;
+      mainSpot.shadow.camera.far = 75;
+      const d = 22;
+      mainSpot.shadow.camera.left = -d;
+      mainSpot.shadow.camera.right = d;
+      mainSpot.shadow.camera.top = d;
+      mainSpot.shadow.camera.bottom = -d;
+      mainSpot.shadow.bias = -0.0005;
+      scene.add(mainSpot);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+      rimLight.position.set(-18, 16, -15);
+      scene.add(rimLight);
+
+      // 2. Pool Basin Floor (2.2m deep)
+      const floorGeo = new THREE.PlaneGeometry(30.4, 20.4);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x074878,
+        roughness: 0.35,
+        metalness: 0.1
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -2.1;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // 3. White Marble / Ceramic Pool Deck Surround
+      const deckMat = new THREE.MeshStandardMaterial({
+        color: 0xdbe6f2,
+        roughness: 0.42,
+        metalness: 0.08
+      });
+      const rimTopY = 0.28;
+
+      const northDeck = new THREE.Mesh(new THREE.BoxGeometry(44, 2.5, 7), deckMat);
+      northDeck.position.set(0, rimTopY - 1.25, -13.6);
+      northDeck.receiveShadow = true;
+      scene.add(northDeck);
+
+      const southDeck = new THREE.Mesh(new THREE.BoxGeometry(44, 2.5, 7), deckMat);
+      southDeck.position.set(0, rimTopY - 1.25, 13.6);
+      southDeck.receiveShadow = true;
+      scene.add(southDeck);
+
+      const westDeck = new THREE.Mesh(new THREE.BoxGeometry(7, 2.5, 20.2), deckMat);
+      westDeck.position.set(-18.6, rimTopY - 1.25, 0);
+      westDeck.receiveShadow = true;
+      scene.add(westDeck);
+
+      const eastDeck = new THREE.Mesh(new THREE.BoxGeometry(7, 2.5, 20.2), deckMat);
+      eastDeck.position.set(18.6, rimTopY - 1.25, 0);
+      eastDeck.receiveShadow = true;
+      scene.add(eastDeck);
+
+      // 4. FINA Official Floating Field Boundary Lane Ropes (Red 2m, Yellow 6m, White Center)
+      buildFloatingBoundaryRopes();
+
+      // 5. Two Official Floating Water Polo Goals (3.0m wide x 0.9m high) at X = -14.2 and X = +14.2
+      buildWaterPoloGoal(-14.2, 1);
+      buildWaterPoloGoal(14.2, -1);
+
+      // 6. Olympic Stadium Tiered Grandstands & Jumbotron Scoreboard
+      buildStadiumArchitecture();
+    }
+
+    function buildFloatingBoundaryRopes() {
+      const floatGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.22, 10);
+      floatGeo.rotateZ(Math.PI / 2);
+
+      const matRed = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 });
+      const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+      const matWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+
+      [-9.85, 9.85].forEach(zPos => {
+        for (let x = -14.0; x <= 14.0; x += 0.28) {
+          const distFromGoal = 14.2 - Math.abs(x);
+          let mat = matWhite;
+          if (distFromGoal <= 2.0) mat = matRed;
+          else if (distFromGoal <= 6.0) mat = matYellow;
+
+          const disc = new THREE.Mesh(floatGeo, mat);
+          disc.position.set(x, 0.02, zPos);
+          scene.add(disc);
+        }
+      });
+    }
+
+    function buildWaterPoloGoal(xPos, facingDir) {
+      const goalGroup = new THREE.Group();
+      goalGroup.position.set(xPos, 0, 0);
+
+      const postMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.22,
+        metalness: 0.15
+      });
+
+      // Goal width = 3.0m (Z: -1.5 to +1.5), Crossbar height = 0.90m above water
+      const goalWidth = 3.0;
+      const goalHeight = 0.92;
+      const goalDepth = 1.05;
+
+      const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, goalHeight, 16), postMat);
+      leftPost.position.set(0, goalHeight / 2, -goalWidth / 2);
+      leftPost.castShadow = true;
+      goalGroup.add(leftPost);
+
+      const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, goalHeight, 16), postMat);
+      rightPost.position.set(0, goalHeight / 2, goalWidth / 2);
+      rightPost.castShadow = true;
+      goalGroup.add(rightPost);
+
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, goalWidth + 0.09, 16), postMat);
+      crossbar.rotation.x = Math.PI / 2;
+      crossbar.position.set(0, goalHeight, 0);
+      crossbar.castShadow = true;
+      goalGroup.add(crossbar);
+
+      // Floating pontoons
+      const pontoonMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      [-goalWidth / 2, goalWidth / 2].forEach(zOff => {
+        const pontoon = new THREE.Mesh(new THREE.BoxGeometry(goalDepth, 0.14, 0.16), pontoonMat);
+        pontoon.position.set(-facingDir * (goalDepth / 2), 0.02, zOff);
+        goalGroup.add(pontoon);
+      });
+
+      // Goal Netting (Crisp wireframe + semi-transparent nylon mesh)
+      const netMat = new THREE.MeshBasicMaterial({
+        color: 0xe2e8f0,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.42
+      });
+      const backNet = new THREE.Mesh(new THREE.PlaneGeometry(goalWidth, goalHeight, 18, 8), netMat);
+      backNet.rotation.y = facingDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      backNet.position.set(-facingDir * goalDepth, goalHeight / 2, 0);
+      goalGroup.add(backNet);
+
+      const topNet = new THREE.Mesh(new THREE.PlaneGeometry(goalDepth, goalWidth, 8, 18), netMat);
+      topNet.rotation.x = Math.PI / 2;
+      topNet.position.set(-facingDir * (goalDepth / 2), goalHeight, 0);
+      goalGroup.add(topNet);
+
+      [-goalWidth / 2, goalWidth / 2].forEach(zOff => {
+        const sideNet = new THREE.Mesh(new THREE.PlaneGeometry(goalDepth, goalHeight, 8, 8), netMat);
+        sideNet.position.set(-facingDir * (goalDepth / 2), goalHeight / 2, zOff);
+        goalGroup.add(sideNet);
+      });
+
+      scene.add(goalGroup);
+    }
+
+    function buildStadiumArchitecture() {
+      // Tiered Olympic Seating + Spectators + Arena Roof Trusses
+      const tierMat = new THREE.MeshStandardMaterial({ color: 0x0f1f38, roughness: 0.7 });
+      const crowdColors = [0x38bdf8, 0xf8fafc, 0xf59e0b, 0xef4444, 0x10b981];
+
+      for (let tier = 0; tier < 5; tier++) {
+        const y = 0.8 + tier * 1.1;
+        const z = -17.5 - tier * 1.6;
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(46, 0.9, 1.5), tierMat);
+        stand.position.set(0, y, z);
+        scene.add(stand);
+
+        // Instanced crowd silhouettes
+        const specGeo = new THREE.BoxGeometry(0.35, 0.55, 0.3);
+        const specMat = new THREE.MeshStandardMaterial({
+          color: crowdColors[tier % crowdColors.length],
+          roughness: 0.6
+        });
+        const count = 42;
+        const inst = new THREE.InstancedMesh(specGeo, specMat, count);
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < count; i++) {
+          dummy.position.set(-20 + i * 0.98 + (tier % 2) * 0.3, y + 0.68, z);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+        }
+        scene.add(inst);
+      }
+
+      // LED Jumbotron & Championship Banner Wall
+      const bannerGeo = new THREE.BoxGeometry(16, 2.4, 0.4);
+      const bannerMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.65,
+        roughness: 0.25
+      });
+      const jumbotron = new THREE.Mesh(bannerGeo, bannerMat);
+      jumbotron.position.set(0, 7.6, -24.5);
+      scene.add(jumbotron);
+    }
+
+    function buildWaterSurface() {
+      const rippleArray = [];
+      for (let i = 0; i < 16; i++) rippleArray.push(new THREE.Vector4(0, 0, -10, 0));
+
+      waterUniforms = {
+        uTime: { value: 0 },
+        uCamPos: { value: camera.position.clone() },
+        uSunDir: { value: new THREE.Vector3(0.45, 0.85, 0.52).normalize() },
+        uRipples: { value: rippleArray }
+      };
+
+      const waterGeo = new THREE.PlaneGeometry(30.0, 20.0, 180, 120);
+      waterGeo.rotateX(-Math.PI / 2);
+
+      const waterMat = new THREE.ShaderMaterial({
+        vertexShader: waterVertexShader,
+        fragmentShader: waterFragmentShader,
+        uniforms: waterUniforms,
+        transparent: true,
+        depthWrite: false
+      });
+
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = 0.0;
+      scene.add(waterMesh);
+    }
+
+    let nextRippleIdx = 0;
+    function spawnWaterRipple(x, z, strength = 0.7) {
+      if (!waterUniforms) return;
+      waterUniforms.uRipples.value[nextRippleIdx].set(x, z, clock ? clock.getElapsedTime() : 0, strength);
+      nextRippleIdx = (nextRippleIdx + 1) % 16;
+    }
+
+    function buildWaterPoloBall() {
+      // Official yellow/blue/pink-striped FINA Water Polo Ball (radius ~ 0.115m, scaled slightly to 0.16m for crisp 4K visibility)
+      const ballCanvas = document.createElement('canvas');
+      ballCanvas.width = 512;
+      ballCanvas.height = 256;
+      const ctx = ballCanvas.getContext('2d');
+      ctx.fillStyle = '#facc15'; // Official bright yellow
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Wave grip stripes
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, 45, 512, 26);
+      ctx.fillRect(0, 185, 512, 26);
+
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(0, 118, 512, 20);
+
+      // Pebble grip micro-dots
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      for (let x = 0; x < 512; x += 8) {
+        for (let y = 0; y < 256; y += 8) {
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      const ballTex = new THREE.CanvasTexture(ballCanvas);
+      const ballGeo = new THREE.SphereGeometry(0.17, 32, 32);
+      const ballMat = new THREE.MeshPhysicalMaterial({
+        map: ballTex,
+        roughness: 0.32,
+        metalness: 0.04,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.2
+      });
+
+      ballMesh = new THREE.Mesh(ballGeo, ballMat);
+      ballMesh.castShadow = true;
+      ballMesh.position.set(0, 0.22, 0);
+      scene.add(ballMesh);
+    }
+
+    function buildSplashParticles() {
+      const geo = new THREE.SphereGeometry(0.045, 6, 6);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.85
+      });
+
+      for (let i = 0; i < 90; i++) {
+        const p = new THREE.Mesh(geo, mat);
+        p.visible = false;
+        scene.add(p);
+        splashParticles.push({
+          mesh: p,
+          vel: new THREE.Vector3(),
+          life: 0
+        });
+      }
+    }
+
+    function emitSplashDroplets(x, y, z, count = 10, power = 1.0) {
+      let spawned = 0;
+      for (let i = 0; i < splashParticles.length && spawned < count; i++) {
+        const sp = splashParticles[i];
+        if (sp.life <= 0) {
+          sp.mesh.visible = true;
+          sp.mesh.position.set(x + (Math.random() - 0.5) * 0.25, Math.max(0.05, y), z + (Math.random() - 0.5) * 0.25);
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (0.8 + Math.random() * 1.8) * power;
+          sp.vel.set(Math.cos(angle) * speed, (1.6 + Math.random() * 2.2) * power, Math.sin(angle) * speed);
+          sp.life = 0.45 + Math.random() * 0.3;
+          spawned++;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. PHOTOREALISTIC ANATOMICALLY SCULPTED 3D HUMAN SWIMMER BUILDER
+    // -------------------------------------------------------------------------
+    function createCapTexture(capColorHex, stripeHex, numberText, isGoalkeeper) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const baseColor = isGoalkeeper ? '#dc2626' : '#' + capColorHex.toString(16).padStart(6, '0');
+      const accentColor = isGoalkeeper ? '#ffffff' : '#' + stripeHex.toString(16).padStart(6, '0');
+
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Center racing stripe
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(108, 0, 40, 256);
+
+      // Crisp black-outlined number on left & right sides
+      ctx.font = '900 64px Oswald, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const numFill = (baseColor.toLowerCase() === '#ffffff') ? '#0f172a' : '#ffffff';
+      const numStroke = (numFill === '#ffffff') ? '#0f172a' : '#ffffff';
+
+      [56, 200].forEach(xPos => {
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = numStroke;
+        ctx.strokeText(numberText, xPos, 132);
+        ctx.fillStyle = numFill;
+        ctx.fillText(numberText, xPos, 132);
+      });
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createHumanWaterPoloAthlete(config) {
+      const { teamIndex, capNum, name, role, isGK, skinTone, capColor, stripeColor } = config;
+      const root = new THREE.Group();
+
+      // Photorealistic Wet Human Skin Material (Clearcoat water sheen + warm specular response)
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        color: skinTone,
+        roughness: 0.28,
+        metalness: 0.02,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.14,
+        reflectivity: 0.7
+      });
+
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: 0x1e1610,
+        roughness: 0.35
+      });
+
+      const capTex = createCapTexture(capColor, stripeColor, String(capNum), isGK);
+      const capMat = new THREE.MeshPhysicalMaterial({
+        map: capTex,
+        roughness: 0.25,
+        clearcoat: 0.75,
+        clearcoatRoughness: 0.15
+      });
+
+      const earGuardMat = new THREE.MeshStandardMaterial({
+        color: isGK ? 0x991b1b : 0x1e293b,
+        roughness: 0.4
+      });
+
+      const suitMat = new THREE.MeshStandardMaterial({
+        color: capColor === 0xffffff ? 0x0f172a : capColor,
+        roughness: 0.45
+      });
+
+      // --- ANATOMICAL TORSO & CHEST (Sculpted Pectorals, Lats, Abdominals) ---
+      const torsoGroup = new THREE.Group();
+      root.add(torsoGroup);
+
+      // Upper Ribcage & Pectorals (V-taper athletic swimmer build)
+      const chestGeo = new THREE.CylinderGeometry(0.22, 0.17, 0.44, 20);
+      chestGeo.scale(1.18, 1.0, 0.76);
+      const chest = new THREE.Mesh(chestGeo, skinMat);
+      chest.position.set(0, 0.05, 0);
+      chest.castShadow = true;
+      torsoGroup.add(chest);
+
+      // Sculpted Left & Right Pectoral Muscles
+      [-0.095, 0.095].forEach(xOff => {
+        const pec = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), skinMat);
+        pec.scale.set(1.05, 0.85, 0.55);
+        pec.position.set(xOff, 0.13, 0.13);
+        torsoGroup.add(pec);
+      });
+
+      // Lower Abdomen & Swim Briefs
+      const pelvisGeo = new THREE.CylinderGeometry(0.17, 0.16, 0.26, 18);
+      pelvisGeo.scale(1.12, 1.0, 0.78);
+      const pelvis = new THREE.Mesh(pelvisGeo, suitMat);
+      pelvis.position.set(0, -0.28, 0);
+      torsoGroup.add(pelvis);
+
+      // --- SCULPTED NECK & ANATOMICAL HEAD WITH FACIAL FEATURES ---
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.34, 0.02);
+      torsoGroup.add(headGroup);
+
+      // Sternocleidomastoid Neck
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.14, 16), skinMat);
+      neck.position.set(0, 0.0, 0);
+      headGroup.add(neck);
+
+      // Cranium & Jawline
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 24), skinMat);
+      cranium.scale.set(0.92, 1.12, 1.02);
+      cranium.position.set(0, 0.15, 0.01);
+      cranium.castShadow = true;
+      headGroup.add(cranium);
+
+      // Jaw & Chin
+      const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), skinMat);
+      jaw.scale.set(0.88, 0.95, 0.96);
+      jaw.position.set(0, 0.085, 0.035);
+      headGroup.add(jaw);
+
+      // Nose Bridge & Tip
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 10), skinMat);
+      nose.rotation.x = Math.PI * 0.42;
+      nose.position.set(0, 0.14, 0.132);
+      headGroup.add(nose);
+
+      // Brow Ridge & Eyes
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.03), hairMat);
+      brow.position.set(0, 0.172, 0.115);
+      headGroup.add(brow);
+
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      [-0.036, 0.036].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeWhiteMat);
+        eye.position.set(ex, 0.156, 0.112);
+        headGroup.add(eye);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), pupilMat);
+        pupil.position.set(ex, 0.156, 0.123);
+        headGroup.add(pupil);
+      });
+
+      // Fitted Water Polo Cap + Protective Plastic Ear Guards + Chin Strap
+      const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.131, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), capMat);
+      capDome.scale.set(0.94, 1.12, 1.04);
+      capDome.position.set(0, 0.156, 0.005);
+      capDome.rotation.y = Math.PI / 2;
+      headGroup.add(capDome);
+
+      [-0.124, 0.124].forEach(earX => {
+        const earGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.022, 16), earGuardMat);
+        earGuard.rotation.z = Math.PI / 2;
+        earGuard.position.set(earX, 0.135, 0.0);
+        headGroup.add(earGuard);
+      });
+
+      // Chin Strap
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.007, 8, 20, Math.PI), capMat);
+      strap.rotation.y = Math.PI / 2;
+      strap.rotation.z = Math.PI;
+      strap.position.set(0, 0.13, 0.01);
+      headGroup.add(strap);
+
+      // --- ARTICULATED SHOULDERS, DELTOIDS, BICEPS, FOREARMS & HANDS ---
+      function buildArm(sideSign) {
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.set(sideSign * 0.27, 0.21, 0);
+
+        const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 14), skinMat);
+        shoulderPivot.add(deltoid);
+
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.28, 14), skinMat);
+        upperArm.position.set(0, -0.14, 0);
+        upperArm.castShadow = true;
+        shoulderPivot.add(upperArm);
+
+        const elbowPivot = new THREE.Group();
+        elbowPivot.position.set(0, -0.28, 0);
+        shoulderPivot.add(elbowPivot);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.038, 0.26, 14), skinMat);
+        forearm.position.set(0, -0.13, 0);
+        forearm.castShadow = true;
+        elbowPivot.add(forearm);
+
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.11, 0.085), skinMat);
+        hand.position.set(0, -0.29, 0);
+        elbowPivot.add(hand);
+
+        return { shoulderPivot, elbowPivot, hand };
+      }
+
+      const leftArm = buildArm(-1);
+      const rightArm = buildArm(1);
+      torsoGroup.add(leftArm.shoulderPivot);
+      torsoGroup.add(rightArm.shoulderPivot);
+
+      // --- ARTICULATED LEGS (Underwater Eggbeater Kick / Flutter Kick) ---
+      function buildLeg(sideSign) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(sideSign * 0.11, -0.39, 0);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.064, 0.38, 14), skinMat);
+        thigh.position.set(0, -0.19, 0);
+        hipPivot.add(thigh);
+
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.36, 14), skinMat);
+        shin.position.set(0, -0.52, 0.04);
+        shin.rotation.x = 0.22;
+        hipPivot.add(shin);
+
+        return hipPivot;
+      }
+
+      const leftLeg = buildLeg(-1);
+      const rightLeg = buildLeg(1);
+      torsoGroup.add(leftLeg);
+      torsoGroup.add(rightLeg);
+
+      scene.add(root);
+
+      return {
+        root,
+        torsoGroup,
+        headGroup,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        teamIndex,
+        capNum,
+        name,
+        role,
+        isGK,
+        pos: new THREE.Vector3(),
+        homeAnchor: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        facingAngle: teamIndex === 0 ? Math.PI / 2 : -Math.PI / 2,
+        swimPhase: Math.random() * Math.PI * 2,
+        throwAnim: 0,
+        diveOffset: 0
+      };
+    }
+
+    function spawnTeamsForMatch(homeNation, awayNation) {
+      // Clear existing athletes
+      athletes.forEach(a => scene.remove(a.root));
+      athletes = [];
+
+      const roles = ['Goalkeeper', 'Left Wing', 'Left Driver', 'Center Forward', 'Right Driver', 'Right Wing', 'Point Defender'];
+
+      // Home Team (Team 0 - White Caps, attacks +X goal)
+      const homeFormation = [
+        new THREE.Vector3(-13.5, 0, 0),
+        new THREE.Vector3(-4.5, 0, -6.5),
+        new THREE.Vector3(-3.0, 0, -2.8),
+        new THREE.Vector3(-1.5, 0, 0.0),
+        new THREE.Vector3(-3.0, 0, 2.8),
+        new THREE.Vector3(-4.5, 0, 6.5),
+        new THREE.Vector3(-7.5, 0, 0.0)
+      ];
+
+      // Away Team (Team 1 - Blue Caps, attacks -X goal)
+      const awayFormation = [
+        new THREE.Vector3(13.5, 0, 0),
+        new THREE.Vector3(4.5, 0, 6.5),
+        new THREE.Vector3(3.0, 0, 2.8),
+        new THREE.Vector3(1.5, 0, 0.0),
+        new THREE.Vector3(3.0, 0, -2.8),
+        new THREE.Vector3(4.5, 0, -6.5),
+        new THREE.Vector3(7.5, 0, 0.0)
+      ];
+
+      for (let i = 0; i < 7; i++) {
+        const hAthlete = createHumanWaterPoloAthlete({
+          teamIndex: 0,
+          capNum: i + 1,
+          name: homeNation.roster[i] || `Player ${i + 1}`,
+          role: roles[i],
+          isGK: i === 0,
+          skinTone: homeNation.skinTone,
+          capColor: 0xffffff,
+          stripeColor: homeNation.primary
+        });
+        hAthlete.pos.copy(homeFormation[i]);
+        hAthlete.homeAnchor.copy(homeFormation[i]);
+        athletes.push(hAthlete);
+
+        const aAthlete = createHumanWaterPoloAthlete({
+          teamIndex: 1,
+          capNum: i + 1,
+          name: awayNation.roster[i] || `Player ${i + 1}`,
+          role: roles[i],
+          isGK: i === 0,
+          skinTone: awayNation.skinTone,
+          capColor: awayNation.primary === 0xffffff ? 0x0284c7 : awayNation.primary,
+          stripeColor: awayNation.secondary
+        });
+        aAthlete.pos.copy(awayFormation[i]);
+        aAthlete.homeAnchor.copy(awayFormation[i]);
+        athletes.push(aAthlete);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. LIVE WATER POLO MATCH SIMULATION, PHYSICS & CONTROLS
+    // -------------------------------------------------------------------------
+    const matchState = {
+      active: false,
+      aiSpectateOnly: false,
+      homeNation: NATIONS[0],
+      awayNation: NATIONS[1],
+      userTeamIndex: 0, // 0 if user is home, 1 if user is away
+      homeScore: 0,
+      awayScore: 0,
+      quarter: 1,
+      quarterTime: 75, // 75s fast-paced action per quarter (4 quarters)
+      shotClock: 30,
+      goalCooldown: 0,
+
+      // Ball physics
+      ballPos: new THREE.Vector3(0, 0.25, 0),
+      ballVel: new THREE.Vector3(0, 0, 0),
+      ballState: 'HELD', // 'HELD', 'FLIGHT', 'LOOSE'
+      holderIndex: 3, // Index in athletes[]
+      controlledPlayerIndex: 3,
+
+      // Shot charging
+      chargingShot: false,
+      shotPower: 0,
+
+      // Camera mode
+      cameraMode: 'broadcast'
+    };
+
+    const keysPressed = {};
+    window.addEventListener('keydown', e => {
+      keysPressed[e.code] = true;
+      if (!matchState.active) return;
+
+      if (e.code === 'Space' && !matchState.aiSpectateOnly) {
+        e.preventDefault();
+        startChargingShot();
+      } else if (e.code === 'KeyP' && !matchState.aiSpectateOnly) {
+        triggerPassOrSteal();
+      } else if (e.code === 'KeyQ' && !matchState.aiSpectateOnly) {
+        triggerSwitchPlayer();
+      } else if (e.code === 'KeyE' && !matchState.aiSpectateOnly) {
+        triggerPassOrSteal();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      keysPressed[e.code] = false;
+      if (!matchState.active) return;
+      if (e.code === 'Space' && matchState.chargingShot) {
+        releaseShot();
+      }
+    });
+
+    function setTouchKey(code, state) {
+      keysPressed[code] = state;
+    }
+
+    function launchLiveMatch(aiSpectateOnly = false) {
+      const fixtureInfo = getUserCurrentFixture();
+      if (!fixtureInfo) {
+        quickSimulateRound();
+        return;
+      }
+
+      audio.init();
+      audio.playWhistle(true);
+
+      tournamentState.currentFixture = fixtureInfo;
+      const hNat = getNation(fixtureInfo.fixture.home);
+      const aNat = getNation(fixtureInfo.fixture.away);
+
+      matchState.active = true;
+      matchState.aiSpectateOnly = aiSpectateOnly;
+      matchState.homeNation = hNat;
+      matchState.awayNation = aNat;
+      matchState.userTeamIndex = (aNat.id === tournamentState.selectedNationId) ? 1 : 0;
+      matchState.homeScore = 0;
+      matchState.awayScore = 0;
+      matchState.quarter = 1;
+      matchState.quarterTime = 65;
+      matchState.shotClock = 30;
+      matchState.goalCooldown = 0;
+      matchState.chargingShot = false;
+      matchState.shotPower = 0;
+
+      spawnTeamsForMatch(hNat, aNat);
+      resetPositionsForFaceoff(0);
+
+      // Update HUD headers
+      document.getElementById('hud-home-flag').textContent = hNat.flag;
+      document.getElementById('hud-home-code').textContent = hNat.id;
+      document.getElementById('hud-away-flag').textContent = aNat.flag;
+      document.getElementById('hud-away-code').textContent = aNat.id;
+      document.getElementById('hud-stage-short').textContent =
+        tournamentState.stage === 1 ? 'QUAL' : (tournamentState.stage === 2 ? 'MOND' : 'FINAL');
+
+      const aiBtn = document.getElementById('btn-toggle-ai-mode');
+      if (aiBtn) {
+        aiBtn.textContent = matchState.aiSpectateOnly ? '📺 4K AI Broadcast' : '🎮 Manual Control';
+      }
+
+      document.getElementById('tournament-overlay').classList.add('hidden');
+      document.getElementById('match-hud').classList.remove('hidden');
+      updateMatchHud();
+    }
+
+    function returnToTournamentHub() {
+      matchState.active = false;
+      document.getElementById('match-hud').classList.add('hidden');
+      document.getElementById('tournament-overlay').classList.remove('hidden');
+      renderTournamentDashboard();
+    }
+
+    function toggleMatchAiMode() {
+      matchState.aiSpectateOnly = !matchState.aiSpectateOnly;
+      const aiBtn = document.getElementById('btn-toggle-ai-mode');
+      if (aiBtn) {
+        aiBtn.textContent = matchState.aiSpectateOnly ? '📺 4K AI Broadcast' : '🎮 Manual Control';
+      }
+      showToast(matchState.aiSpectateOnly ? 'Switched to 4K AI Broadcast Mode' : 'Manual Player Control Enabled');
+    }
+
+    function setCameraMode(mode) {
+      matchState.cameraMode = mode;
+      ['broadcast', 'action', 'goal', 'orbit'].forEach(m => {
+        const btn = document.getElementById(`cam-${m}`);
+        if (!btn) return;
+        btn.className = m === mode
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      });
+    }
+
+    function resetPositionsForFaceoff(teamWithBall) {
+      athletes.forEach((a, idx) => {
+        a.pos.copy(a.homeAnchor);
+        a.vel.set(0, 0, 0);
+        a.diveOffset = 0;
+        spawnWaterRipple(a.pos.x, a.pos.z, 0.7);
+      });
+
+      // Give ball to center driver of teamWithBall
+      const starterIdx = athletes.findIndex(a => a.teamIndex === teamWithBall && a.capNum === 4);
+      matchState.holderIndex = starterIdx >= 0 ? starterIdx : 0;
+      matchState.ballState = 'HELD';
+      matchState.shotClock = 30;
+
+      if (athletes[matchState.holderIndex].teamIndex === matchState.userTeamIndex) {
+        matchState.controlledPlayerIndex = matchState.holderIndex;
+      } else {
+        const userField = athletes.findIndex(a => a.teamIndex === matchState.userTeamIndex && !a.isGK);
+        if (userField >= 0) matchState.controlledPlayerIndex = userField;
+      }
+    }
+
+    function startChargingShot() {
+      const holder = athletes[matchState.holderIndex];
+      if (matchState.ballState === 'HELD' && holder && holder.teamIndex === matchState.userTeamIndex) {
+        matchState.chargingShot = true;
+      }
+    }
+
+    function releaseShot() {
+      if (!matchState.chargingShot) return;
+      matchState.chargingShot = false;
+
+      const holder = athletes[matchState.holderIndex];
+      if (matchState.ballState === 'HELD' && holder && holder.teamIndex === matchState.userTeamIndex) {
+        const targetX = holder.teamIndex === 0 ? 14.2 : -14.2;
+        // Aim towards upper corners based on player's lateral position
+        const cornerZ = (holder.pos.z > 0 ? -1.05 : 1.05) + (Math.random() - 0.5) * 0.5;
+        const power = Math.max(0.45, matchState.shotPower);
+        executeShotFromAthlete(matchState.holderIndex, new THREE.Vector3(targetX, 0.58 + power * 0.25, cornerZ), power);
+      }
+      matchState.shotPower = 0;
+    }
+
+    function executeShotFromAthlete(athleteIdx, targetPoint, power = 0.85) {
+      const shooter = athletes[athleteIdx];
+      if (!shooter) return;
+
+      shooter.throwAnim = 1.0;
+      shooter.facingAngle = Math.atan2(targetPoint.x - shooter.pos.x, targetPoint.z - shooter.pos.z);
+
+      matchState.ballState = 'FLIGHT';
+      matchState.holderIndex = -1;
+
+      const startPos = shooter.pos.clone().add(new THREE.Vector3(0, 0.72, 0));
+      matchState.ballPos.copy(startPos);
+
+      const dir = targetPoint.clone().sub(startPos);
+      const dist = dir.length();
+      dir.normalize();
+
+      const speed = 15.5 + power * 10.5;
+      const flightTime = dist / speed;
+      matchState.ballVel.set(
+        dir.x * speed,
+        (targetPoint.y - startPos.y) / flightTime + 0.5 * 9.8 * flightTime,
+        dir.z * speed
+      );
+
+      audio.playBallShot();
+      spawnWaterRipple(shooter.pos.x, shooter.pos.z, 1.0);
+      emitSplashDroplets(shooter.pos.x, 0.2, shooter.pos.z, 14, 1.1);
+    }
+
+    function executePassFromAthlete(fromIdx, toIdx) {
+      const passer = athletes[fromIdx];
+      const receiver = athletes[toIdx];
+      if (!passer || !receiver) return;
+
+      passer.throwAnim = 0.85;
+      passer.facingAngle = Math.atan2(receiver.pos.x - passer.pos.x, receiver.pos.z - passer.pos.z);
+
+      matchState.ballState = 'FLIGHT';
+      matchState.holderIndex = -1;
+
+      const startPos = passer.pos.clone().add(new THREE.Vector3(0, 0.65, 0));
+      const targetPos = receiver.pos.clone().add(new THREE.Vector3(0, 0.55, 0));
+      matchState.ballPos.copy(startPos);
+
+      const diff = targetPos.clone().sub(startPos);
+      const dist = diff.length();
+      const speed = Math.min(18, Math.max(10, dist * 1.65));
+      const t = dist / speed;
+
+      matchState.ballVel.set(
+        diff.x / t,
+        (diff.y / t) + 0.5 * 9.8 * t,
+        diff.z / t
+      );
+
+      if (receiver.teamIndex === matchState.userTeamIndex) {
+        matchState.controlledPlayerIndex = toIdx;
+      }
+
+      audio.playSplash(0.5);
+      spawnWaterRipple(passer.pos.x, passer.pos.z, 0.75);
+    }
+
+    function triggerPassOrSteal() {
+      if (!matchState.active) return;
+      const holder = athletes[matchState.holderIndex];
+
+      // If user has possession -> Pass to best forward teammate
+      if (matchState.ballState === 'HELD' && holder && holder.teamIndex === matchState.userTeamIndex) {
+        const teammates = athletes
+          .map((a, i) => ({ a, i }))
+          .filter(item => item.a.teamIndex === matchState.userTeamIndex && item.i !== matchState.holderIndex && !item.a.isGK);
+
+        if (teammates.length > 0) {
+          // Pick teammate closest to opponent goal or open space
+          const attackDir = matchState.userTeamIndex === 0 ? 1 : -1;
+          teammates.sort((x, y) => (y.a.pos.x * attackDir) - (x.a.pos.x * attackDir));
+          const target = teammates[Math.floor(Math.random() * Math.min(2, teammates.length))];
+          executePassFromAthlete(matchState.holderIndex, target.i);
+        }
+      } else {
+        // Defensive steal lunge with controlled player
+        const defender = athletes[matchState.controlledPlayerIndex];
+        if (defender) {
+          defender.throwAnim = 0.7;
+          spawnWaterRipple(defender.pos.x, defender.pos.z, 0.9);
+          emitSplashDroplets(defender.pos.x, 0.15, defender.pos.z, 10, 0.9);
+          audio.playSplash(0.65);
+
+          if (matchState.ballState === 'HELD' && holder && holder.teamIndex !== defender.teamIndex) {
+            if (defender.pos.distanceTo(holder.pos) < 1.65) {
+              matchState.holderIndex = matchState.controlledPlayerIndex;
+              matchState.shotClock = 30;
+              showToast('Clean Steal! Turnover!');
+            }
+          }
+        }
+      }
+    }
+
+    function triggerSwitchPlayer() {
+      const userAthletes = athletes
+        .map((a, i) => ({ a, i }))
+        .filter(item => item.a.teamIndex === matchState.userTeamIndex && !item.a.isGK);
+
+      if (userAthletes.length === 0) return;
+      // Sort by proximity to ball
+      userAthletes.sort((x, y) => x.a.pos.distanceTo(matchState.ballPos) - y.a.pos.distanceTo(matchState.ballPos));
+      const next = userAthletes.find(item => item.i !== matchState.controlledPlayerIndex) || userAthletes[0];
+      matchState.controlledPlayerIndex = next.i;
+    }
+
+    function triggerGoalScored(scoringTeamIndex) {
+      if (matchState.goalCooldown > 0) return;
+      matchState.goalCooldown = 2.6;
+
+      if (scoringTeamIndex === 0) matchState.homeScore++;
+      else matchState.awayScore++;
+
+      const scoringNat = scoringTeamIndex === 0 ? matchState.homeNation : matchState.awayNation;
+      audio.playWhistle(true);
+      audio.playCrowdCheer();
+
+      const banner = document.getElementById('goal-announcement');
+      const mainText = document.getElementById('goal-maintext');
+      const subText = document.getElementById('goal-subtext');
+      if (banner && mainText && subText) {
+        subText.textContent = `${scoringNat.flag} ${scoringNat.name.toUpperCase()} SCORES!`;
+        mainText.textContent = `${matchState.homeNation.id} ${matchState.homeScore} — ${matchState.awayScore} ${matchState.awayNation.id}`;
+        banner.classList.remove('hidden');
+        banner.classList.remove('goal-banner-show');
+        void banner.offsetWidth;
+        banner.classList.add('goal-banner-show');
+      }
+
+      setTimeout(() => {
+        if (banner) banner.classList.add('hidden');
+        if (matchState.active) {
+          resetPositionsForFaceoff(1 - scoringTeamIndex);
+        }
+      }, 2400);
+    }
+
+    function finishLiveMatch() {
+      matchState.active = false;
+      audio.playWhistle(true);
+
+      // Resolve draw via sudden death penalty
+      if (matchState.homeScore === matchState.awayScore) {
+        if (Math.random() >= 0.5) matchState.homeScore++;
+        else matchState.awayScore++;
+      }
+
+      const h = matchState.homeNation;
+      const a = matchState.awayNation;
+
+      document.getElementById('match-hud').classList.add('hidden');
+      const modal = document.getElementById('post-match-modal');
+      modal.classList.remove('hidden');
+
+      document.getElementById('post-match-title').textContent =
+        matchState.homeScore > matchState.awayScore ? `${h.name} Victory!` : `${a.name} Victory!`;
+
+      document.getElementById('post-match-scorebox').innerHTML = `
+        <div class="flex flex-col items-center">
+          <span class="text-4xl mb-1">${h.flag}</span>
+          <span class="font-broadcast text-xl font-bold text-white">${h.id}</span>
+        </div>
+        <div class="font-broadcast text-4xl font-black text-sky-400">
+          ${matchState.homeScore} — ${matchState.awayScore}
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-4xl mb-1">${a.flag}</span>
+          <span class="font-broadcast text-xl font-bold text-white">${a.id}</span>
+        </div>
+      `;
+
+      advanceAfterUserMatch(matchState.homeScore, matchState.awayScore);
+    }
+
+    function closePostMatchModal() {
+      document.getElementById('post-match-modal').classList.add('hidden');
+      document.getElementById('tournament-overlay').classList.remove('hidden');
+      renderTournamentDashboard();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. REAL-TIME SIMULATION STEP (AI Tactics, Swimming Kinematics & Ball Physics)
+    // -------------------------------------------------------------------------
+    let aiDecisionTimer = 0;
+
+    function updateMatchSimulation(dt) {
+      // Even when on the Tournament Hub, run a live background exhibition match in the 3D pool!
+      const isExhibitionBackground = !matchState.active;
+
+      if (matchState.active) {
+        if (matchState.goalCooldown > 0) {
+          matchState.goalCooldown -= dt;
+        } else {
+          matchState.quarterTime -= dt;
+          if (matchState.quarterTime <= 0) {
+            if (matchState.quarter < 4) {
+              matchState.quarter++;
+              matchState.quarterTime = 65;
+              audio.playWhistle(false);
+              resetPositionsForFaceoff(matchState.quarter % 2);
+              showToast(`Quarter ${matchState.quarter} Underway!`);
+            } else {
+              finishLiveMatch();
+              return;
+            }
+          }
+
+          if (matchState.ballState === 'HELD') {
+            matchState.shotClock -= dt;
+            if (matchState.shotClock <= 0) {
+              // 30-second shot clock turnover
+              const holder = athletes[matchState.holderIndex];
+              const oppTeam = holder ? (1 - holder.teamIndex) : 0;
+              const newHolder = athletes.findIndex(a => a.teamIndex === oppTeam && !a.isGK);
+              if (newHolder >= 0) matchState.holderIndex = newHolder;
+              matchState.shotClock = 30;
+              audio.playWhistle(false);
+              showToast('30s Shot Clock Turnover!');
+            }
+          }
+        }
+
+        if (matchState.chargingShot) {
+          matchState.shotPower = Math.min(1.0, matchState.shotPower + dt * 1.35);
+        }
+      }
+
+      // AI Tactical Decisions (Passing, Driving, Shooting)
+      aiDecisionTimer += dt;
+      if (aiDecisionTimer > 0.75) {
+        aiDecisionTimer = 0;
+        runAiTacticalStep(isExhibitionBackground);
+      }
+
+      // Update All 14 Human Athletes
+      athletes.forEach((athlete, idx) => {
+        const isUserControlled =
+          !isExhibitionBackground &&
+          !matchState.aiSpectateOnly &&
+          athlete.teamIndex === matchState.userTeamIndex &&
+          idx === matchState.controlledPlayerIndex;
+
+        let moveVec = new THREE.Vector3();
+
+        if (isUserControlled) {
+          if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveVec.z -= 1;
+          if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveVec.z += 1;
+          if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveVec.x -= 1;
+          if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveVec.x += 1;
+          if (moveVec.lengthSq() > 0) moveVec.normalize();
+        } else {
+          // AI Positioning & Swimming
+          const target = computeAiTargetPosition(athlete, idx);
+          const toTarget = target.clone().sub(athlete.pos);
+          toTarget.y = 0;
+          if (toTarget.length() > 0.35) {
+            moveVec.copy(toTarget.normalize());
+          }
+        }
+
+        const maxSpeed = athlete.isGK ? 2.6 : (matchState.holderIndex === idx ? 3.55 : 4.15);
+        athlete.vel.lerp(moveVec.multiplyScalar(maxSpeed), Math.min(1, dt * 5.5));
+        athlete.pos.addScaledVector(athlete.vel, dt);
+
+        // Keep athletes inside regulation 30m x 20m pool bounds
+        athlete.pos.x = THREE.MathUtils.clamp(athlete.pos.x, -13.9, 13.9);
+        athlete.pos.z = THREE.MathUtils.clamp(athlete.pos.z, -9.2, 9.2);
+
+        // Facing orientation
+        const speed = athlete.vel.length();
+        if (speed > 0.35) {
+          const desiredAngle = Math.atan2(athlete.vel.x, athlete.vel.z);
+          athlete.facingAngle = lerpAngle(athlete.facingAngle, desiredAngle, dt * 8.0);
+          if (Math.random() < dt * 4.5) {
+            spawnWaterRipple(athlete.pos.x, athlete.pos.z, 0.45);
+          }
+        } else {
+          // Face the ball while treading water
+          const toBall = matchState.ballPos.clone().sub(athlete.pos);
+          if (toBall.lengthSq() > 0.01) {
+            const lookBall = Math.atan2(toBall.x, toBall.z);
+            athlete.facingAngle = lerpAngle(athlete.facingAngle, lookBall, dt * 5.0);
+          }
+        }
+
+        animateHumanSwimmerRig(athlete, dt, speed, idx === matchState.holderIndex);
+      });
+
+      // Update Water Polo Ball Physics
+      updateBallPhysics(dt, isExhibitionBackground);
+
+      if (matchState.active) {
+        updateMatchHud();
+      }
+    }
+
+    function computeAiTargetPosition(athlete, idx) {
+      const attackingTeam = matchState.holderIndex >= 0
+        ? athletes[matchState.holderIndex].teamIndex
+        : (matchState.ballPos.x >= 0 ? 0 : 1);
+
+      if (athlete.isGK) {
+        const goalX = athlete.teamIndex === 0 ? -13.65 : 13.65;
+        const clampedZ = THREE.MathUtils.clamp(matchState.ballPos.z * 0.45, -1.35, 1.35);
+        return new THREE.Vector3(goalX, 0, clampedZ);
+      }
+
+      // Loose ball chase by nearest field player
+      if (matchState.ballState === 'LOOSE') {
+        return matchState.ballPos.clone();
+      }
+
+      const dir = athlete.teamIndex === 0 ? 1 : -1;
+      const isAttacking = athlete.teamIndex === attackingTeam;
+
+      if (isAttacking) {
+        // Set up offensive umbrella around opponent's 5m/6m zone
+        const baseOffensiveX = dir * (6.2 + (athlete.capNum % 3) * 1.9);
+        const spreadZ = athlete.homeAnchor.z * 0.85 + Math.sin(clock.getElapsedTime() * 0.9 + idx) * 1.2;
+        return new THREE.Vector3(baseOffensiveX, 0, THREE.MathUtils.clamp(spreadZ, -8.2, 8.2));
+      } else {
+        // Defensive zone press between ball and own goal
+        const ownGoalX = athlete.teamIndex === 0 ? -14.0 : 14.0;
+        const zoneX = THREE.MathUtils.lerp(athlete.homeAnchor.x, ownGoalX, 0.35);
+        const zoneZ = athlete.homeAnchor.z * 0.72 + matchState.ballPos.z * 0.25;
+        return new THREE.Vector3(zoneX, 0, THREE.MathUtils.clamp(zoneZ, -8.2, 8.2));
+      }
+    }
+
+    function runAiTacticalStep(isExhibitionBackground) {
+      if (matchState.ballState !== 'HELD' || matchState.holderIndex < 0) return;
+      const holder = athletes[matchState.holderIndex];
+      if (!holder) return;
+
+      // Skip AI action if user is manually controlling this player
+      const isUserManualHolder =
+        !isExhibitionBackground &&
+        !matchState.aiSpectateOnly &&
+        holder.teamIndex === matchState.userTeamIndex &&
+        matchState.holderIndex === matchState.controlledPlayerIndex;
+
+      if (isUserManualHolder) return;
+
+      const targetGoalX = holder.teamIndex === 0 ? 14.2 : -14.2;
+      const distToGoal = Math.abs(targetGoalX - holder.pos.x);
+
+      // Shoot if in good scoring range or shot clock is low
+      if ((distToGoal < 8.6 && Math.random() < 0.42) || matchState.shotClock < 6) {
+        const aimZ = (Math.random() > 0.5 ? 1 : -1) * (0.65 + Math.random() * 0.65);
+        executeShotFromAthlete(matchState.holderIndex, new THREE.Vector3(targetGoalX, 0.65, aimZ), 0.78);
+      } else {
+        // Pass to an open teammate
+        const mates = athletes
+          .map((a, i) => ({ a, i }))
+          .filter(item => item.a.teamIndex === holder.teamIndex && item.i !== matchState.holderIndex && !item.a.isGK);
+        if (mates.length > 0) {
+          const pick = mates[Math.floor(Math.random() * mates.length)];
+          executePassFromAthlete(matchState.holderIndex, pick.i);
+        }
+      }
+    }
+
+    function updateBallPhysics(dt, isExhibitionBackground) {
+      if (matchState.ballState === 'HELD' && matchState.holderIndex >= 0) {
+        const holder = athletes[matchState.holderIndex];
+        if (holder) {
+          const forward = new THREE.Vector3(Math.sin(holder.facingAngle), 0, Math.cos(holder.facingAngle));
+          const right = new THREE.Vector3(forward.z, 0, -forward.x);
+          matchState.ballPos.copy(holder.pos)
+            .addScaledVector(forward, 0.34)
+            .addScaledVector(right, 0.18);
+          matchState.ballPos.y = holder.throwAnim > 0.1 ? 0.68 : 0.22;
+        }
+      } else {
+        // Flight or loose floating ball
+        matchState.ballPos.addScaledVector(matchState.ballVel, dt);
+        if (matchState.ballPos.y > 0.17) {
+          matchState.ballVel.y -= 9.8 * dt;
+        } else {
+          // Buoyant water surface bounce & drag
+          if (matchState.ballVel.y < -1.2) {
+            spawnWaterRipple(matchState.ballPos.x, matchState.ballPos.z, 0.85);
+            emitSplashDroplets(matchState.ballPos.x, 0.1, matchState.ballPos.z, 8, 0.75);
+            audio.playSplash(0.4);
+          }
+          matchState.ballPos.y = 0.17;
+          matchState.ballVel.y = 0;
+          matchState.ballVel.multiplyScalar(Math.pow(0.25, dt));
+          matchState.ballState = 'LOOSE';
+        }
+
+        // Check Goal Scoring (X beyond +/- 14.2m, |Z| < 1.48m, Y < 0.92m)
+        if (Math.abs(matchState.ballPos.x) >= 14.15 && Math.abs(matchState.ballPos.z) <= 1.48 && matchState.ballPos.y <= 0.95) {
+          const scoringTeam = matchState.ballPos.x > 0 ? 0 : 1;
+          if (isExhibitionBackground) {
+            resetPositionsForFaceoff(1 - scoringTeam);
+          } else {
+            triggerGoalScored(scoringTeam);
+          }
+          return;
+        }
+
+        // Pool wall rebounds
+        if (Math.abs(matchState.ballPos.x) > 14.7) {
+          matchState.ballPos.x = Math.sign(matchState.ballPos.x) * 14.7;
+          matchState.ballVel.x *= -0.45;
+          matchState.ballState = 'LOOSE';
+        }
+        if (Math.abs(matchState.ballPos.z) > 9.7) {
+          matchState.ballPos.z = Math.sign(matchState.ballPos.z) * 9.7;
+          matchState.ballVel.z *= -0.45;
+          matchState.ballState = 'LOOSE';
+        }
+
+        // Check catch / goalkeeper block by any swimmer
+        for (let i = 0; i < athletes.length; i++) {
+          const a = athletes[i];
+          const catchRadius = a.isGK ? 0.92 : 0.62;
+          const distXZ = Math.hypot(a.pos.x - matchState.ballPos.x, a.pos.z - matchState.ballPos.z);
+          if (distXZ < catchRadius && matchState.ballPos.y < 1.05) {
+            if (a.isGK && matchState.ballState === 'FLIGHT' && matchState.ballVel.length() > 11) {
+              // Dramatic Goalkeeper Save!
+              a.diveOffset = Math.sign(matchState.ballPos.z - a.pos.z) * 0.45;
+              spawnWaterRipple(a.pos.x, a.pos.z, 1.15);
+              emitSplashDroplets(a.pos.x, 0.25, a.pos.z, 16, 1.2);
+              audio.playSplash(0.85);
+              if (!isExhibitionBackground) showToast(`🧤 Great Save by ${a.name}!`);
+            }
+            matchState.ballState = 'HELD';
+            matchState.holderIndex = i;
+            matchState.shotClock = 30;
+            if (!isExhibitionBackground && a.teamIndex === matchState.userTeamIndex && !a.isGK) {
+              matchState.controlledPlayerIndex = i;
+            }
+            break;
+          }
+        }
+      }
+
+      if (ballMesh) {
+        ballMesh.position.copy(matchState.ballPos);
+        ballMesh.rotation.x += dt * 4.5;
+        ballMesh.rotation.z += dt * 3.2;
+      }
+    }
+
+    function animateHumanSwimmerRig(athlete, dt, speed, hasBall) {
+      athlete.swimPhase += dt * (4.5 + speed * 2.4);
+      athlete.throwAnim = Math.max(0, athlete.throwAnim - dt * 2.4);
+      athlete.diveOffset *= Math.pow(0.08, dt);
+
+      const isSwimmingFast = speed > 1.4 && !hasBall && athlete.throwAnim <= 0.05;
+
+      // Body tilt: horizontal freestyle sprint vs upright eggbeater treading
+      const targetPitch = isSwimmingFast ? 1.18 : (hasBall ? -0.08 : 0.12);
+      athlete.torsoGroup.rotation.x = THREE.MathUtils.lerp(athlete.torsoGroup.rotation.x, targetPitch, dt * 7.0);
+      athlete.headGroup.rotation.x = -athlete.torsoGroup.rotation.x * 0.85; // Keep head looking forward above water
+
+      // Eggbeater buoyancy vertical bobbing
+      const bobY = isSwimmingFast ? -0.06 : Math.sin(athlete.swimPhase * 1.4) * 0.045 + (athlete.throwAnim * 0.24);
+      athlete.root.position.set(athlete.pos.x, bobY, athlete.pos.z + athlete.diveOffset);
+      athlete.root.rotation.y = athlete.facingAngle;
+
+      // Eggbeater / Flutter Kick Legs underwater
+      athlete.leftLeg.rotation.x = Math.sin(athlete.swimPhase * 1.8) * 0.55;
+      athlete.rightLeg.rotation.x = -Math.sin(athlete.swimPhase * 1.8) * 0.55;
+      athlete.leftLeg.rotation.z = Math.cos(athlete.swimPhase * 1.8) * 0.25;
+      athlete.rightLeg.rotation.z = -Math.cos(athlete.swimPhase * 1.8) * 0.25;
+
+      // Arm Kinematics: Freestyle Stroke vs Cocked Water Polo Throwing Arm
+      if (athlete.throwAnim > 0.05 || (hasBall && matchState.chargingShot)) {
+        // Cocked right throwing arm high above water
+        athlete.rightArm.shoulderPivot.rotation.x = -2.65;
+        athlete.rightArm.shoulderPivot.rotation.z = -0.35;
+        athlete.rightArm.elbowPivot.rotation.x = -0.85;
+        // Left balance sculling arm
+        athlete.leftArm.shoulderPivot.rotation.x = -0.3;
+        athlete.leftArm.shoulderPivot.rotation.z = 0.65;
+      } else if (isSwimmingFast) {
+        // Alternating front-crawl freestyle stroke
+        athlete.leftArm.shoulderPivot.rotation.x = athlete.swimPhase;
+        athlete.rightArm.shoulderPivot.rotation.x = athlete.swimPhase + Math.PI;
+        athlete.leftArm.elbowPivot.rotation.x = -0.35;
+        athlete.rightArm.elbowPivot.rotation.x = -0.35;
+      } else {
+        // Treading water sculling motion
+        athlete.leftArm.shoulderPivot.rotation.x = -0.25 + Math.sin(athlete.swimPhase) * 0.25;
+        athlete.leftArm.shoulderPivot.rotation.z = 0.55 + Math.cos(athlete.swimPhase) * 0.2;
+        athlete.rightArm.shoulderPivot.rotation.x = -0.25 - Math.sin(athlete.swimPhase) * 0.25;
+        athlete.rightArm.shoulderPivot.rotation.z = -0.55 - Math.cos(athlete.swimPhase) * 0.2;
+        athlete.leftArm.elbowPivot.rotation.x = -0.45;
+        athlete.rightArm.elbowPivot.rotation.x = -0.45;
+      }
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = b - a;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      return a + diff * Math.min(1, t);
+    }
+
+    function updateMatchHud() {
+      document.getElementById('hud-home-score').textContent = matchState.homeScore;
+      document.getElementById('hud-away-score').textContent = matchState.awayScore;
+      document.getElementById('hud-quarter').textContent = `Q${matchState.quarter}`;
+
+      const secs = Math.max(0, Math.ceil(matchState.quarterTime));
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      document.getElementById('hud-game-clock').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      document.getElementById('hud-shot-clock').textContent = Math.max(0, Math.ceil(matchState.shotClock));
+
+      const activePlayer = athletes[matchState.controlledPlayerIndex];
+      if (activePlayer) {
+        const badge = document.getElementById('hud-cap-badge');
+        badge.textContent = `#${activePlayer.capNum}`;
+        badge.className = activePlayer.teamIndex === 0
+          ? 'w-9 h-9 rounded-full bg-white text-slate-950 font-black flex items-center justify-center text-sm border-2 border-sky-400 shrink-0'
+          : 'w-9 h-9 rounded-full bg-blue-600 text-white font-black flex items-center justify-center text-sm border-2 border-sky-300 shrink-0';
+
+        document.getElementById('hud-player-name').textContent = `${activePlayer.name} (${activePlayer.role})`;
+
+        const hasBall = matchState.ballState === 'HELD' && matchState.holderIndex === matchState.controlledPlayerIndex;
+        document.getElementById('hud-possession-status').textContent = hasBall
+          ? 'In Possession — Hold SPACE to Shoot • P to Pass'
+          : 'Defending / Supporting — Press P to Steal or Q to Switch';
+      }
+
+      const pct = Math.round(matchState.shotPower * 100);
+      document.getElementById('hud-power-pct').textContent = `${pct}%`;
+      document.getElementById('hud-power-fill').style.width = `${pct}%`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. BROADCAST CAMERAS & FREE 360° ORBIT CONTROLS
+    // -------------------------------------------------------------------------
+    const orbitState = {
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      theta: 0,
+      phi: 0.95,
+      radius: 23
+    };
+
+    function setupOrbitControls() {
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', e => {
+        orbitState.isDragging = true;
+        orbitState.prevX = e.clientX;
+        orbitState.prevY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => {
+        orbitState.isDragging = false;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!orbitState.isDragging) return;
+        const dx = e.clientX - orbitState.prevX;
+        const dy = e.clientY - orbitState.prevY;
+        orbitState.prevX = e.clientX;
+        orbitState.prevY = e.clientY;
+        orbitState.theta -= dx * 0.006;
+        orbitState.phi = THREE.MathUtils.clamp(orbitState.phi - dy * 0.006, 0.25, 1.38);
+      });
+      dom.addEventListener('wheel', e => {
+        orbitState.radius = THREE.MathUtils.clamp(orbitState.radius + e.deltaY * 0.015, 7, 36);
+      }, { passive: true });
+    }
+
+    function updateCamera(dt, elapsed) {
+      if (!matchState.active) {
+        // Cinematic slow panoramic orbit over the 4K Olympic Pool while in Tournament Hub
+        const angle = elapsed * 0.14;
+        camera.position.set(Math.sin(angle) * 20.5, 10.5, Math.cos(angle) * 18.5);
+        camera.lookAt(0, 0.3, 0);
+        return;
+      }
+
+      if (matchState.cameraMode === 'broadcast') {
+        const targetX = THREE.MathUtils.clamp(matchState.ballPos.x * 0.58, -8.5, 8.5);
+        const targetZ = 18.5 + matchState.ballPos.z * 0.25;
+        camera.position.lerp(new THREE.Vector3(targetX, 10.8, targetZ), dt * 3.5);
+        camera.lookAt(matchState.ballPos.x * 0.72, 0.45, matchState.ballPos.z * 0.45);
+      } else if (matchState.cameraMode === 'action') {
+        const focus = athletes[matchState.controlledPlayerIndex]
+          ? athletes[matchState.controlledPlayerIndex].pos
+          : matchState.ballPos;
+        const sideDir = matchState.userTeamIndex === 0 ? -1 : 1;
+        const desired = new THREE.Vector3(focus.x + sideDir * 7.2, 4.4, focus.z * 0.65 + 6.5);
+        camera.position.lerp(desired, dt * 4.5);
+        camera.lookAt(focus.x - sideDir * 3.5, 0.55, focus.z * 0.8);
+      } else if (matchState.cameraMode === 'goal') {
+        const goalSide = matchState.ballPos.x >= 0 ? 17.5 : -17.5;
+        camera.position.lerp(new THREE.Vector3(goalSide, 3.6, matchState.ballPos.z * 0.4), dt * 4.0);
+        camera.lookAt(matchState.ballPos.x * 0.5, 0.45, 0);
+      } else if (matchState.cameraMode === 'orbit') {
+        const cx = orbitState.radius * Math.sin(orbitState.phi) * Math.sin(orbitState.theta);
+        const cy = orbitState.radius * Math.cos(orbitState.phi);
+        const cz = orbitState.radius * Math.sin(orbitState.phi) * Math.cos(orbitState.theta);
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), dt * 6.0);
+        camera.lookAt(0, 0.4, 0);
+      }
+    }
+
+    function updateSplashParticles(dt) {
+      for (let i = 0; i < splashParticles.length; i++) {
+        const sp = splashParticles[i];
+        if (sp.life > 0) {
+          sp.life -= dt;
+          sp.vel.y -= 9.8 * dt;
+          sp.mesh.position.addScaledVector(sp.vel, dt);
+          if (sp.life <= 0 || sp.mesh.position.y < -0.05) {
+            sp.life = 0;
+            sp.mesh.visible = false;
+          }
+        }
+      }
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. MAIN RENDER LOOP & INITIALIZATION ON WINDOW LOAD
+    // -------------------------------------------------------------------------
+    // 2. INTERNATIONAL WATER POLO NATIONS DATABASE (24 NATIONS • 5 CONFEDERATIONS)
+    // -------------------------------------------------------------------------
+    const CONFEDERATIONS = {
+      EUR: {
+        code: 'EUR',
+        name: 'European Aquatics (LEN)',
+        cupName: 'European Cup Championship',
+        badge: '🇪🇺 European Aquatics',
+        directSpots: 4, // Top 2 from EUR-A and Top 2 from EUR-B qualify directly to Mondial
+        playoffSpots: 2, // 3rd in EUR-A & 3rd in EUR-B enter Intercontinental World Qualifier
+        pathwaySummary: 'European Cup (Groups A & B) → Top 4 direct to Mondial, 5th-6th to World Playoff → Final Week'
+      },
+      AME: {
+        code: 'AME',
+        name: 'PanAm Aquatics',
+        cupName: 'Pan American Cup',
+        badge: '🌎 PanAm Aquatics',
+        directSpots: 2, // Top 2 qualify directly to Mondial
+        playoffSpots: 1, // 3rd enters Intercontinental World Qualifier
+        pathwaySummary: 'Pan American Cup → Top 2 direct to Mondial, 3rd to World Playoff → Final Week'
+      },
+      ASI: {
+        code: 'ASI',
+        name: 'Asia Aquatics',
+        cupName: 'Asian Cup Championship',
+        badge: '🌏 Asia Aquatics',
+        directSpots: 2, // Top 2 qualify directly to Mondial
+        playoffSpots: 1, // 3rd enters Intercontinental World Qualifier
+        pathwaySummary: 'Asian Cup → Top 2 direct to Mondial, 3rd to World Playoff → Final Week'
+      },
+      OCE: {
+        code: 'OCE',
+        name: 'Oceania Aquatics',
+        cupName: 'Oceania Cup Series',
+        badge: '🌊 Oceania Aquatics',
+        directSpots: 1, // Winner qualifies directly to Mondial
+        playoffSpots: 1, // Runner-up enters Intercontinental World Qualifier
+        pathwaySummary: 'Oceania Cup (3-Match Series) → Winner direct to Mondial, Runner-up to World Playoff → Final Week'
+      },
+      AFR: {
+        code: 'AFR',
+        name: 'Africa Aquatics',
+        cupName: 'African Cup Qualifiers',
+        badge: '🌍 Africa Aquatics',
+        directSpots: 1, // Winner qualifies directly to Mondial
+        playoffSpots: 1, // Runner-up enters Intercontinental World Qualifier
+        pathwaySummary: 'African Cup → Winner direct to Mondial, Runner-up to World Playoff → Final Week'
+      }
+    };
+
+    const NATIONS = [
+      // EUROPE (European Aquatics / LEN — 10 Nations split into European Cup Group A & Group B)
+      { id: 'HUN', name: 'Hungary', flag: '🇭🇺', confed: 'EUR', group: 'EUR-A', rating: 95, primary: 0xc8102e, secondary: 0x008751, skinTone: 0xd99b78, roster: ['Vogel', 'Manhercz', 'Vámos', 'Zalánki', 'Jansik', 'Angyal', 'Varga'] },
+      { id: 'ESP', name: 'Spain', flag: '🇪🇸', confed: 'EUR', group: 'EUR-A', rating: 94, primary: 0xaa151b, secondary: 0xf1bf00, skinTone: 0xc98a63, roster: ['Aguirre', 'Munárriz', 'Granados', 'Sanahuja', 'Tahull', 'Larumbe', 'Perrone'] },
+      { id: 'GRE', name: 'Greece', flag: '🇬🇷', confed: 'EUR', group: 'EUR-A', rating: 92, primary: 0x0d5eaf, secondary: 0xffffff, skinTone: 0xc68761, roster: ['Zerdevas', 'Genidounias', 'Skoumpakis', 'Argyropoulos', 'Papanastasiou', 'Kakaris', 'Vlachopoulos'] },
+      { id: 'FRA', name: 'France', flag: '🇫🇷', confed: 'EUR', group: 'EUR-A', rating: 89, primary: 0x002395, secondary: 0xed2939, skinTone: 0xd59774, roster: ['Fontani', 'Vernoux', 'Crousillat', 'Marzouki', 'Bodegas', 'Khasz', 'Bouet'] },
+      { id: 'ISR', name: 'Israel', flag: '🇮🇱', confed: 'EUR', group: 'EUR-A', rating: 84, primary: 0x0038b8, secondary: 0xffffff, skinTone: 0xc88964, roster: ['Fire', 'Gros', 'Goldschmidt', 'Buzaglo', 'Begun', 'Schlein', 'Rendler'] },
+
+      { id: 'SRB', name: 'Serbia', flag: '🇷🇸', confed: 'EUR', group: 'EUR-B', rating: 94, primary: 0xc6363c, secondary: 0x0c4076, skinTone: 0xd69974, roster: ['Filipović', 'Mandić', 'Jakšić', 'Ranđelović', 'Ćuk', 'Ubović', 'Rašović'] },
+      { id: 'CRO', name: 'Croatia', flag: '🇭🇷', confed: 'EUR', group: 'EUR-B', rating: 93, primary: 0xff0000, secondary: 0x171796, skinTone: 0xd79b77, roster: ['Bijač', 'Fatović', 'Lončar', 'Bukić', 'Žuvela', 'Vukičević', 'Harkov'] },
+      { id: 'ITA', name: 'Italy', flag: '🇮🇹', confed: 'EUR', group: 'EUR-B', rating: 93, primary: 0x0066cc, secondary: 0x009246, skinTone: 0xc98a64, roster: ['Del Lungo', 'Di Fulvio', 'Fondelli', 'Marziali', 'Presciutti', 'Echenique', 'Dolce'] },
+      { id: 'MNE', name: 'Montenegro', flag: '🇲🇪', confed: 'EUR', group: 'EUR-B', rating: 89, primary: 0xc40308, secondary: 0xd4af37, skinTone: 0xd49672, roster: ['Tešanović', 'Perković', 'Ukropina', 'Vidović', 'Spaić', 'Matković', 'Radović'] },
+      { id: 'NED', name: 'Netherlands', flag: '🇳🇱', confed: 'EUR', group: 'EUR-B', rating: 86, primary: 0xf36c21, secondary: 0x21468b, skinTone: 0xdca382, roster: ['Wagenaar', 'Van Ijperen', 'Winkelhorst', 'Koopman', 'Te Riele', 'Gielen', 'Lucas'] },
+
+      // AMERICAS (PanAm Aquatics — 4 Nations in Pan American Cup)
+      { id: 'USA', name: 'United States', flag: '🇺🇸', confed: 'AME', group: 'AME-1', rating: 91, primary: 0x0a3161, secondary: 0xb31942, skinTone: 0xd49674, roster: ['Weinberg', 'Hooper', 'Bowen', 'Hallock', 'Daube', 'Irving', 'Cupido'] },
+      { id: 'BRA', name: 'Brazil', flag: '🇧🇷', confed: 'AME', group: 'AME-1', rating: 84, primary: 0x009c3b, secondary: 0xffdf00, skinTone: 0x9e6340, roster: ['Fernandes', 'Real', 'Guimarães', 'Coutinho', 'Freitas', 'Perrone R.', 'Silva'] },
+      { id: 'CAN', name: 'Canada', flag: '🇨🇦', confed: 'AME', group: 'AME-1', rating: 83, primary: 0xd80621, secondary: 0xffffff, skinTone: 0xd89d7c, roster: ['Radjenovic', 'Constantin-Bicari', 'D’Souza', 'Spooner', 'Patterson', 'Cote', 'Gardijan'] },
+      { id: 'ARG', name: 'Argentina', flag: '🇦🇷', confed: 'AME', group: 'AME-1', rating: 80, primary: 0x74acdf, secondary: 0xffffff, skinTone: 0xc98b66, roster: ['Malara', 'Camnasio', 'Veich', 'Martino', 'Carabantes', 'Echenique G.', 'Corsi'] },
+
+      // ASIA (Asia Aquatics — 4 Nations in Asian Cup)
+      { id: 'JPN', name: 'Japan', flag: '🇯🇵', confed: 'ASI', group: 'ASI-1', rating: 87, primary: 0xbc002d, secondary: 0x1e293b, skinTone: 0xd2976e, roster: ['Tanamura', 'Inaba', 'Adachi', 'Suzuki', 'Date', 'Takata', 'Araki'] },
+      { id: 'CHN', name: 'China', flag: '🇨🇳', confed: 'ASI', group: 'ASI-1', rating: 83, primary: 0xde2910, secondary: 0xffde00, skinTone: 0xd1966d, roster: ['Wu Honghui', 'Chen Zhongxian', 'Zhang Chufeng', 'Chu Chenghao', 'Liu Yu', 'Xie Zekai', 'Peng Jiahao'] },
+      { id: 'KAZ', name: 'Kazakhstan', flag: '🇰🇿', confed: 'ASI', group: 'ASI-1', rating: 82, primary: 0x00afca, secondary: 0xfec50c, skinTone: 0xd49b74, roster: ['Makhmetov', 'Shakenov', 'Ukumanov', 'Ruday', 'Markovich', 'Aubakirov', 'Vuksanovic'] },
+      { id: 'KOR', name: 'South Korea', flag: '🇰🇷', confed: 'ASI', group: 'ASI-1', rating: 78, primary: 0x0047a0, secondary: 0xcd2e3a, skinTone: 0xd59b73, roster: ['Lee Jin-woo', 'Kim Min-su', 'Park Jeong-min', 'Kang Dae-han', 'Han Seung-hoon', 'Choi Ji-hoon', 'Seo Dong-hyun'] },
+
+      // OCEANIA (Oceania Aquatics — 2 Nations in Oceania Cup 3-Match Series)
+      { id: 'AUS', name: 'Australia', flag: '🇦🇺', confed: 'OCE', group: 'OCE-1', rating: 88, primary: 0x00843d, secondary: 0xffcd00, skinTone: 0xd99e7c, roster: ['Porter', 'Power', 'Edwards', 'Pavillard', 'Byrnes', 'Mercep', 'Maksimovic'] },
+      { id: 'NZL', name: 'New Zealand', flag: '🇳🇿', confed: 'OCE', group: 'OCE-1', rating: 79, primary: 0x111827, secondary: 0xffffff, skinTone: 0xd89d7c, roster: ['Pye', 'Small', 'Bryant', 'Stankovich', 'Morris', 'Mackenzie', 'Schuler'] },
+
+      // AFRICA (Africa Aquatics — 4 Nations in African Cup)
+      { id: 'RSA', name: 'South Africa', flag: '🇿🇦', confed: 'AFR', group: 'AFR-1', rating: 81, primary: 0x007749, secondary: 0xffb81c, skinTone: 0x8d5524, roster: ['Madi', 'Le Roux', 'Cronje', 'Badenhorst', 'Neill', 'Evezard', 'Stone'] },
+      { id: 'EGY', name: 'Egypt', flag: '🇪🇬', confed: 'AFR', group: 'AFR-1', rating: 79, primary: 0xce1126, secondary: 0x111827, skinTone: 0xb97a56, roster: ['El-Sisi', 'Hassan', 'Mansour', 'Tarek', 'Abdelrahman', 'Farouk', 'Nasser'] },
+      { id: 'TUN', name: 'Tunisia', flag: '🇹🇳', confed: 'AFR', group: 'AFR-1', rating: 76, primary: 0xe70013, secondary: 0xffffff, skinTone: 0xc2835e, roster: ['Ben Ali', 'Trabelsi', 'Jaziri', 'Gharbi', 'Chaouch', 'Mrad', 'Khelifi'] },
+      { id: 'MAR', name: 'Morocco', flag: '🇲🇦', confed: 'AFR', group: 'AFR-1', rating: 75, primary: 0xc1272d, secondary: 0x006233, skinTone: 0xbe7e58, roster: ['El Idrissi', 'Bennani', 'Alaoui', 'Tazi', 'Chraibi', 'Fassi', 'Ziani'] }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. DYNAMIC CONFEDERATION -> INTERCONTINENTAL PLAYOFF -> MONDIAL ENGINE
+    // -------------------------------------------------------------------------
+    const tournamentState = {
+      selectedNationId: 'HUN',
+      confedFilter: 'ALL',
+      started: false,
+      activeTab: 'stage1',
+      stage: 1, // 1 = Continental Cup, 2 = Intercontinental World Playoff / Mondial Groups, 3 = Final Week
+      subPhase2: 'MONDIAL_GROUPS', // 'INTERCONTINENTAL_PLAYOFF' or 'MONDIAL_GROUPS'
+      roundIndex: 0,
+      groupsStage1: {},
+      intercontinentalPlayoff: null, // For nations finishing in their continent's playoff slot
+      groupsStage2: {}, // Mondial World Championship 3 Groups of 4 (12 Nations total)
+      knockoutMatches: {
+        qf: [],
+        sf: [],
+        bronze: null,
+        final: null
+      },
+      championId: null,
+      currentFixture: null
+    };
+
+    function createGroupTable(teamIds) {
+      return teamIds.map(id => ({
+        id,
+        p: 0,
+        w: 0,
+        l: 0,
+        gf: 0,
+        ga: 0,
+        pts: 0
+      }));
+    }
+
+    function generateFlexibleRoundRobin(teamIds) {
+      const n = teamIds.length;
+      if (n === 2) {
+        // 3-match Oceania Cup Series
+        const [a, b] = teamIds;
+        return [
+          [{ home: a, away: b, played: false, homeScore: 0, awayScore: 0 }],
+          [{ home: b, away: a, played: false, homeScore: 0, awayScore: 0 }],
+          [{ home: a, away: b, played: false, homeScore: 0, awayScore: 0 }]
+        ];
+      }
+      if (n === 4) {
+        const [a, b, c, d] = teamIds;
+        return [
+          [{ home: a, away: b, played: false, homeScore: 0, awayScore: 0 }, { home: c, away: d, played: false, homeScore: 0, awayScore: 0 }],
+          [{ home: a, away: c, played: false, homeScore: 0, awayScore: 0 }, { home: b, away: d, played: false, homeScore: 0, awayScore: 0 }],
+          [{ home: a, away: d, played: false, homeScore: 0, awayScore: 0 }, { home: b, away: c, played: false, homeScore: 0, awayScore: 0 }]
+        ];
+      }
+      // 5 teams (European Cup Groups A & B): 5 matchdays, 2 matches per matchday (1 team rests each matchday)
+      const list = [...teamIds, 'BYE'];
+      const rounds = [];
+      for (let r = 0; r < 5; r++) {
+        const dayMatches = [];
+        for (let i = 0; i < 3; i++) {
+          const t1 = list[i];
+          const t2 = list[5 - i];
+          if (t1 !== 'BYE' && t2 !== 'BYE') {
+            dayMatches.push({
+              home: r % 2 === 0 ? t1 : t2,
+              away: r % 2 === 0 ? t2 : t1,
+              played: false,
+              homeScore: 0,
+              awayScore: 0
+            });
+          }
+        }
+        rounds.push(dayMatches);
+        // Rotate all except index 0
+        list.splice(1, 0, list.pop());
+      }
+      return rounds;
+    }
+
+    function initTournamentData() {
+      tournamentState.stage = 1;
+      tournamentState.subPhase2 = 'MONDIAL_GROUPS';
+      tournamentState.roundIndex = 0;
+      tournamentState.activeTab = 'stage1';
+      tournamentState.championId = null;
+      tournamentState.intercontinentalPlayoff = null;
+
+      const groupConfigs = [
+        { key: 'EUR-A', confed: 'EUR', title: '🇪🇺 European Cup Qualification — Group A', directCut: 2, playoffCut: 3 },
+        { key: 'EUR-B', confed: 'EUR', title: '🇪🇺 European Cup Qualification — Group B', directCut: 2, playoffCut: 3 },
+        { key: 'AME-1', confed: 'AME', title: '🌎 Pan American Cup Qualifiers', directCut: 2, playoffCut: 3 },
+        { key: 'ASI-1', confed: 'ASI', title: '🌏 Asian Cup Qualifiers', directCut: 2, playoffCut: 3 },
+        { key: 'OCE-1', confed: 'OCE', title: '🌊 Oceania Cup Series (Best of 3)', directCut: 1, playoffCut: 2 },
+        { key: 'AFR-1', confed: 'AFR', title: '🌍 African Cup Qualifiers', directCut: 1, playoffCut: 2 }
+      ];
+
+      tournamentState.groupsStage1 = {};
+      groupConfigs.forEach(cfg => {
+        const ids = NATIONS.filter(n => n.group === cfg.key).map(n => n.id);
+        tournamentState.groupsStage1[cfg.key] = {
+          key: cfg.key,
+          confed: cfg.confed,
+          title: cfg.title,
+          directCut: cfg.directCut,
+          playoffCut: cfg.playoffCut,
+          standings: createGroupTable(ids),
+          fixtures: generateFlexibleRoundRobin(ids)
+        };
+      });
+
+      tournamentState.groupsStage2 = {};
+      tournamentState.knockoutMatches = { qf: [], sf: [], bronze: null, final: null };
+    }
+
+    function getNation(id) {
+      return NATIONS.find(n => n.id === id) || NATIONS[0];
+    }
+
+    function getUserConfederation() {
+      const nat = getNation(tournamentState.selectedNationId);
+      return CONFEDERATIONS[nat.confed] || CONFEDERATIONS.EUR;
+    }
+
+    function sortStandings(standings) {
+      return [...standings].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const gdA = a.gf - a.ga;
+        const gdB = b.gf - b.ga;
+        if (gdB !== gdA) return gdB - gdA;
+        return b.gf - a.gf;
+      });
+    }
+
+    function simulateAiMatchResult(homeId, awayId) {
+      const h = getNation(homeId);
+      const a = getNation(awayId);
+      const diff = (h.rating - a.rating) * 0.14;
+      let homeScore = Math.max(5, Math.round(9 + diff + (Math.random() * 6 - 3)));
+      let awayScore = Math.max(4, Math.round(8.5 - diff + (Math.random() * 6 - 3)));
+      if (homeScore === awayScore) {
+        if (Math.random() + diff * 0.05 >= 0.5) homeScore += 1;
+        else awayScore += 1;
+      }
+      return { homeScore, awayScore };
+    }
+
+    function applyGroupMatchResult(groupObj, fixture, homeScore, awayScore) {
+      if (fixture.played) return;
+      fixture.played = true;
+      fixture.homeScore = homeScore;
+      fixture.awayScore = awayScore;
+
+      const hRow = groupObj.standings.find(r => r.id === fixture.home);
+      const aRow = groupObj.standings.find(r => r.id === fixture.away);
+      if (!hRow || !aRow) return;
+
+      hRow.p++; aRow.p++;
+      hRow.gf += homeScore; hRow.ga += awayScore;
+      aRow.gf += awayScore; aRow.ga += homeScore;
+
+      if (homeScore > awayScore) {
+        hRow.w++; hRow.pts += 3;
+        aRow.l++;
+      } else {
+        aRow.w++; aRow.pts += 3;
+        hRow.l++;
+      }
+    }
+
+    function getUserCurrentFixture() {
+      const uid = tournamentState.selectedNationId;
+      if (tournamentState.stage === 1) {
+        for (const gKey of Object.keys(tournamentState.groupsStage1)) {
+          const grp = tournamentState.groupsStage1[gKey];
+          // Check remaining unplayed matches for user's team across matchdays
+          for (let r = tournamentState.roundIndex; r < grp.fixtures.length; r++) {
+            const match = (grp.fixtures[r] || []).find(f => !f.played && (f.home === uid || f.away === uid));
+            if (match) {
+              return {
+                stage: 1,
+                groupKey: gKey,
+                roundIdx: r,
+                fixture: match,
+                label: `${grp.title} • Match ${r + 1}`
+              };
+            }
+          }
+        }
+      } else if (tournamentState.stage === 2) {
+        if (tournamentState.subPhase2 === 'INTERCONTINENTAL_PLAYOFF' && tournamentState.intercontinentalPlayoff) {
+          const m = tournamentState.intercontinentalPlayoff.userMatch;
+          if (m && !m.played) {
+            return {
+              stage: 2,
+              isPlayoff: true,
+              fixture: m,
+              label: '🌍 Intercontinental Mondial Qualification Play-Off'
+            };
+          }
+        }
+        for (const gKey of Object.keys(tournamentState.groupsStage2)) {
+          const grp = tournamentState.groupsStage2[gKey];
+          const dayFixtures = grp.fixtures[tournamentState.roundIndex] || [];
+          const match = dayFixtures.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (match) {
+            return {
+              stage: 2,
+              groupKey: gKey,
+              fixture: match,
+              label: `${grp.title} • Matchday ${tournamentState.roundIndex + 1}`
+            };
+          }
+        }
+      } else if (tournamentState.stage === 3) {
+        const ko = tournamentState.knockoutMatches;
+        if (tournamentState.roundIndex === 0) {
+          const m = ko.qf.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (m) return { stage: 3, round: 'qf', fixture: m, label: 'Final Week • Mondial Quarterfinal' };
+        } else if (tournamentState.roundIndex === 1) {
+          const m = ko.sf.find(f => !f.played && (f.home === uid || f.away === uid));
+          if (m) return { stage: 3, round: 'sf', fixture: m, label: 'Final Week • Mondial Semifinal' };
+        } else if (tournamentState.roundIndex === 2) {
+          if (ko.final && !ko.final.played && (ko.final.home === uid || ko.final.away === uid)) {
+            return { stage: 3, round: 'final', fixture: ko.final, label: 'Final Week • WORLD CHAMPIONSHIP GRAND FINAL' };
+          }
+          if (ko.bronze && !ko.bronze.played && (ko.bronze.home === uid || ko.bronze.away === uid)) {
+            return { stage: 3, round: 'bronze', fixture: ko.bronze, label: 'Final Week • Bronze Medal Match' };
+          }
+        }
+      }
+      return null;
+    }
+
+    function advanceAfterUserMatch(homeScore, awayScore) {
+      const active = tournamentState.currentFixture || getUserCurrentFixture();
+      const uid = tournamentState.selectedNationId;
+
+      if (tournamentState.stage === 1) {
+        const targetRound = active && active.roundIdx !== undefined ? active.roundIdx : tournamentState.roundIndex;
+
+        if (active && active.fixture && !active.fixture.played) {
+          applyGroupMatchResult(tournamentState.groupsStage1[active.groupKey], active.fixture, homeScore, awayScore);
+        }
+
+        // Simulate all remaining matches across ALL 5 confederations up through targetRound
+        Object.keys(tournamentState.groupsStage1).forEach(gKey => {
+          const grp = tournamentState.groupsStage1[gKey];
+          for (let r = 0; r <= targetRound; r++) {
+            const dayMatches = grp.fixtures[r] || [];
+            dayMatches.forEach(m => {
+              if (!m.played && m.home !== uid && m.away !== uid) {
+                const res = simulateAiMatchResult(m.home, m.away);
+                applyGroupMatchResult(grp, m, res.homeScore, res.awayScore);
+              }
+            });
+          }
+        });
+
+        tournamentState.roundIndex = targetRound + 1;
+
+        // Check if user has any Stage 1 matches left; if not, finish all remaining Stage 1 fixtures globally
+        const moreUserStage1 = getUserCurrentFixture();
+        if (!moreUserStage1) {
+          Object.keys(tournamentState.groupsStage1).forEach(gKey => {
+            const grp = tournamentState.groupsStage1[gKey];
+            grp.fixtures.forEach(dayMatches => {
+              dayMatches.forEach(m => {
+                if (!m.played) {
+                  const res = simulateAiMatchResult(m.home, m.away);
+                  applyGroupMatchResult(grp, m, res.homeScore, res.awayScore);
+                }
+              });
+            });
+          });
+          resolveStage1ContinentalResults();
+        }
+      } else if (tournamentState.stage === 2) {
+        if (tournamentState.subPhase2 === 'INTERCONTINENTAL_PLAYOFF') {
+          const po = tournamentState.intercontinentalPlayoff;
+          if (po && po.userMatch && !po.userMatch.played) {
+            po.userMatch.played = true;
+            po.userMatch.homeScore = homeScore;
+            po.userMatch.awayScore = awayScore;
+          }
+          // Resolve other playoff tie
+          if (po && po.otherMatch && !po.otherMatch.played) {
+            const res = simulateAiMatchResult(po.otherMatch.home, po.otherMatch.away);
+            po.otherMatch.played = true;
+            po.otherMatch.homeScore = res.homeScore;
+            po.otherMatch.awayScore = res.awayScore;
+          }
+          const w1 = po.userMatch.homeScore > po.userMatch.awayScore ? po.userMatch.home : po.userMatch.away;
+          const w2 = po.otherMatch.homeScore > po.otherMatch.awayScore ? po.otherMatch.home : po.otherMatch.away;
+          buildMondialGroupsFromQualifiers(po.direct10Ids, [w1, w2]);
+        } else {
+          if (active && active.fixture && !active.fixture.played) {
+            applyGroupMatchResult(tournamentState.groupsStage2[active.groupKey], active.fixture, homeScore, awayScore);
+          }
+          Object.keys(tournamentState.groupsStage2).forEach(gKey => {
+            const grp = tournamentState.groupsStage2[gKey];
+            const dayMatches = grp.fixtures[tournamentState.roundIndex] || [];
+            dayMatches.forEach(m => {
+              if (!m.played) {
+                const res = simulateAiMatchResult(m.home, m.away);
+                applyGroupMatchResult(grp, m, res.homeScore, res.awayScore);
+              }
+            });
+          });
+
+          tournamentState.roundIndex++;
+          if (tournamentState.roundIndex >= 3) {
+            promoteToStage3FinalWeek();
+          }
+        }
+      } else if (tournamentState.stage === 3) {
+        const ko = tournamentState.knockoutMatches;
+        if (active && active.fixture && !active.fixture.played) {
+          active.fixture.played = true;
+          active.fixture.homeScore = homeScore;
+          active.fixture.awayScore = awayScore;
+        }
+
+        if (tournamentState.roundIndex === 0) {
+          ko.qf.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          const qfWinners = ko.qf.map(m => m.homeScore > m.awayScore ? m.home : m.away);
+          ko.sf = [
+            { home: qfWinners[0], away: qfWinners[1], played: false, homeScore: 0, awayScore: 0 },
+            { home: qfWinners[2], away: qfWinners[3], played: false, homeScore: 0, awayScore: 0 }
+          ];
+          tournamentState.roundIndex = 1;
+        } else if (tournamentState.roundIndex === 1) {
+          ko.sf.forEach(m => {
+            if (!m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          const sfWinners = ko.sf.map(m => m.homeScore > m.awayScore ? m.home : m.away);
+          const sfLosers = ko.sf.map(m => m.homeScore > m.awayScore ? m.away : m.home);
+          ko.final = { home: sfWinners[0], away: sfWinners[1], played: false, homeScore: 0, awayScore: 0 };
+          ko.bronze = { home: sfLosers[0], away: sfLosers[1], played: false, homeScore: 0, awayScore: 0 };
+          tournamentState.roundIndex = 2;
+        } else if (tournamentState.roundIndex === 2) {
+          [ko.bronze, ko.final].forEach(m => {
+            if (m && !m.played) {
+              const res = simulateAiMatchResult(m.home, m.away);
+              m.played = true; m.homeScore = res.homeScore; m.awayScore = res.awayScore;
+            }
+          });
+          tournamentState.championId = ko.final.homeScore > ko.final.awayScore ? ko.final.home : ko.final.away;
+          const champ = getNation(tournamentState.championId);
+          document.getElementById('news-ticker').textContent = `🏆 ${champ.flag} ${champ.name.toUpperCase()} ARE CROWNED MONDIAL WATER POLO WORLD CHAMPIONS!`;
+          audio.playCrowdCheer();
+        }
+      }
+
+      tournamentState.currentFixture = null;
+      renderTournamentDashboard();
+    }
+
+    function resolveStage1ContinentalResults() {
+      const eurA = sortStandings(tournamentState.groupsStage1['EUR-A'].standings);
+      const eurB = sortStandings(tournamentState.groupsStage1['EUR-B'].standings);
+      const ame = sortStandings(tournamentState.groupsStage1['AME-1'].standings);
+      const asi = sortStandings(tournamentState.groupsStage1['ASI-1'].standings);
+      const oce = sortStandings(tournamentState.groupsStage1['OCE-1'].standings);
+      const afr = sortStandings(tournamentState.groupsStage1['AFR-1'].standings);
+
+      // 10 Direct Continental Qualifiers for the Mondial:
+      // 4 Europe (Top 2 EUR-A, Top 2 EUR-B), 2 Americas, 2 Asia, 1 Oceania, 1 Africa
+      const direct10Ids = [
+        eurA[0].id, eurA[1].id,
+        eurB[0].id, eurB[1].id,
+        ame[0].id, ame[1].id,
+        asi[0].id, asi[1].id,
+        oce[0].id,
+        afr[0].id
+      ];
+
+      // 6 Intercontinental Playoff Contenders (Next best from each confederation)
+      const playoffPool = [eurA[2].id, eurB[2].id, ame[2].id, asi[2].id, oce[1].id, afr[1].id];
+      const uid = tournamentState.selectedNationId;
+      const userConfed = getUserConfederation();
+
+      tournamentState.stage = 2;
+      tournamentState.activeTab = 'stage2';
+
+      // If user finished in the Playoff zone (or just outside direct spots), put them in the Intercontinental Mondial Playoff!
+      if (!direct10Ids.includes(uid)) {
+        const oppId = playoffPool.find(id => id !== uid) || eurB[2].id;
+        const otherTwo = playoffPool.filter(id => id !== uid && id !== oppId);
+        tournamentState.subPhase2 = 'INTERCONTINENTAL_PLAYOFF';
+        tournamentState.roundIndex = 0;
+        tournamentState.intercontinentalPlayoff = {
+          direct10Ids,
+          userMatch: { home: uid, away: oppId, played: false, homeScore: 0, awayScore: 0 },
+          otherMatch: { home: otherTwo[0], away: otherTwo[1], played: false, homeScore: 0, awayScore: 0 }
+        };
+        document.getElementById('news-ticker').textContent = `⚡ ${userConfed.cupName} Complete! Enter the Intercontinental Mondial Play-Off for the final World Championship berth!`;
+        showToast('Entered Intercontinental Mondial Play-Off!');
+      } else {
+        // Direct Continental Qualification! Simulate the 2 Intercontinental Playoff spots and build the 12-nation Mondial Groups
+        const r1 = simulateAiMatchResult(playoffPool[0], playoffPool[2]);
+        const w1 = r1.homeScore > r1.awayScore ? playoffPool[0] : playoffPool[2];
+        const r2 = simulateAiMatchResult(playoffPool[1], playoffPool[3]);
+        const w2 = r2.homeScore > r2.awayScore ? playoffPool[1] : playoffPool[3];
+
+        buildMondialGroupsFromQualifiers(direct10Ids, [w1, w2]);
+        document.getElementById('news-ticker').textContent = `🌍 Qualified via ${userConfed.cupName}! Welcome to the 12-Nation Mondial World Championship Group Stage!`;
+        showToast(`Direct Mondial Qualification via ${userConfed.cupName}!`);
+      }
+    }
+
+    function buildMondialGroupsFromQualifiers(direct10Ids, playoff2Ids) {
+      const all12 = [...direct10Ids, ...playoff2Ids];
+      // Ensure user is in the 12 if they won the playoff
+      const uid = tournamentState.selectedNationId;
+      if (!all12.includes(uid)) all12[11] = uid;
+
+      // Distribute across 3 Mondial Groups of 4 nations (Group A, Group B, Group C)
+      const gA = [all12[0], all12[4], all12[8], all12[10]];
+      const gB = [all12[2], all12[5], all12[9], all12[11]];
+      const gC = [all12[1], all12[3], all12[6], all12[7]];
+
+      tournamentState.subPhase2 = 'MONDIAL_GROUPS';
+      tournamentState.roundIndex = 0;
+      tournamentState.groupsStage2 = {
+        'MON-A': {
+          title: '🌍 Mondial World Championship — Group A',
+          standings: createGroupTable(gA),
+          fixtures: generateFlexibleRoundRobin(gA)
+        },
+        'MON-B': {
+          title: '🌍 Mondial World Championship — Group B',
+          standings: createGroupTable(gB),
+          fixtures: generateFlexibleRoundRobin(gB)
+        },
+        'MON-C': {
+          title: '🌍 Mondial World Championship — Group C',
+          standings: createGroupTable(gC),
+          fixtures: generateFlexibleRoundRobin(gC)
+        }
+      };
+    }
+
+    function promoteToStage3FinalWeek() {
+      const mA = sortStandings(tournamentState.groupsStage2['MON-A'].standings);
+      const mB = sortStandings(tournamentState.groupsStage2['MON-B'].standings);
+      const mC = sortStandings(tournamentState.groupsStage2['MON-C'].standings);
+
+      // Top 2 from each Mondial group (6 teams) + 2 best 3rd-place teams = 8 Quarterfinalists
+      const thirds = sortStandings([mA[2], mB[2], mC[2]]);
+      const qf8 = [mA[0].id, mB[0].id, mC[0].id, mA[1].id, mB[1].id, mC[1].id, thirds[0].id, thirds[1].id];
+
+      tournamentState.stage = 3;
+      tournamentState.roundIndex = 0;
+      tournamentState.activeTab = 'stage3';
+
+      tournamentState.knockoutMatches.qf = [
+        { home: qf8[0], away: qf8[7], played: false, homeScore: 0, awayScore: 0 },
+        { home: qf8[4], away: qf8[5], played: false, homeScore: 0, awayScore: 0 },
+        { home: qf8[1], away: qf8[6], played: false, homeScore: 0, awayScore: 0 },
+        { home: qf8[2], away: qf8[3], played: false, homeScore: 0, awayScore: 0 }
+      ];
+
+      document.getElementById('news-ticker').textContent = '🔥 FINAL CHAMPIONSHIP WEEK BEGINS! Top 8 Mondial Nations clash in the Quarterfinals!';
+      showToast('Welcome to the Mondial Championship Final Week!');
+    }
+// ... existing code ... -->
+    // -------------------------------------------------------------------------
+    // 4. TOURNAMENT HUB UI RENDERING
+    // -------------------------------------------------------------------------
+    function setConfedFilter(code) {
+      tournamentState.confedFilter = code;
+      ['ALL', 'EUR', 'AME', 'ASI', 'OCE', 'AFR'].forEach(c => {
+        const btn = document.getElementById(`filter-${c}`);
+        if (!btn) return;
+        btn.className = c === code
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      renderNationsGrid();
+    }
+
+    function updateSelectedNationPathwayPreview() {
+      const nat = getNation(tournamentState.selectedNationId);
+      const conf = CONFEDERATIONS[nat.confed];
+      const preview = document.getElementById('selected-pathway-preview');
+      const startBtn = document.getElementById('btn-start-career');
+
+      if (preview) {
+        preview.innerHTML = `
+          <span class="text-lg">${nat.flag}</span>
+          <div>
+            <div class="font-bold text-white">${nat.name} • <span class="text-sky-400">${conf.name}</span></div>
+            <div class="text-[11px] text-slate-300">${conf.pathwaySummary}</div>
+          </div>
+        `;
+      }
+      if (startBtn) {
+        startBtn.textContent = `Enter ${conf.cupName} →`;
+      }
+    }
+
+    function renderNationsGrid() {
+      const grid = document.getElementById('nations-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const filtered = tournamentState.confedFilter === 'ALL'
+        ? NATIONS
+        : NATIONS.filter(n => n.confed === tournamentState.confedFilter);
+
+      filtered.forEach(nat => {
+        const isSel = nat.id === tournamentState.selectedNationId;
+        const conf = CONFEDERATIONS[nat.confed];
+        const card = document.createElement('button');
+        card.className = `glass-card rounded-xl p-3 text-left flex items-center justify-between gap-2 ${isSel ? 'selected' : ''}`;
+        card.onclick = () => {
+          tournamentState.selectedNationId = nat.id;
+          renderNationsGrid();
+        };
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl sm:text-3xl shrink-0">${nat.flag}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${nat.name}</div>
+              <div class="text-[10px] text-sky-300 font-semibold truncate">${conf.badge}</div>
+            </div>
+          </div>
+          <div class="px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-xs font-black text-amber-300 shrink-0">
+            ${nat.rating}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      updateSelectedNationPathwayPreview();
+    }
+// ... existing code ... -->
+    function renderTournamentDashboard() {
+      const userNat = getNation(tournamentState.selectedNationId);
+      const userConf = getUserConfederation();
+
+      // Update Stepper Labels dynamically for user's confederation
+      const s1Sub = document.getElementById('step-1-sub');
+      const s1Title = document.getElementById('step-1-title');
+      if (s1Sub) s1Sub.textContent = userConf.name;
+      if (s1Title) s1Title.textContent = userConf.cupName;
+
+      // Update Stepper UI
+      [1, 2, 3].forEach(s => {
+        const el = document.getElementById(`step-${s}`);
+        if (!el) return;
+        if (tournamentState.stage === s) {
+          el.className = 'rounded-xl p-3 border border-sky-400/70 bg-sky-500/20 flex items-center gap-3 shadow-lg shadow-sky-500/10';
+        } else if (tournamentState.stage > s) {
+          el.className = 'rounded-xl p-3 border border-emerald-400/50 bg-emerald-500/10 flex items-center gap-3';
+        } else {
+          el.className = 'rounded-xl p-3 border border-slate-700/60 bg-slate-900/40 flex items-center gap-3 opacity-60';
+        }
+      });
+
+      const stageBadge = document.getElementById('stage-badge');
+      if (stageBadge) {
+        if (tournamentState.stage === 1) stageBadge.textContent = `Stage 1: ${userConf.cupName}`;
+        else if (tournamentState.stage === 2) {
+          stageBadge.textContent = tournamentState.subPhase2 === 'INTERCONTINENTAL_PLAYOFF'
+            ? 'Stage 2A: Intercontinental Mondial Play-Off'
+            : 'Stage 2B: Mondial World Championship Groups';
+        } else stageBadge.textContent = 'Stage 3: Mondial Championship Final Week';
+      }
+// ... existing code ... -->
+      // Render Standings or Bracket
+      const container = document.getElementById('tournament-tables-container');
+      const titleEl = document.getElementById('standings-title');
+      container.innerHTML = '';
+
+      if (tournamentState.activeTab === 'stage1') {
+        titleEl.textContent = `Stage 1: ${userConf.cupName} & Global Confederation Cups`;
+        // Put user's confederation group(s) first so they immediately see their own continental table
+        const allGroups = Object.values(tournamentState.groupsStage1);
+        const userGroups = allGroups.filter(g => g.confed === userNat.confed);
+        const otherGroups = allGroups.filter(g => g.confed !== userNat.confed);
+        [...userGroups, ...otherGroups].forEach(grp => {
+          container.appendChild(buildGroupTableElement(grp));
+        });
+      } else if (tournamentState.activeTab === 'stage2') {
+        titleEl.textContent = 'Stage 2: Intercontinental Play-Off & Mondial Groups';
+        if (tournamentState.subPhase2 === 'INTERCONTINENTAL_PLAYOFF' && tournamentState.intercontinentalPlayoff) {
+          const po = tournamentState.intercontinentalPlayoff;
+          const m1 = po.userMatch;
+          const m2 = po.otherMatch;
+          const h1 = getNation(m1.home), a1 = getNation(m1.away);
+          const h2 = getNation(m2.home), a2 = getNation(m2.away);
+          container.innerHTML = `
+            <div class="bg-amber-500/15 border border-amber-400/40 rounded-xl p-4 flex flex-col gap-3">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🌍 Intercontinental Last-Chance Mondial Play-Offs (Winners enter Mondial Groups)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-slate-900/80 rounded-xl p-3 border border-sky-400/40">
+                  <div class="text-[10px] text-sky-300 font-bold uppercase mb-1">Play-Off Tie 1 (Your Match)</div>
+                  <div class="flex justify-between text-xs font-bold text-white"><span>${h1.flag} ${h1.name}</span><span>${m1.played ? m1.homeScore : '-'}</span></div>
+                  <div class="flex justify-between text-xs font-bold text-white mt-1"><span>${a1.flag} ${a1.name}</span><span>${m1.played ? m1.awayScore : '-'}</span></div>
+                </div>
+                <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700">
+                  <div class="text-[10px] text-slate-400 font-bold uppercase mb-1">Play-Off Tie 2</div>
+                  <div class="flex justify-between text-xs text-slate-200"><span>${h2.flag} ${h2.name}</span><span>${m2.played ? m2.homeScore : '-'}</span></div>
+                  <div class="flex justify-between text-xs text-slate-200 mt-1"><span>${a2.flag} ${a2.name}</span><span>${m2.played ? m2.awayScore : '-'}</span></div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (Object.keys(tournamentState.groupsStage2).length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-slate-900/50 rounded-xl border border-slate-800">Complete your ${userConf.cupName} matches to qualify for the Mondial World Championship!</div>`;
+        } else {
+          Object.values(tournamentState.groupsStage2).forEach(grp => {
+            container.appendChild(buildGroupTableElement(grp));
+          });
+        }
+      } else if (tournamentState.activeTab === 'stage3') {
+        titleEl.textContent = 'Stage 3: Mondial Championship Final Week Bracket';
+        if (tournamentState.knockoutMatches.qf.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-slate-900/50 rounded-xl border border-slate-800">Top 8 nations from the Mondial Group Stage advance to the Championship Final Week.</div>`;
+        } else {
+          container.appendChild(buildKnockoutBracketElement());
+        }
+      }
+    }
+
+    function buildGroupTableElement(grp) {
+      const sorted = sortStandings(grp.standings);
+      const directCut = grp.directCut || 2;
+      const playoffCut = grp.playoffCut || 2;
+      const wrap = document.createElement('div');
+      wrap.className = 'bg-slate-900/65 rounded-xl border border-slate-700/60 overflow-hidden';
+
+      let rowsHtml = sorted.map((row, idx) => {
+        const nat = getNation(row.id);
+        const isUser = row.id === tournamentState.selectedNationId;
+        const isDirect = idx < directCut;
+        const isPlayoff = !isDirect && idx < playoffCut;
+        const rankBadgeClass = isDirect
+          ? 'bg-emerald-500/25 text-emerald-300 font-bold'
+          : (isPlayoff ? 'bg-amber-500/25 text-amber-300 font-bold' : 'text-slate-400');
+
+        return `
+          <tr class="border-t border-slate-800/80 ${isUser ? 'bg-sky-500/20 font-bold' : ''}">
+            <td class="py-2 px-3 text-xs">
+              <span class="inline-block w-5 h-5 leading-5 text-center rounded ${rankBadgeClass}">${idx + 1}</span>
+            </td>
+            <td class="py-2 px-2 text-xs text-white flex items-center gap-2">
+              <span>${nat.flag}</span>
+              <span>${nat.name}</span>
+              ${isUser ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-400 text-slate-950 font-black">YOU</span>' : ''}
+            </td>
+            <td class="py-2 px-2 text-xs text-center text-slate-300">${row.p}</td>
+            <td class="py-2 px-2 text-xs text-center text-emerald-400">${row.w}</td>
+            <td class="py-2 px-2 text-xs text-center text-rose-400">${row.l}</td>
+            <td class="py-2 px-2 text-xs text-center text-slate-300">${row.gf - row.ga >= 0 ? '+' : ''}${row.gf - row.ga}</td>
+            <td class="py-2 px-3 text-xs text-right font-black text-sky-300">${row.pts}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const qualLegend = grp.directCut
+        ? `Top ${directCut} Mondial • #${playoffCut} Play-Off`
+        : 'Top 2 Advance to Final Week';
+
+      wrap.innerHTML = `
+        <div class="px-3.5 py-2 bg-slate-800/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300 truncate">${grp.title}</span>
+          <span class="text-[10px] text-emerald-300 font-semibold shrink-0">${qualLegend}</span>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[10px] uppercase text-slate-400 bg-slate-950/50">
+              <th class="py-1.5 px-3">#</th>
+              <th class="py-1.5 px-2">Nation</th>
+              <th class="py-1.5 px-2 text-center">P</th>
+              <th class="py-1.5 px-2 text-center">W</th>
+              <th class="py-1.5 px-2 text-center">L</th>
+              <th class="py-1.5 px-2 text-center">GD</th>
+              <th class="py-1.5 px-3 text-right">PTS</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      return wrap;
+    }
+// ... existing code ... -->
