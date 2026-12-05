@@ -1250,8 +1250,31 @@
     document.getElementById('btn-start-4k').addEventListener('click', () => startGallery(true));
 
     // Pointer Lock & Mouse/Touch Look
+    let lastPointerLockExit = 0;
+
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement !== canvas) {
+        lastPointerLockExit = performance.now();
+      }
+    });
+
     document.getElementById('btn-pointer-lock').addEventListener('click', () => {
-      if (canvas.requestPointerLock) canvas.requestPointerLock();
+      if (!canvas.requestPointerLock || document.pointerLockElement === canvas) return;
+      // Browsers enforce a short cooldown after exiting pointer lock via ESC
+      if (performance.now() - lastPointerLockExit < 1200) {
+        showToast('MOUSE LOOK COOLDOWN — CLICK AGAIN OR DRAG CANVAS');
+        return;
+      }
+      try {
+        const lockPromise = canvas.requestPointerLock();
+        if (lockPromise && typeof lockPromise.catch === 'function') {
+          lockPromise.catch(() => {
+            showToast('POINTER LOCK UNAVAILABLE — CLICK & DRAG TO LOOK');
+          });
+        }
+      } catch (err) {
+        showToast('POINTER LOCK UNAVAILABLE — CLICK & DRAG TO LOOK');
+      }
     });
 
     canvas.addEventListener('mousedown', (e) => {
