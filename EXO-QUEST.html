@@ -6,8 +6,14 @@
     <title>EXO-QUEST 4K: Interstellar Planetary Landing & Surface Survey</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js r128 -->
+    <!-- Three.js r128 & HDR Bloom Post-Processing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
     <!-- Inter & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -538,6 +544,10 @@
             scienceBasis: 'Mass & 11.186-day orbit measured via ESO HARPS radial velocity. Because Proxima b is tidally locked to an active M5.5Ve flare star, 3D Global Climate Models predict frozen nightside glaciers meeting a twilight terminator sea and dark basaltic highlands.',
             // Colors & Shader Parameters
             starColor: '#ff5238',
+            starCoreColor: '#fff3d6',
+            starLimbColor: '#b91c1c',
+            starSpotActivity: 0.78,
+            starFlareActivity: 0.85,
             starAngularSize: 1.65,
             skyTop: '#160406',
             skyHorizon: '#8c281c',
@@ -608,6 +618,10 @@
             atmoPressure: 0.85,
             scienceBasis: 'Transit Timing Variations (TTVs) and JWST NIRSpec transmission spectroscopy constrain TRAPPIST-1 e to an Earth-density rocky core in the conservative habitable zone. Neighboring resonant planets (1d, 1f, 1g) pass within a few million km—appearing larger than Earth’s Moon in the crimson M8V sky.',
             starColor: '#ff3b24',
+            starCoreColor: '#ffe4c4',
+            starLimbColor: '#991b1b',
+            starSpotActivity: 0.88,
+            starFlareActivity: 0.95,
             starAngularSize: 2.35,
             skyTop: '#1f0507',
             skyHorizon: '#b83725',
@@ -680,6 +694,10 @@
             atmoPressure: 0.0,
             scienceBasis: 'Spitzer phase-curve observations (Kreidberg et al.) and JWST thermal emission measurements revealed zero heat redistribution, proving LHS 3844 b is a bare, airless rocky super-Earth coated in dark lunar-mare-like basalt with stark, razor-sharp shadows.',
             starColor: '#ff5c42',
+            starCoreColor: '#fff5e0',
+            starLimbColor: '#c2410c',
+            starSpotActivity: 0.55,
+            starFlareActivity: 0.45,
             starAngularSize: 2.8,
             skyTop: '#000000',
             skyHorizon: '#050508',
@@ -748,6 +766,10 @@
             atmoPressure: 1.6,
             scienceBasis: 'JWST NIRISS and NIRSpec transmission spectra (Madhusudhan et al.) detected abundant methane (CH4) and carbon dioxide (CO2) with a depletion of ammonia—strongly supporting a Hycean world model with a global liquid water ocean beneath a dense hydrogen-rich atmosphere.',
             starColor: '#ff7a59',
+            starCoreColor: '#fff7e6',
+            starLimbColor: '#c2410c',
+            starSpotActivity: 0.45,
+            starFlareActivity: 0.40,
             starAngularSize: 1.15,
             skyTop: '#041326',
             skyHorizon: '#2a6f8e',
@@ -818,6 +840,10 @@
             atmoPressure: 1.4,
             scienceBasis: 'Discovered by NASA Kepler via transit photometry orbiting a 6-billion-year-old G2V star nearly identical to our Sun (5,757 K) on a 385-day orbit. At 1.63 R⊕, it sits on the rocky super-Earth boundary with ~1.9g surface gravity and warm golden-terrestrial Rayleigh scattering.',
             starColor: '#fff5d6',
+            starCoreColor: '#ffffff',
+            starLimbColor: '#f59e0b',
+            starSpotActivity: 0.16,
+            starFlareActivity: 0.12,
             starAngularSize: 0.95,
             skyTop: '#0c3b75',
             skyHorizon: '#93c5fd',
@@ -886,6 +912,10 @@
             atmoPressure: 0.65,
             scienceBasis: 'JWST NIRCam/MIRI thermal emission spectra (Hu et al. 2024) revealed a volatile-rich secondary atmosphere (CO/CO2) outgassed from a global magma ocean on this carbon-enriched super-Earth, with a binary red dwarf companion (55 Cancri B) shining in the sky.',
             starColor: '#ffbe55',
+            starCoreColor: '#fffbeb',
+            starLimbColor: '#ea580c',
+            starSpotActivity: 0.30,
+            starFlareActivity: 0.25,
             starAngularSize: 2.5,
             skyTop: '#1a0702',
             skyHorizon: '#d9531e',
@@ -975,6 +1005,37 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 2500);
 
+    // ----------------------------------------------------------------------------
+    // 3B. 4K HDR BLOOM POST-PROCESSING PIPELINE
+    // ----------------------------------------------------------------------------
+    let composer = null;
+    let bloomPass = null;
+
+    function initPostProcessing() {
+        if (typeof THREE.EffectComposer === 'undefined') return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const dpr = STATE.is4KNative ? Math.min(window.devicePixelRatio || 2, 3.0) : 1.0;
+
+        const renderTarget = new THREE.WebGLRenderTarget(w * dpr, h * dpr, {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            type: THREE.HalfFloatType
+        });
+
+        composer = new THREE.EffectComposer(renderer, renderTarget);
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+
+        const renderPass = new THREE.RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        // Threshold > 1.05 ensures ONLY HDR incandescent photospheres, lava & plasma bloom
+        bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.62, 0.58, 1.06);
+        composer.addPass(bloomPass);
+    }
+
     function apply4KResolution() {
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -984,10 +1045,232 @@
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        if (composer) {
+            composer.setPixelRatio(dpr);
+            composer.setSize(w, h);
+        }
     }
 
     apply4KResolution();
+    initPostProcessing();
     window.addEventListener('resize', apply4KResolution);
+
+    // ----------------------------------------------------------------------------
+    // 3C. HYPER-REALISTIC 4K GLSL STELLAR PHOTOSPHERE & VOLUMETRIC CORONA FACTORY
+    // ----------------------------------------------------------------------------
+    const stellarPhotosphereVert = `
+        varying vec3 vNormalWorld;
+        varying vec3 vPositionLocal;
+        varying vec3 vWorldPos;
+        void main() {
+            vPositionLocal = position;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vNormalWorld = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+    `;
+
+    const stellarPhotosphereFrag = `
+        uniform vec3 uCoreColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uLimbColor;
+        uniform float uSpotActivity;
+        uniform float uFlareActivity;
+        uniform float uTime;
+
+        varying vec3 vNormalWorld;
+        varying vec3 vPositionLocal;
+        varying vec3 vWorldPos;
+
+        float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                    mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                    mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+                f.z
+            );
+        }
+
+        // 5-octave boiling convective plasma fBM
+        float fbm(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 5; i++) {
+                v += a * noise(p);
+                p = p * 2.07 + vec3(0.19, -0.23, 0.17);
+                a *= 0.5;
+            }
+            return v;
+        }
+
+        void main() {
+            vec3 N = normalize(vNormalWorld);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 dir = normalize(vPositionLocal);
+
+            // Eddington radiative transfer limb darkening: mu = cos(theta)
+            float mu = clamp(dot(N, V), 0.0, 1.0);
+            float limbDarkening = pow(mu, 0.52);
+
+            // Multi-scale boiling solar granulation & supergranulation cells
+            vec3 flowA = dir * 9.5 + vec3(uTime * 0.11, -uTime * 0.08, uTime * 0.09);
+            vec3 flowB = dir * 24.0 - vec3(uTime * 0.18, uTime * 0.14, -uTime * 0.12);
+            float macroCells = fbm(flowA);
+            float microGranules = fbm(flowB);
+            float plasma = macroCells * 0.65 + microGranules * 0.35;
+
+            // Cellular bright upwelling cores & darker intergranular lanes
+            float cellPattern = smoothstep(0.28, 0.78, plasma);
+
+            // Magnetic starspots (umbra + penumbra) + bright surrounding faculae/plage
+            float spotField = fbm(dir * 3.8 + vec3(1.7, -2.3, 0.9) + uTime * 0.015);
+            float spotThreshold = mix(0.76, 0.56, uSpotActivity);
+            float umbra = smoothstep(spotThreshold, spotThreshold + 0.09, spotField);
+            float plage = smoothstep(spotThreshold - 0.08, spotThreshold, spotField) * (1.0 - umbra);
+
+            // Temperature gradient from white-hot core to deep crimson/amber limb
+            vec3 baseTemp = mix(uLimbColor, uMidColor, smoothstep(0.0, 0.55, limbDarkening));
+            baseTemp = mix(baseTemp, uCoreColor, smoothstep(0.45, 0.98, limbDarkening * (0.65 + 0.55 * cellPattern)));
+
+            // Apply dark starspot umbrae & bright magnetic plage
+            baseTemp *= (1.0 - umbra * 0.78);
+            baseTemp += uCoreColor * plage * 0.45 * uSpotActivity;
+
+            // Chromospheric flare brightening wave
+            float flareWave = sin(uTime * 2.2 + macroCells * 6.28) * 0.5 + 0.5;
+            float flareBoost = 1.0 + flareWave * 0.25 * uFlareActivity * plage;
+
+            // HDR luminance (> 2.2) drives realistic UnrealBloomPass corona glow
+            float hdrIntensity = mix(1.15, 2.75, limbDarkening) * (0.85 + 0.35 * cellPattern) * flareBoost;
+            vec3 finalHDR = baseTemp * hdrIntensity;
+
+            gl_FragColor = vec4(finalHDR, 1.0);
+        }
+    `;
+
+    // Volumetric Corona, Radial Magnetic Streamers & Star-Occluding Atmospheric Halo
+    const stellarCoronaVert = `
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            // Camera-facing spherical billboard transform in view space
+            vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            float scaleX = length(vec3(modelMatrix[0].xyz));
+            float scaleY = length(vec3(modelMatrix[1].xyz));
+            mvCenter.xy += position.xy * vec2(scaleX, scaleY);
+            gl_Position = projectionMatrix * mvCenter;
+        }
+    `;
+
+    const stellarCoronaFrag = `
+        uniform vec3 uCoreColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uLimbColor;
+        uniform float uFlareActivity;
+        uniform float uTime;
+        varying vec2 vUv;
+
+        float hash2(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise2(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+                mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
+                f.y
+            );
+        }
+
+        void main() {
+            // Centered coordinates [-1, 1]; photosphere radius corresponds to r = 0.23
+            vec2 p = (vUv - 0.5) * 2.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+
+            float angle = atan(p.y, p.x);
+
+            // Multi-octave radial magnetic streamer rays & polar plumes
+            float ray1 = noise2(vec2(angle * 7.0 + uTime * 0.12, r * 3.5 - uTime * 0.35));
+            float ray2 = noise2(vec2(angle * 19.0 - uTime * 0.18, r * 6.0 - uTime * 0.55));
+            float ray3 = noise2(vec2(angle * 37.0 + uTime * 0.09, r * 2.2));
+            float streamers = ray1 * 0.5 + ray2 * 0.32 + ray3 * 0.18;
+
+            // Smooth exponential inverse-square falloff from photosphere edge (r = 0.22)
+            float distFromLimb = max(0.0, r - 0.20);
+            float innerCorona = exp(-distFromLimb * 11.5);
+            float outerCorona = exp(-distFromLimb * 4.4) * (0.45 + 0.85 * streamers);
+
+            // Solar prominence loops hugging the limb (r ~ 0.21 - 0.29)
+            float prominenceRing = exp(-pow((r - 0.235) * 24.0, 2.0)) * smoothstep(0.45, 0.88, ray2) * (0.6 + 0.8 * uFlareActivity);
+
+            // Edge fade to zero at billboard boundary (r = 1.0) so there is NEVER a sharp ring edge
+            float edgeMask = smoothstep(1.0, 0.35, r);
+
+            vec3 col = uCoreColor * innerCorona * 1.85
+                     + uMidColor * outerCorona * 0.95
+                     + uLimbColor * prominenceRing * 1.45;
+
+            float alpha = clamp((innerCorona * 0.98 + outerCorona * 0.62 + prominenceRing * 0.7) * edgeMask, 0.0, 1.0);
+            gl_FragColor = vec4(col * edgeMask, alpha);
+        }
+    `;
+
+    function createHyperRealisticStar(radius, opts = {}) {
+        const group = new THREE.Group();
+        const uniforms = {
+            uCoreColor: { value: new THREE.Color(opts.coreColor || '#ffffff') },
+            uMidColor: { value: new THREE.Color(opts.midColor || '#ffbe55') },
+            uLimbColor: { value: new THREE.Color(opts.limbColor || '#ea580c') },
+            uSpotActivity: { value: opts.spotActivity !== undefined ? opts.spotActivity : 0.25 },
+            uFlareActivity: { value: opts.flareActivity !== undefined ? opts.flareActivity : 0.25 },
+            uTime: { value: 0 }
+        };
+
+        // 1. High-poly 3D Photosphere Sphere with Boiling Convective Granulation & Limb Darkening
+        const photoMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(radius, 96, 96),
+            new THREE.ShaderMaterial({
+                uniforms,
+                vertexShader: stellarPhotosphereVert,
+                fragmentShader: stellarPhotosphereFrag
+            })
+        );
+        photoMesh.renderOrder = 2;
+        group.add(photoMesh);
+
+        // 2. Volumetric Corona Billboard (4.35x photosphere radius; depthWrite=false + normal alpha blending occludes background stars cleanly)
+        const coronaSize = radius * 8.7;
+        const coronaMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(coronaSize, coronaSize),
+            new THREE.ShaderMaterial({
+                uniforms,
+                vertexShader: stellarCoronaVert,
+                fragmentShader: stellarCoronaFrag,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending
+            })
+        );
+        coronaMesh.renderOrder = 1;
+        group.add(coronaMesh);
+
+        return { group, photoMesh, coronaMesh, uniforms };
+    }
 
     // ----------------------------------------------------------------------------
     // 4. DEEP SPACE STARFIELD & MILKY WAY BACKDROP (Visible in Orbit & Airless Sky)
@@ -1301,6 +1584,17 @@
     orbitalSunLight.position.copy(sunDirUniform).multiplyScalar(60);
     orbitalGroup.add(orbitalSunLight);
 
+    // Hyper-Realistic 4K HDR Sun / Host Star in Orbital View
+    const orbitalStarObj = createHyperRealisticStar(4.6, {
+        coreColor: '#ffffff',
+        midColor: '#fff3c4',
+        limbColor: '#f59e0b',
+        spotActivity: 0.14,
+        flareActivity: 0.14
+    });
+    orbitalStarObj.group.position.copy(sunDirUniform).multiplyScalar(115);
+    orbitalGroup.add(orbitalStarObj.group);
+
     // Orbital Camera Controller
     const orbitCam = {
         azimuth: 0.55,
@@ -1324,6 +1618,15 @@
         orbitalMoon.visible = true;
         orbitalMoon.scale.setScalar(1);
         orbitalMoon.material.color.set('#cbd5e1');
+
+        // Configure G2V Sol in Earth Orbit
+        orbitalStarObj.uniforms.uCoreColor.value.set('#ffffff');
+        orbitalStarObj.uniforms.uMidColor.value.set('#fff3c4');
+        orbitalStarObj.uniforms.uLimbColor.value.set('#f59e0b');
+        orbitalStarObj.uniforms.uSpotActivity.value = 0.14;
+        orbitalStarObj.uniforms.uFlareActivity.value = 0.14;
+        orbitalStarObj.group.scale.setScalar(1.0);
+        orbitalSunLight.color.set('#fff8eb');
     }
 
     function configureOrbitForExoplanet(planet) {
@@ -1336,6 +1639,15 @@
         planetUniforms.uIsEarth.value = 0.0;
         cloudUniforms.uCloudTint.value.set(planet.skyHorizon);
         cloudUniforms.uOpacity.value = planet.atmoPressure > 0.1 ? Math.min(0.85, planet.atmoPressure * 0.55) : 0.0;
+
+        // Configure Exoplanet Host Star in Orbital View
+        orbitalStarObj.uniforms.uCoreColor.value.set(planet.starCoreColor || '#ffffff');
+        orbitalStarObj.uniforms.uMidColor.value.set(planet.starColor);
+        orbitalStarObj.uniforms.uLimbColor.value.set(planet.starLimbColor || '#b91c1c');
+        orbitalStarObj.uniforms.uSpotActivity.value = planet.starSpotActivity || 0.4;
+        orbitalStarObj.uniforms.uFlareActivity.value = planet.starFlareActivity || 0.4;
+        orbitalStarObj.group.scale.setScalar(Math.max(0.85, planet.starAngularSize * 0.72));
+        orbitalSunLight.color.set(planet.starColor);
 
         if (planet.companions && planet.companions.length > 0) {
             orbitalMoon.visible = true;
@@ -1590,19 +1902,19 @@
         })
     );
     surfaceGroup.add(skyDome);
+    skyDome.renderOrder = 0;
+    surfaceGroup.add(skyDome);
 
-    // Host Star Disc + Corona Glow in Alien Sky
-    const hostStarGroup = new THREE.Group();
-    hostStarGroup.position.set(68, 64, -118);
-    const hostStarDisc = new THREE.Mesh(
-        new THREE.SphereGeometry(4.2, 32, 32),
-        new THREE.MeshBasicMaterial({ color: '#ff5238' })
-    );
-    const hostStarCorona = new THREE.Mesh(
-        new THREE.SphereGeometry(7.5, 32, 32),
-        new THREE.MeshBasicMaterial({ color: '#ff5238', transparent: true, opacity: 0.25 })
-    );
-    hostStarGroup.add(hostStarDisc, hostStarCorona);
+    // Hyper-Realistic 4K GLSL Host Star Photosphere & Volumetric Corona in Alien Sky
+    const surfaceStarObj = createHyperRealisticStar(7.2, {
+        coreColor: '#fff3d6',
+        midColor: '#ff5238',
+        limbColor: '#b91c1c',
+        spotActivity: 0.78,
+        flareActivity: 0.85
+    });
+    const hostStarGroup = surfaceStarObj.group;
+    hostStarGroup.position.set(88, 82, -152);
     surfaceGroup.add(hostStarGroup);
 
     // Container for Sister Planets / Binary Companion Stars in Alien Sky
@@ -1689,26 +2001,43 @@
         surfaceStarLight.color.set(planet.starColor);
         surfaceAmbient.color.set(planet.skyHorizon);
 
-        // 3. Scale Host Star Disc & Render Sister Planets / Binary Companions
-        hostStarDisc.material.color.set(planet.starColor);
-        hostStarCorona.material.color.set(planet.starColor);
+        // 3. Configure 4K GLSL Photosphere, Limb Darkening, Starspots & Corona
+        surfaceStarObj.uniforms.uCoreColor.value.set(planet.starCoreColor || '#fff3d6');
+        surfaceStarObj.uniforms.uMidColor.value.set(planet.starColor);
+        surfaceStarObj.uniforms.uLimbColor.value.set(planet.starLimbColor || '#b91c1c');
+        surfaceStarObj.uniforms.uSpotActivity.value = planet.starSpotActivity !== undefined ? planet.starSpotActivity : 0.5;
+        surfaceStarObj.uniforms.uFlareActivity.value = planet.starFlareActivity !== undefined ? planet.starFlareActivity : 0.5;
         hostStarGroup.scale.setScalar(planet.starAngularSize);
 
         while (skyCompanionsGroup.children.length > 0) {
             skyCompanionsGroup.remove(skyCompanionsGroup.children[0]);
         }
         (planet.companions || []).forEach((comp) => {
-            const orb = new THREE.Mesh(
-                new THREE.SphereGeometry(comp.size * 5.2, 32, 32),
-                new THREE.MeshStandardMaterial({
-                    color: comp.color,
-                    emissive: comp.color,
-                    emissiveIntensity: 0.35,
-                    roughness: 0.6
-                })
-            );
-            orb.position.set(comp.pos[0] * 1.6, comp.pos[1] * 1.6, comp.pos[2] * 1.6);
-            skyCompanionsGroup.add(orb);
+            if (comp.name.includes('Binary') || comp.name.includes('Dwarf')) {
+                // Render companion stars (Alpha Centauri A/B, 55 Cancri B) with full GLSL photosphere & corona
+                const compStar = createHyperRealisticStar(comp.size * 6.5, {
+                    coreColor: '#ffffff',
+                    midColor: comp.color,
+                    limbColor: '#ea580c',
+                    spotActivity: 0.35,
+                    flareActivity: 0.35
+                });
+                compStar.group.position.set(comp.pos[0] * 1.9, comp.pos[1] * 1.9, comp.pos[2] * 1.9);
+                compStar.group.userData.starUniforms = compStar.uniforms;
+                skyCompanionsGroup.add(compStar.group);
+            } else {
+                // Render illuminated sister planets (e.g., TRAPPIST-1 d, f, g) with phase shading
+                const orb = new THREE.Mesh(
+                    new THREE.SphereGeometry(comp.size * 5.2, 48, 48),
+                    new THREE.MeshStandardMaterial({
+                        color: comp.color,
+                        roughness: 0.72,
+                        metalness: 0.08
+                    })
+                );
+                orb.position.set(comp.pos[0] * 1.6, comp.pos[1] * 1.6, comp.pos[2] * 1.6);
+                skyCompanionsGroup.add(orb);
+            }
         });
 
         // 4. Position Lander & Spawn 3 Interactive Geological Waypoint Beacons
@@ -2161,6 +2490,16 @@
         cloudUniforms.uTime.value = elapsed;
         terrainUniforms.uTime.value = elapsed;
         oceanUniforms.uTime.value = elapsed;
+        orbitalStarObj.uniforms.uTime.value = elapsed;
+        surfaceStarObj.uniforms.uTime.value = elapsed;
+        orbitalStarObj.photoMesh.rotation.y = elapsed * 0.06;
+        surfaceStarObj.photoMesh.rotation.y = elapsed * 0.05;
+
+        skyCompanionsGroup.children.forEach((child) => {
+            if (child.userData && child.userData.starUniforms) {
+                child.userData.starUniforms.uTime.value = elapsed;
+            }
+        });
 
         if (STATE.stage === 'EARTH_ORBIT' || STATE.stage === 'PLANET_ORBIT') {
             planetMesh.rotation.y += dt * 0.032;
@@ -2300,7 +2639,11 @@
             }
         }
 
-        renderer.render(scene, camera);
+        if (composer) {
+            composer.render();
+        } else {
+            renderer.render(scene, camera);
+        }
     }
 
     window.onload = function () {
@@ -2309,4 +2652,4 @@
     };
     </script>
 </body>
-</html>
+    </html>
