@@ -77,25 +77,25 @@
         Chrono-Parallax Relativistic Museum
       </h1>
       <p class="text-slate-300/90 text-sm sm:text-base leading-relaxed mb-6 max-w-xl mx-auto">
-        A grand Victorian &amp; modern optical gallery where <span class="text-amber-300 font-medium">your movement alters the local speed of light ($c$)</span>. As your velocity approaches $c$, straight marble pillars visually twist via <span class="text-violet-300 font-medium">Terrell-Penrose rotation</span>, light cones compress forward, and colors sweep from crimson infrared into luminous ultraviolet.
+        Walk down the <span class="text-amber-300 font-medium">340-meter Chrono-Parallax Nave</span> and calibrate four relativistic exhibits. Match your velocity ratio <span class="text-violet-300 font-medium">(&beta; = v / c)</span> to each exhibit's glowing beacon to witness <span class="text-cyan-300 font-medium">Terrell-Penrose rotation</span>, time dilation, and Doppler color shifts in 4K.
       </p>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left mb-7 text-xs">
         <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
-          <div class="mono text-amber-300 font-semibold mb-1">WASD / ARROWS</div>
-          <div class="text-slate-400">Walk &amp; accelerate through gallery</div>
+          <div class="mono text-amber-300 font-semibold mb-1">1. WALK / GLIDE</div>
+          <div class="text-slate-400">Hold W or press SPACE to glide down hall</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
-          <div class="mono text-violet-300 font-semibold mb-1">SHIFT / SPACE</div>
-          <div class="text-slate-400">Sprint surge or Auto-Glide cruise</div>
+          <div class="mono text-violet-300 font-semibold mb-1">2. TUNE SPEED &beta;</div>
+          <div class="text-slate-400">Hold SHIFT or use keys 1–4 to shift light</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
-          <div class="mono text-cyan-300 font-semibold mb-1">MOUSE / DRAG</div>
-          <div class="text-slate-400">Look around inside light cone</div>
+          <div class="mono text-cyan-300 font-semibold mb-1">3. CALIBRATE 4X</div>
+          <div class="text-slate-400">Pass each beacon at its target &beta; band</div>
         </div>
         <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3">
-          <div class="mono text-emerald-300 font-semibold mb-1">1 – 4 KEYS</div>
-          <div class="text-slate-400">Instant $\beta = v/c$ presets</div>
+          <div class="mono text-emerald-300 font-semibold mb-1">MOUSE / DRAG</div>
+          <div class="text-slate-400">Look back to see crimson redshift</div>
         </div>
       </div>
 
@@ -167,6 +167,35 @@
   <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
     <div id="toast-text" class="glass-panel rounded-full px-5 py-2 border border-violet-400/40 text-violet-200 text-xs mono tracking-wide shadow-[0_0_25px_rgba(168,85,247,0.3)]">
       TERRELL WARP ENGAGED — &beta; = 0.85c
+    </div>
+  </div>
+
+  <!-- Guided Relativistic Calibration Objective Pill -->
+  <div id="objective-card" class="fixed top-20 left-3 sm:left-5 z-20 pointer-events-auto max-w-sm">
+    <div class="glass-panel rounded-2xl p-3.5 border border-amber-400/25">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span class="text-[10px] mono uppercase tracking-widest text-amber-300 font-semibold" id="obj-step-tag">EXHIBIT 1 OF 4 &bull; 95m AHEAD</span>
+        <div class="flex items-center gap-1" id="obj-dots">
+          <span data-ex="0" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span data-ex="1" class="w-2 h-2 rounded-full bg-white/20"></span>
+          <span data-ex="2" class="w-2 h-2 rounded-full bg-white/20"></span>
+          <span data-ex="3" class="w-2 h-2 rounded-full bg-white/20"></span>
+        </div>
+      </div>
+      <div id="obj-title" class="text-xs sm:text-sm font-semibold text-white">
+        Terrell-Penrose Gyroscopic Orrery
+      </div>
+      <p id="obj-instruction" class="text-[11px] text-slate-300/90 mt-1 leading-snug">
+        Glide forward and hold <span class="text-amber-300 mono font-semibold">SHIFT</span> (or press <span class="text-amber-300 mono font-semibold">[2]</span>) to pass this sculpture at <span class="text-cyan-300 mono font-semibold">&beta; &ge; 0.45c</span> so its rear face twists into view.
+      </p>
+      <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-white/10">
+        <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="obj-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-400 via-cyan-300 to-violet-400 transition-all duration-100"></div>
+        </div>
+        <button id="btn-next-exhibit" class="px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/30 border border-amber-300/35 text-[10px] mono font-semibold text-amber-200 transition-all cursor-pointer shrink-0">
+          APPROACH EXHIBIT &rarr;
+        </button>
+      </div>
     </div>
   </div>
 
@@ -271,8 +300,8 @@
     // =========================================================================
     // 1. SIMULATION STATE & RELATIVISTIC PHYSICS PARAMETERS
     // =========================================================================
-    const GALLERY_LENGTH = 176.0;
-    const GALLERY_HALF_WIDTH = 9.2;
+    const GALLERY_LENGTH = 340.0;
+    const GALLERY_HALF_WIDTH = 10.5;
 
     const state = {
       started: false,
@@ -283,7 +312,7 @@
 
       // Relativistic kinematics
       cLocal: 14.0,          // Local speed of light in m/s (adjustable)
-      targetSprintBeta: 0.85,
+      targetSprintBeta: 0.55,
       dopplerGain: 1.0,
       velocityVec: new THREE.Vector3(0, 0, 0),
       betaVec: new THREE.Vector3(0, 0, 0),
@@ -294,13 +323,14 @@
       coordTime: 0.0,
       properTime: 0.0,
 
-      // Camera / Observer state
-      playerPos: new THREE.Vector3(0, 2.25, 76.0),
+      // Camera / Observer state (starts at south entrance z = +155 facing north -Z)
+      playerPos: new THREE.Vector3(0, 2.25, 155.0),
       yaw: 0.0,
       pitch: 0.02,
       keys: {},
       isDragging: false,
-      lastPointer: { x: 0, y: 0 }
+      lastPointer: { x: 0, y: 0 },
+      activeExhibitIdx: 0
     };
 
     // Shared GLSL Uniforms injected into every PBR & optical material in the museum
@@ -427,9 +457,9 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x05070c);
-    scene.fog = new THREE.FogExp2(0x06080f, 0.0068);
+    scene.fog = new THREE.FogExp2(0x06080f, 0.0042);
 
-    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.12, 260);
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.12, 380);
     camera.position.copy(state.playerPos);
 
     // Procedural PMREM Studio/Skylight Reflections for Marble, Brass & Crystal
@@ -707,54 +737,52 @@
 
       const map = new THREE.CanvasTexture(diff);
       map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(6, 54);
+      map.repeat.set(6, 108);
       map.anisotropy = 8;
       map.colorSpace = THREE.SRGBColorSpace;
 
       const roughnessMap = new THREE.CanvasTexture(rough);
       roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-      roughnessMap.repeat.set(6, 54);
+      roughnessMap.repeat.set(6, 108);
 
       return { map, roughnessMap };
     }
 
     function createGalleryPaintingTexture(variant) {
-      const w = 512, h = 640;
       const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+      c.width = 512; c.height = 680;
       const ctx = c.getContext('2d');
 
-      // Rich museum oil painting background
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      if (variant === 0) {
-        grad.addColorStop(0, '#1e293b'); grad.addColorStop(0.5, '#7c2d12'); grad.addColorStop(1, '#0f172a');
-      } else if (variant === 1) {
-        grad.addColorStop(0, '#064e3b'); grad.addColorStop(0.5, '#1d4ed8'); grad.addColorStop(1, '#311042');
-      } else {
-        grad.addColorStop(0, '#451a03'); grad.addColorStop(0.5, '#b45309'); grad.addColorStop(1, '#1e1b4b');
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      const palettes = [
+        ['#0f172a', '#d97706', '#38bdf8', '#fef3c7'],
+        ['#1e1b4b', '#e11d48', '#fbbf24', '#c084fc'],
+        ['#064e3b', '#f59e0b', '#2dd4bf', '#fde68a']
+      ];
+      const pal = palettes[variant % palettes.length];
 
-      // Painted celestial light-cone & geometric golden ratio arcs
+      const grad = ctx.createLinearGradient(0, 0, 512, 680);
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(1, '#05070c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 680);
+
+      // Celestial Light-Cone & Minkowski Diagram Geometric Art
       ctx.save();
-      ctx.translate(w / 2, h / 2);
-      for (let i = 0; i < 16; i++) {
+      ctx.translate(256, 340);
+      for (let r = 40; r <= 210; r += 34) {
         ctx.beginPath();
-        ctx.arc(0, 0, 35 + i * 16, i * 0.25, i * 0.25 + Math.PI * 1.35);
-        ctx.strokeStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 68 === 0 ? pal[1] : pal[2];
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }
-      // Radiant sun/photon core
-      const sun = ctx.createRadialGradient(0, -30, 5, 0, -30, 120);
-      sun.addColorStop(0, '#ffffff');
-      sun.addColorStop(0.35, '#fbbf24');
-      sun.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = sun;
+      // Hyperbolic worldlines
+      ctx.strokeStyle = pal[3];
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, -30, 120, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(-200, -260); ctx.lineTo(200, 260);
+      ctx.moveTo(200, -260); ctx.lineTo(-200, 260);
+      ctx.stroke();
       ctx.restore();
 
       const tex = new THREE.CanvasTexture(c);
@@ -763,20 +791,19 @@
     }
 
     // =========================================================================
-    // 6. BUILD GRAND VICTORIAN & MODERN OPTICAL GALLERY ARCHITECTURE
+    // 6. HIGH-SUBDIVISION VICTORIAN OPTICAL GALLERY ARCHITECTURE
     // =========================================================================
     const { map: floorMap, roughnessMap: floorRough } = createCheckeredMarbleTextures();
-
     const floorMat = new THREE.MeshStandardMaterial({
       map: floorMap,
       roughnessMap: floorRough,
-      roughness: 0.16,
-      metalness: 0.12
+      roughness: 0.22,
+      metalness: 0.14
     });
     applyRelativisticShader(floorMat);
 
-    // Finely subdivided floor plane (72 x 360 segments) so Terrell rotation bends straight tile lines smoothly!
-    const floorGeo = new THREE.PlaneGeometry(GALLERY_HALF_WIDTH * 2, GALLERY_LENGTH, 72, 360);
+    // Finely subdivided floor plane (72 x 520 segments) so Terrell rotation bends straight tile lines smoothly!
+    const floorGeo = new THREE.PlaneGeometry(GALLERY_HALF_WIDTH * 2, GALLERY_LENGTH, 72, 520);
     floorGeo.rotateX(-Math.PI / 2);
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     scene.add(floorMesh);
@@ -811,7 +838,7 @@
     scene.add(archGroup);
 
     // Side Walls (subdivided along Z and Y for smooth relativistic aberration warping)
-    const sideWallGeo = new THREE.PlaneGeometry(GALLERY_LENGTH, 11.5, 220, 24);
+    const sideWallGeo = new THREE.PlaneGeometry(GALLERY_LENGTH, 11.5, 340, 24);
     const leftWall = new THREE.Mesh(sideWallGeo, wallMat);
     leftWall.rotation.y = Math.PI / 2;
     leftWall.position.set(-GALLERY_HALF_WIDTH, 5.75, 0);
@@ -832,13 +859,13 @@
     archGroup.add(northWall, southWall);
 
     // Overhead Luminous Skylight Strip & Brass Wainscoting Rails
-    const skylightGeo = new THREE.PlaneGeometry(4.8, GALLERY_LENGTH - 8, 16, 220);
+    const skylightGeo = new THREE.PlaneGeometry(4.8, GALLERY_LENGTH - 8, 16, 340);
     skylightGeo.rotateX(Math.PI / 2);
     const skylightMesh = new THREE.Mesh(skylightGeo, skylightMat);
     skylightMesh.position.set(0, 13.8, 0);
     archGroup.add(skylightMesh);
 
-    const dadoRailGeo = new THREE.BoxGeometry(0.22, 0.25, GALLERY_LENGTH, 2, 2, 220);
+    const dadoRailGeo = new THREE.BoxGeometry(0.22, 0.25, GALLERY_LENGTH, 2, 2, 340);
     [-GALLERY_HALF_WIDTH + 0.12, GALLERY_HALF_WIDTH - 0.12].forEach((wx) => {
       const rail = new THREE.Mesh(dadoRailGeo, brassMat);
       rail.position.set(wx, 1.35, 0);
@@ -859,7 +886,7 @@
     });
 
     let bayIndex = 0;
-    for (let z = 76; z >= -76; z -= 11.0) {
+    for (let z = 156; z >= -156; z -= 12.0) {
       [-GALLERY_HALF_WIDTH + 1.25, GALLERY_HALF_WIDTH - 1.25].forEach((cx) => {
         const plinth = new THREE.Mesh(colPlinthGeo, brassMat);
         plinth.position.set(cx, 0.425, z);
@@ -880,8 +907,8 @@
       archGroup.add(rib);
 
       // Framed Oil Paintings mounted on the gallery walls between columns
-      if (z > -70) {
-        const pz = z - 5.5;
+      if (z > -150) {
+        const pz = z - 6.0;
         const pMat = paintingMats[bayIndex % paintingMats.length];
         const frameGeo = new THREE.BoxGeometry(0.18, 3.6, 2.8, 2, 16, 16);
         const canvasGeo = new THREE.PlaneGeometry(2.45, 3.25, 16, 16);
@@ -907,14 +934,70 @@
     }
 
     // =========================================================================
-    // 7. CURATED RELATIVISTIC EXHIBITS ALONG THE GALLERY NAVE
+    // 7. CURATED RELATIVISTIC EXHIBITS ALONG THE 340m GALLERY NAVE
     // =========================================================================
     const exhibits = [
-      { z: 48, title: 'Exhibit I — Terrell-Penrose Gyroscopic Orrery' },
-      { z: 12, title: 'Exhibit II — Twin-Clock Time Dilation Pedestals' },
-      { z: -24, title: 'Exhibit III — Relativistic Dispersion Prism & Spheres' },
-      { z: -60, title: 'Exhibit IV — Lorentzian Hypercube Lattice' }
+      {
+        id: 0,
+        z: 96,
+        title: 'Terrell-Penrose Gyroscopic Orrery',
+        minBeta: 0.42,
+        presetBeta: 0.52,
+        presetC: 18,
+        calibrated: false,
+        progress: 0,
+        instruction: 'Glide past this sculpture while holding SHIFT (or press [2]) at β ≥ 0.42c so its rear face visually rotates forward.'
+      },
+      {
+        id: 1,
+        z: 24,
+        title: 'Twin-Clock Time Dilation Pedestals',
+        minBeta: 0.65,
+        presetBeta: 0.72,
+        presetC: 15,
+        calibrated: false,
+        progress: 0,
+        instruction: 'Pass the twin clocks at β ≥ 0.65c to desynchronize Observer Time (τ) from Stationary Hall Time (t).'
+      },
+      {
+        id: 2,
+        z: -48,
+        title: 'Relativistic Doppler & Aberration Prism',
+        minBeta: 0.82,
+        presetBeta: 0.86,
+        presetC: 13,
+        calibrated: false,
+        progress: 0,
+        instruction: 'Engage Terrell Warp [3] (β ≥ 0.82c) to shift the crystal prism into ultraviolet blueshift ahead and crimson behind.'
+      },
+      {
+        id: 3,
+        z: -120,
+        title: 'Lorentzian Light-Cone Hypercube',
+        minBeta: 0.92,
+        presetBeta: 0.96,
+        presetC: 11,
+        calibrated: false,
+        progress: 0,
+        instruction: 'Push to Ultra-Relativistic [4] (β ≥ 0.92c) to compress the entire gallery colonnade into a glowing forward light cone.'
+      }
     ];
+
+    // Glowing overhead light-cone beacons above each exhibit so you can spot them from afar
+    const exhibitBeacons = exhibits.map((ex) => {
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+      });
+      applyRelativisticShader(ringMat);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.85, 48), ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 7.6, ex.z);
+      scene.add(ring);
+      return { ring, ringMat };
+    });
 
     function createPedestal(x, z, w = 2.4, h = 1.15, d = 2.4) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 12, 8, 12), columnMarbleMat);
@@ -924,10 +1007,10 @@
       scene.add(mesh, trim);
     }
 
-    // --- EXHIBIT I (z = 48): Terrell-Penrose Gyroscopic Orrery & Checker Cube ---
-    createPedestal(0, 48, 3.0, 1.1, 3.0);
+    // --- EXHIBIT I (z = 96): Terrell-Penrose Gyroscopic Orrery & Checker Cube ---
+    createPedestal(0, 96, 3.0, 1.1, 3.0);
     const orreryGroup = new THREE.Group();
-    orreryGroup.position.set(0, 3.1, 48);
+    orreryGroup.position.set(0, 3.1, 96);
     scene.add(orreryGroup);
 
     const gyroRings = [];
@@ -948,9 +1031,9 @@
     const terrellCube = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75, 16, 16, 16), terrellCubeMat);
     orreryGroup.add(terrellCube);
 
-    // --- EXHIBIT II (z = 12): Twin-Clock Synchronization Pedestals (Proper Tau vs Coord t) ---
-    createPedestal(-2.6, 12, 2.0, 1.2, 1.4);
-    createPedestal(2.6, 12, 2.0, 1.2, 1.4);
+    // --- EXHIBIT II (z = 24): Twin-Clock Synchronization Pedestals (Proper Tau vs Coord t) ---
+    createPedestal(-2.8, 24, 2.0, 1.2, 1.4);
+    createPedestal(2.8, 24, 2.0, 1.2, 1.4);
 
     function createRelativisticClock(x, z, label, accentHex) {
       const group = new THREE.Group();
@@ -980,8 +1063,8 @@
       return { canvas: c, ctx, texture: tex, label, accentHex };
     }
 
-    const clockCoord = createRelativisticClock(-2.6, 12, 'STATIONARY t', '#fbbf24');
-    const clockProper = createRelativisticClock(2.6, 12, 'OBSERVER τ', '#38bdf8');
+    const clockCoord = createRelativisticClock(-2.8, 24, 'STATIONARY t', '#fbbf24');
+    const clockProper = createRelativisticClock(2.8, 24, 'OBSERVER τ', '#38bdf8');
 
     function renderClockDial(clockObj, secondsVal, rateRatio) {
       const { ctx, canvas: c, texture, label, accentHex } = clockObj;
@@ -1037,10 +1120,10 @@
       texture.needsUpdate = true;
     }
 
-    // --- EXHIBIT III (z = -24): Refractive Optical Crystal Prism & Suspended Spheres ---
-    createPedestal(0, -24, 3.2, 1.1, 3.2);
+    // --- EXHIBIT III (z = -48): Refractive Optical Crystal Prism & Suspended Spheres ---
+    createPedestal(0, -48, 3.2, 1.1, 3.2);
     const prismGroup = new THREE.Group();
-    prismGroup.position.set(0, 3.0, -24);
+    prismGroup.position.set(0, 3.0, -48);
     scene.add(prismGroup);
 
     const crystalMat = new THREE.MeshPhysicalMaterial({
@@ -1065,10 +1148,10 @@
       orbitingSpheres.push(sp);
     }
 
-    // --- EXHIBIT IV (z = -60): Lorentzian Hypercube Lattice ---
-    createPedestal(0, -60, 3.4, 1.1, 3.4);
+    // --- EXHIBIT IV (z = -120): Lorentzian Hypercube Lattice ---
+    createPedestal(0, -120, 3.4, 1.1, 3.4);
     const hypercubeGroup = new THREE.Group();
-    hypercubeGroup.position.set(0, 3.2, -60);
+    hypercubeGroup.position.set(0, 3.2, -120);
     scene.add(hypercubeGroup);
 
     const outerCage = new THREE.Mesh(
@@ -1096,9 +1179,9 @@
     const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x1e293b, 1.15);
     scene.add(hemiLight);
 
-    // Warm museum spotlights spaced along the nave
-    [-60, -24, 12, 48, 72].forEach((lz) => {
-      const pt = new THREE.PointLight(0xffedd5, 26, 36, 1.4);
+    // Warm museum spotlights spaced along the 340m nave
+    [-144, -120, -84, -48, -12, 24, 60, 96, 132].forEach((lz) => {
+      const pt = new THREE.PointLight(0xffedd5, 28, 42, 1.35);
       pt.position.set(0, 9.5, lz);
       scene.add(pt);
     });
@@ -1225,13 +1308,27 @@
 
     // Reset Observer Position
     function resetPosition() {
-      state.playerPos.set(0, 2.25, 76.0);
+      state.playerPos.set(0, 2.25, 155.0);
       state.yaw = 0.0;
       state.pitch = 0.02;
       state.velocityVec.set(0, 0, 0);
-      showToast('OBSERVER RETURNED TO GALLERY ENTRANCE');
+      showToast('OBSERVER RETURNED TO SOUTH GALLERY ENTRANCE');
     }
     document.getElementById('btn-reset-pos').addEventListener('click', resetPosition);
+
+    // Guided "Approach Exhibit" Button — smoothly aligns & glides toward the current target exhibit
+    document.getElementById('btn-next-exhibit').addEventListener('click', () => {
+      const targetEx = exhibits.find(e => !e.calibrated) || exhibits[0];
+      setLocalC(targetEx.presetC);
+      setTargetBeta(targetEx.presetBeta);
+      // Place observer 44m south of the exhibit facing straight north so they watch the full relativistic approach
+      state.playerPos.set(0, 2.25, targetEx.z + 44.0);
+      state.yaw = 0.0;
+      state.pitch = 0.02;
+      state.cruiseGlide = true;
+      syncCruiseBtn();
+      showToast(`APPROACHING ${targetEx.title.toUpperCase()} AT ${targetEx.presetBeta.toFixed(2)}c`);
+    });
 
     // Entry Buttons
     const entryOverlay = document.getElementById('entry-overlay');
@@ -1388,8 +1485,8 @@
       if (!state.started) {
         // Gentle preview demo oscillation before user enters
         const previewTime = performance.now() * 0.001;
-        camera.position.set(Math.sin(previewTime * 0.4) * 1.1, 2.35, 74.0);
-        camera.lookAt(0, 2.2, 10.0);
+        camera.position.set(Math.sin(previewTime * 0.4) * 1.1, 2.35, 148.0);
+        camera.lookAt(0, 2.4, 96.0);
         return;
       }
 
@@ -1417,10 +1514,11 @@
       const isSprinting = Boolean(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.cruiseGlide);
       const maxSpeed = isSprinting
         ? state.cLocal * state.targetSprintBeta
-        : Math.min(state.cLocal * 0.42, 5.4);
+        : Math.min(state.cLocal * 0.35, 4.6);
 
       const targetVel = inputDir.multiplyScalar(maxSpeed);
-      const accelRate = isSprinting ? 4.2 : 7.5;
+      // Smooth relativistic inertia ramp so transitions feel physical rather than instantaneous
+      const accelRate = isSprinting ? 1.85 : 5.2;
       state.velocityVec.lerp(targetVel, 1 - Math.exp(-accelRate * dt));
 
       // Clamp speed strictly below 0.965c to prevent Lorentz singularity
@@ -1432,15 +1530,25 @@
 
       state.playerPos.addScaledVector(state.velocityVec, dt);
 
-      // Keep observer comfortably inside gallery colonnade walls
+      // Keep observer comfortably inside gallery colonnade walls (and outside central pedestals)
       const maxX = GALLERY_HALF_WIDTH - 2.1;
       state.playerPos.x = Math.max(-maxX, Math.min(maxX, state.playerPos.x));
 
-      // Seamless periodic gallery loop so you can sprint indefinitely at 0.96c!
-      if (state.playerPos.z < -82.0) {
-        state.playerPos.z += 164.0;
-      } else if (state.playerPos.z > 82.0) {
-        state.playerPos.z -= 164.0;
+      // Gentle lateral deflection around central pedestals so you never clip through sculptures
+      for (const ex of exhibits) {
+        if (ex.id === 1) continue; // Exhibit II pedestals are on the left & right flanks
+        const dz = state.playerPos.z - ex.z;
+        const dx = state.playerPos.x;
+        if (Math.abs(dz) < 2.2 && Math.abs(dx) < 2.0) {
+          state.playerPos.x = dx >= 0 ? 2.05 : -2.05;
+        }
+      }
+
+      // Expansive 330m periodic gallery loop so you can cruise smoothly without hitting dead ends
+      if (state.playerPos.z < -165.0) {
+        state.playerPos.z += 330.0;
+      } else if (state.playerPos.z > 165.0) {
+        state.playerPos.z -= 330.0;
       }
 
       camera.position.copy(state.playerPos);
@@ -1472,6 +1580,11 @@
     const hudDilation = document.getElementById('hud-dilation');
     const exhibitLabel = document.getElementById('exhibit-label');
     const betaDot = document.getElementById('beta-indicator-dot');
+    const objStepTag = document.getElementById('obj-step-tag');
+    const objTitle = document.getElementById('obj-title');
+    const objInstruction = document.getElementById('obj-instruction');
+    const objProgressBar = document.getElementById('obj-progress-bar');
+    const objDots = document.querySelectorAll('#obj-dots [data-ex]');
 
     let frameCount = 0;
 
@@ -1489,50 +1602,77 @@
       relativisticUniforms.uDopplerGain.value = state.dopplerGain;
       relativisticUniforms.uTime.value = state.coordTime;
 
-      // Dynamic FOV subtle relativistic compression feel
-      const targetFov = 70 + state.betaMag * 14;
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.12);
-        camera.updateProjectionMatrix();
-      }
+      // Animate Exhibits & Synchronize Twin Clocks
+      gyroRings[0].rotation.x = state.coordTime * 0.65;
+      gyroRings[0].rotation.y = state.coordTime * 0.35;
+      gyroRings[1].rotation.y = -state.coordTime * 0.75;
+      gyroRings[2].rotation.z = state.coordTime * 0.9;
+      terrellCube.rotation.y = state.coordTime * 0.4;
+      terrellCube.rotation.x = state.coordTime * 0.25;
 
-      // Animate Museum Exhibits
-      const t = state.coordTime;
-      gyroRings[0].rotation.x = t * 0.7;
-      gyroRings[0].rotation.y = t * 0.4;
-      gyroRings[1].rotation.y = -t * 0.9;
-      gyroRings[2].rotation.z = t * 1.1;
-      terrellCube.rotation.x = t * 0.5;
-      terrellCube.rotation.y = t * 0.8;
-
-      centralPrism.rotation.y = t * 0.45;
-      centralPrism.rotation.z = Math.sin(t * 0.6) * 0.25;
+      centralPrism.rotation.y = state.coordTime * 0.45;
+      centralPrism.rotation.x = Math.sin(state.coordTime * 0.5) * 0.25;
       orbitingSpheres.forEach((sp, idx) => {
-        const a = t * 0.9 + (idx / orbitingSpheres.length) * Math.PI * 2;
-        sp.position.set(Math.cos(a) * 1.65, Math.sin(a * 2.0) * 0.42, Math.sin(a) * 1.65);
+        const a = state.coordTime * 0.9 + (idx / orbitingSpheres.length) * Math.PI * 2;
+        sp.position.set(Math.cos(a) * 1.85, Math.sin(a * 2.0) * 0.45, Math.sin(a) * 1.85);
       });
 
-      outerCage.rotation.y = -t * 0.35;
-      outerCage.rotation.x = t * 0.22;
-      innerCore.rotation.y = t * 0.75;
+      outerCage.rotation.y = state.coordTime * 0.28;
+      outerCage.rotation.x = state.coordTime * 0.18;
+      innerCore.rotation.y = -state.coordTime * 0.65;
 
-      // Update Twin-Clock Textures (15 fps throttle for crisp 4K headroom)
-      if (frameCount % 4 === 0) {
+      // Update Twin Clocks every 2nd frame for crisp 60/120fps 4K performance
+      if (frameCount % 2 === 0) {
         renderClockDial(clockCoord, state.coordTime, 1.0);
         renderClockDial(clockProper, state.properTime, 1.0 / state.gamma);
       }
 
-      // Nearest Exhibit Detection
+      // Nearest Exhibit Detection & Calibration Evaluation
       let nearestTitle = 'Hall of Lorentzian Optics';
-      let minZDist = 14.0;
+      let minZDist = 24.0;
       for (const ex of exhibits) {
         const d = Math.abs(state.playerPos.z - ex.z);
         if (d < minZDist) {
           minZDist = d;
-          nearestTitle = ex.title;
+          nearestTitle = `Exhibit ${ex.id + 1} — ${ex.title}`;
         }
+
+        // Calibrate exhibit when observer passes within 22m at or above target beta
+        if (!ex.calibrated && d < 22.0 && state.betaMag >= ex.minBeta * 0.94) {
+          ex.progress = Math.min(1.0, ex.progress + dt * 0.85);
+          if (ex.progress >= 1.0) {
+            ex.calibrated = true;
+            exhibitBeacons[ex.id].ringMat.color.setHex(0x34d399);
+            const dot = objDots[ex.id];
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+            const remaining = exhibits.filter(item => !item.calibrated).length;
+            showToast(
+              remaining > 0
+                ? `EXHIBIT ${ex.id + 1} CALIBRATED! (${4 - remaining}/4 COMPLETE)`
+                : 'ALL 4 RELATIVISTIC EXHIBITS SYNCHRONIZED — FREE EXPLORATION'
+            );
+          }
+        }
+        exhibitBeacons[ex.id].ring.rotation.z = state.coordTime * (ex.calibrated ? 1.5 : 0.45);
       }
       exhibitLabel.textContent = nearestTitle;
+
+      // Update Guided Objective Card
+      const nextEx = exhibits.find(e => !e.calibrated);
+      if (nextEx) {
+        const distAhead = Math.round(Math.abs(state.playerPos.z - nextEx.z));
+        objStepTag.textContent = `EXHIBIT ${nextEx.id + 1} OF 4 • ${distAhead}m AWAY`;
+        objTitle.textContent = nextEx.title;
+        objInstruction.textContent = nextEx.instruction;
+        const speedRatio = Math.min(1, state.betaMag / nextEx.minBeta);
+        const pct = Math.round(Math.max(nextEx.progress * 100, (distAhead < 24 ? speedRatio * 65 : 0)));
+        objProgressBar.style.width = `${pct}%`;
+      } else {
+        objStepTag.textContent = 'MUSEUM CALIBRATED • 4 OF 4';
+        objTitle.textContent = 'Grand Relativistic Nave Unlocked';
+        objInstruction.textContent = 'Experiment freely with Local Light Speed (c) and β presets [1–4] across the 340m gallery.';
+        objProgressBar.style.width = '100%';
+      }
 
       // Update Telemetry Readouts
       const speedMs = state.betaMag * state.cLocal;
