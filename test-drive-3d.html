@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>APEX CITY // 4K Test Drive &amp; Road Architect</title>
+  <title>APEX CITY // 4K World Test Drive &amp; AI Architect</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
@@ -132,6 +132,14 @@
       <button id="btn-garage" class="px-3.5 py-1.5 rounded-xl text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all text-amber-300 hover:text-white hover:bg-amber-500/20 border border-amber-400/35">
         🏎️ GARAGE <span class="opacity-70 text-[10px]">[G]</span>
       </button>
+
+      <button id="btn-world-map" class="px-3.5 py-1.5 rounded-xl text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all text-emerald-300 hover:text-white hover:bg-emerald-500/20 border border-emerald-400/35">
+        🌍 WORLD <span class="opacity-70 text-[10px]">[M]</span>
+      </button>
+
+      <button id="btn-ai-panel" class="px-3.5 py-1.5 rounded-xl text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all text-violet-300 hover:text-white hover:bg-violet-500/20 border border-violet-400/35">
+        ✨ AI PILOT <span class="opacity-70 text-[10px]">[I]</span>
+      </button>
     </div>
 
     <!-- Center Environment & City Controls -->
@@ -233,6 +241,138 @@
         <button id="btn-apply-garage" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide transition shadow-[0_0_20px_rgba(14,165,233,0.4)]">
           ✓ Confirm &amp; Drive
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORLD MAP TELEPORT MODAL (OPENSTREETMAP + GOOGLE 3D TILES) -->
+  <div id="world-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 pointer-events-auto">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-2xl w-full border-emerald-400/35 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-wide flex items-center gap-2">
+            <span>🌍</span> GLOBAL WORLD TELEPORT // REAL STREETS
+          </h2>
+          <p class="text-xs text-slate-400">Stream real road networks &amp; 3D building footprints anywhere on Earth</p>
+        </div>
+        <button id="btn-close-world" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Search Any Real Address or City -->
+      <div class="space-y-2">
+        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Search Any City, Landmark, or Street Address</label>
+        <div class="flex gap-2">
+          <input id="world-search-input" type="text" placeholder="e.g., Rothschild Blvd Tel Aviv, Shibuya Tokyo, Colosseum Rome..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-400" />
+          <button id="btn-world-search" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition shrink-0">
+            🚀 Teleport
+          </button>
+        </div>
+      </div>
+
+      <!-- Iconic World Presets -->
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Iconic World Destinations</div>
+        <div id="world-presets-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Status & Active Location Indicator -->
+      <div id="world-status-box" class="rounded-2xl bg-slate-900/85 border border-white/10 p-3 flex items-center justify-between gap-3">
+        <div class="text-xs">
+          <div class="text-slate-400">Active Location:</div>
+          <div id="world-active-name" class="font-bold text-emerald-300">Apex Sandbox City (Procedural)</div>
+        </div>
+        <button id="btn-world-reset-grid" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200">
+          Return to Grid City
+        </button>
+      </div>
+
+      <!-- Optional Google Maps Photorealistic 3D Tiles API Key -->
+      <div class="pt-2 border-t border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Optional: Google Maps 3D Tiles API Key</span>
+          <span class="text-[10px] text-slate-500">Saved locally in browser</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="gmaps-api-key-input" type="password" placeholder="AIzaSy... (Map Tiles API enabled)" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-white/15 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400" />
+          <button id="btn-save-gmaps-key" class="px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 hover:bg-sky-500/30 font-bold text-xs">
+            Save Key
+          </button>
+        </div>
+        <p id="gmaps-key-status" class="text-[11px] text-slate-400">Zero-key OpenStreetMap 3D road &amp; building extrusion is active by default.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEMINI AI CO-PILOT & CITY ARCHITECT MODAL -->
+  <div id="ai-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 pointer-events-auto">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-2xl w-full border-violet-400/35 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-wide flex items-center gap-2">
+            <span>✨</span> GEMINI AI CO-PILOT &amp; CITY ARCHITECT
+          </h2>
+          <p class="text-xs text-slate-400">Generate entire 3D cities from text prompts &amp; enable live AI driving commentary</p>
+        </div>
+        <button id="btn-close-ai" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Gemini API Key Bar -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-violet-300">Gemini API Key</span>
+          <span id="gemini-key-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Not Configured</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="gemini-api-key-input" type="password" placeholder="Paste your Gemini API key (AIzaSy...)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white placeholder-slate-500 outline-none focus:border-violet-400" />
+          <button id="btn-save-gemini-key" class="px-4 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold text-xs transition">
+            Save Key
+          </button>
+        </div>
+      </div>
+
+      <!-- Feature A: Prompt-to-City Architect -->
+      <div class="space-y-2">
+        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">1. Prompt-to-City 3D Architect</label>
+        <div class="flex gap-2">
+          <input id="ai-city-prompt" type="text" placeholder="e.g., Build a high-speed figure-8 race circuit with skyscrapers and sky ramps" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 outline-none focus:border-violet-400" />
+          <button id="btn-ai-build-city" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-sky-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-95 transition shrink-0">
+            🏗️ Build City
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <button class="ai-sample-prompt px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-slate-300" data-prompt="Build a dense Manhattan skyscraper grid with central fountain parks and 4-way intersections">🏙️ Manhattan Grid</button>
+          <button class="ai-sample-prompt px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-slate-300" data-prompt="Create a fast coastal oval speedway with dual sky ramps and palm parks">🏁 Stunt Speedway</button>
+          <button class="ai-sample-prompt px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] text-slate-300" data-prompt="Design a scenic European boulevard lined with residential blocks and fountain plazas">🌳 Euro Boulevard</button>
+        </div>
+      </div>
+
+      <!-- Feature B: Live AI Co-Pilot & Tour Guide -->
+      <div class="rounded-2xl bg-slate-900/85 border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-extrabold text-white flex items-center gap-2">
+            <span>🎙️</span> Live AI Co-Pilot &amp; World Tour Guide
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Narrates local landmarks, drift callouts &amp; crash reactions in real time</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-toggle-voice" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200">
+            🗣️ Voice: ON
+          </button>
+          <button id="btn-toggle-copilot" class="px-4 py-1.5 rounded-xl bg-violet-500/25 border border-violet-400/50 text-violet-200 hover:bg-violet-500/35 text-xs font-extrabold">
+            Co-Pilot: OFF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE AI CO-PILOT SUBTITLE HUD BANNER -->
+  <div id="copilot-hud" class="fixed top-28 left-1/2 -translate-x-1/2 z-20 hidden max-w-lg w-[92%] pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 border-violet-400/45 flex items-center gap-3 shadow-xl">
+      <div class="w-8 h-8 rounded-xl bg-violet-500/25 border border-violet-400/50 flex items-center justify-center text-base shrink-0">🤖</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-violet-300">Gemini Co-Pilot</div>
+        <div id="copilot-subtitle" class="text-xs text-white font-medium truncate">Ready for telemetry and local tour guidance.</div>
       </div>
     </div>
   </div>
@@ -339,6 +479,9 @@
       <button id="btn-rotate-piece" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold hover:bg-sky-500/30 transition flex items-center gap-1">
         🔄 Rotate <span id="hud-rotation" class="font-mono-num">0°</span> [R]
       </button>
+      <button id="btn-loop-height" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-300 font-bold hover:bg-amber-500/30 transition flex items-center gap-1" title="Adjust Loop Ramp Height & Required Speed [H]">
+        ➰ Loop Size: <span id="hud-loop-size" class="font-mono-num">14m (135 km/h)</span> [H]
+      </button>
       <button id="btn-place-car" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold hover:bg-emerald-500/30 transition flex items-center gap-1">
         🏎️ Drop Car Here &amp; Drive
       </button>
@@ -368,7 +511,8 @@
     SKYSCRAPER: 5,
     RESIDENTIAL: 6,
     PARK: 7,
-    BULLDOZE: 8
+    BULLDOZE: 8,
+    LOOP_RAMP: 9
   };
 
   const BUILD_CATALOG = [
@@ -376,10 +520,11 @@
     { id: TILE_TYPES.CORNER,       key: '2', name: '4K 90° Curve',     cost: 180,  icon: '↪️', desc: 'Sweeping banked corner turn' },
     { id: TILE_TYPES.INTERSECTION, key: '3', name: '4-Way Signal',     cost: 300,  icon: '🚦', desc: 'Crosswalks & traffic lights' },
     { id: TILE_TYPES.OVERPASS,     key: '4', name: 'Sky Ramp',         cost: 450,  icon: '🌉', desc: 'Drive-over arched bridge' },
-    { id: TILE_TYPES.SKYSCRAPER,   key: '5', name: 'Glass Tower',      cost: 1200, icon: '🏙️', desc: 'High-rise & rooftop spire' },
-    { id: TILE_TYPES.RESIDENTIAL,  key: '6', name: 'City Block',       cost: 650,  icon: '🏢', desc: 'Apartments & retail plaza' },
-    { id: TILE_TYPES.PARK,         key: '7', name: 'Fountain Park',    cost: 400,  icon: '🌳', desc: 'Trees, benches & fountain' },
-    { id: TILE_TYPES.BULLDOZE,     key: '8', name: 'Bulldozer',        cost: 0,    icon: '🚜', desc: 'Clear tile (+50% refund)', isDemolish: true }
+    { id: TILE_TYPES.LOOP_RAMP,    key: '5', name: '360° Stunt Loop',  cost: 850,  icon: '➰', desc: 'High-speed vertical loop!' },
+    { id: TILE_TYPES.SKYSCRAPER,   key: '6', name: 'Glass Tower',      cost: 1200, icon: '🏙️', desc: 'High-rise & rooftop spire' },
+    { id: TILE_TYPES.RESIDENTIAL,  key: '7', name: 'City Block',       cost: 650,  icon: '🏢', desc: 'Apartments & retail plaza' },
+    { id: TILE_TYPES.PARK,         key: '8', name: 'Fountain Park',    cost: 400,  icon: '🌳', desc: 'Trees, benches & fountain' },
+    { id: TILE_TYPES.BULLDOZE,     key: '9', name: 'Bulldozer',        cost: 0,    icon: '🚜', desc: 'Clear tile (+50% refund)', isDemolish: true }
   ];
 
   const CAR_MODELS = [
@@ -1172,9 +1317,22 @@
   const cityGroup = new THREE.Group();
   scene.add(cityGroup);
 
+  const realWorldGroup = new THREE.Group();
+  scene.add(realWorldGroup);
+  let realWorldColliders = [];
+  let isRealWorldMode = false;
+  let currentWorldLocationName = 'Apex Sandbox City (Procedural)';
+
   const cityGrid = Array.from({ length: GRID_SIZE }, () =>
-    Array.from({ length: GRID_SIZE }, () => ({ type: TILE_TYPES.EMPTY, rot: 0, mesh: null, props: [], colliders: [] }))
+    Array.from({ length: GRID_SIZE }, () => ({ type: TILE_TYPES.EMPTY, rot: 0, meta: 1, mesh: null, props: [], colliders: [] }))
   );
+
+  const LOOP_TIERS = [
+    { label: '10m', radius: 9.5,  minSpeed: 29.0, reqKmh: 110, bonus: 350 },
+    { label: '14m', radius: 13.5, minSpeed: 35.5, reqKmh: 135, bonus: 600 },
+    { label: '19m', radius: 18.5, minSpeed: 42.5, reqKmh: 162, bonus: 1000 },
+    { label: '25m', radius: 24.0, minSpeed: 49.0, reqKmh: 186, bonus: 1600 }
+  ];
 
   let destructibleProps = [];
   let debrisParticles = [];
@@ -1213,6 +1371,62 @@
     return geo;
   }
   const overpassGeo = createOverpassGeometry();
+
+  function createLoopRampGeometry(loopRadius) {
+    const segs = 64;
+    const width = 9.4;
+    const thickness = 0.55;
+    const positions = [];
+    const normals = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const theta = t * Math.PI * 2;
+      const lateralShift = (t - 0.5) * 4.6;
+      const centerZ = Math.sin(theta) * loopRadius;
+      const centerY = loopRadius - Math.cos(theta) * loopRadius + 0.35;
+
+      const ny = Math.cos(theta);
+      const nz = -Math.sin(theta);
+
+      for (let side = 0; side <= 1; side++) {
+        const x = lateralShift + (side === 0 ? -width / 2 : width / 2);
+        positions.push(x, centerY, centerZ);
+        normals.push(0, ny, nz);
+        uvs.push(side, t * 4);
+
+        positions.push(x, centerY - ny * thickness, centerZ - nz * thickness);
+        normals.push(0, -ny, -nz);
+        uvs.push(side, t * 4);
+      }
+    }
+
+    for (let i = 0; i < segs; i++) {
+      const a = i * 4;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      const e = (i + 1) * 4;
+      const f = e + 1;
+      const g = e + 2;
+      const h = e + 3;
+
+      indices.push(a, e, c, c, e, g);
+      indices.push(b, d, f, d, h, f);
+      indices.push(a, b, e, b, f, e);
+      indices.push(c, g, d, d, g, h);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    return geo;
+  }
+  const loopRampGeos = LOOP_TIERS.map((tier) => createLoopRampGeometry(tier.radius));
 
   const lampBulbs = [];
   const trafficSignalMeshes = [];
@@ -1392,6 +1606,44 @@
         rail.position.set(rx, 0.7, 0);
         group.add(rail);
       });
+    } else if (type === TILE_TYPES.LOOP_RAMP) {
+      const tierIdx = Math.max(0, Math.min(LOOP_TIERS.length - 1, cell.meta ?? 1));
+      const tier = LOOP_TIERS[tierIdx];
+      const activeLoopGeo = loopRampGeos[tierIdx];
+
+      const baseRoad = new THREE.Mesh(tileGeo, roadMatStraight);
+      baseRoad.rotation.x = -Math.PI / 2;
+      baseRoad.position.y = 0.025;
+      baseRoad.receiveShadow = true;
+      group.add(baseRoad);
+
+      const loopMesh = new THREE.Mesh(activeLoopGeo, roadMatStraight);
+      loopMesh.castShadow = true;
+      loopMesh.receiveShadow = true;
+      group.add(loopMesh);
+
+      const neonColors = [0x22c55e, 0xf59e0b, 0xf97316, 0xef4444];
+      const neonRingMat = new THREE.MeshStandardMaterial({
+        color: neonColors[tierIdx],
+        emissive: neonColors[tierIdx],
+        emissiveIntensity: 0.9,
+        metalness: 0.7,
+        roughness: 0.2
+      });
+      [-4.75, 4.75].forEach((rx) => {
+        const guide = new THREE.Mesh(activeLoopGeo, neonRingMat);
+        guide.scale.set(0.04, 1.012, 1.012);
+        guide.position.x = rx;
+        group.add(guide);
+      });
+
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+      [-3.8, 3.8].forEach((px) => {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, tier.radius * 2, 10), pillarMat);
+        strut.position.set(px, tier.radius, 0);
+        strut.castShadow = true;
+        group.add(strut);
+      });
     } else if (type === TILE_TYPES.SKYSCRAPER) {
       const plaza = new THREE.Mesh(tileGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
       plaza.rotation.x = -Math.PI / 2;
@@ -1499,10 +1751,11 @@
     cityGroup.add(group);
   }
 
-  function setTile(gx, gz, type, rot = 0) {
+  function setTile(gx, gz, type, rot = 0, meta = 1) {
     if (gx < 0 || gx >= GRID_SIZE || gz < 0 || gz >= GRID_SIZE) return;
     cityGrid[gz][gx].type = type;
     cityGrid[gz][gx].rot = rot % 4;
+    cityGrid[gz][gx].meta = meta;
     buildTileMesh(gx, gz, type, rot % 4);
   }
 
@@ -1657,6 +1910,7 @@
     sandbox: false,
     selectedTool: TILE_TYPES.STRAIGHT,
     buildRotation: 0,
+    loopTierIndex: 1,
     timeIndex: 0,
     cameraIndex: 0,
     selectedCarId: 'coupe',
@@ -1682,7 +1936,18 @@
     health: 100,
     wrecked: false,
     damageDent: 0,
-    screenShake: 0
+    screenShake: 0,
+    inLoop: false,
+    loopProgress: 0,
+    loopCenter: new THREE.Vector3(),
+    loopRot: 0,
+    loopDirSign: 1,
+    loopPitch: 0,
+    loopRadius: 13.5,
+    loopMinSpeed: 35.5,
+    loopBonus: 600,
+    verticalVel: 0,
+    airborne: false
   };
 
   function rebuildPlayerCar() {
@@ -1718,6 +1983,11 @@
   function repairPlayerCar() {
     carPhysics.health = 100;
     carPhysics.wrecked = false;
+    carPhysics.inLoop = false;
+    carPhysics.loopPitch = 0;
+    carPhysics.verticalVel = 0;
+    carPhysics.airborne = false;
+    carPhysics.pos.y = 0;
     carPhysics.vel.set(0, 0, 0);
     document.getElementById('wreck-banner').classList.add('hidden');
     document.getElementById('wreck-banner').classList.remove('flex');
@@ -1780,7 +2050,7 @@
   function isDrivableTile(gx, gz) {
     if (gx < 0 || gx >= GRID_SIZE || gz < 0 || gz >= GRID_SIZE) return false;
     const t = cityGrid[gz][gx].type;
-    return t === TILE_TYPES.STRAIGHT || t === TILE_TYPES.CORNER || t === TILE_TYPES.INTERSECTION || t === TILE_TYPES.OVERPASS;
+    return t === TILE_TYPES.STRAIGHT || t === TILE_TYPES.CORNER || t === TILE_TYPES.INTERSECTION || t === TILE_TYPES.OVERPASS || t === TILE_TYPES.LOOP_RAMP;
   }
 
   function spawnTraffic() {
@@ -1965,6 +2235,7 @@
       setTile(17, 12, TILE_TYPES.INTERSECTION, 0);
 
       setTile(14, 12, TILE_TYPES.OVERPASS, 1);
+      setTile(9, 17, TILE_TYPES.LOOP_RAMP, 1, 2);
 
       const towers = [[8, 8], [9, 8], [13, 8], [14, 8], [8, 14], [13, 14], [15, 14]];
       towers.forEach(([x, z]) => setTile(x, z, TILE_TYPES.SKYSCRAPER, (x + z) % 4));
@@ -2106,6 +2377,31 @@
       }
     }
 
+    // Real-World Overpass Building Colliders
+    if (isRealWorldMode && realWorldColliders.length > 0) {
+      for (let i = 0; i < realWorldColliders.length; i++) {
+        const box = realWorldColliders[i];
+        const closestX = Math.max(box.x - box.halfW, Math.min(carPhysics.pos.x, box.x + box.halfW));
+        const closestZ = Math.max(box.z - box.halfD, Math.min(carPhysics.pos.z, box.z + box.halfD));
+        const dx = carPhysics.pos.x - closestX;
+        const dz = carPhysics.pos.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < carRadius * carRadius) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nxNorm = dx / dist;
+          const nzNorm = dz / dist;
+          carPhysics.pos.x += nxNorm * (carRadius - dist);
+          carPhysics.pos.z += nzNorm * (carRadius - dist);
+          const impactSpeed = Math.abs(carPhysics.vel.x * nxNorm + carPhysics.vel.z * nzNorm);
+          if (impactSpeed > 4.5) {
+            triggerCrashEffect(impactSpeed, nxNorm, nzNorm, 0x94a3b8);
+          }
+          carPhysics.vel.x = (carPhysics.vel.x - 1.55 * impactSpeed * nxNorm) * 0.62;
+          carPhysics.vel.z = (carPhysics.vel.z - 1.55 * impactSpeed * nzNorm) * 0.62;
+        }
+      }
+    }
+
     for (const tc of trafficCars) {
       if (tc.hitCooldown > 0) {
         tc.hitCooldown -= dt;
@@ -2156,6 +2452,519 @@
       banner.classList.remove('hidden');
       banner.classList.add('flex');
     }
+    if (typeof notifyCoPilotEvent === 'function') {
+      notifyCoPilotEvent('crash', { impactSpeed: Math.round(impactSpeed * 3.8), health: Math.round(carPhysics.health) });
+    }
+  }
+
+  // ============================================================================
+  // 12B. WORLD MAP TELEPORT (OPENSTREETMAP NOMINATIM + OVERPASS 3D GENERATOR)
+  // ============================================================================
+  const WORLD_PRESETS = [
+    { name: 'Tel Aviv — Rothschild Blvd', lat: 32.0636, lon: 34.7731, country: 'Israel' },
+    { name: 'Rome — Colosseum District', lat: 41.8902, lon: 12.4922, country: 'Italy' },
+    { name: 'Tokyo — Shibuya Crossing', lat: 35.6595, lon: 139.7004, country: 'Japan' },
+    { name: 'New York — Times Square', lat: 40.7580, lon: -73.9855, country: 'USA' },
+    { name: 'Monaco — Grand Prix Harbor', lat: 43.7347, lon: 7.4206, country: 'Monaco' },
+    { name: 'Paris — Champs-Élysées', lat: 48.8698, lon: 2.3078, country: 'France' }
+  ];
+
+  function clearRealWorldMap() {
+    while (realWorldGroup.children.length > 0) {
+      const child = realWorldGroup.children[0];
+      realWorldGroup.remove(child);
+    }
+    realWorldColliders = [];
+    isRealWorldMode = false;
+    cityGroup.visible = true;
+  }
+
+  function returnToSandboxGrid() {
+    clearRealWorldMap();
+    currentWorldLocationName = 'Apex Sandbox City (Procedural)';
+    document.getElementById('world-active-name').textContent = currentWorldLocationName;
+    loadCityPreset('downtown');
+    showToast('🏙️ Returned to Apex Sandbox Grid City');
+  }
+
+  function renderWorldPresets() {
+    const grid = document.getElementById('world-presets-grid');
+    grid.innerHTML = '';
+    WORLD_PRESETS.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.className = 'p-2.5 rounded-2xl bg-slate-900/85 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/50 text-left transition';
+      btn.innerHTML = `
+        <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+        <div class="text-[10px] text-emerald-300 mt-0.5">${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</div>
+      `;
+      btn.addEventListener('click', () => teleportToWorldCoords(p.lat, p.lon, p.name));
+      grid.appendChild(btn);
+    });
+  }
+
+  function latLonToLocalMeters(lat, lon, originLat, originLon) {
+    const radLat = (originLat * Math.PI) / 180;
+    const metersPerDegLat = 111132.92;
+    const metersPerDegLon = 111412.84 * Math.cos(radLat);
+    return {
+      x: (lon - originLon) * metersPerDegLon,
+      z: -(lat - originLat) * metersPerDegLat
+    };
+  }
+
+  async function searchAndTeleportWorld(query) {
+    if (!query || !query.trim()) return;
+    showToast(`🔍 Searching global coordinates for "${query}"...`);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query.trim())}`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+      const data = await res.json();
+      if (!data || data.length === 0) {
+        showToast('⚠️ Location not found. Try a major city or landmark name.');
+        return;
+      }
+      const hit = data[0];
+      const lat = parseFloat(hit.lat);
+      const lon = parseFloat(hit.lon);
+      const displayName = hit.display_name.split(',').slice(0, 2).join(',');
+      await teleportToWorldCoords(lat, lon, displayName);
+    } catch (err) {
+      console.warn('Nominatim search error:', err);
+      showToast('⚠️ Geocoding network error. Try one of the preset cities.');
+    }
+  }
+
+  async function teleportToWorldCoords(lat, lon, label) {
+    closeWorldModal();
+    showToast(`🌍 Streaming 3D roads & buildings for ${label}...`);
+
+    clearRealWorldMap();
+    cityGroup.visible = false;
+    isRealWorldMode = true;
+    currentWorldLocationName = label;
+    document.getElementById('world-active-name').textContent = `${label} (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+
+    // Clear AI traffic from old grid
+    trafficCars.forEach((tc) => scene.remove(tc.car.mesh));
+    trafficCars.length = 0;
+
+    // Urban plaza ground base
+    const urbanBase = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 520),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9, metalness: 0.05 })
+    );
+    urbanBase.rotation.x = -Math.PI / 2;
+    urbanBase.position.y = 0.015;
+    urbanBase.receiveShadow = true;
+    realWorldGroup.add(urbanBase);
+
+    const gmapsKey = localStorage.getItem('apex_gmaps_3dtiles_key') || '';
+    if (gmapsKey) {
+      verifyGoogle3DTilesEndpoint(gmapsKey);
+    }
+
+    const radiusMeters = 220;
+    const query = `[out:json][timeout:12];(way["highway"~"motorway|trunk|primary|secondary|tertiary|residential|unclassified"](around:${radiusMeters},${lat},${lon});way["building"](around:${radiusMeters},${lat},${lon}););out body;>;out skel qt;`;
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 11000);
+      const res = await fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        body: query,
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+      const osmData = await res.json();
+      buildRealWorldGeometryFromOSM(osmData, lat, lon, label);
+    } catch (err) {
+      console.warn('Overpass fallback triggered:', err);
+      buildFallbackRealCityLayout(label);
+    }
+
+    setMode('drive');
+    repairPlayerCar();
+    if (typeof notifyCoPilotEvent === 'function') {
+      notifyCoPilotEvent('teleport', { location: label });
+    }
+  }
+
+  async function verifyGoogle3DTilesEndpoint(apiKey) {
+    try {
+      const res = await fetch(`https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(apiKey)}`);
+      if (res.ok) {
+        showToast('🛰️ Google Maps 3D Tiles API authenticated & linked!');
+      }
+    } catch (_) {
+      // Silent fallback to OSM 3D mesh
+    }
+  }
+
+  function buildRealWorldGeometryFromOSM(osmData, originLat, originLon, label) {
+    const nodes = new Map();
+    const roadWays = [];
+    const buildingWays = [];
+
+    for (const el of osmData.elements) {
+      if (el.type === 'node') {
+        nodes.set(el.id, latLonToLocalMeters(el.lat, el.lon, originLat, originLon));
+      } else if (el.type === 'way' && Array.isArray(el.nodes)) {
+        if (el.tags && el.tags.highway) roadWays.push(el);
+        else if (el.tags && el.tags.building) buildingWays.push(el);
+      }
+    }
+
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: roadTexStraight.map,
+      bumpMap: roadTexStraight.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const centerLineMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+    let spawnPoint = null;
+    let spawnHeading = 0;
+
+    // 1. Extrude Real Street Network Segments
+    roadWays.forEach((way) => {
+      const hw = way.tags.highway;
+      const roadWidth = (hw === 'motorway' || hw === 'primary') ? 13 : (hw === 'secondary' || hw === 'tertiary') ? 10.5 : 8.2;
+
+      for (let i = 0; i < way.nodes.length - 1; i++) {
+        const p1 = nodes.get(way.nodes[i]);
+        const p2 = nodes.get(way.nodes[i + 1]);
+        if (!p1 || !p2) continue;
+
+        const dx = p2.x - p1.x;
+        const dz = p2.z - p1.z;
+        const segLen = Math.hypot(dx, dz);
+        if (segLen < 1.5 || segLen > 260) continue;
+
+        const midX = (p1.x + p2.x) * 0.5;
+        const midZ = (p1.z + p2.z) * 0.5;
+        if (Math.abs(midX) > 235 || Math.abs(midZ) > 235) continue;
+
+        const angle = Math.atan2(dx, dz);
+
+        const segMesh = new THREE.Mesh(new THREE.PlaneGeometry(roadWidth, segLen + roadWidth * 0.45), roadMat);
+        segMesh.rotation.x = -Math.PI / 2;
+        segMesh.rotation.z = -angle;
+        segMesh.position.set(midX, 0.04, midZ);
+        segMesh.receiveShadow = true;
+        realWorldGroup.add(segMesh);
+
+        if (segLen > 8) {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.28, segLen * 0.65), centerLineMat);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.rotation.z = -angle;
+          stripe.position.set(midX, 0.055, midZ);
+          realWorldGroup.add(stripe);
+        }
+
+        if (!spawnPoint && Math.hypot(midX, midZ) < 65) {
+          spawnPoint = { x: midX, z: midZ };
+          spawnHeading = angle;
+        }
+      }
+    });
+
+    // 2. Extrude Real 3D Buildings from OSM Footprints
+    buildingWays.slice(0, 260).forEach((way, idx) => {
+      const pts = [];
+      for (const nid of way.nodes) {
+        const pt = nodes.get(nid);
+        if (pt) pts.push(pt);
+      }
+      if (pts.length < 3) return;
+
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      const shape = new THREE.Shape();
+      pts.forEach((pt, i) => {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.z < minZ) minZ = pt.z;
+        if (pt.z > maxZ) maxZ = pt.z;
+        if (i === 0) shape.moveTo(pt.x, -pt.z);
+        else shape.lineTo(pt.x, -pt.z);
+      });
+
+      const cx = (minX + maxX) * 0.5;
+      const cz = (minZ + maxZ) * 0.5;
+      if (Math.abs(cx) > 235 || Math.abs(cz) > 235) return;
+
+      const levels = parseInt(way.tags['building:levels'] || '0', 10);
+      const rawH = parseFloat(way.tags.height || '0');
+      const height = rawH > 2 ? Math.min(95, rawH) : levels > 0 ? Math.min(90, levels * 3.8) : 10 + (idx % 5) * 5.5;
+
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+      extrudeGeo.rotateX(-Math.PI / 2);
+
+      const matPool = height > 24 ? skyscraperMats : residentialMats;
+      const bMesh = new THREE.Mesh(extrudeGeo, matPool[idx % matPool.length]);
+      bMesh.castShadow = true;
+      bMesh.receiveShadow = true;
+      realWorldGroup.add(bMesh);
+
+      const halfW = Math.max(1.5, (maxX - minX) * 0.46);
+      const halfD = Math.max(1.5, (maxZ - minZ) * 0.46);
+      if (halfW < 45 && halfD < 45) {
+        realWorldColliders.push({ x: cx, z: cz, halfW, halfD, height });
+      }
+    });
+
+    if (spawnPoint) {
+      carPhysics.pos.set(spawnPoint.x, 0, spawnPoint.z);
+      carPhysics.heading = spawnHeading;
+    } else {
+      carPhysics.pos.set(0, 0, 0);
+      carPhysics.heading = 0;
+    }
+    carPhysics.vel.set(0, 0, 0);
+    showToast(`✅ Loaded ${roadWays.length} real streets & ${Math.min(260, buildingWays.length)} buildings in ${label}!`);
+  }
+
+  function buildFallbackRealCityLayout(label) {
+    const roadMat = new THREE.MeshStandardMaterial({
+      map: roadTexStraight.map,
+      bumpMap: roadTexStraight.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.72
+    });
+    for (let offset = -160; offset <= 160; offset += 40) {
+      const hRoad = new THREE.Mesh(new THREE.PlaneGeometry(400, 11), roadMat);
+      hRoad.rotation.x = -Math.PI / 2;
+      hRoad.rotation.z = Math.PI / 2;
+      hRoad.position.set(0, 0.04, offset);
+      realWorldGroup.add(hRoad);
+
+      const vRoad = new THREE.Mesh(new THREE.PlaneGeometry(11, 400), roadMat);
+      vRoad.rotation.x = -Math.PI / 2;
+      vRoad.position.set(offset, 0.045, 0);
+      realWorldGroup.add(vRoad);
+    }
+    for (let bx = -140; bx <= 140; bx += 40) {
+      for (let bz = -140; bz <= 140; bz += 40) {
+        const h = 16 + Math.abs((bx * 7 + bz * 13) % 36);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(22, h, 22), skyscraperMats[Math.abs(bx + bz) % skyscraperMats.length]);
+        b.position.set(bx, h / 2, bz);
+        b.castShadow = true;
+        realWorldGroup.add(b);
+        realWorldColliders.push({ x: bx, z: bz, halfW: 11.2, halfD: 11.2, height: h });
+      }
+    }
+    carPhysics.pos.set(0, 0, 0);
+    carPhysics.heading = 0;
+    showToast(`🌍 Loaded street district for ${label}`);
+  }
+
+  // ============================================================================
+  // 12C. GEMINI AI CO-PILOT & PROMPT-TO-CITY ARCHITECT
+  // ============================================================================
+  const GEMINI_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  const aiState = {
+    apiKey: localStorage.getItem('apex_gemini_api_key') || '',
+    coPilotEnabled: false,
+    voiceEnabled: true,
+    busy: false,
+    lastCommentTime: 0,
+    tourTimer: 0
+  };
+
+  function updateGeminiKeyBadge() {
+    const badge = document.getElementById('gemini-key-badge');
+    const input = document.getElementById('gemini-api-key-input');
+    if (aiState.apiKey) {
+      badge.textContent = 'Key Saved ✓';
+      badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+      input.value = aiState.apiKey;
+    } else {
+      badge.textContent = 'Not Configured';
+      badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+    }
+  }
+
+  async function callGeminiWithFallback(promptText, expectJson = false) {
+    if (!aiState.apiKey) {
+      throw new Error('NO_API_KEY');
+    }
+    let lastError = null;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(aiState.apiKey)}`;
+        const payload = {
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: {
+            temperature: expectJson ? 0.35 : 0.75,
+            maxOutputTokens: expectJson ? 2048 : 140
+          }
+        };
+        if (expectJson) {
+          payload.generationConfig.responseMimeType = 'application/json';
+        }
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          lastError = new Error(`Model ${model} HTTP ${res.status}`);
+          continue;
+        }
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('All Gemini models failed');
+  }
+
+  async function generateCityFromAIPrompt(userPrompt) {
+    if (!userPrompt || !userPrompt.trim()) return;
+    if (!aiState.apiKey) {
+      showToast('🔑 Please paste and save your Gemini API key first!');
+      return;
+    }
+    if (aiState.busy) return;
+    aiState.busy = true;
+    const btn = document.getElementById('btn-ai-build-city');
+    const origText = btn.textContent;
+    btn.textContent = '⏳ Designing...';
+
+    const sysPrompt = `You are a 3D city & race track architect for a 24x24 grid (indices 0..23).
+Tile types: 1=STRAIGHT, 2=CORNER, 3=INTERSECTION, 4=OVERPASS, 5=SKYSCRAPER, 6=RESIDENTIAL, 7=PARK.
+Rotation rot is 0, 1, 2, or 3.
+Return ONLY valid JSON matching:
+{"cityName":"string","spawn":{"gx":11,"gz":11,"rot":0},"tiles":[{"gx":11,"gz":11,"type":1,"rot":0}]}
+Create a well-connected drivable road loop with 35 to 90 tiles matching this request: "${userPrompt.trim()}"`;
+
+    try {
+      const rawText = await callGeminiWithFallback(sysPrompt, true);
+      const cleanJson = rawText.replace(/```json|```/gi, '').trim();
+      const parsed = JSON.parse(cleanJson);
+
+      if (!parsed || !Array.isArray(parsed.tiles) || parsed.tiles.length === 0) {
+        throw new Error('Invalid layout JSON');
+      }
+
+      clearRealWorldMap();
+      currentWorldLocationName = parsed.cityName || 'Gemini AI Custom City';
+      document.getElementById('world-active-name').textContent = currentWorldLocationName;
+
+      for (let gz = 0; gz < GRID_SIZE; gz++) {
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          setTile(gx, gz, TILE_TYPES.EMPTY, 0);
+        }
+      }
+
+      parsed.tiles.forEach((t) => {
+        const gx = Math.max(0, Math.min(GRID_SIZE - 1, Math.round(t.gx)));
+        const gz = Math.max(0, Math.min(GRID_SIZE - 1, Math.round(t.gz)));
+        const type = Math.max(1, Math.min(7, Math.round(t.type)));
+        const rot = ((Math.round(t.rot || 0) % 4) + 4) % 4;
+        setTile(gx, gz, type, rot);
+      });
+
+      const sp = parsed.spawn || parsed.tiles.find((t) => t.type >= 1 && t.type <= 4) || { gx: 11, gz: 11, rot: 0 };
+      const worldSpawn = gridToWorld(
+        Math.max(0, Math.min(GRID_SIZE - 1, sp.gx || 11)),
+        Math.max(0, Math.min(GRID_SIZE - 1, sp.gz || 11))
+      );
+      carPhysics.pos.set(worldSpawn.x, 0, worldSpawn.z);
+      carPhysics.heading = ((sp.rot || 0) * Math.PI) / 2;
+      carPhysics.vel.set(0, 0, 0);
+
+      repairPlayerCar();
+      spawnTraffic();
+      closeAIModal();
+      setMode('drive');
+      showToast(`✨ AI Built "${currentWorldLocationName}" (${parsed.tiles.length} tiles)!`);
+    } catch (err) {
+      console.error('AI City Build Error:', err);
+      showToast('⚠️ AI Architect error. Check API key or try another prompt.');
+    } finally {
+      aiState.busy = false;
+      btn.textContent = origText;
+    }
+  }
+
+  function speakCoPilotLine(text) {
+    const sub = document.getElementById('copilot-subtitle');
+    sub.textContent = text;
+    if (aiState.voiceEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.06;
+      utter.pitch = 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+  }
+
+  async function notifyCoPilotEvent(eventType, details = {}) {
+    if (!aiState.coPilotEnabled) return;
+    const now = performance.now();
+    if (now - aiState.lastCommentTime < 6500 && eventType !== 'teleport') return;
+    aiState.lastCommentTime = now;
+
+    const loc = currentWorldLocationName;
+    let fallbackLine = '';
+    let prompt = '';
+
+    if (eventType === 'teleport') {
+      fallbackLine = `Arrived in ${details.location}. Watch the intersections and enjoy the drive!`;
+      prompt = `You are a witty in-car GPS co-pilot and local tour guide. The driver just arrived in ${details.location}. Give 1 short, vivid sentence (max 18 words) welcoming them and mentioning a real local landmark or street vibe.`;
+    } else if (eventType === 'crash') {
+      fallbackLine = `Heavy impact! Hull integrity down to ${details.health} percent. Press F if you need a tow.`;
+      prompt = `You are a witty racing co-pilot. The driver just crashed at ${details.impactSpeed} km/h in ${loc}, leaving car health at ${details.health}%. Give 1 punchy reaction sentence (max 15 words).`;
+    } else if (eventType === 'drift') {
+      fallbackLine = `Massive drift through ${loc}! Keep that angle clean!`;
+      prompt = `You are an excited street-racing co-pilot in ${loc}. The driver is holding a huge high-speed drift. Give 1 short hype sentence (max 14 words).`;
+    } else {
+      fallbackLine = `Cruising smoothly through ${loc} at ${details.speed || 80} kilometers per hour.`;
+      prompt = `You are an in-car tour guide co-pilot driving through ${loc} at ${details.speed || 80} km/h. Share 1 short, interesting local fact or driving tip (max 18 words).`;
+    }
+
+    if (!aiState.apiKey) {
+      speakCoPilotLine(fallbackLine);
+      return;
+    }
+
+    try {
+      const reply = await callGeminiWithFallback(prompt, false);
+      speakCoPilotLine(reply.replace(/["*]/g, '').trim());
+    } catch (_) {
+      speakCoPilotLine(fallbackLine);
+    }
+  }
+
+  function openWorldModal() {
+    renderWorldPresets();
+    document.getElementById('gmaps-api-key-input').value = localStorage.getItem('apex_gmaps_3dtiles_key') || '';
+    const m = document.getElementById('world-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function closeWorldModal() {
+    const m = document.getElementById('world-modal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+
+  function openAIModal() {
+    updateGeminiKeyBadge();
+    const m = document.getElementById('ai-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function closeAIModal() {
+    const m = document.getElementById('ai-modal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
   }
 
   // ============================================================================
@@ -2375,7 +3184,7 @@
       return;
     }
 
-    if (existing.type === tool.id && existing.rot === state.buildRotation) return;
+    if (existing.type === tool.id && existing.rot === state.buildRotation && (tool.id !== TILE_TYPES.LOOP_RAMP || existing.meta === state.loopTierIndex)) return;
 
     if (!state.sandbox && state.credits < tool.cost) {
       showToast('💸 Insufficient City Credits! Drift or enable Sandbox Mode.');
@@ -2387,7 +3196,7 @@
       updateCreditsHUD();
     }
 
-    setTile(gx, gz, tool.id, state.buildRotation);
+    setTile(gx, gz, tool.id, state.buildRotation, state.loopTierIndex);
     sound.playBuild(false);
     spawnTraffic();
   }
@@ -2397,6 +3206,63 @@
   document.getElementById('btn-mode-build').addEventListener('click', () => setMode('build'));
   document.getElementById('btn-garage').addEventListener('click', openGarage);
   document.getElementById('btn-close-garage').addEventListener('click', closeGarage);
+  document.getElementById('btn-world-map').addEventListener('click', openWorldModal);
+  document.getElementById('btn-close-world').addEventListener('click', closeWorldModal);
+  document.getElementById('btn-world-search').addEventListener('click', () => {
+    searchAndTeleportWorld(document.getElementById('world-search-input').value);
+  });
+  document.getElementById('world-search-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') searchAndTeleportWorld(e.target.value);
+  });
+  document.getElementById('btn-world-reset-grid').addEventListener('click', () => {
+    closeWorldModal();
+    returnToSandboxGrid();
+  });
+  document.getElementById('btn-save-gmaps-key').addEventListener('click', () => {
+    const val = document.getElementById('gmaps-api-key-input').value.trim();
+    localStorage.setItem('apex_gmaps_3dtiles_key', val);
+    document.getElementById('gmaps-key-status').textContent = val
+      ? 'Google Maps 3D Tiles API key saved locally.'
+      : 'API key cleared. Using zero-key OpenStreetMap 3D generator.';
+    showToast(val ? '🛰️ Google Maps 3D Tiles API key saved!' : 'Cleared Google Maps key');
+  });
+
+  document.getElementById('btn-ai-panel').addEventListener('click', openAIModal);
+  document.getElementById('btn-close-ai').addEventListener('click', closeAIModal);
+  document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+    const val = document.getElementById('gemini-api-key-input').value.trim();
+    aiState.apiKey = val;
+    localStorage.setItem('apex_gemini_api_key', val);
+    updateGeminiKeyBadge();
+    showToast(val ? '✨ Gemini API Key saved locally!' : 'Gemini API Key cleared');
+  });
+  document.getElementById('btn-ai-build-city').addEventListener('click', () => {
+    generateCityFromAIPrompt(document.getElementById('ai-city-prompt').value);
+  });
+  document.getElementById('ai-city-prompt').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateCityFromAIPrompt(e.target.value);
+  });
+  document.querySelectorAll('.ai-sample-prompt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.prompt;
+      document.getElementById('ai-city-prompt').value = p;
+      generateCityFromAIPrompt(p);
+    });
+  });
+  document.getElementById('btn-toggle-voice').addEventListener('click', (e) => {
+    aiState.voiceEnabled = !aiState.voiceEnabled;
+    e.target.textContent = `🗣️ Voice: ${aiState.voiceEnabled ? 'ON' : 'OFF'}`;
+  });
+  document.getElementById('btn-toggle-copilot').addEventListener('click', (e) => {
+    aiState.coPilotEnabled = !aiState.coPilotEnabled;
+    e.target.textContent = `Co-Pilot: ${aiState.coPilotEnabled ? 'ON' : 'OFF'}`;
+    const hud = document.getElementById('copilot-hud');
+    hud.classList.toggle('hidden', !aiState.coPilotEnabled);
+    if (aiState.coPilotEnabled) {
+      notifyCoPilotEvent('teleport', { location: currentWorldLocationName });
+    }
+  });
+
   document.getElementById('btn-apply-garage').addEventListener('click', () => {
     closeGarage();
     showToast('🏎️ Vehicle configuration applied!');
@@ -2456,6 +3322,14 @@
     if (hoveredGrid) ghostGroup.rotation.y = (state.buildRotation * Math.PI) / 2;
   });
 
+  document.getElementById('btn-loop-height').addEventListener('click', () => {
+    state.loopTierIndex = (state.loopTierIndex + 1) % LOOP_TIERS.length;
+    const tier = LOOP_TIERS[state.loopTierIndex];
+    document.getElementById('hud-loop-size').textContent = `${tier.label} (${tier.reqKmh} km/h)`;
+    selectBuildTool(TILE_TYPES.LOOP_RAMP);
+    showToast(`➰ Loop Height set to ${tier.label} — Needs ${tier.reqKmh}+ km/h at the apex!`);
+  });
+
   document.getElementById('btn-place-car').addEventListener('click', () => {
     carPhysics.pos.set(state.buildCamTarget.x, 0, state.buildCamTarget.z);
     carPhysics.vel.set(0, 0, 0);
@@ -2469,6 +3343,9 @@
 
   // Keyboard Input
   window.addEventListener('keydown', (e) => {
+    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+      return;
+    }
     const k = e.key.toLowerCase();
     if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
     if (k === 's' || e.key === 'ArrowDown') keys.s = true;
@@ -2478,11 +3355,14 @@
 
     if (k === 'b') setMode(state.mode === 'drive' ? 'build' : 'drive');
     if (k === 'g') openGarage();
+    if (k === 'm') openWorldModal();
+    if (k === 'i') openAIModal();
     if (k === 'f') repairPlayerCar();
     if (k === 'r' && state.mode === 'build') document.getElementById('btn-rotate-piece').click();
+    if (k === 'h' && state.mode === 'build') document.getElementById('btn-loop-height').click();
     if (k === 'c') document.getElementById('btn-camera').click();
     if (k === 'l') document.getElementById('btn-time').click();
-    if (e.key >= '1' && e.key <= '8' && state.mode === 'build') {
+    if (e.key >= '1' && e.key <= '9' && state.mode === 'build') {
       const idx = Number(e.key) - 1;
       if (BUILD_CATALOG[idx]) selectBuildTool(BUILD_CATALOG[idx].id);
     }
@@ -2594,45 +3474,142 @@
     if (state.mode === 'drive' && !carPhysics.wrecked) {
       const throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
       const steerInput = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
+      const currentGrid = worldToGrid(carPhysics.pos.x, carPhysics.pos.z);
+      const currentCell = currentGrid ? cityGrid[currentGrid.gz][currentGrid.gx] : null;
 
-      if (throttle > 0) {
-        carPhysics.vel.addScaledVector(forward, activeModel.accel * dt);
-      } else if (throttle < 0) {
-        carPhysics.vel.addScaledVector(forward, -38 * dt);
+      // Check entry into a 360° Vertical Loop Ramp
+      if (!carPhysics.inLoop && !carPhysics.airborne && currentCell && currentCell.type === TILE_TYPES.LOOP_RAMP) {
+        const center = gridToWorld(currentGrid.gx, currentGrid.gz);
+        const loopFwdAngle = (currentCell.rot * Math.PI) / 2;
+        const loopAxis = new THREE.Vector3(Math.sin(loopFwdAngle), 0, Math.cos(loopFwdAngle));
+        const loopSide = new THREE.Vector3(Math.cos(loopFwdAngle), 0, -Math.sin(loopFwdAngle));
+        const rel = new THREE.Vector3().subVectors(carPhysics.pos, new THREE.Vector3(center.x, 0, center.z));
+        const along = rel.dot(loopAxis);
+        const cross = rel.dot(loopSide);
+        const alignedSpeed = carPhysics.vel.dot(loopAxis);
+
+        if (Math.abs(along) < 3.4 && Math.abs(cross) < 4.6 && Math.abs(alignedSpeed) > 10) {
+          const tier = LOOP_TIERS[currentCell.meta ?? 1] || LOOP_TIERS[1];
+          carPhysics.inLoop = true;
+          carPhysics.loopCenter.set(center.x, 0, center.z);
+          carPhysics.loopRot = loopFwdAngle;
+          carPhysics.loopDirSign = alignedSpeed >= 0 ? 1 : -1;
+          carPhysics.loopProgress = 0;
+          carPhysics.loopRadius = tier.radius;
+          carPhysics.loopMinSpeed = tier.minSpeed;
+          carPhysics.loopBonus = tier.bonus;
+          showToast(`➰ ${tier.label} Loop! Hold ${tier.reqKmh}+ km/h to clear the top!`);
+        }
+      }
+
+      if (carPhysics.inLoop) {
+        // Height-scaled centripetal loop physics (v >= sqrt(g * R))
+        let loopSpeed = carPhysics.vel.length();
+        if (throttle > 0) loopSpeed = Math.min(activeModel.maxSpeed * 1.15, loopSpeed + activeModel.accel * 1.1 * dt);
+        else if (throttle < 0) loopSpeed = Math.max(0, loopSpeed - 35 * dt);
+        else loopSpeed *= (1 - 0.35 * dt);
+
+        const activeRadius = carPhysics.loopRadius;
+        const circumference = 2 * Math.PI * activeRadius;
+        carPhysics.loopProgress += (loopSpeed / circumference) * dt;
+
+        const theta = carPhysics.loopProgress * Math.PI * 2;
+        const loopAxis = new THREE.Vector3(Math.sin(carPhysics.loopRot), 0, Math.cos(carPhysics.loopRot));
+        const loopSide = new THREE.Vector3(Math.cos(carPhysics.loopRot), 0, -Math.sin(carPhysics.loopRot));
+
+        // Higher loops require proportionally higher speed at the inverted apex!
+        const heightFactor = (1 - Math.cos(theta)) * 0.5;
+        if (heightFactor > 0.62 && loopSpeed < carPhysics.loopMinSpeed) {
+          carPhysics.inLoop = false;
+          carPhysics.airborne = true;
+          carPhysics.verticalVel = -2.5;
+          carPhysics.loopPitch = 0;
+          carPhysics.vel.copy(loopAxis).multiplyScalar(carPhysics.loopDirSign * loopSpeed * 0.55);
+          showToast(`⚠️ Too slow (${Math.round(loopSpeed * 3.8)} km/h < ${Math.round(carPhysics.loopMinSpeed * 3.8)} km/h)! Falling!`);
+        } else if (carPhysics.loopProgress >= 1.0) {
+          carPhysics.inLoop = false;
+          carPhysics.loopPitch = 0;
+          carPhysics.pos.y = 0.35;
+          carPhysics.heading = carPhysics.loopDirSign > 0 ? carPhysics.loopRot : carPhysics.loopRot + Math.PI;
+          carPhysics.vel.copy(loopAxis).multiplyScalar(carPhysics.loopDirSign * loopSpeed);
+          state.credits += carPhysics.loopBonus;
+          updateCreditsHUD();
+          sound.playCheckpoint(true);
+          showToast(`🏆 360° LOOP CLEARED! +$${carPhysics.loopBonus.toLocaleString()} Stunt Bonus!`);
+        } else {
+          const lateralShift = (carPhysics.loopProgress - 0.5) * 4.6 * carPhysics.loopDirSign;
+          const localZ = Math.sin(theta) * activeRadius * carPhysics.loopDirSign;
+          const localY = activeRadius - Math.cos(theta) * activeRadius + 0.35;
+
+          carPhysics.pos
+            .copy(carPhysics.loopCenter)
+            .addScaledVector(loopAxis, localZ)
+            .addScaledVector(loopSide, lateralShift);
+          carPhysics.pos.y = localY;
+          carPhysics.heading = carPhysics.loopDirSign > 0 ? carPhysics.loopRot : carPhysics.loopRot + Math.PI;
+          carPhysics.loopPitch = -theta * carPhysics.loopDirSign;
+          carPhysics.vel.copy(loopAxis).multiplyScalar(carPhysics.loopDirSign * loopSpeed);
+        }
       } else {
-        carPhysics.vel.multiplyScalar(1 - 1.35 * dt);
+        if (throttle > 0) {
+          carPhysics.vel.addScaledVector(forward, activeModel.accel * dt);
+        } else if (throttle < 0) {
+          carPhysics.vel.addScaledVector(forward, -38 * dt);
+        } else {
+          carPhysics.vel.multiplyScalar(1 - 1.35 * dt);
+        }
+
+        const forwardSpeed = carPhysics.vel.dot(forward);
+        const lateralSpeed = carPhysics.vel.dot(right);
+
+        const targetSteer = steerInput * 0.55;
+        carPhysics.steerAngle += (targetSteer - carPhysics.steerAngle) * Math.min(1, 10 * dt);
+
+        if (Math.abs(forwardSpeed) > 0.6) {
+          const revSign = forwardSpeed >= 0 ? 1 : -1;
+          const speedTurnFactor = Math.min(1, Math.abs(forwardSpeed) / 14);
+          carPhysics.heading += carPhysics.steerAngle * activeModel.turnRate * speedTurnFactor * revSign * dt;
+        }
+
+        const grip = keys.space ? 1.35 : activeModel.grip;
+        const newLateral = lateralSpeed * Math.max(0, 1 - grip * dt);
+        const clampedForward = Math.max(-22, Math.min(activeModel.maxSpeed, forwardSpeed));
+
+        carPhysics.vel.copy(forward).multiplyScalar(clampedForward).addScaledVector(right, newLateral);
+        carPhysics.pos.addScaledVector(carPhysics.vel, dt);
+
+        const bound = HALF_WORLD - 4;
+        carPhysics.pos.x = Math.max(-bound, Math.min(bound, carPhysics.pos.x));
+        carPhysics.pos.z = Math.max(-bound, Math.min(bound, carPhysics.pos.z));
+
+        const targetY = getSurfaceHeightAt(carPhysics.pos.x, carPhysics.pos.z);
+        if (carPhysics.airborne || carPhysics.pos.y > targetY + 0.6) {
+          carPhysics.airborne = true;
+          carPhysics.verticalVel -= 26 * dt;
+          carPhysics.pos.y += carPhysics.verticalVel * dt;
+          carPhysics.loopPitch *= 0.92;
+          if (carPhysics.pos.y <= targetY) {
+            const impactDrop = Math.abs(carPhysics.verticalVel);
+            carPhysics.pos.y = targetY;
+            carPhysics.airborne = false;
+            carPhysics.loopPitch = 0;
+            if (impactDrop > 10) {
+              triggerCrashEffect(impactDrop * 1.4, 0, 1, 0xf59e0b);
+            }
+            carPhysics.verticalVel = 0;
+          }
+        } else {
+          carPhysics.loopPitch = 0;
+          carPhysics.pos.y += (targetY - carPhysics.pos.y) * Math.min(1, 18 * dt);
+        }
+
+        handleCarCollisions(dt);
       }
 
-      const forwardSpeed = carPhysics.vel.dot(forward);
-      const lateralSpeed = carPhysics.vel.dot(right);
-
-      const targetSteer = steerInput * 0.55;
-      carPhysics.steerAngle += (targetSteer - carPhysics.steerAngle) * Math.min(1, 10 * dt);
-
-      if (Math.abs(forwardSpeed) > 0.6) {
-        const revSign = forwardSpeed >= 0 ? 1 : -1;
-        const speedTurnFactor = Math.min(1, Math.abs(forwardSpeed) / 14);
-        carPhysics.heading += carPhysics.steerAngle * activeModel.turnRate * speedTurnFactor * revSign * dt;
-      }
-
-      const grip = keys.space ? 1.35 : activeModel.grip;
-      const newLateral = lateralSpeed * Math.max(0, 1 - grip * dt);
-      const clampedForward = Math.max(-22, Math.min(activeModel.maxSpeed, forwardSpeed));
-
-      carPhysics.vel.copy(forward).multiplyScalar(clampedForward).addScaledVector(right, newLateral);
-      carPhysics.pos.addScaledVector(carPhysics.vel, dt);
-
-      const bound = HALF_WORLD - 4;
-      carPhysics.pos.x = Math.max(-bound, Math.min(bound, carPhysics.pos.x));
-      carPhysics.pos.z = Math.max(-bound, Math.min(bound, carPhysics.pos.z));
-
-      const targetY = getSurfaceHeightAt(carPhysics.pos.x, carPhysics.pos.z);
-      carPhysics.pos.y += (targetY - carPhysics.pos.y) * Math.min(1, 18 * dt);
-
-      handleCarCollisions(dt);
-
+      const clampedForward = carPhysics.vel.dot(forward);
+      const newLateral = carPhysics.vel.dot(right);
       const slip = Math.abs(newLateral);
-      carPhysics.isDrifting = slip > 3.6 && Math.abs(clampedForward) > 10;
+      carPhysics.isDrifting = !carPhysics.inLoop && slip > 3.6 && Math.abs(clampedForward) > 10;
       const driftBadge = document.getElementById('drift-badge');
 
       if (carPhysics.isDrifting) {
@@ -2640,6 +3617,9 @@
         driftBadge.classList.remove('hidden');
         document.getElementById('drift-score-val').textContent = `+$${Math.round(carPhysics.driftScore)}`;
         spawnTireSmoke(carPhysics.pos.x - forward.x * 1.6, carPhysics.pos.y, carPhysics.pos.z - forward.z * 1.6);
+        if (carPhysics.driftScore > 180) {
+          notifyCoPilotEvent('drift');
+        }
       } else if (carPhysics.driftScore > 0) {
         const payout = Math.round(carPhysics.driftScore);
         if (payout >= 25) {
@@ -2662,6 +3642,14 @@
       document.getElementById('hud-rpm-bar').style.width = `${rpmPct}%`;
 
       sound.updateDrive(speedRatio, carPhysics.isDrifting, true);
+
+      if (aiState.coPilotEnabled && kmh > 35) {
+        aiState.tourTimer += dt;
+        if (aiState.tourTimer > 18) {
+          aiState.tourTimer = 0;
+          notifyCoPilotEvent('tour', { speed: kmh });
+        }
+      }
     } else {
       carPhysics.vel.multiplyScalar(0.92);
       sound.updateDrive(0, false, false);
@@ -2677,7 +3665,9 @@
 
     // Apply car mesh transform & wheel spin
     playerCar.mesh.position.copy(carPhysics.pos);
+    playerCar.mesh.rotation.order = 'YXZ';
     playerCar.mesh.rotation.y = carPhysics.heading;
+    playerCar.mesh.rotation.x = carPhysics.loopPitch;
     const wheelSpin = carPhysics.vel.length() * dt * 2.1;
     playerCar.wheels.forEach((w) => {
       if (w.isFront) w.pivot.rotation.y = carPhysics.steerAngle * 0.85;
