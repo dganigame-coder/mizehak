@@ -117,49 +117,49 @@
     </div>
 
     <!-- Top Mission Telemetry & Control Strip -->
-    <div class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="fixed top-2 left-2 right-2 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
         <!-- Mission Brand & Current Phase -->
-        <div class="hud-glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-200 to-sky-400 flex items-center justify-center font-extrabold text-slate-950 text-xs shadow-lg">
+        <div class="hud-glass rounded-2xl px-2.5 py-2 sm:px-3.5 flex items-center gap-2 sm:gap-3 pointer-events-auto max-w-full">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-xl bg-gradient-to-br from-slate-200 to-sky-400 flex items-center justify-center font-extrabold text-slate-950 text-[10px] sm:text-xs shadow-lg">
                 NASA
             </div>
-            <div>
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1 sm:gap-2">
                     <span class="text-xs sm:text-sm font-extrabold tracking-wide text-white">EXO-QUEST 4K</span>
-                    <span id="stage-badge" class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                    <span id="stage-badge" class="text-[9px] sm:text-[10px] font-mono-tech uppercase px-1.5 sm:px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
                         PHASE 1: EARTH LEO
                     </span>
-                    <span id="nasa-sync-badge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" title="Live NASA Exoplanet Archive TAP Service (pscomppars)">
-                        🛰️ TAP ARCHIVE: SYNCING...
+                    <span id="nasa-sync-badge" class="text-[9px] sm:text-[10px] font-mono-tech px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" title="Live NASA Exoplanet Archive TAP Service (pscomppars)">
+                        🛰️ TAP: SYNCING...
                     </span>
-                    <span id="lives-badge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/35" title="Mission Crew / Exosuit Reserve Lives (3 Lives before Campaign Reset)">
-                        ❤️❤️❤️ 3/3 LIVES
+                    <span id="lives-badge" class="text-[9px] sm:text-[10px] font-mono-tech px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/35" title="Mission Crew / Exosuit Reserve Lives (3 Lives before Campaign Reset)">
+                        ❤️❤️❤️ 3/3
                     </span>
                 </div>
-                <div id="location-subtitle" class="text-[11px] text-slate-400 truncate max-w-[230px] sm:max-w-[450px]">
+                <div id="location-subtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-full sm:max-w-[450px]">
                     Low Earth Orbit • Alt 408 km • Inclination 51.6° • Vel 7.66 km/s
                 </div>
             </div>
         </div>
 
         <!-- Right Controls: NASA Star Map, Engineering Drydock, Visor Mode, 4K Native, Audio, HUD -->
-        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-            <button id="btn-open-starmap" class="hud-glass hover:bg-sky-500/25 text-xs font-bold px-3 py-2 rounded-xl text-sky-300 border border-sky-400/40 transition flex items-center gap-1.5">
-                <span>🔭</span><span>NASA Catalog (<span id="catalog-count-pill">20+</span>)</span>
+        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-0.5 pointer-events-auto max-w-full">
+            <button id="btn-open-starmap" class="hud-glass hover:bg-sky-500/25 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-sky-300 border border-sky-400/40 transition flex items-center gap-1 shrink-0">
+                <span>🔭</span><span>Catalog (<span id="catalog-count-pill">20+</span>)</span>
             </button>
-            <button id="btn-open-upgrades" class="hud-glass hover:bg-amber-500/25 text-xs font-bold px-3 py-2 rounded-xl text-amber-300 border border-amber-400/40 transition flex items-center gap-1.5">
-                <span>🛠️</span><span class="hidden sm:inline">Hardware</span><span class="font-mono-tech text-[11px] bg-amber-500/20 px-1.5 rounded" id="top-xp-pill">0 DATA</span>
+            <button id="btn-open-upgrades" class="hud-glass hover:bg-amber-500/25 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-amber-300 border border-amber-400/40 transition flex items-center gap-1 shrink-0">
+                <span>🛠️</span><span class="hidden sm:inline">Hardware</span><span class="font-mono-tech text-[10px] sm:text-[11px] bg-amber-500/20 px-1.5 rounded" id="top-xp-pill">0 DATA</span>
             </button>
-            <button id="btn-visor-toggle" class="hud-glass hover:bg-emerald-500/25 text-xs font-bold px-2.5 py-2 rounded-xl text-slate-200 border border-white/15 transition flex items-center gap-1" title="Toggle True Human Eye vs. Visor Low-Light Spectral Gain [Key V]">
+            <button id="btn-visor-toggle" class="hud-glass hover:bg-emerald-500/25 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-slate-200 border border-white/15 transition flex items-center gap-1 shrink-0" title="Toggle True Human Eye vs. Visor Low-Light Spectral Gain [Key V]">
                 <span>👁️</span><span id="label-visor">True Eye [V]</span>
             </button>
-            <button id="btn-4k-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-cyan-300 border border-cyan-400/30 transition flex items-center gap-1" title="Toggle Native 4K High-DPI Pixel Ratio">
+            <button id="btn-4k-toggle" class="hud-glass hover:bg-slate-800/90 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-cyan-300 border border-cyan-400/30 transition flex items-center gap-1 shrink-0" title="Toggle Native 4K High-DPI Pixel Ratio">
                 <span>4K</span><span id="label-4k" class="hidden md:inline">Native</span>
             </button>
-            <button id="btn-audio-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-slate-200 transition" title="Toggle Telemetry Audio">
+            <button id="btn-audio-toggle" class="hud-glass hover:bg-slate-800/90 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-slate-200 transition shrink-0" title="Toggle Telemetry Audio">
                 <span id="icon-audio">🔊</span>
             </button>
-            <button id="btn-hud-toggle" class="hud-glass hover:bg-slate-800/90 text-xs font-bold px-2.5 py-2 rounded-xl text-slate-300 transition" title="Toggle HUD Visibility (Key H)">
+            <button id="btn-hud-toggle" class="hud-glass hover:bg-slate-800/90 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-slate-300 transition shrink-0" title="Toggle HUD Visibility (Key H)">
                 <span id="label-hud-btn">HUD [H]</span>
             </button>
         </div>
@@ -441,108 +441,111 @@
 
         <!-- PHASE 4: SURFACE EXPEDITION & INSTRUMENTATION HUD -->
         <div id="panel-surface-hud" class="hidden">
-            <!-- Top-Left Environmental Telemetry & Database Power Load Card -->
-            <div class="fixed top-20 left-3 sm:left-4 z-20 hud-glass rounded-2xl p-3 w-[250px] sm:w-[295px] border border-white/15">
-                <div class="flex items-center justify-between text-[10px] font-mono-tech uppercase text-slate-400 mb-1.5">
-                    <span>Telemetry</span>
-                    <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10" id="visor-mode-badge">👁️ TRUE EYE OPTICS</span>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-tech mb-2">
-                    <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-emerald-500/15">
-                        <div class="flex justify-between text-[8px] text-slate-400">
-                            <span>EQ. TEMP</span><span class="text-emerald-400">NASA</span>
-                        </div>
-                        <span id="surf-temp" class="text-amber-300 font-bold">234 K</span>
+            <!-- Responsive Mobile-Safe Container for Telemetry & Traverse Cards -->
+            <div class="fixed top-24 sm:top-20 left-2 right-2 sm:left-4 sm:right-4 z-20 flex flex-col md:flex-row md:items-start justify-between gap-2 pointer-events-none">
+                <!-- Left Environmental Telemetry & Database Power Load Card -->
+                <div class="hud-glass rounded-2xl p-2.5 sm:p-3 w-full md:w-[295px] border border-white/15 pointer-events-auto">
+                    <div class="flex items-center justify-between text-[10px] font-mono-tech uppercase text-slate-400 mb-1.5">
+                        <span>Telemetry</span>
+                        <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10" id="visor-mode-badge">👁️ TRUE EYE OPTICS</span>
                     </div>
-                    <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-amber-500/15">
-                        <div class="flex justify-between text-[8px] text-slate-400">
-                            <span>GRAVITY</span><span class="text-amber-400">MODEL</span>
+                    <div class="grid grid-cols-4 md:grid-cols-2 gap-1.5 text-[11px] font-mono-tech mb-2">
+                        <div class="bg-slate-900/80 px-2 py-1 rounded-lg border border-emerald-500/15">
+                            <div class="flex justify-between text-[8px] text-slate-400">
+                                <span>TEMP</span><span class="hidden sm:inline text-emerald-400">NASA</span>
+                            </div>
+                            <span id="surf-temp" class="text-amber-300 font-bold">234 K</span>
                         </div>
-                        <span id="surf-grav" class="text-emerald-300 font-bold">1.01 g</span>
+                        <div class="bg-slate-900/80 px-2 py-1 rounded-lg border border-amber-500/15">
+                            <div class="flex justify-between text-[8px] text-slate-400">
+                                <span>GRAV</span><span class="hidden sm:inline text-amber-400">MODEL</span>
+                            </div>
+                            <span id="surf-grav" class="text-emerald-300 font-bold">1.01 g</span>
+                        </div>
+                        <div class="bg-slate-900/80 px-2 py-1 rounded-lg border border-emerald-500/15">
+                            <div class="flex justify-between text-[8px] text-slate-400">
+                                <span>ELEV</span><span class="hidden sm:inline">RADAR</span>
+                            </div>
+                            <span id="surf-elev-val" class="text-sky-300 font-bold">+1.2 m</span>
+                        </div>
+                        <div class="bg-slate-900/80 px-2 py-1 rounded-lg border border-white/5">
+                            <div class="flex justify-between text-[8px] text-slate-400">
+                                <span>SUIT</span><span class="hidden sm:inline">LIVE</span>
+                            </div>
+                            <span id="surf-shield" class="text-emerald-400 font-bold">100%</span>
+                        </div>
                     </div>
-                    <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-emerald-500/15">
-                        <div class="flex justify-between text-[8px] text-slate-400">
-                            <span>ELEVATION</span><span>RADAR</span>
-                        </div>
-                        <span id="surf-elev-val" class="text-sky-300 font-bold">+1.2 m</span>
+
+                    <!-- Database-Derived Environmental Power Load Profile -->
+                    <div id="surf-power-profile" class="mb-2 px-2 py-1 rounded-lg bg-slate-900/90 border border-cyan-500/20 text-[10px] font-mono-tech text-cyan-200 flex items-center justify-between gap-1">
+                        <span id="surf-biome-tag" class="truncate">REGIME: Cryo-Basalt</span>
+                        <span id="surf-drain-rate" class="text-amber-300 shrink-0">-0.8%/s PWR</span>
                     </div>
-                    <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-white/5">
-                        <div class="flex justify-between text-[8px] text-slate-400">
-                            <span>SUIT INTEGRITY</span><span>LIVE</span>
+
+                    <!-- Suit Power & RCS Propellant Bars -->
+                    <div class="grid grid-cols-2 gap-2 mb-1.5">
+                        <div>
+                            <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
+                                <span>Suit Power</span>
+                                <span id="surf-power-val">100%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                                <div id="surf-power-bar" class="h-full bg-cyan-400 rounded-full" style="width: 100%;"></div>
+                            </div>
                         </div>
-                        <span id="surf-shield" class="text-emerald-400 font-bold">100%</span>
+                        <div>
+                            <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
+                                <span>RCS Fuel</span>
+                                <span id="surf-fuel-val">100%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                                <div id="surf-fuel-bar" class="h-full bg-amber-400 rounded-full" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Environmental Hazard Banner -->
+                    <div id="surf-hazard-banner" class="hidden mt-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/50 text-[11px] font-bold text-rose-200 flex items-center justify-between gap-2">
+                        <span id="surf-hazard-text" class="truncate">☢️ M-DWARF XUV FLARE!</span>
+                        <button id="btn-deploy-shield" class="px-2 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold shrink-0">EM Shield [F]</button>
+                    </div>
+
+                    <div class="mt-1.5 pt-1.5 border-t border-white/10 text-[11px] text-slate-300 flex items-center justify-between">
+                        <span>Field Instruments Operated:</span>
+                        <span id="surf-sites-count" class="font-mono-tech font-bold text-cyan-300">0 / 3</span>
                     </div>
                 </div>
 
-                <!-- Database-Derived Environmental Power Load Profile -->
-                <div id="surf-power-profile" class="mb-2 px-2 py-1.5 rounded-lg bg-slate-900/90 border border-cyan-500/20 text-[10px] font-mono-tech text-cyan-200 flex items-center justify-between gap-1">
-                    <span id="surf-biome-tag" class="truncate">REGIME: Cryo-Basalt</span>
-                    <span id="surf-drain-rate" class="text-amber-300 shrink-0">-0.8%/s PWR</span>
-                </div>
-
-                <!-- Suit Power & RCS Propellant Bars -->
-                <div class="grid grid-cols-2 gap-2 mb-2">
-                    <div>
-                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
-                            <span>Suit Power</span>
-                            <span id="surf-power-val">100%</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                            <div id="surf-power-bar" class="h-full bg-cyan-400 rounded-full" style="width: 100%;"></div>
-                        </div>
+                <!-- Right Deployed NASA Instrumentation Checklist with Live Range & Bearing -->
+                <div class="w-full md:w-[345px] hud-glass rounded-2xl p-2.5 sm:p-3.5 border-l-4 border-l-amber-400 pointer-events-auto">
+                    <div class="flex items-center justify-between mb-0.5">
+                        <span class="text-[10px] font-mono-tech uppercase tracking-wider text-amber-300">Long-Range Field Traverse</span>
+                        <span id="surf-tier-pill" class="text-[10px] font-mono-tech px-1.5 py-0.2 rounded bg-indigo-500/25 text-indigo-300">Tier I</span>
                     </div>
-                    <div>
-                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
-                            <span>RCS Fuel</span>
-                            <span id="surf-fuel-val">100%</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                            <div id="surf-fuel-bar" class="h-full bg-amber-400 rounded-full" style="width: 100%;"></div>
-                        </div>
+                    <div id="surf-quest-title" class="text-xs sm:text-sm font-extrabold text-white mb-1 truncate">Proxima Centauri b Field Operations</div>
+                    <p id="surf-quest-desc" class="hidden sm:block text-xs text-slate-300 leading-relaxed mb-2">
+                        Traverse across geological zones (avoid deep liquid basins, magma fissures, and steep crater rims) to reach deployed instruments. Return to Lander to recharge Suit Power.
+                    </p>
+                    <div id="surf-waypoint-list" class="space-y-1 text-xs max-h-24 sm:max-h-44 overflow-y-auto"></div>
+                    <div class="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
+                        <button id="btn-launch-to-orbit" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-300 text-xs font-bold transition">
+                            🚀 Ascent Stage to Orbit / Catalog
+                        </button>
                     </div>
-                </div>
-
-                <!-- Active Environmental Hazard Banner -->
-                <div id="surf-hazard-banner" class="hidden mt-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/50 text-[11px] font-bold text-rose-200 flex items-center justify-between gap-2">
-                    <span id="surf-hazard-text">☢️ M-DWARF XUV FLARE!</span>
-                    <button id="btn-deploy-shield" class="px-2 py-0.5 rounded bg-rose-500 text-white text-[10px] font-extrabold shrink-0">EM Shield [F]</button>
-                </div>
-
-                <div class="mt-2 pt-1.5 border-t border-white/10 text-[11px] text-slate-300 flex items-center justify-between">
-                    <span>Field Instruments Operated:</span>
-                    <span id="surf-sites-count" class="font-mono-tech font-bold text-cyan-300">0 / 3</span>
-                </div>
-            </div>
-
-            <!-- Top-Right Deployed NASA Instrumentation Checklist with Live Range & Bearing -->
-            <div class="fixed top-20 right-3 sm:right-4 z-20 w-[285px] sm:w-[345px] hud-glass rounded-2xl p-3.5 border-l-4 border-l-amber-400">
-                <div class="flex items-center justify-between mb-0.5">
-                    <span class="text-[10px] font-mono-tech uppercase tracking-wider text-amber-300">Long-Range Field Traverse</span>
-                    <span id="surf-tier-pill" class="text-[10px] font-mono-tech px-1.5 py-0.2 rounded bg-indigo-500/25 text-indigo-300">Tier I</span>
-                </div>
-                <div id="surf-quest-title" class="text-sm font-extrabold text-white mb-1">Proxima Centauri b Field Operations</div>
-                <p id="surf-quest-desc" class="text-xs text-slate-300 leading-relaxed mb-2">
-                    Traverse across geological zones (avoid deep liquid basins, magma fissures, and steep crater rims) to reach deployed instruments. Return to Lander to recharge Suit Power.
-                </p>
-                <div id="surf-waypoint-list" class="space-y-1.5 text-xs max-h-44 overflow-y-auto"></div>
-                <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                    <button id="btn-launch-to-orbit" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-300 text-xs font-bold transition">
-                        🚀 Ascent Stage to Orbit / Catalog
-                    </button>
                 </div>
             </div>
 
             <!-- Bottom-Left Touch / On-Screen Movement & Thruster Hop Pad -->
-            <div class="fixed bottom-4 left-4 z-20 flex items-end gap-2">
-                <div class="hud-glass rounded-2xl p-2 grid grid-cols-3 gap-1 w-[132px]">
+            <div class="fixed bottom-3 left-2 sm:bottom-4 sm:left-4 z-20 flex items-end gap-2">
+                <div class="hud-glass rounded-2xl p-1.5 sm:p-2 grid grid-cols-3 gap-1 w-[120px] sm:w-[132px]">
                     <div></div>
-                    <button data-move="forward" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▲</button>
+                    <button data-move="forward" class="touch-move-btn h-9 sm:h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▲</button>
                     <div></div>
-                    <button data-move="left" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">◀</button>
-                    <button data-move="back" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▼</button>
-                    <button data-move="right" class="touch-move-btn h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▶</button>
+                    <button data-move="left" class="touch-move-btn h-9 sm:h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">◀</button>
+                    <button data-move="back" class="touch-move-btn h-9 sm:h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▼</button>
+                    <button data-move="right" class="touch-move-btn h-9 sm:h-10 rounded-xl bg-slate-800/90 active:bg-sky-500/50 text-white font-bold text-sm">▶</button>
                 </div>
-                <button id="btn-jetpack" class="hud-glass active:bg-amber-500/40 rounded-2xl px-3.5 py-3 text-xs font-extrabold text-amber-300 border border-amber-400/35">
+                <button id="btn-jetpack" class="hud-glass active:bg-amber-500/40 rounded-2xl px-3 py-2.5 sm:px-3.5 sm:py-3 text-xs font-extrabold text-amber-300 border border-amber-400/35">
                     🔥 RCS HOP<br><span class="text-[10px] font-normal text-slate-300">[SPACE]</span>
                 </button>
             </div>
