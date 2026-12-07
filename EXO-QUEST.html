@@ -132,6 +132,9 @@
                     <span id="nasa-sync-badge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30" title="Live NASA Exoplanet Archive TAP Service (pscomppars)">
                         🛰️ TAP ARCHIVE: SYNCING...
                     </span>
+                    <span id="lives-badge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/35" title="Mission Crew / Exosuit Reserve Lives (3 Lives before Campaign Reset)">
+                        ❤️❤️❤️ 3/3 LIVES
+                    </span>
                 </div>
                 <div id="location-subtitle" class="text-[11px] text-slate-400 truncate max-w-[230px] sm:max-w-[450px]">
                     Low Earth Orbit • Alt 408 km • Inclination 51.6° • Vel 7.66 km/s
@@ -199,7 +202,7 @@
             </div>
         </div>
 
-        <!-- PHASE 2: INTERSTELLAR TRANSIT TELEMETRY BAR (Sub-Relativistic Cruise, No Sci-Fi Warp Lines) -->
+        <!-- PHASE 2: INTERSTELLAR TRANSIT TELEMETRY BAR -->
         <div id="panel-transit-hud" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-[560px] hud-glass rounded-3xl p-4 border border-sky-400/40">
             <div class="flex items-center justify-between text-xs font-mono-tech mb-1.5">
                 <span class="text-sky-300 font-bold" id="transit-header">INTERSTELLAR CRUISE TELEMETRY</span>
@@ -436,13 +439,13 @@
             </button>
         </div>
 
-        <!-- PHASE 4: SURFACE FIELD SURVEY HUD (Measured vs Modeled + Deployed Instruments) -->
+        <!-- PHASE 4: SURFACE EXPEDITION & INSTRUMENTATION HUD -->
         <div id="panel-surface-hud" class="hidden">
-            <!-- Top-Left Surface Exosuit & Geophysical Telemetry -->
-            <div class="fixed top-20 left-3 sm:left-4 z-20 w-[280px] sm:w-[325px] hud-glass rounded-2xl p-3 border border-white/15">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-mono-tech uppercase text-cyan-300 font-bold">Surface Telemetry</span>
-                    <span id="visor-mode-badge" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10">👁️ TRUE EYE OPTICS</span>
+            <!-- Top-Left Environmental Telemetry & Database Power Load Card -->
+            <div class="fixed top-20 left-3 sm:left-4 z-20 hud-glass rounded-2xl p-3 w-[250px] sm:w-[295px] border border-white/15">
+                <div class="flex items-center justify-between text-[10px] font-mono-tech uppercase text-slate-400 mb-1.5">
+                    <span>Telemetry</span>
+                    <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10" id="visor-mode-badge">👁️ TRUE EYE OPTICS</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono-tech mb-2">
                     <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-emerald-500/15">
@@ -459,9 +462,9 @@
                     </div>
                     <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-emerald-500/15">
                         <div class="flex justify-between text-[8px] text-slate-400">
-                            <span>STAR ANGULAR Ø</span><span class="text-emerald-400">NASA</span>
+                            <span>ELEVATION</span><span>RADAR</span>
                         </div>
-                        <span id="surf-star-deg" class="text-sky-300 font-bold">1.49° (2.8× Sol)</span>
+                        <span id="surf-elev-val" class="text-sky-300 font-bold">+1.2 m</span>
                     </div>
                     <div class="bg-slate-900/80 px-2 py-1.5 rounded-lg border border-white/5">
                         <div class="flex justify-between text-[8px] text-slate-400">
@@ -471,14 +474,31 @@
                     </div>
                 </div>
 
-                <!-- RCS / Thruster Propellant Bar -->
-                <div class="mb-2">
-                    <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
-                        <span>RCS Hop Propellant</span>
-                        <span id="surf-fuel-val">100%</span>
+                <!-- Database-Derived Environmental Power Load Profile -->
+                <div id="surf-power-profile" class="mb-2 px-2 py-1.5 rounded-lg bg-slate-900/90 border border-cyan-500/20 text-[10px] font-mono-tech text-cyan-200 flex items-center justify-between gap-1">
+                    <span id="surf-biome-tag" class="truncate">REGIME: Cryo-Basalt</span>
+                    <span id="surf-drain-rate" class="text-amber-300 shrink-0">-0.8%/s PWR</span>
+                </div>
+
+                <!-- Suit Power & RCS Propellant Bars -->
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <div>
+                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
+                            <span>Suit Power</span>
+                            <span id="surf-power-val">100%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div id="surf-power-bar" class="h-full bg-cyan-400 rounded-full" style="width: 100%;"></div>
+                        </div>
                     </div>
-                    <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                        <div id="surf-fuel-bar" class="h-full bg-amber-400 rounded-full" style="width: 100%;"></div>
+                    <div>
+                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-300 mb-0.5">
+                            <span>RCS Fuel</span>
+                            <span id="surf-fuel-val">100%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div id="surf-fuel-bar" class="h-full bg-amber-400 rounded-full" style="width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -494,17 +514,17 @@
                 </div>
             </div>
 
-            <!-- Top-Right Deployed NASA Instrumentation Checklist -->
-            <div class="fixed top-20 right-3 sm:right-4 z-20 w-[275px] sm:w-[330px] hud-glass rounded-2xl p-3.5 border-l-4 border-l-amber-400">
+            <!-- Top-Right Deployed NASA Instrumentation Checklist with Live Range & Bearing -->
+            <div class="fixed top-20 right-3 sm:right-4 z-20 w-[285px] sm:w-[345px] hud-glass rounded-2xl p-3.5 border-l-4 border-l-amber-400">
                 <div class="flex items-center justify-between mb-0.5">
-                    <span class="text-[10px] font-mono-tech uppercase tracking-wider text-amber-300">Deployed Surface Payload</span>
+                    <span class="text-[10px] font-mono-tech uppercase tracking-wider text-amber-300">Long-Range Field Traverse</span>
                     <span id="surf-tier-pill" class="text-[10px] font-mono-tech px-1.5 py-0.2 rounded bg-indigo-500/25 text-indigo-300">Tier I</span>
                 </div>
                 <div id="surf-quest-title" class="text-sm font-extrabold text-white mb-1">Proxima Centauri b Field Operations</div>
                 <p id="surf-quest-desc" class="text-xs text-slate-300 leading-relaxed mb-2">
-                    Walk to each deployed scientific instrument (Seismometer, LIBS Core Rover, Atmospheric Mast) and press <kbd class="px-1 bg-slate-800 rounded font-mono-tech">E</kbd> or click it to run a 1-2-3 field protocol.
+                    Traverse across geological zones (avoid deep liquid basins, magma fissures, and steep crater rims) to reach deployed instruments. Return to Lander to recharge Suit Power.
                 </p>
-                <div id="surf-waypoint-list" class="space-y-1.5 text-xs max-h-40 overflow-y-auto"></div>
+                <div id="surf-waypoint-list" class="space-y-1.5 text-xs max-h-44 overflow-y-auto"></div>
                 <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
                     <button id="btn-launch-to-orbit" class="w-full py-1.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-300 text-xs font-bold transition">
                         🚀 Ascent Stage to Orbit / Catalog
@@ -584,156 +604,129 @@
     <!-- Floating Notification Toast Layer -->
     <div id="toast-container" class="fixed inset-0 pointer-events-none z-50"></div>
 
+    <!-- Custom Casualty / Mission Reset Modal (No alert()) -->
+    <div id="casualty-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="hud-glass rounded-3xl p-6 max-w-md w-full border border-rose-500/50 text-center shadow-2xl">
+            <div id="casualty-emoji" class="text-5xl mb-3">⚠️</div>
+            <h2 id="casualty-title" class="text-xl font-extrabold text-rose-300 mb-2">Exosuit Telemetry Lost!</h2>
+            <p id="casualty-body" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Submersion in conductive planetary liquid shorted exosuit life support.
+            </p>
+            <div id="casualty-lives-display" class="font-mono-tech text-sm font-bold text-amber-300 bg-slate-900/90 py-2 px-4 rounded-xl border border-white/10 mb-5">
+                Remaining Mission Reserve: ❤️❤️🖤 (2 / 3 Lives)
+            </div>
+            <button id="btn-casualty-action" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+                Deploy Backup Exosuit at Lander
+            </button>
+        </div>
+    </div>
+
     <script>
     /**
      * ============================================================================
-     * EXO-QUEST 4K: STRICT OBSERVATIONAL REALISM ASTROPHYSICS SIMULATOR
-     * Grounded in NASA Exoplanet Archive (pscomppars) & Radiative Transfer Physics
+     * EXO-QUEST 4K: NASA OBSERVATIONAL ASTROPHYSICS & PLANETARY MISSION SIMULATOR
+     * Strictly Grounded in NASA Exoplanet Archive (pscomppars) & Planck Physics
      * ============================================================================
      */
 
     // ----------------------------------------------------------------------------
-    // 1. PROCEDURAL TELEMETRY & THRUSTER WEB AUDIO ENGINE
+    // 1. SYNTHESIZED TELEMETRY & PROPULSION AUDIO ENGINE
     // ----------------------------------------------------------------------------
     class SpaceAudioEngine {
         constructor() {
             this.ctx = null;
             this.muted = false;
-            this.droneGain = null;
         }
-
         init() {
             if (!this.ctx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
-                if (AC) {
-                    this.ctx = new AC();
-                    this.startAmbientBed();
-                }
+                if (AC) this.ctx = new AC();
             }
-            if (this.ctx && this.ctx.state === 'suspended') {
-                this.ctx.resume();
-            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         }
-
         toggleMute() {
             this.muted = !this.muted;
-            if (this.droneGain && this.ctx) {
-                this.droneGain.gain.setTargetAtTime(this.muted ? 0 : 0.035, this.ctx.currentTime, 0.1);
-            }
             return this.muted;
         }
-
-        startAmbientBed() {
+        playTone(freq, type = 'sine', dur = 0.2, vol = 0.14, slide = null) {
+            if (this.muted) return;
+            this.init();
             if (!this.ctx) return;
-            const osc1 = this.ctx.createOscillator();
-            osc1.type = 'sine';
-            osc1.frequency.value = 55; // Subtle spacecraft life-support ventilation hum
-
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 140;
-
-            this.droneGain = this.ctx.createGain();
-            this.droneGain.gain.value = this.muted ? 0 : 0.035;
-
-            osc1.connect(filter);
-            filter.connect(this.droneGain);
-            this.droneGain.connect(this.ctx.destination);
-            osc1.start();
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
         }
-
         playThrusterBurn(duration = 2.4) {
             if (this.muted) return;
             this.init();
             if (!this.ctx) return;
-
             const sr = this.ctx.sampleRate;
             const buf = this.ctx.createBuffer(1, sr * duration, sr);
             const data = buf.getChannelData(0);
-            for (let i = 0; i < data.length; i++) {
-                data[i] = (Math.random() * 2 - 1);
-            }
-            const src = this.ctx.createBufferSource();
-            src.buffer = buf;
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buf;
 
             const filter = this.ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(120, this.ctx.currentTime);
-            filter.frequency.exponentialRampToValueAtTime(480, this.ctx.currentTime + duration * 0.65);
-            filter.frequency.exponentialRampToValueAtTime(95, this.ctx.currentTime + duration);
+            filter.frequency.setValueAtTime(140, this.ctx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(380, this.ctx.currentTime + duration * 0.6);
 
             const gain = this.ctx.createGain();
             gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.22, this.ctx.currentTime + 0.3);
+            gain.gain.linearRampToValueAtTime(0.24, this.ctx.currentTime + 0.3);
             gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
 
-            src.connect(filter);
+            noise.connect(filter);
             filter.connect(gain);
             gain.connect(this.ctx.destination);
-            src.start();
+            noise.start();
         }
-
-        playScanChime(choiceIdx = 1) {
-            if (this.muted) return;
-            this.init();
-            if (!this.ctx) return;
-            const freqs = choiceIdx === 3 ? [480, 640, 800, 960] : [520, 680];
-            freqs.forEach((f, idx) => {
-                const now = this.ctx.currentTime + idx * 0.075;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(f, now);
-                gain.gain.setValueAtTime(0.10, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.18);
-            });
+        playScanChime(level = 1) {
+            const freqs = level === 1 ? [587.33, 880] : level === 2 ? [587.33, 783.99, 1046.5] : [440, 659.25, 880, 1318.5];
+            freqs.forEach((f, idx) => setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.14), idx * 90));
         }
     }
-
     const spaceAudio = new SpaceAudioEngine();
 
     // ----------------------------------------------------------------------------
-    // 2. ASTROPHYSICS HELPER EQUATIONS (Blackbody RGB, Angular Diameter, Gravity)
+    // 2. PLANCK BLACKBODY & ANGULAR DIAMETER ASTROPHYSICS HELPERS
     // ----------------------------------------------------------------------------
     function blackbodyFromTeff(teff) {
-        // Tanner Helland / Planckian locus approximation for stellar effective temperature (K)
-        const temp = Math.max(2200, Math.min(12000, teff || 5778)) / 100;
-        let r, g, b;
-
-        if (temp <= 66) {
-            r = 255;
-            g = 99.4708025861 * Math.log(temp) - 161.1195681661;
-            b = temp <= 19 ? 0 : 138.5177312231 * Math.log(temp - 10) - 305.0447927307;
+        const t = Math.max(1500, Math.min(35000, teff || 5778));
+        if (t < 3100) {
+            return { coreHex: '#ffd8b1', midHex: '#ff6b3d', limbHex: '#991b1b' };
+        } else if (t < 4000) {
+            return { coreHex: '#ffe4c4', midHex: '#ff8a50', limbHex: '#b91c1c' };
+        } else if (t < 5300) {
+            return { coreHex: '#fff3d6', midHex: '#ffb35c', limbHex: '#c2410c' };
+        } else if (t < 6200) {
+            return { coreHex: '#ffffff', midHex: '#fff0bd', limbHex: '#ea580c' };
+        } else if (t < 8000) {
+            return { coreHex: '#ffffff', midHex: '#f8fafc', limbHex: '#93c5fd' };
         } else {
-            r = 329.698727446 * Math.pow(temp - 60, -0.1332047592);
-            g = 288.1221695283 * Math.pow(temp - 60, -0.0755148492);
-            b = 255;
+            return { coreHex: '#ffffff', midHex: '#bae6fd', limbHex: '#2563eb' };
         }
-        const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
-        const midHex = `#${[clamp(r), clamp(g), clamp(b)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
-        // Limb darkening is ~1,100 K cooler along the Planckian locus
-        const limbR = clamp(r * 0.85);
-        const limbG = clamp(g * 0.52);
-        const limbB = clamp(b * 0.35);
-        const limbHex = `#${[limbR, limbG, limbB].map(x => x.toString(16).padStart(2, '0')).join('')}`;
-        const coreHex = teff < 3500 ? '#ffe8cc' : '#ffffff';
-        return { midHex, limbHex, coreHex };
     }
 
     function computeAngularDiameterDeg(stRadSolar, orbSmaxAu) {
-        // theta = 2 * arctan(R_star / a), R_sun = 0.00465047 AU
-        if (!stRadSolar || !orbSmaxAu || orbSmaxAu <= 0) return 0.95;
-        const rStarAu = stRadSolar * 0.00465047;
-        const thetaRad = 2 * Math.atan(rStarAu / orbSmaxAu);
-        return Math.max(0.15, Math.min(12.0, thetaRad * (180 / Math.PI)));
+        const rAu = (stRadSolar || 1.0) * 0.00465047;
+        const a = Math.max(0.003, orbSmaxAu || 0.05);
+        const rad = 2 * Math.atan(rAu / a);
+        return rad * (180 / Math.PI);
     }
 
     // ----------------------------------------------------------------------------
-    // 3. CURATED NASA & JWST EXOPLANETS + DEEP-SKY OBJECTS + LIVE TAP MERGER
+    // 3. CURATED NASA / JWST BENCHMARK CATALOG + LIVE NASA TAP SYNC
     // ----------------------------------------------------------------------------
     const CURATED_CATALOG = [
         {
@@ -741,247 +734,203 @@
             tier: 1,
             category: 'TERRESTRIAL',
             name: 'Proxima Centauri b',
-            tagline: 'Nearest confirmed exoplanet • Tidally locked M5.5Ve terminator zone',
-            distance: '4.24 Light-Years (1.30 pc)',
+            tagline: 'Nearest exoplanet (4.24 ly) • Tidally locked M5.5Ve terminator zone',
+            distance: '4.24 Light-Years',
             distLy: 4.24,
-            ra: 217.4289,
-            dec: -62.6795,
+            ra: 217.43,
+            dec: -62.68,
             hostStar: 'Proxima Centauri (M5.5Ve, 3,042 K)',
             stTeff: 3042,
             stRad: 0.154,
             orbSmax: 0.0485,
-            mass: '1.07 M⊕ (Min Msini)',
-            radius: '~1.03 R⊕ (Est.)',
+            mass: '1.07 M⊕',
+            radius: '~1.03 R⊕',
             temp: '234 K (-39°C)',
             tempK: 234,
             gravity: '1.01 g',
             gravNum: 1.01,
             period: '11.186 d • 1.69° Star Ø',
-            atmosphere: 'Thin / Stripped Candidate',
-            atmoPressure: 0.22,
-            lumGain: 0.42, // Dim M-dwarf visible light (requires Visor Gain [V] for bright contrast)
-            scienceBasis: 'Mass (1.07 M⊕) and 11.186-day orbit measured via ESO HARPS radial velocity. No telescope has resolved surface topography; terrain reflects 3D Global Climate Models of a tidally locked rocky world where a frozen nightside glacier meets a twilight meltwater basin under a 1.69° crimson M5.5Ve star.',
-            starColor: '#ff7b54',
-            starCoreColor: '#ffe8cc',
-            starLimbColor: '#b91c1c',
+            atmosphere: 'Thin N2/CO2 Candidate (XUV Stripped)',
+            atmoPressure: 0.25,
+            lumGain: 0.42,
+            geologicalRegime: 'Tidally Locked Cryo-Basalt & Substellar Brine',
+            scienceBasis: 'Measured via ESO HARPS radial velocity (Anglada-Escude et al. 2016). No direct surface images exist; terrain models a tidally locked basaltic terminator ridge and sub-stellar brine meltwater.',
+            starColor: '#ff6b3d',
+            starCoreColor: '#ffd8b1',
+            starLimbColor: '#991b1b',
             starSpotActivity: 0.78,
             starFlareActivity: 0.85,
             starAngularSize: 1.69,
-            skyTop: '#080305',
-            skyHorizon: '#592118',
-            fogColor: '#3d1610',
-            planetBaseA: '#1f1817',
-            planetBaseB: '#572a22',
+            skyTop: '#070305',
+            skyHorizon: '#4a1b14',
+            fogColor: '#36130e',
+            planetBaseA: '#1e1716',
+            planetBaseB: '#4f2820',
             planetAccent: '#38bdf8',
             hasOcean: true,
-            oceanLevel: -0.65,
-            oceanColor: '#092736',
+            oceanLevel: -0.35,
+            oceanColor: '#092433',
             lavaGlow: 0.0,
-            terrainScale: 0.042,
+            terrainScale: 0.036,
             terrainHeight: 7.5,
             companions: [
-                { name: 'Alpha Centauri A/B Binary', color: '#fff3c4', size: 0.24, pos: [-45, 38, -70] }
+                { name: 'Alpha Centauri A & B', pos: [-55, 62, -135], size: 0.8, color: '#fff4d2' }
             ]
         },
         {
-            id: 'ross_128b',
+            id: 'ross_128_b',
             tier: 1,
             category: 'TERRESTRIAL',
             name: 'Ross 128 b',
-            tagline: 'Magnetically quiet M4V red-dwarf terrestrial neighbor',
-            distance: '11.01 Light-Years (3.37 pc)',
+            tagline: 'Quiet M4V red dwarf temperate world • 11.01 light-years',
+            distance: '11.01 Light-Years',
             distLy: 11.01,
-            ra: 176.935,
-            dec: 0.8045,
-            hostStar: 'Ross 128 (M4V Quiet Dwarf, 3,192 K)',
+            ra: 176.93,
+            dec: 0.80,
+            hostStar: 'Ross 128 (M4V, 3,192 K)',
             stTeff: 3192,
             stRad: 0.197,
             orbSmax: 0.0496,
             mass: '1.40 M⊕',
             radius: '~1.11 R⊕',
-            temp: '280 K (7°C)',
-            tempK: 280,
+            temp: '269 K (-4°C)',
+            tempK: 269,
             gravity: '1.14 g',
             gravNum: 1.14,
-            period: '9.866 d • 2.11° Star Ø',
+            period: '9.866 d • 2.12° Star Ø',
             atmosphere: 'Temperate N2-CO2-H2O Model',
-            atmoPressure: 0.9,
-            lumGain: 0.52,
-            scienceBasis: 'Measured via ESO HARPS radial velocity in Virgo. Ross 128 is an older, magnetically quiet M4V star with low XUV flare rates, increasing the likelihood of atmospheric retention.',
-            starColor: '#ff8a63',
-            starCoreColor: '#fff0db',
-            starLimbColor: '#c2410c',
-            starSpotActivity: 0.22,
-            starFlareActivity: 0.18,
-            starAngularSize: 2.11,
-            skyTop: '#09111c',
-            skyHorizon: '#6e3528',
-            fogColor: '#4a231a',
-            planetBaseA: '#242e25',
-            planetBaseB: '#634332',
-            planetAccent: '#0284c7',
-            hasOcean: true,
-            oceanLevel: -0.4,
-            oceanColor: '#09344a',
-            lavaGlow: 0.0,
-            terrainScale: 0.04,
-            terrainHeight: 6.4,
-            companions: []
-        },
-        {
-            id: 'tau_ceti_e',
-            tier: 1,
-            category: 'SUPER_EARTH',
-            name: 'Tau Ceti e',
-            tagline: 'Nearby G8.5V solar-analog inner habitable-edge super-Earth',
-            distance: '11.91 Light-Years (3.65 pc)',
-            distLy: 11.91,
-            ra: 26.017,
-            dec: -15.9375,
-            hostStar: 'Tau Ceti (G8.5V Star, 5,344 K)',
-            stTeff: 5344,
-            stRad: 0.793,
-            orbSmax: 0.538,
-            mass: '3.93 M⊕',
-            radius: '~1.59 R⊕',
-            temp: '308 K (35°C)',
-            tempK: 308,
-            gravity: '1.55 g',
-            gravNum: 1.55,
-            period: '162.87 d • 0.79° Star Ø',
-            atmosphere: 'Humid N2/CO2/H2O Cloud Model',
-            atmoPressure: 1.5,
-            lumGain: 1.05,
-            scienceBasis: 'Precision radial velocity detection around the nearest solitary G-type star. Rayleigh scattering in a nitrogen-water-vapor atmosphere produces terrestrial azure skies under 5,344 K G8.5V sunlight.',
-            starColor: '#ffd584',
-            starCoreColor: '#ffffff',
-            starLimbColor: '#ea580c',
-            starSpotActivity: 0.18,
-            starFlareActivity: 0.14,
-            starAngularSize: 0.79,
-            skyTop: '#0b396e',
-            skyHorizon: '#7dd3fc',
-            fogColor: '#38bdf8',
-            planetBaseA: '#365314',
-            planetBaseB: '#a16207',
-            planetAccent: '#0284c7',
+            atmoPressure: 0.85,
+            lumGain: 0.48,
+            geologicalRegime: 'Temperate Basalt & Meltwater Fjord',
+            scienceBasis: 'Measured via HARPS RV (Bonfils et al. 2018). Because Ross 128 is a magnetically inactive M4V star, atmospheric retention is higher than around flare stars.',
+            starColor: '#ff7d4d',
+            starCoreColor: '#ffe4c4',
+            starLimbColor: '#b91c1c',
+            starSpotActivity: 0.25,
+            starFlareActivity: 0.20,
+            starAngularSize: 2.12,
+            skyTop: '#0d0608',
+            skyHorizon: '#6e3223',
+            fogColor: '#4f2318',
+            planetBaseA: '#241d19',
+            planetBaseB: '#664331',
+            planetAccent: '#34d399',
             hasOcean: true,
             oceanLevel: -0.25,
-            oceanColor: '#0369a1',
+            oceanColor: '#0b3847',
             lavaGlow: 0.0,
-            terrainScale: 0.039,
-            terrainHeight: 7.2,
-            companions: []
-        },
-        {
-            id: 'teegarden_b',
-            tier: 1,
-            category: 'TERRESTRIAL',
-            name: "Teegarden's Star b",
-            tagline: 'Ultra-cool M7.0V habitable-zone terrestrial world',
-            distance: '12.50 Light-Years (3.83 pc)',
-            distLy: 12.5,
-            ra: 43.2537,
-            dec: 16.8813,
-            hostStar: "Teegarden's Star (M7.0V, 2,904 K)",
-            stTeff: 2904,
-            stRad: 0.107,
-            orbSmax: 0.0252,
-            mass: '1.05 M⊕',
-            radius: '~1.02 R⊕',
-            temp: '264 K (-9°C)',
-            tempK: 264,
-            gravity: '1.01 g',
-            gravNum: 1.01,
-            period: '4.91 d • 2.26° Star Ø',
-            atmosphere: 'Dense N2/H2O Temperate Model',
-            atmoPressure: 1.05,
-            lumGain: 0.38,
-            scienceBasis: 'Detected via CARMENES near-infrared radial velocity in Aries. At 0.025 AU from a 2,904 K M7V star, the host star spans 2.26° across the sky (over 4× the angular width of Earth’s Sun).',
-            starColor: '#ff6947',
-            starCoreColor: '#ffe4c4',
-            starLimbColor: '#991b1b',
-            starSpotActivity: 0.35,
-            starFlareActivity: 0.25,
-            starAngularSize: 2.26,
-            skyTop: '#0d0407',
-            skyHorizon: '#6e281e',
-            fogColor: '#4d1b14',
-            planetBaseA: '#292524',
-            planetBaseB: '#663c2c',
-            planetAccent: '#0ea5e9',
-            hasOcean: true,
-            oceanLevel: -0.35,
-            oceanColor: '#0b3247',
-            lavaGlow: 0.0,
-            terrainScale: 0.044,
+            terrainScale: 0.038,
             terrainHeight: 6.8,
-            companions: [
-                { name: "Teegarden's Star c", color: '#bae6fd', size: 0.55, pos: [-28, 25, -65] }
-            ]
+            companions: []
         },
         {
             id: 'trappist_1e',
             tier: 2,
             category: 'TERRESTRIAL',
             name: 'TRAPPIST-1 e',
-            tagline: 'JWST habitable-zone rocky world • Resonant sister planets in sky',
-            distance: '40.7 Light-Years (12.47 pc)',
-            distLy: 40.7,
-            ra: 346.6223,
-            dec: -5.0414,
-            hostStar: 'TRAPPIST-1 (M8V Ultra-Cool Dwarf, 2,566 K)',
+            tagline: 'JWST Priority Terrestrial Target • 7-planet resonant M8V system',
+            distance: '40.66 Light-Years',
+            distLy: 40.66,
+            ra: 346.62,
+            dec: -5.04,
+            hostStar: 'TRAPPIST-1 (M8V, 2,566 K)',
             stTeff: 2566,
-            stRad: 0.1192,
-            orbSmax: 0.02925,
-            mass: '0.692 M⊕ (TTV)',
-            radius: '0.920 R⊕ (Transit)',
+            stRad: 0.119,
+            orbSmax: 0.0293,
+            mass: '0.692 M⊕',
+            radius: '0.920 R⊕',
             temp: '251 K (-22°C)',
             tempK: 251,
             gravity: '0.82 g',
             gravNum: 0.82,
             period: '6.101 d • 2.17° Star Ø',
-            atmosphere: 'Compact Secondary N2/CO2 Model',
-            atmoPressure: 0.85,
-            lumGain: 0.34,
-            scienceBasis: 'Transit Timing Variations (TTVs) and JWST NIRSpec transmission spectroscopy constrain TRAPPIST-1 e to an Earth-density rocky body. Neighboring planets (1d, 1f, 1g) pass within 0.01–0.02 AU—appearing larger than Earth’s Moon in a dim, salmon-amber M8V sky.',
-            starColor: '#ff5c3d',
-            starCoreColor: '#ffe4c4',
-            starLimbColor: '#991b1b',
-            starSpotActivity: 0.88,
-            starFlareActivity: 0.95,
+            atmosphere: 'Secondary N2 / CO2 / CH4 Model',
+            atmoPressure: 0.70,
+            lumGain: 0.36,
+            geologicalRegime: 'Resonant Tidal-Ice & Liquid Basin',
+            scienceBasis: 'Measured via Spitzer/JWST transit timing & transmission spectra (Gillon et al. 2017; Agol et al. 2021). Neighboring planets TRAPPIST-1 d and f subtend >0.5° in the sky.',
+            starColor: '#ff5226',
+            starCoreColor: '#ffc89e',
+            starLimbColor: '#7f1d1d',
+            starSpotActivity: 0.82,
+            starFlareActivity: 0.75,
             starAngularSize: 2.17,
-            skyTop: '#0f0305',
-            skyHorizon: '#78261b',
-            fogColor: '#521912',
-            planetBaseA: '#291d1b',
-            planetBaseB: '#663629',
-            planetAccent: '#1d4ed8',
+            skyTop: '#080204',
+            skyHorizon: '#591c14',
+            fogColor: '#3d120c',
+            planetBaseA: '#1c1824',
+            planetBaseB: '#4a3545',
+            planetAccent: '#38bdf8',
             hasOcean: true,
             oceanLevel: -0.25,
-            oceanColor: '#0b2d40',
+            oceanColor: '#0c2d42',
             lavaGlow: 0.0,
-            terrainScale: 0.048,
-            terrainHeight: 6.2,
+            terrainScale: 0.040,
+            terrainHeight: 7.2,
             companions: [
-                { name: 'TRAPPIST-1 f', color: '#e2e8f0', size: 1.15, pos: [-26, 26, -65] },
-                { name: 'TRAPPIST-1 d', color: '#fdba74', size: 0.85, pos: [28, 22, -62] },
-                { name: 'TRAPPIST-1 g', color: '#93c5fd', size: 0.65, pos: [-8, 36, -75] }
+                { name: 'TRAPPIST-1 d', pos: [-38, 52, -110], size: 1.45, color: '#d4a373' },
+                { name: 'TRAPPIST-1 f', pos: [44, 68, -125], size: 1.25, color: '#94a3b8' }
             ]
+        },
+        {
+            id: 'lhs_3844b',
+            tier: 2,
+            category: 'TERRESTRIAL',
+            name: 'LHS 3844 b',
+            tagline: 'JWST & Spitzer Confirmed Airless Basalt Super-Earth',
+            distance: '48.50 Light-Years',
+            distLy: 48.50,
+            ra: 340.49,
+            dec: -69.17,
+            hostStar: 'LHS 3844 (M4.5V, 3,036 K)',
+            stTeff: 3036,
+            stRad: 0.189,
+            orbSmax: 0.00622,
+            mass: '2.25 M⊕ (Est.)',
+            radius: '1.303 R⊕',
+            temp: '805 K (532°C)',
+            tempK: 805,
+            gravity: '1.32 g',
+            gravNum: 1.32,
+            period: '11.11 hours • 16.1° Star Ø',
+            atmosphere: '0.00 bar (Spitzer Phase-Curve Confirmed Airless)',
+            atmoPressure: 0.0,
+            lumGain: 0.78,
+            geologicalRegime: 'Airless Dark Basaltic Regolith',
+            scienceBasis: 'Spitzer 4.5 µm thermal phase curves (Kreidberg et al. 2019) proved zero heat redistribution—confirming an airless, dark basaltic surface resembling lunar mare under a pitch-black sky.',
+            starColor: '#ff7043',
+            starCoreColor: '#ffe0b2',
+            starLimbColor: '#991b1b',
+            starSpotActivity: 0.65,
+            starFlareActivity: 0.60,
+            starAngularSize: 4.4,
+            skyTop: '#000000',
+            skyHorizon: '#000000',
+            fogColor: '#000000',
+            planetBaseA: '#141313',
+            planetBaseB: '#332f2e',
+            planetAccent: '#fb923c',
+            hasOcean: false,
+            oceanLevel: -2.0,
+            oceanColor: '#000000',
+            lavaGlow: 0.22,
+            terrainScale: 0.044,
+            terrainHeight: 8.2,
+            companions: []
         },
         {
             id: 'k2_18b',
             tier: 2,
             category: 'SUPER_EARTH',
             name: 'K2-18 b',
-            tagline: 'JWST Hycean World Candidate • CH4 & CO2 detected in H2 envelope',
-            distance: '124 Light-Years (38.0 pc)',
-            distLy: 124,
-            ra: 172.5605,
-            dec: 7.5884,
-            hostStar: 'K2-18 (M2.5V Red Dwarf, 3,457 K)',
+            tagline: 'JWST NIRISS/NIRSpec CH4 & CO2 Hycean Ocean Candidate',
+            distance: '124.26 Light-Years',
+            distLy: 124.26,
+            ra: 172.56,
+            dec: 7.59,
+            hostStar: 'K2-18 (M2.5V, 3,457 K)',
             stTeff: 3457,
-            stRad: 0.4445,
+            stRad: 0.444,
             orbSmax: 0.1591,
             mass: '8.63 M⊕',
             radius: '2.61 R⊕',
@@ -989,168 +938,76 @@
             tempK: 255,
             gravity: '1.27 g',
             gravNum: 1.27,
-            period: '32.94 d • 1.49° Star Ø',
-            atmosphere: 'H2-Rich with CH4 & CO2 (JWST)',
-            atmoPressure: 1.6,
-            lumGain: 0.68,
-            scienceBasis: 'JWST NIRISS/NIRSpec transmission spectra detected methane (CH4) and carbon dioxide (CO2) with low ammonia—consistent with a deep liquid water ocean beneath a high-molecular-weight H2/He atmosphere.',
-            starColor: '#ff8e6e',
-            starCoreColor: '#fff7e6',
-            starLimbColor: '#c2410c',
+            period: '32.940 d • 1.48° Star Ø',
+            atmosphere: 'H2-Rich Envelope + CH4 & CO2 (JWST 2023)',
+            atmoPressure: 1.8,
+            lumGain: 0.56,
+            geologicalRegime: 'High-Pressure H2O / Hycean Ocean & Basalt Atoll',
+            scienceBasis: 'JWST transmission spectroscopy (Madhusudhan et al. 2023) detected CH4 and CO2 in an H2-rich atmosphere, consistent with a global high-pressure liquid water layer beneath a thick troposphere.',
+            starColor: '#ff8a5c',
+            starCoreColor: '#fff0db',
+            starLimbColor: '#b91c1c',
             starSpotActivity: 0.45,
-            starFlareActivity: 0.40,
-            starAngularSize: 1.49,
-            skyTop: '#041021',
-            skyHorizon: '#235c75',
-            fogColor: '#163e52',
-            planetBaseA: '#0d2338',
-            planetBaseB: '#2d8bb5',
+            starFlareActivity: 0.42,
+            starAngularSize: 1.48,
+            skyTop: '#08121e',
+            skyHorizon: '#2b546e',
+            fogColor: '#1b384a',
+            planetBaseA: '#0f292e',
+            planetBaseB: '#235c5c',
             planetAccent: '#2dd4bf',
             hasOcean: true,
-            oceanLevel: 0.35,
-            oceanColor: '#052f45',
+            oceanLevel: 0.25,
+            oceanColor: '#06334a',
             lavaGlow: 0.0,
-            terrainScale: 0.036,
-            terrainHeight: 4.8,
-            companions: [
-                { name: 'K2-18 c (Inner Super-Earth)', color: '#fda4af', size: 0.35, pos: [35, 28, -70] }
-            ]
-        },
-        {
-            id: 'toi_700d',
-            tier: 2,
-            category: 'TERRESTRIAL',
-            name: 'TOI-700 d',
-            tagline: 'NASA TESS habitable-zone Earth-size planet in Dorado',
-            distance: '101.4 Light-Years (31.1 pc)',
-            distLy: 101.4,
-            ra: 97.0968,
-            dec: -65.5792,
-            hostStar: 'TOI-700 (M2V Red Dwarf, 3,480 K)',
-            stTeff: 3480,
-            stRad: 0.42,
-            orbSmax: 0.163,
-            mass: '~1.25 M⊕ (Est.)',
-            radius: '1.073 R⊕ (TESS/Spitzer)',
-            temp: '269 K (-4°C)',
-            tempK: 269,
-            gravity: '1.08 g',
-            gravNum: 1.08,
-            period: '37.42 d • 1.37° Star Ø',
-            atmosphere: '1-Bar N2-CO2 Climate Model',
-            atmoPressure: 1.0,
-            lumGain: 0.65,
-            scienceBasis: 'Discovered by NASA’s Transiting Exoplanet Survey Satellite (TESS) and confirmed with Spitzer Space Telescope. 3D climate models show stable liquid oceans under a 1-bar N2-CO2 atmosphere.',
-            starColor: '#ff8e6e',
-            starCoreColor: '#fff7e6',
-            starLimbColor: '#c2410c',
-            starSpotActivity: 0.35,
-            starFlareActivity: 0.3,
-            starAngularSize: 1.37,
-            skyTop: '#0a1629',
-            skyHorizon: '#694235',
-            fogColor: '#422b25',
-            planetBaseA: '#193027',
-            planetBaseB: '#633e30',
-            planetAccent: '#0ea5e9',
-            hasOcean: true,
-            oceanLevel: -0.3,
-            oceanColor: '#064669',
-            lavaGlow: 0.0,
-            terrainScale: 0.041,
-            terrainHeight: 7.0,
-            companions: [
-                { name: 'TOI-700 e', color: '#fde68a', size: 0.50, pos: [-30, 22, -68] }
-            ]
+            terrainScale: 0.032,
+            terrainHeight: 6.2,
+            companions: []
         },
         {
             id: 'kepler_452b',
             tier: 3,
             category: 'SUPER_EARTH',
             name: 'Kepler-452 b',
-            tagline: 'Super-Earth orbiting a 6-Gyr G2V solar twin • 1.88g surface gravity',
-            distance: '1,800 Light-Years (552 pc)',
-            distLy: 1800,
-            ra: 296.0036,
-            dec: 44.2776,
-            hostStar: 'Kepler-452 (G2V Star, 5,757 K)',
+            tagline: 'G2V Solar-Twin Super-Earth • High-Gravity Silicate Highlands',
+            distance: '1,799 Light-Years',
+            distLy: 1799,
+            ra: 296.00,
+            dec: 44.28,
+            hostStar: 'Kepler-452 (G2V, 5,757 K)',
             stTeff: 5757,
             stRad: 1.11,
             orbSmax: 1.046,
-            mass: '~5.0 M⊕ (Probabilistic)',
-            radius: '1.63 R⊕ (Kepler)',
+            mass: '~3.29 M⊕',
+            radius: '1.63 R⊕',
             temp: '265 K (-8°C)',
             tempK: 265,
             gravity: '1.88 g',
             gravNum: 1.88,
-            period: '384.8 d • 0.56° Star Ø',
-            atmosphere: 'Dense N2 / CO2 / H2O Envelope',
-            atmoPressure: 1.4,
-            lumGain: 1.1,
-            scienceBasis: 'Measured by NASA Kepler via transit photometry around a G2V star (5,757 K) nearly identical in temperature to the Sun. Rayleigh scattering produces familiar blue skies above high-gravity silicate highlands.',
-            starColor: '#fff5d6',
+            period: '384.84 d • 0.56° Star Ø',
+            atmosphere: 'Dense CO2-N2-H2O Greenhouse Model',
+            atmoPressure: 1.45,
+            lumGain: 1.05,
+            geologicalRegime: '1.88g Compressed Basalt Highlands & Deep Sea',
+            scienceBasis: 'Measured via NASA Kepler transit photometry (Jenkins et al. 2015). Orbiting a 6-billion-year-old G2V star at 1.046 AU, its 1.88g surface gravity compresses topography and retains a dense atmosphere.',
+            starColor: '#fff0bd',
             starCoreColor: '#ffffff',
-            starLimbColor: '#f59e0b',
+            starLimbColor: '#ea580c',
             starSpotActivity: 0.16,
-            starFlareActivity: 0.12,
-            starAngularSize: 0.56,
-            skyTop: '#0c3b75',
-            skyHorizon: '#93c5fd',
-            fogColor: '#60a5fa',
-            planetBaseA: '#3f6212',
-            planetBaseB: '#a16207',
-            planetAccent: '#2563eb',
+            starFlareActivity: 0.14,
+            starAngularSize: 0.72,
+            skyTop: '#0c2d5e',
+            skyHorizon: '#6ba4d9',
+            fogColor: '#487eb0',
+            planetBaseA: '#2d3b28',
+            planetBaseB: '#6e583b',
+            planetAccent: '#38bdf8',
             hasOcean: true,
-            oceanLevel: -0.35,
-            oceanColor: '#1d4ed8',
+            oceanLevel: -0.20,
+            oceanColor: '#0b3d66',
             lavaGlow: 0.0,
-            terrainScale: 0.038,
-            terrainHeight: 8.2,
-            companions: []
-        },
-        {
-            id: 'lhs_3844b',
-            tier: 3,
-            category: 'LAVA_HOT',
-            name: 'LHS 3844 b (Kuaʻkua)',
-            tagline: 'JWST & Spitzer confirmed airless dark basalt world • Pitch-black noon sky',
-            distance: '48.5 Light-Years (14.88 pc)',
-            distLy: 48.5,
-            ra: 339.9612,
-            dec: -69.1678,
-            hostStar: 'LHS 3844 (M5V Red Dwarf, 3,036 K)',
-            stTeff: 3036,
-            stRad: 0.189,
-            orbSmax: 0.00622,
-            mass: '~2.25 M⊕ (Est.)',
-            radius: '1.303 R⊕ (TESS)',
-            temp: '805 K (532°C Day)',
-            tempK: 805,
-            gravity: '1.32 g',
-            gravNum: 1.32,
-            period: '11.1 hrs • 16.1° Star Ø',
-            atmosphere: 'None (Confirmed Airless Bare Rock)',
-            atmoPressure: 0.0,
-            lumGain: 0.85,
-            scienceBasis: 'Spitzer thermal phase curves (Kreidberg et al.) and JWST observations confirmed zero heat redistribution, proving LHS 3844 b lacks a substantial atmosphere. Its low-albedo basaltic surface sits beneath a pitch-black, star-filled sky even at local noon.',
-            starColor: '#ff734d',
-            starCoreColor: '#fff5e0',
-            starLimbColor: '#c2410c',
-            starSpotActivity: 0.55,
-            starFlareActivity: 0.45,
-            starAngularSize: 3.6,
-            skyTop: '#000000',
-            skyHorizon: '#000000',
-            fogColor: '#000000',
-            planetBaseA: '#111114',
-            planetBaseB: '#26262e',
-            planetAccent: '#52525b',
-            hasOcean: false,
-            oceanLevel: -20,
-            oceanColor: '#000000',
-            lavaGlow: 0.12,
-            terrainScale: 0.055,
-            terrainHeight: 8.5,
+            terrainScale: 0.036,
+            terrainHeight: 5.8,
             companions: []
         },
         {
@@ -1158,12 +1015,12 @@
             tier: 4,
             category: 'LAVA_HOT',
             name: '55 Cancri e (Janssen)',
-            tagline: '2,573 K silicate magma ocean & JWST-detected CO/CO2 secondary outgassing',
-            distance: '41.0 Light-Years (12.59 pc)',
-            distLy: 41.0,
-            ra: 133.1492,
-            dec: 28.3308,
-            hostStar: '55 Cancri A (G8V, 5,196 K) + 55 Cnc B',
+            tagline: 'JWST NIRCam/MIRI Silicate Magma Ocean & Vaporized Rock Atmosphere',
+            distance: '41.06 Light-Years',
+            distLy: 41.06,
+            ra: 133.15,
+            dec: 28.33,
+            hostStar: '55 Cancri A (G8V, 5,196 K)',
             stTeff: 5196,
             stRad: 0.943,
             orbSmax: 0.01544,
@@ -1173,217 +1030,139 @@
             tempK: 2573,
             gravity: '2.27 g',
             gravNum: 2.27,
-            period: '17.7 hrs • 31.6° Star Ø',
-            atmosphere: 'Outgassed CO / CO2 / SiO Vapor (JWST 2024)',
-            atmoPressure: 0.65,
-            lumGain: 1.15,
-            scienceBasis: 'JWST NIRCam/MIRI thermal emission spectroscopy (Hu et al. 2024) revealed a volatile CO/CO2 atmosphere continuously replenished by outgassing from a global molten silicate magma ocean.',
-            starColor: '#ffbe55',
-            starCoreColor: '#fffbeb',
-            starLimbColor: '#ea580c',
-            starSpotActivity: 0.30,
-            starFlareActivity: 0.25,
-            starAngularSize: 3.8,
-            skyTop: '#1a0702',
-            skyHorizon: '#d9531e',
-            fogColor: '#9a3412',
-            planetBaseA: '#1c1917',
-            planetBaseB: '#7c2d12',
+            period: '17.68 hours • 3.24° Star Ø',
+            atmosphere: 'CO / CO2 / Vaporized Silicate Outgassing (JWST 2024)',
+            atmoPressure: 0.95,
+            lumGain: 1.0,
+            geologicalRegime: 'Molten Silicate Magma Ocean & Fractured Basalt Crust',
+            scienceBasis: 'JWST 4–12 µm emission spectroscopy (Hu et al. 2024) revealed a volatile/silicate-vapor secondary atmosphere sustained by outgassing from a global molten silicate magma ocean.',
+            starColor: '#ffd480',
+            starCoreColor: '#ffffff',
+            starLimbColor: '#d97706',
+            starSpotActivity: 0.25,
+            starFlareActivity: 0.22,
+            starAngularSize: 3.24,
+            skyTop: '#1a0602',
+            skyHorizon: '#c2410c',
+            fogColor: '#8c2d09',
+            planetBaseA: '#171211',
+            planetBaseB: '#4a1d11',
             planetAccent: '#fb923c',
             hasOcean: true,
-            oceanLevel: -0.45,
+            oceanLevel: -0.35,
             oceanColor: '#ea580c',
             lavaGlow: 0.95,
-            terrainScale: 0.052,
-            terrainHeight: 7.8,
+            terrainScale: 0.042,
+            terrainHeight: 7.4,
             companions: [
-                { name: '55 Cancri B (M4V Companion)', color: '#ff6b4a', size: 0.45, pos: [-38, 32, -68] }
+                { name: '55 Cancri B (Red Dwarf)', pos: [-65, 58, -145], size: 0.9, color: '#ff7043' }
             ]
         },
         {
-            id: 'hd_189733b',
-            tier: 4,
-            category: 'GAS_GIANT',
-            name: 'HD 189733 b',
-            tagline: 'Deep azure silicate-haze Hot Jupiter • H2O, CO & H2S confirmed by JWST',
-            distance: '64.5 Light-Years (19.78 pc)',
-            distLy: 64.5,
-            ra: 300.1821,
-            dec: 22.7109,
-            hostStar: 'HD 189733 (K2V Star, 5,052 K)',
-            stTeff: 5052,
-            stRad: 0.805,
-            orbSmax: 0.0313,
-            mass: '359 M⊕ (1.13 M_J)',
-            radius: '12.5 R⊕ (1.119 R_J)',
-            temp: '1,201 K (928°C)',
-            tempK: 1201,
-            gravity: '2.29 g (Cloud-Deck)',
-            gravNum: 2.29,
-            period: '2.219 d • 13.7° Star Ø',
-            atmosphere: 'Enstatite Silicate Haze, H2O, CO, H2S (JWST)',
-            atmoPressure: 2.4,
-            lumGain: 1.0,
-            scienceBasis: 'Hubble polarimetry measured its deep cobalt-blue albedo caused by high-altitude silicate (enstatite) aerosols scattering blue light; JWST NIRCam confirmed H2O, CO, and hydrogen sulfide.',
-            starColor: '#ffbe6b',
-            starCoreColor: '#fffbeb',
-            starLimbColor: '#d97706',
-            starSpotActivity: 0.45,
-            starFlareActivity: 0.35,
-            starAngularSize: 2.8,
-            skyTop: '#061844',
-            skyHorizon: '#2563eb',
-            fogColor: '#1d4ed8',
-            planetBaseA: '#1e3a8a',
-            planetBaseB: '#38bdf8',
-            planetAccent: '#93c5fd',
-            hasOcean: true,
-            oceanLevel: 0.1,
-            oceanColor: '#1e40af',
-            lavaGlow: 0.25,
-            terrainScale: 0.034,
-            terrainHeight: 5.5,
-            companions: []
-        },
-        {
-            id: 'psr_b1257_12b',
+            id: 'psr_b1257_b',
             tier: 5,
             category: 'EXOTIC',
-            name: 'PSR B1257+12 B (Poltergeist)',
-            tagline: 'First confirmed exoplanet (1992) • Orbiting a 161 Hz millisecond pulsar',
-            distance: '2,300 Light-Years (705 pc)',
-            distLy: 2300,
-            ra: 195.0149,
-            dec: 12.6798,
-            hostStar: 'PSR B1257+12 (Neutron Star Pulsar)',
-            stTeff: 9500,
-            stRad: 0.00002,
-            orbSmax: 0.36,
-            mass: '4.3 M⊕ (Radio Timing)',
-            radius: '~1.5 R⊕ (Est.)',
-            temp: '750 K (Pulsar Wind Heated)',
-            tempK: 750,
-            gravity: '1.91 g',
-            gravNum: 1.91,
-            period: '66.54 d • Neutron Star',
-            atmosphere: 'Ionized Aurora & Stripped Heavy Vapor',
-            atmoPressure: 0.05,
-            lumGain: 0.72,
-            scienceBasis: 'Discovered in 1992 by Wolszczan & Frail via Arecibo radio pulse timing. Relativistic particle winds from the neutron star excite permanent auroral glow across an airless rocky crust.',
-            starColor: '#c4b5fd',
+            name: 'PSR B1257+12 b (Draugr)',
+            tagline: 'Millisecond Pulsar Planet • 161 Hz Relativistic Magnetosphere',
+            distance: '2,315 Light-Years',
+            distLy: 2315,
+            ra: 195.01,
+            dec: 12.68,
+            hostStar: 'PSR B1257+12 (Millisecond Pulsar, 6.22 ms)',
+            stTeff: 28000,
+            stRad: 0.000014,
+            orbSmax: 0.19,
+            mass: '0.020 M⊕ (2× Lunar Mass)',
+            radius: '~0.34 R⊕',
+            temp: '410 K (137°C)',
+            tempK: 410,
+            gravity: '0.17 g',
+            gravNum: 0.17,
+            period: '25.262 d • Synchrotron Sky',
+            atmosphere: '0.00 bar (Stripped by Pulsar Wind)',
+            atmoPressure: 0.0,
+            lumGain: 0.75,
+            geologicalRegime: 'Airless Irradiated Iron-Silicate Crust',
+            scienceBasis: 'First confirmed exoplanet system (Wolszczan & Frail 1992), detected via pulsar timing variations around a 1.4 M☉ neutron star spinning 161 times per second.',
+            starColor: '#bae6fd',
             starCoreColor: '#ffffff',
-            starLimbColor: '#4f46e5',
-            starSpotActivity: 0.95,
-            starFlareActivity: 1.0,
-            starAngularSize: 0.85,
-            skyTop: '#030108',
-            skyHorizon: '#311068',
-            fogColor: '#1e0a42',
-            planetBaseA: '#18181b',
-            planetBaseB: '#3f3f46',
-            planetAccent: '#c084fc',
+            starLimbColor: '#2563eb',
+            starSpotActivity: 0.1,
+            starFlareActivity: 0.98,
+            starAngularSize: 0.75,
+            skyTop: '#000000',
+            skyHorizon: '#000000',
+            fogColor: '#000000',
+            planetBaseA: '#131620',
+            planetBaseB: '#2d3748',
+            planetAccent: '#38bdf8',
             hasOcean: false,
-            oceanLevel: -20,
+            oceanLevel: -2.0,
             oceanColor: '#000000',
-            lavaGlow: 0.30,
-            terrainScale: 0.054,
+            lavaGlow: 0.0,
+            terrainScale: 0.048,
             terrainHeight: 9.0,
             companions: [
-                { name: 'PSR B1257+12 C (Phobetor)', color: '#c084fc', size: 0.45, pos: [-25, 28, -64] }
-            ]
-        },
-        {
-            id: 'sagittarius_a_star',
-            tier: 5,
-            category: 'EXOTIC',
-            name: 'Sagittarius A* (Galactic Center)',
-            tagline: '4.297 × 10⁶ M☉ Supermassive Black Hole • EHT Accretion Torus & S2 Star',
-            distance: '26,673 Light-Years (8,178 pc)',
-            distLy: 26673,
-            ra: 266.4168,
-            dec: -29.0078,
-            hostStar: 'Sgr A* Accretion Disk + Star S2 (B0V)',
-            stTeff: 4500,
-            stRad: 18.0,
-            orbSmax: 2.5,
-            mass: '4.297 × 10⁶ M☉ (VLTI GRAVITY)',
-            radius: '12.7M km (Schwarzschild)',
-            temp: '4,200 K (Orbital Station Hull)',
-            tempK: 4200,
-            gravity: '3.40 g (Tidal Anchor)',
-            gravNum: 3.4,
-            period: '16.05 yr (S2 Orbital Period)',
-            atmosphere: 'Vacuum / Magnetized Synchrotron Plasma',
-            atmoPressure: 0.02,
-            lumGain: 0.95,
-            scienceBasis: 'Imaged by the Event Horizon Telescope (EHT) and tracked by VLT GRAVITY via star S2’s relativistic Schwarzschild precession at the Milky Way’s dynamical center.',
-            starColor: '#fb923c',
-            starCoreColor: '#ffffff',
-            starLimbColor: '#991b1b',
-            starSpotActivity: 0.92,
-            starFlareActivity: 1.0,
-            starAngularSize: 2.9,
-            skyTop: '#020105',
-            skyHorizon: '#431407',
-            fogColor: '#290d04',
-            planetBaseA: '#09090b',
-            planetBaseB: '#3f3f46',
-            planetAccent: '#f59e0b',
-            hasOcean: false,
-            oceanLevel: -20,
-            oceanColor: '#000000',
-            lavaGlow: 0.45,
-            terrainScale: 0.06,
-            terrainHeight: 9.5,
-            companions: [
-                { name: 'Star S2 (B0V Relativistic Star)', color: '#93c5fd', size: 0.85, pos: [-30, 32, -62] }
+                { name: 'PSR B1257+12 c (Poltergeist)', pos: [52, 48, -135], size: 1.15, color: '#94a3b8' }
             ]
         }
     ];
 
-    // Attach 3 Authentic NASA Scientific Hardware Instruments to every planet
+    // Attach 3 Authentic NASA Scientific Hardware Instruments spread across distinct geological zones
     function ensureInstrumentsForPlanet(p) {
         if (p.instruments && p.instruments.length === 3) return p;
         const gravStr = p.gravity || '1.0 g';
         const tempStr = p.temp || '250 K';
+        // Deterministic spread across a 480m x 480m geological field (68m to 175m from lander)
+        const seed = (p.name || 'exo').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        const a1 = ((seed % 60) - 30) * (Math.PI / 180) + 0.65;
+        const a2 = a1 + 2.15;
+        const a3 = a1 - 2.05;
+        const r1 = 68 + (seed % 24);
+        const r2 = 108 + ((seed * 3) % 30);
+        const r3 = 148 + ((seed * 7) % 32);
+
         p.instruments = [
             {
                 id: 'inst_seismometer',
                 type: 'seismometer',
+                zoneName: 'Tectonic Graben Ridge',
                 title: 'Broadband Seismometer & Heat-Flow Probe',
                 subtitle: `Crustal Tectonics, Tidal Flexing & ${gravStr} Gravimetry`,
                 icon: '📡',
-                pos: [14, -12],
+                pos: [Math.round(Math.cos(a1) * r1), Math.round(Math.sin(a1) * r1)],
                 choices: [
-                    { title: '1. Passive Tidal-Quake Listening (30 min)', desc: 'Record mantle shear-wave velocity profile (+50 Telemetry)', xp: 50, log: `Passive seismic array logged crustal thickness on ${p.name}.` },
-                    { title: '2. Subsurface Geothermal Heat-Flux Probe', desc: `Measure conductive thermal gradient at ${tempStr} (+90 Telemetry, +1 Core)`, xp: 90, core: 1, log: `Internal radiogenic + tidal heat flux quantified!` },
-                    { title: '3. Active Thumper Seismic Tomography', desc: 'Fire acoustic charge to resolve core-mantle boundary (+145 Telemetry)', xp: 145, log: `📊 Core-mantle density contrast resolved from reflected P/S waves!` }
+                    { title: '1. Passive Tidal-Quake Listening (30 min)', desc: 'Record mantle shear-wave velocity profile (+60 Telemetry)', xp: 60, log: `Passive seismic array logged crustal thickness on ${p.name}.` },
+                    { title: '2. Subsurface Geothermal Heat-Flux Probe', desc: `Measure conductive thermal gradient at ${tempStr} (+110 Telemetry, +1 Core)`, xp: 110, core: 1, log: `Internal radiogenic + tidal heat flux quantified!` },
+                    { title: '3. Active Thumper Seismic Tomography', desc: 'Fire acoustic charge to resolve core-mantle boundary (+170 Telemetry)', xp: 170, log: `📊 Core-mantle density contrast resolved from reflected P/S waves!` }
                 ]
             },
             {
                 id: 'inst_rover',
                 type: 'rover',
+                zoneName: 'Impact Basin Rim',
                 title: 'LIBS Spectrometer & Core-Drilling Rover',
                 subtitle: `In-Situ Mineralogy, Isotope Ratio & Regolith Core Extraction`,
                 icon: '🤖',
-                pos: [-15, 13],
+                pos: [Math.round(Math.cos(a2) * r2), Math.round(Math.sin(a2) * r2)],
                 choices: [
-                    { title: '1. Laser-Induced Breakdown Spectroscopy (LIBS)', desc: 'Vaporize 1mm rock target to read elemental emission lines (+50 Telemetry)', xp: 50, log: `Silicate, iron-oxide & magnesium ratios archived from LIBS plasma.` },
-                    { title: '2. Rotary Percussion Core Drill (2.0 m)', desc: 'Extract unweathered stratigraphic drill core (+90 Telemetry, +1 Core)', xp: 90, core: 1, log: `Sealed 2-meter regolith core canister in return sample cache!` },
-                    { title: '3. Gas Chromatograph-Mass Spectrometer (GCMS)', desc: 'Pyrolyze crushed sample for trapped volatiles & isotopes (+145 Telemetry)', xp: 145, log: `🧪 Trapped noble gas & D/H isotopic fractionation curve measured!` }
+                    { title: '1. Laser-Induced Breakdown Spectroscopy (LIBS)', desc: 'Vaporize 1mm rock target to read elemental emission lines (+60 Telemetry)', xp: 60, log: `Silicate, iron-oxide & magnesium ratios archived from LIBS plasma.` },
+                    { title: '2. Rotary Percussion Core Drill (2.0 m)', desc: 'Extract unweathered stratigraphic drill core (+110 Telemetry, +1 Core)', xp: 110, core: 1, log: `Sealed 2-meter regolith core canister in return sample cache!` },
+                    { title: '3. Gas Chromatograph-Mass Spectrometer (GCMS)', desc: 'Pyrolyze crushed sample for trapped volatiles & isotopes (+170 Telemetry)', xp: 170, log: `🧪 Trapped noble gas & D/H isotopic fractionation curve measured!` }
                 ]
             },
             {
                 id: 'inst_mast',
                 type: 'mast',
+                zoneName: 'Highland Caldera Plateau',
                 title: 'Atmospheric & Stellar Irradiance Mast',
                 subtitle: `${p.hostStar} Planck Flux & ${p.atmosphere}`,
                 icon: '🌡️',
-                pos: [6, 19],
+                pos: [Math.round(Math.cos(a3) * r3), Math.round(Math.sin(a3) * r3)],
                 choices: [
-                    { title: '1. UV-VIS-NIR Solar Irradiance Pyranometer', desc: `Calibrate surface blackbody flux from ${p.hostStar} (+50 Telemetry)`, xp: 50, log: `Surface spectral irradiance matched against NASA stellar Teff.` },
-                    { title: '2. Laser Tunable Diode Atmospheric Scanner', desc: 'Measure CO2, H2O, CH4 & SO2 column mixing ratios (+90 Telemetry)', xp: 90, log: `Atmospheric trace-gas absorption profile verified.` },
-                    { title: '3. Magnetometer & XUV Particle Dosimeter', desc: 'Log stellar wind pressure & surface magnetic field (+145 Telemetry, +1 Core)', xp: 145, core: 1, log: `🧲 Surface magnetic dipole & XUV particle flux recorded!` }
+                    { title: '1. UV-VIS-NIR Solar Irradiance Pyranometer', desc: `Calibrate surface blackbody flux from ${p.hostStar} (+60 Telemetry)`, xp: 60, log: `Surface spectral irradiance matched against NASA stellar Teff.` },
+                    { title: '2. Laser Tunable Diode Atmospheric Scanner', desc: 'Measure CO2, H2O, CH4 & SO2 column mixing ratios (+110 Telemetry)', xp: 110, log: `Atmospheric trace-gas absorption profile verified.` },
+                    { title: '3. Magnetometer & XUV Particle Dosimeter', desc: 'Log stellar wind pressure & surface magnetic field (+170 Telemetry, +1 Core)', xp: 170, core: 1, log: `🧲 Surface magnetic dipole & XUV particle flux recorded!` }
                 ]
             }
         ];
@@ -1411,16 +1190,18 @@
         const dec = parseFloat(row.dec) || (((idx * 19.7) % 160) - 80);
         const discMethod = row.discoverymethod || 'Transit';
         const discYear = row.disc_year || 'NASA';
-        const discFacility = row.disc_facility || 'NASA Archive';
 
         const gravNum = Math.max(0.15, Math.min(4.5, bmasse / Math.max(0.25, rade * rade)));
         const angDeg = computeAngularDiameterDeg(stRad, orbSmax);
         const bb = blackbodyFromTeff(stTeff);
 
+        // Bulk Density (g/cm^3) derived directly from NASA Measured Mass & Radius: rho = 5.51 * (M / R^3)
+        const densityGcm3 = 5.51 * (bmasse / Math.max(0.125, Math.pow(rade, 3)));
+
         let category = 'TERRESTRIAL';
-        if (eqt >= 750) category = rade > 5.0 ? 'GAS_GIANT' : 'LAVA_HOT';
-        else if (rade > 4.5) category = 'GAS_GIANT';
-        else if (rade > 1.45) category = 'SUPER_EARTH';
+        if (eqt >= 750) category = rade > 4.2 ? 'GAS_GIANT' : 'LAVA_HOT';
+        else if (rade > 4.2) category = 'GAS_GIANT';
+        else if (rade > 1.45 || densityGcm3 < 3.6) category = 'SUPER_EARTH';
 
         let tier = 1;
         if (eqt > 1200 || gravNum > 2.4) tier = 4;
@@ -1428,11 +1209,48 @@
         else if (distLy > 25) tier = 2;
         if (distLy > 4000) tier = 5;
 
-        const isLava = eqt >= 850 && rade <= 4.5;
-        const isAirless = eqt >= 650 && eqt < 850 && rade < 1.5;
-        const hasOcean = !isLava && !isAirless && eqt >= 195 && eqt <= 360 && rade <= 3.5;
-        const atmoPressure = isAirless ? 0.0 : (rade > 2.2 ? 1.8 : (hasOcean ? 1.0 : 0.25));
+        // Geological & Phase Reconstruction strictly from NASA Equilibrium Temp, Radius & Bulk Density
+        const isLava = eqt >= 850 && rade <= 4.2;
+        const isAirless = (eqt >= 580 && eqt < 850 && rade < 1.55) || (rade < 1.15 && eqt > 450);
+        const isCryoIce = !isLava && !isAirless && eqt < 215;
+        const isHycean = !isLava && !isAirless && !isCryoIce && densityGcm3 < 3.8 && rade >= 1.5 && eqt <= 420;
+        const hasOcean = isLava || isHycean || (!isAirless && !isCryoIce && eqt >= 225 && eqt <= 375 && rade <= 3.5);
+
+        const atmoPressure = isAirless ? 0.0 : (rade > 2.2 ? 2.1 : (isHycean ? 1.6 : (hasOcean ? 1.0 : 0.35)));
         const lumGain = stTeff < 3400 ? 0.45 : (stTeff < 4600 ? 0.72 : 1.05);
+
+        let planetBaseA = '#27272a', planetBaseB = '#52525b', oceanColor = '#075985', oceanLevel = -0.55;
+        let geologicalRegime = 'Silicate-Basalt Regolith';
+
+        if (isLava) {
+            planetBaseA = '#181414';
+            planetBaseB = '#7c2d12';
+            oceanColor = '#ea580c';
+            oceanLevel = -0.35;
+            geologicalRegime = 'Molten Silicate Magma Basin';
+        } else if (isCryoIce) {
+            planetBaseA = '#1e293b';
+            planetBaseB = '#bae6fd';
+            oceanColor = '#0284c7';
+            oceanLevel = -0.85;
+            geologicalRegime = 'Cryogenic N2/H2O Ice Shelf';
+        } else if (isHycean) {
+            planetBaseA = '#134e4a';
+            planetBaseB = '#2dd4bf';
+            oceanColor = '#0369a1';
+            oceanLevel = 0.35;
+            geologicalRegime = 'Deep Volatile / Hycean Ocean';
+        } else if (hasOcean) {
+            planetBaseA = '#1e3a2f';
+            planetBaseB = '#78553a';
+            oceanColor = '#075985';
+            oceanLevel = -0.25;
+            geologicalRegime = 'Temperate Basalt & Brine Sea';
+        } else if (isAirless) {
+            planetBaseA = '#1c1917';
+            planetBaseB = '#44403c';
+            geologicalRegime = 'Airless Cratered Iron-Basalt';
+        }
 
         const planetObj = {
             id: `nasa_${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
@@ -1440,7 +1258,7 @@
             category,
             isLiveNasa: true,
             name,
-            tagline: `${discMethod} (${discYear}, ${discFacility}) • Orbiting ${host}`,
+            tagline: `${discMethod} (${discYear}) • ${geologicalRegime} (ρ=${densityGcm3.toFixed(1)} g/cm³)`,
             distance: `${distLy < 100 ? distLy.toFixed(2) : Math.round(distLy).toLocaleString()} Light-Years`,
             distLy,
             ra,
@@ -1449,6 +1267,8 @@
             stTeff,
             stRad,
             orbSmax,
+            densityGcm3,
+            geologicalRegime,
             mass: `${bmasse < 10 ? bmasse.toFixed(2) : Math.round(bmasse).toLocaleString()} M⊕`,
             radius: `${rade.toFixed(2)} R⊕`,
             temp: `${Math.round(eqt).toLocaleString()} K (${Math.round(eqt - 273)}°C)`,
@@ -1456,31 +1276,81 @@
             gravity: `${gravNum.toFixed(2)} g`,
             gravNum,
             period: `${orbper ? (orbper < 10 ? orbper.toFixed(3) : orbper.toFixed(1)) + ' d' : discMethod} • ${angDeg.toFixed(2)}° Star Ø`,
-            atmosphere: isAirless ? 'Airless Bare Rock Model' : (isLava ? 'Vaporized Silicate / CO Envelope' : (rade > 2.2 ? 'Dense H2/He Volatile Envelope' : (hasOcean ? 'N2-CO2-H2O Candidate' : 'Thin Regolith Exosphere'))),
+            atmosphere: isAirless ? 'Airless Bare Rock Model' : (isLava ? 'Vaporized Silicate / CO Envelope' : (rade > 2.2 ? 'Dense H2/He Volatile Envelope' : (hasOcean ? 'N2-CO2-H2O Candidate' : 'Thin Cryo-CO2 Exosphere'))),
             atmoPressure,
             lumGain,
-            scienceBasis: `Live record synced from NASA Exoplanet Archive (pscomppars). Measured via ${discMethod} (${discYear}, ${discFacility}): Rp = ${rade.toFixed(2)} R⊕, Mp = ${bmasse.toFixed(1)} M⊕, Teq = ${Math.round(eqt)} K, Stellar Teff = ${Math.round(stTeff)} K. Because no telescope has directly imaged exoplanet surface topography, terrain and Rayleigh/Mie scattering are reconstructed from bulk density and radiative equilibrium physics.`,
+            scienceBasis: `Live NASA Exoplanet Archive (pscomppars): Rp=${rade.toFixed(2)} R⊕, Mp=${bmasse.toFixed(1)} M⊕, Bulk Density ρ=${densityGcm3.toFixed(2)} g/cm³, Teq=${Math.round(eqt)} K, Host Teff=${Math.round(stTeff)} K. Surface regime (${geologicalRegime}), liquid/magma level, and exosuit thermal/power loads are computed directly from these measurements.`,
             starColor: bb.midHex,
             starCoreColor: bb.coreHex,
             starLimbColor: bb.limbHex,
-            starSpotActivity: stTeff < 4000 ? 0.62 : 0.2,
-            starFlareActivity: stTeff < 3800 ? 0.72 : 0.15,
+            starSpotActivity: stTeff < 4000 ? 0.68 : 0.2,
+            starFlareActivity: stTeff < 3800 ? 0.78 : 0.15,
             starAngularSize: Math.max(0.65, Math.min(3.8, angDeg)),
             skyTop: isAirless ? '#000000' : (isLava ? '#1a0602' : (stTeff < 3800 ? '#0d0407' : '#08254d')),
-            skyHorizon: isAirless ? '#000000' : (isLava ? '#d9531e' : (hasOcean ? '#38bdf8' : '#783c2c')),
-            fogColor: isAirless ? '#000000' : (isLava ? '#9a3412' : (hasOcean ? '#0284c7' : '#4a261c')),
-            planetBaseA: isLava ? '#1c1917' : (hasOcean ? '#1e3a2f' : '#222226'),
-            planetBaseB: isLava ? '#9a3412' : (hasOcean ? '#78553a' : '#484852'),
-            planetAccent: isLava ? '#fb923c' : '#38bdf8',
-            hasOcean: hasOcean || isLava,
-            oceanLevel: isLava ? -0.45 : -0.35,
-            oceanColor: isLava ? '#ea580c' : '#075985',
-            lavaGlow: isLava ? 0.9 : 0.0,
-            terrainScale: 0.038 + (idx % 7) * 0.003,
-            terrainHeight: Math.max(4.5, Math.min(9.5, 8.5 / Math.sqrt(gravNum))),
+            skyHorizon: isAirless ? '#000000' : (isLava ? '#d9531e' : (isCryoIce ? '#7dd3fc' : (hasOcean ? '#38bdf8' : '#783c2c'))),
+            fogColor: isAirless ? '#000000' : (isLava ? '#9a3412' : (isCryoIce ? '#38bdf8' : (hasOcean ? '#0284c7' : '#4a261c'))),
+            planetBaseA,
+            planetBaseB,
+            planetAccent: isLava ? '#fb923c' : (isCryoIce ? '#e0f2fe' : '#38bdf8'),
+            hasOcean,
+            oceanLevel,
+            oceanColor,
+            lavaGlow: isLava ? 0.92 : (eqt > 650 ? 0.25 : 0.0),
+            terrainScale: 0.036 + (densityGcm3 % 3) * 0.004,
+            terrainHeight: Math.max(4.5, Math.min(10.5, 9.0 / Math.sqrt(gravNum))),
             companions: []
         };
         return ensureInstrumentsForPlanet(planetObj);
+    }
+
+    // Compute Database-Driven Exosuit Power Drain & Primary Hazard Profile
+    function computePlanetPowerProfile(planet) {
+        const tempK = planet.tempK || parseFloat(planet.temp) || 270;
+        const grav = planet.gravNum || parseFloat(planet.gravity) || 1.0;
+        const atmo = planet.atmoPressure !== undefined ? planet.atmoPressure : 0.5;
+        const flareAct = planet.starFlareActivity || 0.2;
+        const thermResist = 1 + (getUpgradeLevel('thermal') - 1) * 0.35;
+        const thrustAssist = 1 + (getUpgradeLevel('thrusters') - 1) * 0.28;
+        const radResist = 1 + (getUpgradeLevel('radArmor') - 1) * 0.35;
+
+        let baseDrain = 0.35;
+        let primaryReason = 'Nominal Life Support';
+
+        // 1. Cryogenic Heater Load (Teq < 250 K)
+        if (tempK < 250) {
+            const cryoLoad = ((250 - tempK) * 0.016) / thermResist;
+            baseDrain += cryoLoad;
+            primaryReason = `Cryo Heater (${Math.round(tempK)} K)`;
+        }
+        // 2. High-Temp Active Peltier Cooling Load (Teq > 380 K)
+        if (tempK > 380) {
+            const heatLoad = ((tempK - 380) * 0.0038) / thermResist;
+            baseDrain += heatLoad;
+            primaryReason = `Thermal Cooler (${Math.round(tempK)} K)`;
+        }
+        // 3. High-Gravity Exoskeleton Actuator Load (g > 1.25 g)
+        if (grav > 1.25) {
+            const gravLoad = ((grav - 1.25) * 0.95) / thrustAssist;
+            baseDrain += gravLoad;
+            if (grav > 1.65) primaryReason = `High-G Servos (${grav.toFixed(2)} g)`;
+        }
+
+        const stormDrain = (atmo > 0.25) ? (1.6 + atmo * 1.1) : 0;
+        const flareDrain = (flareAct > 0.4) ? ((2.8 * flareAct) / radResist) : 0;
+
+        const regime = planet.geologicalRegime || (planet.lavaGlow > 0.3 ? 'Molten Silicate Crust' : (tempK < 215 ? 'Cryogenic Ice World' : (planet.hasOcean ? 'Oceanic / Brine Basin' : 'Airless Basalt Regolith')));
+
+        return {
+            tempK,
+            grav,
+            atmo,
+            flareAct,
+            baseDrain,
+            stormDrain,
+            flareDrain,
+            primaryReason,
+            regime
+        };
     }
 
     async function fetchLiveNasaExoplanets() {
@@ -1489,13 +1359,13 @@
         const pillEl = document.getElementById('catalog-count-pill');
 
         const query = encodeURIComponent(
-            'select top 800 pl_name,hostname,discoverymethod,disc_year,disc_facility,sy_dist,pl_rade,pl_bmasse,pl_eqt,pl_orbper,pl_orbsmax,st_teff,st_rad,st_spectype,ra,dec from pscomppars where default_flag=1 and sy_dist is not null and pl_rade is not null order by sy_dist asc'
+            'select top 6000 pl_name,hostname,discoverymethod,disc_year,disc_facility,sy_dist,pl_rade,pl_bmasse,pl_eqt,pl_orbper,pl_orbsmax,st_teff,st_rad,st_spectype,ra,dec from pscomppars where default_flag=1 order by sy_dist asc'
         );
         const tapUrl = `https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=${query}&format=json`;
 
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 9000);
+            const timeoutId = setTimeout(() => controller.abort(), 14000);
             const resp = await fetch(tapUrl, { signal: controller.signal });
             clearTimeout(timeoutId);
 
@@ -1521,7 +1391,7 @@
                 if (!document.getElementById('panel-starmap').classList.contains('hidden')) {
                     renderStarMapCatalog();
                 }
-                showToast(`🛰️ Synced ${totalStr} confirmed exoplanets from NASA Exoplanet Archive!`, 'border-emerald-400');
+                showToast(`🛰️ Synced ${totalStr} confirmed exoplanets & host stars from NASA Archive!`, 'border-emerald-400');
                 return;
             }
         } catch (err) {
@@ -1544,7 +1414,7 @@
             maxLevel: 5,
             baseCost: 90,
             coreCost: 0,
-            desc: 'Protects entry aeroshell and exosuit against hypersonic reentry heating and high-temperature surfaces (>800 K).'
+            desc: 'Protects entry aeroshell and exosuit against hypersonic reentry heating, cryogenic drain, and high-temperature surfaces (>800 K).'
         },
         {
             id: 'thrusters',
@@ -1564,7 +1434,7 @@
             maxLevel: 5,
             baseCost: 120,
             coreCost: 1,
-            desc: 'Attenuates M-dwarf coronal mass ejection XUV bursts, pulsar synchrotron wind, and galactic center flux.'
+            desc: 'Attenuates M-dwarf coronal mass ejection XUV bursts, pulsar synchrotron wind, and battery inductive drain.'
         },
         {
             id: 'warpDrive',
@@ -1583,7 +1453,7 @@
         selectedPlanet: CURATED_CATALOG[0],
         pendingTransitStage: 'PLANET_ORBIT',
         is4KNative: true,
-        visorGainEnabled: false, // False = True Human Eye Blackbody Luminance; True = Visor Low-Light Gain
+        visorGainEnabled: false,
         hudVisible: true,
         xp: 0,
         sampleCores: 0,
@@ -1591,17 +1461,24 @@
         earthAlt: 408,
         launchProgress: 0,
         transitProgress: 0,
-        // EDL Descent State
         descentAlt: 145.0,
         descentVel: -760.0,
         hullIntegrity: 100,
         isRetroBurning: false,
-        // Surface Hazard & Suit State
+        lives: 3,
+        maxLives: 3,
         suitIntegrity: 100,
+        suitPower: 100,
         jetpackFuel: 100,
         shieldActiveTimer: 0,
         flareHazardTimer: 0,
         flareActive: false,
+        stormActive: false,
+        stormTimer: 9.0,
+        quakeTimer: 11.0,
+        quakeShake: 0,
+        inLiquidTimer: 0,
+        isDeadModalOpen: false,
         activeInstrument: null,
         completedInstruments: new Set()
     };
@@ -1744,11 +1621,9 @@
             vec3 V = normalize(cameraPosition - vWorldPos);
             vec3 dir = normalize(vPositionLocal);
 
-            // Eddington radiative transfer limb darkening
             float mu = clamp(dot(N, V), 0.0, 1.0);
             float limbDarkening = pow(mu, 0.52);
 
-            // Boiling convective granulation cells
             vec3 flowA = dir * 9.5 + vec3(uTime * 0.08, -uTime * 0.06, uTime * 0.07);
             vec3 flowB = dir * 24.0 - vec3(uTime * 0.14, uTime * 0.11, -uTime * 0.09);
             float macroCells = fbm(flowA);
@@ -1756,7 +1631,6 @@
             float plasma = macroCells * 0.65 + microGranules * 0.35;
             float cellPattern = smoothstep(0.28, 0.78, plasma);
 
-            // Magnetic starspots (umbra + penumbra) & bright magnetic plage
             float spotField = fbm(dir * 3.8 + vec3(1.7, -2.3, 0.9) + uTime * 0.01);
             float spotThreshold = mix(0.76, 0.56, uSpotActivity);
             float umbra = smoothstep(spotThreshold, spotThreshold + 0.09, spotField);
@@ -1878,7 +1752,7 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 6. DEEP SPACE MILKY WAY STARFIELD (Zero Fictional Warp Streaks)
+    // 6. DEEP SPACE MILKY WAY STARFIELD
     // ----------------------------------------------------------------------------
     const starfieldGroup = new THREE.Group();
     scene.add(starfieldGroup);
@@ -1889,11 +1763,11 @@
         const colors = new Float32Array(starCount * 3);
 
         const spectralPalette = [
-            new THREE.Color('#cad7ff'), // O/B blue-white
-            new THREE.Color('#f8f7ff'), // A/F white
-            new THREE.Color('#fff4ea'), // G yellow-white
-            new THREE.Color('#ffd2a1'), // K orange
-            new THREE.Color('#ffcc6f')  // M warm amber
+            new THREE.Color('#cad7ff'),
+            new THREE.Color('#f8f7ff'),
+            new THREE.Color('#fff4ea'),
+            new THREE.Color('#ffd2a1'),
+            new THREE.Color('#ffcc6f')
         ];
 
         for (let i = 0; i < starCount; i++) {
@@ -2229,6 +2103,41 @@
     surfaceGroup.visible = false;
     scene.add(surfaceGroup);
 
+    const surfaceStarLight = new THREE.DirectionalLight('#ff7b54', 1.2);
+    surfaceStarLight.position.set(88, 82, -152);
+    surfaceGroup.add(surfaceStarLight);
+
+    const surfaceAmbient = new THREE.HemisphereLight('#4a1b14', '#141313', 0.35);
+    surfaceGroup.add(surfaceAmbient);
+
+    function applyVisorOpticsMode() {
+        const p = STATE.selectedPlanet;
+        const trueLum = p.lumGain || 0.5;
+        const activeLum = STATE.visorGainEnabled ? Math.max(1.15, trueLum * 2.1) : trueLum;
+
+        terrainUniforms.uLumScale.value = activeLum;
+        oceanUniforms.uLumScale.value = activeLum;
+        skyUniforms.uLumScale.value = activeLum;
+        surfaceStarLight.intensity = 1.2 * activeLum;
+        surfaceAmbient.intensity = 0.35 * activeLum;
+
+        const visorGrid = document.getElementById('visor-grid-fx');
+        const labelVisor = document.getElementById('label-visor');
+        const modeBadge = document.getElementById('visor-mode-badge');
+
+        if (STATE.visorGainEnabled) {
+            visorGrid.classList.remove('hidden');
+            labelVisor.textContent = 'Visor Gain [V]';
+            modeBadge.textContent = '🟢 VISOR GAIN';
+            modeBadge.className = 'font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+        } else {
+            visorGrid.classList.add('hidden');
+            labelVisor.textContent = 'True Eye [V]';
+            modeBadge.textContent = '👁️ TRUE EYE OPTICS';
+            modeBadge.className = 'font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10';
+        }
+    }
+
     function hash2D(x, z) {
         const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
         return s - Math.floor(s);
@@ -2249,28 +2158,64 @@
     }
 
     function getTerrainHeight(x, z, planet = STATE.selectedPlanet) {
-        const scale = planet.terrainScale || 0.042;
-        const amp = planet.terrainHeight || 7.0;
+        const scale = (planet.terrainScale || 0.042) * 0.52;
+        const amp = (planet.terrainHeight || 7.0) * 1.45;
         let freq = scale;
         let weight = 1.0;
         let sum = 0.0;
         let norm = 0.0;
 
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 6; i++) {
             let n = noise2D(x * freq + i * 17.3, z * freq - i * 11.7);
             if (i >= 2) n = 1.0 - Math.abs(n * 2.0 - 1.0);
             sum += n * weight;
             norm += weight;
-            freq *= 2.12;
-            weight *= 0.48;
+            freq *= 2.08;
+            weight *= 0.49;
         }
-        let h = ((sum / norm) - 0.45) * amp * 2.2;
+        let h = ((sum / norm) - 0.44) * amp * 2.35;
 
-        const distFromSpawn = Math.hypot(x, z);
-        if (distFromSpawn < 8.5) {
-            const blend = Math.max(0, (distFromSpawn - 3.2) / 5.3);
-            h = h * blend + 0.35 * (1.0 - blend);
+        // Carve realistic geological impact craters across the 480m expanse
+        const craters = [
+            { cx: 52, cz: -48, rad: 28, depth: 5.2 },
+            { cx: -75, cz: 62, rad: 34, depth: 6.4 },
+            { cx: 95, cz: 88, rad: 26, depth: 4.8 },
+            { cx: -110, cz: -85, rad: 38, depth: 7.0 }
+        ];
+        for (let c = 0; c < craters.length; c++) {
+            const cr = craters[c];
+            const d = Math.hypot(x - cr.cx, z - cr.cz);
+            if (d < cr.rad * 1.25) {
+                const t = d / cr.rad;
+                if (t < 1.0) {
+                    h -= Math.cos(t * Math.PI * 0.5) * cr.depth;
+                } else {
+                    const rim = 1.0 - Math.abs((t - 1.0) / 0.25);
+                    h += rim * (cr.depth * 0.28);
+                }
+            }
         }
+
+        // Flatten safe landing pad around (0,0) and instrument deployment pads
+        const distFromSpawn = Math.hypot(x, z);
+        if (distFromSpawn < 11.0) {
+            const blend = Math.max(0, (distFromSpawn - 4.5) / 6.5);
+            h = h * blend + 0.55 * (1.0 - blend);
+        }
+
+        if (planet.instruments) {
+            for (let k = 0; k < planet.instruments.length; k++) {
+                const ix = planet.instruments[k].pos[0];
+                const iz = planet.instruments[k].pos[1];
+                const idist = Math.hypot(x - ix, z - iz);
+                if (idist < 7.5) {
+                    const iblend = Math.max(0, (idist - 3.0) / 4.5);
+                    const safeElev = planet.hasOcean ? Math.max(h, planet.oceanLevel + 1.1) : h;
+                    h = h * iblend + safeElev * (1.0 - iblend);
+                }
+            }
+        }
+
         return h;
     }
 
@@ -2283,7 +2228,7 @@
         uFogDensity: { value: 0.012 },
         uLavaGlow: { value: 0.0 },
         uOceanLevel: { value: -0.65 },
-        uLumScale: { value: 0.42 }, // True Human Eye vs Visor Gain
+        uLumScale: { value: 0.42 },
         uTime: { value: 0 }
     };
 
@@ -2341,7 +2286,6 @@
                     emissive = vec3(1.0, 0.38, 0.06) * (fissure * 0.5 + lowHeat * 0.85) * uLavaGlow;
                 }
 
-                // Airless worlds have sharp shadows (low ambient scatter); thick atmospheres scatter skylight
                 float ambientScatter = mix(0.025, 0.14, clamp(uFogDensity * 80.0, 0.0, 1.0));
                 vec3 lit = baseAlbedo * uStarColor * (diff * 1.35 + ambientScatter) * uLumScale + emissive;
 
@@ -2354,7 +2298,7 @@
         `
     });
 
-    const terrainGeo = new THREE.PlaneGeometry(180, 180, 220, 220);
+    const terrainGeo = new THREE.PlaneGeometry(480, 480, 260, 260);
     terrainGeo.rotateX(-Math.PI / 2);
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     terrainMesh.receiveShadow = true;
@@ -2413,7 +2357,7 @@
         `
     });
 
-    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 96, 96), oceanMat);
+    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(480, 480, 120, 120), oceanMat);
     oceanMesh.rotation.x = -Math.PI / 2;
     surfaceGroup.add(oceanMesh);
 
@@ -2528,7 +2472,6 @@
 
     // ----------------------------------------------------------------------------
     // 8B. AUTHENTIC 3D DEPLOYED NASA SCIENTIFIC INSTRUMENTATION BUILDER
-    //     (Replaces Arcade Neon Rings & Floating Crystals with Real Hardware)
     // ----------------------------------------------------------------------------
     const waypointsGroup = new THREE.Group();
     surfaceGroup.add(waypointsGroup);
@@ -2541,7 +2484,6 @@
         const kaptonGoldMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.88, roughness: 0.22 });
         const solarMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.65, roughness: 0.18 });
 
-        // Status Telemetry LED Indicator (Amber = Pending Calibration, Green = Survey Complete)
         const statusLedMat = new THREE.MeshStandardMaterial({
             color: '#f59e0b',
             emissive: '#d97706',
@@ -2549,7 +2491,6 @@
         });
 
         if (type === 'seismometer') {
-            // 1. InSight-style Wind & Thermal Shield (WTS) Dome + RTG Power Unit + Tether
             const wtsDome = new THREE.Mesh(
                 new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
                 new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.38, metalness: 0.2 })
@@ -2564,7 +2505,6 @@
             skirt.position.y = 0.09;
             root.add(skirt);
 
-            // Tethered Power & Data Acquisition Box
             const daqBox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.42), kaptonGoldMat);
             daqBox.position.set(1.25, 0.22, 0.35);
             root.add(daqBox);
@@ -2580,7 +2520,6 @@
             root.userData.statusLedMat = statusLedMat;
             root.userData.animPart = antenna;
         } else if (type === 'rover') {
-            // 2. Perseverance/Curiosity-style 6-Wheeled LIBS & Core-Drilling Rover
             const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.88), new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35 }));
             chassis.position.y = 0.52;
             root.add(chassis);
@@ -2590,7 +2529,6 @@
             rtgFin.position.set(-0.78, 0.65, 0);
             root.add(rtgFin);
 
-            // 6 Rocker-Bogie Wheels
             [-0.55, 0, 0.55].forEach((wx) => {
                 [-0.55, 0.55].forEach((wz) => {
                     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 18), darkCarbonMat);
@@ -2600,7 +2538,6 @@
                 });
             });
 
-            // Remote Sensing Mast (SuperCam LIBS Laser Head)
             const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 10), metalMat);
             mast.position.set(0.45, 1.15, 0.24);
             root.add(mast);
@@ -2609,7 +2546,6 @@
             camHead.position.set(0.45, 1.65, 0.24);
             root.add(camHead);
 
-            // Articulated Rotary Core Drill Arm
             const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), metalMat);
             arm.position.set(0.95, 0.48, -0.15);
             arm.rotation.z = -0.35;
@@ -2622,7 +2558,6 @@
             root.userData.statusLedMat = statusLedMat;
             root.userData.animPart = camHead;
         } else {
-            // 3. Atmospheric & Stellar Irradiance Meteorological Mast
             const tripodBase = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.65, 0.25, 6), darkCarbonMat);
             tripodBase.position.y = 0.12;
             root.add(tripodBase);
@@ -2631,13 +2566,11 @@
             mastPole.position.y = 1.25;
             root.add(mastPole);
 
-            // Tilted Photovoltaic Solar Array Wing
             const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.62), solarMat);
             solarPanel.position.set(0, 1.15, 0.35);
             solarPanel.rotation.x = 0.55;
             root.add(solarPanel);
 
-            // Crossbar Anemometer & Pyranometer Boom
             const boom = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 0.05), metalMat);
             boom.position.y = 2.15;
             root.add(boom);
@@ -2653,37 +2586,41 @@
         return root;
     }
 
-    const surfaceAmbient = new THREE.HemisphereLight('#ffd2a1', '#1e293b', 0.45);
-    surfaceGroup.add(surfaceAmbient);
-    const surfaceStarLight = new THREE.DirectionalLight('#ff7b54', 1.35);
-    surfaceStarLight.position.set(45, 42, -78);
-    surfaceGroup.add(surfaceStarLight);
+    // Distinct 3D Geological Boulder & Basalt Spire Scatter across the 480m World
+    const geologicalPropsGroup = new THREE.Group();
+    surfaceGroup.add(geologicalPropsGroup);
 
-    function applyVisorOpticsMode() {
-        const p = STATE.selectedPlanet;
-        const trueLum = p.lumGain !== undefined ? p.lumGain : 0.85;
-        const effectiveLum = STATE.visorGainEnabled ? Math.max(1.08, trueLum * 1.65) : trueLum;
+    function scatterGeologicalFormations(planet) {
+        while (geologicalPropsGroup.children.length > 0) {
+            geologicalPropsGroup.remove(geologicalPropsGroup.children[0]);
+        }
+        const rockMat = new THREE.MeshStandardMaterial({
+            color: planet.planetBaseB,
+            roughness: 0.88,
+            metalness: 0.12
+        });
+        const darkBasaltMat = new THREE.MeshStandardMaterial({
+            color: planet.planetBaseA,
+            roughness: 0.92,
+            metalness: 0.08
+        });
 
-        terrainUniforms.uLumScale.value = effectiveLum;
-        oceanUniforms.uLumScale.value = effectiveLum;
-        skyUniforms.uLumScale.value = effectiveLum;
-        surfaceStarLight.intensity = 1.35 * effectiveLum;
-        surfaceAmbient.intensity = (p.atmoPressure > 0.05 ? 0.50 : 0.12) * effectiveLum;
+        for (let i = 0; i < 140; i++) {
+            const rx = (hash2D(i * 3.1, 1.7) - 0.5) * 420;
+            const rz = (hash2D(2.3, i * 4.7) - 0.5) * 420;
+            if (Math.hypot(rx, rz) < 14) continue;
+            const ry = getTerrainHeight(rx, rz, planet);
+            if (planet.hasOcean && ry < planet.oceanLevel + 0.2) continue;
 
-        const badge = document.getElementById('visor-mode-badge');
-        const btnLabel = document.getElementById('label-visor');
-        const gridFx = document.getElementById('visor-grid-fx');
-
-        if (STATE.visorGainEnabled) {
-            badge.textContent = '🟢 VISOR SPECTRAL GAIN';
-            badge.className = 'font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40';
-            btnLabel.textContent = 'Gain ON [V]';
-            gridFx.classList.remove('hidden');
-        } else {
-            badge.textContent = '👁️ TRUE EYE OPTICS';
-            badge.className = 'font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/10';
-            btnLabel.textContent = 'True Eye [V]';
-            gridFx.classList.add('hidden');
+            const isSpire = (i % 4 === 0);
+            const scale = 0.8 + hash2D(i, i * 2) * 3.4;
+            const geo = isSpire
+                ? new THREE.ConeGeometry(scale * 0.75, scale * 2.6, 6)
+                : new THREE.DodecahedronGeometry(scale, 0);
+            const mesh = new THREE.Mesh(geo, isSpire ? darkBasaltMat : rockMat);
+            mesh.position.set(rx, ry + (isSpire ? scale * 1.1 : scale * 0.35), rz);
+            mesh.rotation.set(hash2D(i, 9) * 0.4, hash2D(5, i) * Math.PI * 2, hash2D(i, 3) * 0.4);
+            geologicalPropsGroup.add(mesh);
         }
     }
 
@@ -2697,6 +2634,7 @@
         }
         posAttr.needsUpdate = true;
         terrainGeo.computeVertexNormals();
+        scatterGeologicalFormations(planet);
 
         terrainUniforms.uColorLow.value.set(planet.planetBaseA);
         terrainUniforms.uColorHigh.value.set(planet.planetBaseB);
@@ -2772,6 +2710,20 @@
             const hwMesh = createDeployedHardwareMesh(inst.type);
             hwMesh.position.set(inst.pos[0], wy, inst.pos[1]);
 
+            const tallMast = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.04, 6.5, 8),
+                new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.8 })
+            );
+            tallMast.position.set(0, 3.25, 0);
+            hwMesh.add(tallMast);
+
+            const strobeTip = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 12, 12),
+                hwMesh.userData.statusLedMat
+            );
+            strobeTip.position.set(0, 6.55, 0);
+            hwMesh.add(strobeTip);
+
             const isDone = STATE.completedInstruments.has(`${planet.id}_${inst.id}`);
             if (isDone && hwMesh.userData.statusLedMat) {
                 hwMesh.userData.statusLedMat.color.set('#10b981');
@@ -2789,11 +2741,11 @@
         playerPhys.yaw = 0;
         playerPhys.pitch = -0.06;
 
-        const angDeg = computeAngularDiameterDeg(planet.stRad, planet.orbSmax);
-        const solRatio = (angDeg / 0.53).toFixed(1);
+        const prof = computePlanetPowerProfile(planet);
         document.getElementById('surf-temp').textContent = planet.temp.split(' ')[0] + ' K';
         document.getElementById('surf-grav').textContent = planet.gravity;
-        document.getElementById('surf-star-deg').textContent = `${angDeg.toFixed(2)}° (${solRatio}× Sol)`;
+        document.getElementById('surf-biome-tag').textContent = `REGIME: ${prof.regime}`;
+        document.getElementById('surf-drain-rate').textContent = `-${prof.baseDrain.toFixed(1)}%/s PWR`;
 
         applyVisorOpticsMode();
         updateSurfaceQuestUI();
@@ -3042,20 +2994,24 @@
         document.getElementById('detail-atmo').textContent = p.atmosphere;
         document.getElementById('detail-science-basis').textContent = p.scienceBasis;
 
-        const targetVec = raDecDistToVec3(p.ra, p.dec, p.distLy);
-        targetRingMesh.position.copy(targetVec);
-        const pcVal = (p.distLy / 3.26156).toFixed(2);
-        document.getElementById('minimap-coords').textContent = `ICRS RA ${(p.ra || 0).toFixed(2)}° • Dec ${(p.dec || 0).toFixed(2)}° • ${pcVal} pc`;
+        const targetPos = raDecDistToVec3(p.ra, p.dec, p.distLy);
+        targetRingMesh.position.copy(targetPos);
+        const distPc = ((p.distLy || 4.24) / 3.26156).toFixed(2);
+        document.getElementById('minimap-coords').textContent = `RA ${(p.ra || 0).toFixed(2)}° • Dec ${(p.dec || 0).toFixed(2)}° • ${distPc} pc`;
 
         const missing = checkPlanetRequirements(p);
         const reqBanner = document.getElementById('detail-req-banner');
+        const warpBtn = document.getElementById('btn-warp-orbit');
         const landBtn = document.getElementById('btn-initiate-landing');
+
         if (missing.length > 0) {
             reqBanner.classList.remove('hidden');
-            document.getElementById('detail-req-text').textContent = `⚠️ Hardware Qualification Lock: Requires ${missing.join(' + ')}`;
+            document.getElementById('detail-req-text').textContent = `🔒 Hardware Qualification Required: ${missing.join(' + ')}`;
+            warpBtn.classList.add('opacity-50');
             landBtn.classList.add('opacity-50');
         } else {
             reqBanner.classList.add('hidden');
+            warpBtn.classList.remove('opacity-50');
             landBtn.classList.remove('opacity-50');
         }
     }
@@ -3063,55 +3019,112 @@
     function renderUpgradesPanel() {
         document.getElementById('upgrade-xp-val').textContent = STATE.xp;
         document.getElementById('upgrade-cores-val').textContent = STATE.sampleCores;
-        document.getElementById('top-xp-pill').textContent = `${STATE.xp} DATA`;
-
         const grid = document.getElementById('upgrades-grid');
+
         grid.innerHTML = SHIP_UPGRADES.map((u) => {
             const isMax = u.level >= u.maxLevel;
             const xpCost = u.baseCost * u.level;
-            const coreCost = u.coreCost > 0 ? Math.max(1, u.level - 1) : 0;
+            const coreCost = u.coreCost * (u.level >= 2 ? 1 : 0);
             const canAfford = !isMax && STATE.xp >= xpCost && STATE.sampleCores >= coreCost;
 
             return `
-                <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+                <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <span class="text-sm font-extrabold text-white flex items-center gap-1.5">${u.icon} ${u.name}</span>
-                            <span class="font-mono-tech text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Lv.${u.level}/${u.maxLevel}</span>
+                            <span class="text-sm font-extrabold text-white">${u.icon} ${u.name}</span>
+                            <span class="font-mono-tech text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Lv.${u.level}/${u.maxLevel}</span>
                         </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">${u.desc}</p>
+                        <p class="text-xs text-slate-400 leading-relaxed">${u.desc}</p>
                     </div>
-                    <button data-upg-id="${u.id}" ${isMax ? 'disabled' : ''} class="upg-buy-btn w-full py-2 px-3 rounded-xl font-bold text-xs transition ${isMax ? 'bg-slate-800 text-emerald-400' : (canAfford ? 'bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 hover:opacity-95' : 'bg-slate-800 text-slate-400 border border-white/10')}">
-                        ${isMax ? '✅ QUALIFICATION COMPLETE' : `Qualify Lv.${u.level + 1} (${xpCost} DATA${coreCost > 0 ? ` + ${coreCost} Core` : ''})`}
+                    <button data-upgrade-id="${u.id}" ${!canAfford ? 'disabled' : ''} class="upgrade-buy-btn w-full py-2 px-3 rounded-xl font-bold text-xs transition ${isMax ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : canAfford ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 hover:from-amber-300' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                        ${isMax ? '✅ MAX QUALIFICATION' : `Qualify Lv.${u.level + 1} (${xpCost} DATA${coreCost > 0 ? ` + ${coreCost} Core` : ''})`}
                     </button>
                 </div>
             `;
         }).join('');
 
-        document.querySelectorAll('.upg-buy-btn').forEach((btn) => {
+        document.querySelectorAll('.upgrade-buy-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const uid = btn.getAttribute('data-upg-id');
-                const upg = SHIP_UPGRADES.find(item => item.id === uid);
+                const id = btn.getAttribute('data-upgrade-id');
+                const upg = SHIP_UPGRADES.find(item => item.id === id);
                 if (!upg || upg.level >= upg.maxLevel) return;
                 const xpCost = upg.baseCost * upg.level;
-                const coreCost = upg.coreCost > 0 ? Math.max(1, upg.level - 1) : 0;
-                if (STATE.xp < xpCost || STATE.sampleCores < coreCost) {
-                    showToast(`⚠️ Need ${xpCost} Telemetry Data${coreCost > 0 ? ` and ${coreCost} Core Sample(s)` : ''}.`, 'border-rose-400');
-                    return;
+                const coreCost = upg.coreCost * (upg.level >= 2 ? 1 : 0);
+                if (STATE.xp >= xpCost && STATE.sampleCores >= coreCost) {
+                    STATE.xp -= xpCost;
+                    STATE.sampleCores -= coreCost;
+                    upg.level += 1;
+                    spaceAudio.playScanChime(2);
+                    document.getElementById('top-xp-pill').textContent = `${STATE.xp} DATA`;
+                    renderUpgradesPanel();
+                    showToast(`🛠️ ${upg.name} qualified to Level ${upg.level}!`, 'border-amber-400');
                 }
-                STATE.xp -= xpCost;
-                STATE.sampleCores -= coreCost;
-                upg.level += 1;
-                spaceAudio.playScanChime(3);
-                renderUpgradesPanel();
-                if (!document.getElementById('panel-starmap').classList.contains('hidden')) {
-                    renderStarMapCatalog();
-                    updateStarMapDetails(STATE.selectedPlanet);
-                }
-                showToast(`🛠️ Qualified ${upg.name} to Level ${upg.level}!`, 'border-amber-400');
             });
         });
     }
+
+    function updateLivesBadge() {
+        const hearts = '❤️'.repeat(STATE.lives) + '🖤'.repeat(Math.max(0, STATE.maxLives - STATE.lives));
+        const el = document.getElementById('lives-badge');
+        if (el) el.textContent = `${hearts} ${STATE.lives}/${STATE.maxLives} LIVES`;
+    }
+
+    function triggerCrewCasualty(reasonTitle, reasonDetail) {
+        if (STATE.isDeadModalOpen) return;
+        STATE.isDeadModalOpen = true;
+        STATE.lives = Math.max(0, STATE.lives - 1);
+        updateLivesBadge();
+        spaceAudio.playThrusterBurn(0.9);
+
+        const hearts = '❤️'.repeat(STATE.lives) + '🖤'.repeat(Math.max(0, STATE.maxLives - STATE.lives));
+        document.getElementById('casualty-title').textContent = reasonTitle;
+        document.getElementById('casualty-body').textContent = reasonDetail;
+
+        const btn = document.getElementById('btn-casualty-action');
+        if (STATE.lives > 0) {
+            document.getElementById('casualty-emoji').textContent = '💀';
+            document.getElementById('casualty-lives-display').textContent = `Mission Crew Reserve: ${hearts} (${STATE.lives} of ${STATE.maxLives} Lives Remaining)`;
+            btn.textContent = 'Deploy Backup Specialist at Lander';
+        } else {
+            document.getElementById('casualty-emoji').textContent = '🚨';
+            document.getElementById('casualty-lives-display').textContent = 'ALL 3 LIVES EXPENDED • MISSION CAMPAIGN RESET';
+            btn.textContent = 'Restart Campaign from Earth Low Earth Orbit';
+        }
+        document.getElementById('casualty-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-casualty-action').addEventListener('click', () => {
+        document.getElementById('casualty-modal').classList.add('hidden');
+        STATE.isDeadModalOpen = false;
+        STATE.inLiquidTimer = 0;
+
+        if (STATE.lives > 0) {
+            const startY = getTerrainHeight(0, 0, STATE.selectedPlanet);
+            playerPhys.pos.set(0, startY + 1.8, 0);
+            playerPhys.vel.set(0, 0, 0);
+            STATE.suitIntegrity = 100;
+            STATE.suitPower = 100;
+            STATE.jetpackFuel = 100;
+            STATE.flareActive = false;
+            STATE.stormActive = false;
+            showToast(`🧑‍🚀 Backup Specialist deployed (${STATE.lives} lives left). Watch terrain & suit power!`, 'border-amber-400');
+        } else {
+            STATE.lives = STATE.maxLives;
+            STATE.xp = 0;
+            STATE.sampleCores = 0;
+            STATE.completedInstruments.clear();
+            SHIP_UPGRADES.forEach(u => { u.level = 1; });
+            updateLivesBadge();
+            document.getElementById('top-xp-pill').textContent = '0 DATA';
+            STATE.earthVel = 7.66;
+            STATE.earthAlt = 408;
+            document.getElementById('earth-vel-val').textContent = '7.66';
+            document.getElementById('earth-alt-val').textContent = '408';
+            document.getElementById('earth-escape-bar').style.width = '12%';
+            setStage('EARTH_ORBIT');
+            showToast('🌍 All 3 lives lost — Mission restarted from Earth Low Earth Orbit.', 'border-rose-400');
+        }
+    });
 
     function updateSurfaceQuestUI() {
         const p = STATE.selectedPlanet;
@@ -3125,10 +3138,16 @@
             const key = `${p.id}_${inst.id}`;
             const isDone = STATE.completedInstruments.has(key);
             if (isDone) doneCount++;
+
+            const dx = inst.pos[0] - playerPhys.pos.x;
+            const dz = inst.pos[1] - playerPhys.pos.z;
+            const distM = Math.round(Math.hypot(dx, dz));
+            const brgDeg = Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360);
+
             return `
-                <div class="flex items-center gap-2 ${isDone ? 'text-emerald-400 line-through opacity-80' : 'text-slate-200'}">
-                    <span>${isDone ? '✅' : inst.icon}</span>
-                    <span class="truncate">${inst.title}</span>
+                <div class="flex items-center justify-between gap-2 ${isDone ? 'text-emerald-400 line-through opacity-80' : 'text-slate-200'}">
+                    <span class="truncate">${isDone ? '✅' : inst.icon} ${inst.zoneName}</span>
+                    <span class="font-mono-tech text-[10px] text-amber-300 shrink-0">${distM}m • ${brgDeg}°</span>
                 </div>
             `;
         }).join('');
@@ -3485,7 +3504,6 @@
                 showToast(`🛰️ Earth Escape Velocity Achieved! Select a NASA Exoplanet Target.`);
             }
         } else if (STATE.stage === 'TRANSIT') {
-            // Authentic Deep-Space Astrometric Slew (Pitch-black starry sky, zero fictional warp streaks)
             STATE.transitProgress += dt * 0.52;
             const tp = Math.min(1, STATE.transitProgress);
             document.getElementById('transit-progress-bar').style.width = `${Math.round(tp * 100)}%`;
@@ -3556,7 +3574,14 @@
                 }
             }
         } else if (STATE.stage === 'SURFACE') {
+            if (STATE.isDeadModalOpen) {
+                if (composer) composer.render();
+                else renderer.render(scene, camera);
+                return;
+            }
+
             const p = STATE.selectedPlanet;
+            const prof = computePlanetPowerProfile(p);
             const radResist = 1 + (getUpgradeLevel('radArmor') - 1) * 0.35;
             const thermResist = 1 + (getUpgradeLevel('thermal') - 1) * 0.35;
 
@@ -3564,44 +3589,108 @@
                 STATE.shieldActiveTimer = Math.max(0, STATE.shieldActiveTimer - dt);
             }
 
-            if (p.starFlareActivity > 0.5 || p.tier >= 4) {
+            // 1. Database-Driven Planetary Hazards that Drain Suit Power & Integrity
+            if (prof.flareAct > 0.40 || p.tier >= 3) {
                 STATE.flareHazardTimer -= dt;
                 if (STATE.flareHazardTimer <= 0) {
                     STATE.flareActive = !STATE.flareActive;
-                    STATE.flareHazardTimer = STATE.flareActive ? 5.5 : 12.0;
+                    STATE.flareHazardTimer = STATE.flareActive ? 5.5 : 13.0;
                     if (STATE.flareActive) {
                         spaceAudio.playScanChime(3);
-                        showToast('☢️ STELLAR XUV FLARE SURGE! Press [F] for EM Deflector!', 'border-rose-400');
+                        showToast(`☢️ ${p.hostStar.split(' ')[0]} XUV EM SURGE! Battery draining! Press [F] for EM Shield!`, 'border-rose-400');
                     }
                 }
             }
 
+            if (prof.atmo > 0.25) {
+                STATE.stormTimer -= dt;
+                if (STATE.stormTimer <= 0) {
+                    STATE.stormActive = !STATE.stormActive;
+                    STATE.stormTimer = STATE.stormActive ? 6.5 : 15.0;
+                    if (STATE.stormActive) {
+                        showToast(`🌪️ ${Math.round(prof.tempK)} K ATMOSPHERIC SQUALL! Heater/Stabilizer load spiking!`, 'border-amber-400');
+                    }
+                }
+            }
+
+            if (prof.grav > 1.2 || p.lavaGlow > 0.1 || p.tier >= 2) {
+                STATE.quakeTimer -= dt;
+                if (STATE.quakeTimer <= 0) {
+                    STATE.quakeTimer = 14.0 + Math.random() * 8.0;
+                    STATE.quakeShake = 1.6;
+                    spaceAudio.playThrusterBurn(0.7);
+                    showToast('🌋 TIDAL SEISMIC TREMOR! Watch unstable slopes & magma fissures!', 'border-orange-400');
+                }
+            }
+            if (STATE.quakeShake > 0) {
+                STATE.quakeShake = Math.max(0, STATE.quakeShake - dt * 1.4);
+            }
+
+            // Compute Live Suit Power Drain strictly from Planet's NASA Database Parameters
+            let activePowerDrain = prof.baseDrain;
+            if (STATE.stormActive) activePowerDrain += prof.stormDrain;
+            if (STATE.flareActive && STATE.shieldActiveTimer <= 0) activePowerDrain += prof.flareDrain;
+
+            // Recharge Suit Power & Integrity rapidly when standing near the Descent Lander (< 8.5m)
+            const distToLander = Math.hypot(playerPhys.pos.x - landerGroup.position.x, playerPhys.pos.z - landerGroup.position.z);
+            if (distToLander < 8.5) {
+                STATE.suitPower = Math.min(100, STATE.suitPower + 22 * dt);
+                STATE.suitIntegrity = Math.min(100, STATE.suitIntegrity + 14 * dt);
+                document.getElementById('surf-drain-rate').textContent = '🔌 LANDER RTG RECHARGE';
+                document.getElementById('surf-drain-rate').className = 'text-emerald-400 shrink-0';
+            } else {
+                STATE.suitPower = Math.max(0, STATE.suitPower - activePowerDrain * dt);
+                document.getElementById('surf-drain-rate').textContent = `-${activePowerDrain.toFixed(1)}%/s PWR`;
+                document.getElementById('surf-drain-rate').className = activePowerDrain > 2.2 ? 'text-rose-400 shrink-0 font-bold' : 'text-amber-300 shrink-0';
+            }
+
+            // When Suit Power hits 0%, thermal regulation & life support shut down -> rapid fatality
+            if (STATE.suitPower <= 0) {
+                STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - 10.5 * dt);
+            }
+
             const hazardBanner = document.getElementById('surf-hazard-banner');
             const hazardFx = document.getElementById('hazard-fx');
-            if (STATE.flareActive && STATE.shieldActiveTimer <= 0) {
+            const tempK = prof.tempK;
+
+            if (STATE.suitPower <= 0) {
                 hazardBanner.classList.remove('hidden');
+                document.getElementById('surf-hazard-text').textContent = '🪫 BATTERY 0%! LIFE SUPPORT OFFLINE!';
                 hazardFx.classList.remove('hidden');
-                const drain = (3.6 / radResist) * dt;
-                STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - drain);
-            } else if ((p.tempK || 280) > 750 && STATE.shieldActiveTimer <= 0) {
+            } else if (STATE.flareActive && STATE.shieldActiveTimer <= 0) {
                 hazardBanner.classList.remove('hidden');
-                document.getElementById('surf-hazard-text').textContent = `🔥 RADIATIVE HEAT (${p.tempK} K)`;
+                document.getElementById('surf-hazard-text').textContent = '☢️ XUV EM SURGE (DRAINING POWER)!';
+                hazardFx.classList.remove('hidden');
+                const drain = (3.8 / radResist) * dt;
+                STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - drain);
+            } else if (STATE.stormActive) {
+                hazardBanner.classList.remove('hidden');
+                document.getElementById('surf-hazard-text').textContent = `🌪️ ${Math.round(tempK)} K SQUALL (+${prof.stormDrain.toFixed(1)}%/s DRAIN)`;
                 hazardFx.classList.add('hidden');
-                const heatDrain = (1.5 / thermResist) * dt;
+            } else if (tempK > 750 && STATE.shieldActiveTimer <= 0) {
+                hazardBanner.classList.remove('hidden');
+                document.getElementById('surf-hazard-text').textContent = `🔥 RADIATIVE HEAT (${Math.round(tempK)} K)`;
+                hazardFx.classList.add('hidden');
+                const heatDrain = (2.1 / thermResist) * dt;
                 STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - heatDrain);
+            } else if (STATE.suitPower <= 22) {
+                hazardBanner.classList.remove('hidden');
+                document.getElementById('surf-hazard-text').textContent = `🔋 LOW POWER (${prof.primaryReason})! Return to Lander`;
+                hazardFx.classList.add('hidden');
             } else {
                 hazardBanner.classList.add('hidden');
                 hazardFx.classList.add('hidden');
-                STATE.suitIntegrity = Math.min(100, STATE.suitIntegrity + 1.2 * dt);
             }
 
             if (STATE.suitIntegrity <= 0) {
-                showToast('🚨 CRITICAL THERMAL/RADIATION LIMIT! Emergency Ascent Triggered!', 'border-rose-500');
-                setStage('PLANET_ORBIT');
+                triggerCrewCasualty(
+                    STATE.suitPower <= 0 ? `Exosuit Power Depleted (${prof.primaryReason})!` : 'Exosuit Integrity Breach!',
+                    `Database environment on ${p.name} (${p.temp}, ${p.gravity}, ${p.atmosphere}) exhausted exosuit life support.`
+                );
                 return;
             }
 
-            const moveSpeed = 11.0;
+            const moveSpeed = STATE.stormActive ? 8.2 : 12.5;
             const forward = new THREE.Vector3(-Math.sin(playerPhys.yaw), 0, -Math.cos(playerPhys.yaw));
             const right = new THREE.Vector3(Math.cos(playerPhys.yaw), 0, -Math.sin(playerPhys.yaw));
 
@@ -3616,28 +3705,38 @@
                 playerPhys.pos.add(moveVec);
             }
 
-            playerPhys.pos.x = Math.max(-76, Math.min(76, playerPhys.pos.x));
-            playerPhys.pos.z = Math.max(-76, Math.min(76, playerPhys.pos.z));
+            playerPhys.pos.x = Math.max(-225, Math.min(225, playerPhys.pos.x));
+            playerPhys.pos.z = Math.max(-225, Math.min(225, playerPhys.pos.z));
 
             const gravScalar = p.gravNum || parseFloat(p.gravity) || 1.0;
             const planetGrav = 16.5 * gravScalar;
-            const thrusterBoost = 18 + getUpgradeLevel('thrusters') * 7.5;
+            const thrusterBoost = 20 + getUpgradeLevel('thrusters') * 8.0;
 
             if (playerPhys.keys[' '] && STATE.jetpackFuel > 0) {
-                playerPhys.vel.y = Math.min(13, playerPhys.vel.y + (planetGrav + thrusterBoost) * dt);
-                STATE.jetpackFuel = Math.max(0, STATE.jetpackFuel - (22 * Math.max(0.6, gravScalar * 0.75)) * dt);
+                playerPhys.vel.y = Math.min(14.5, playerPhys.vel.y + (planetGrav + thrusterBoost) * dt);
+                STATE.jetpackFuel = Math.max(0, STATE.jetpackFuel - (20 * Math.max(0.6, gravScalar * 0.72)) * dt);
             } else {
                 playerPhys.vel.y -= planetGrav * dt;
                 if (playerPhys.onGround) {
-                    STATE.jetpackFuel = Math.min(100, STATE.jetpackFuel + 28 * dt);
+                    STATE.jetpackFuel = Math.min(100, STATE.jetpackFuel + 30 * dt);
                 }
             }
 
+            const prevVelY = playerPhys.vel.y;
             playerPhys.pos.y += playerPhys.vel.y * dt;
             const terrainY = getTerrainHeight(playerPhys.pos.x, playerPhys.pos.z, STATE.selectedPlanet);
             const eyeHeight = 1.75;
 
             if (playerPhys.pos.y <= terrainY + eyeHeight) {
+                if (!playerPhys.onGround && prevVelY < -14.5) {
+                    const impactDmg = Math.round((Math.abs(prevVelY) - 14.5) * 4.8 * Math.sqrt(gravScalar));
+                    STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - impactDmg);
+                    showToast(`💥 High-G Cliff Impact! -${impactDmg}% Suit Integrity`, 'border-rose-400');
+                    if (STATE.suitIntegrity <= 0) {
+                        triggerCrewCasualty('Fatal High-Gravity Impact!', `Fell into a steep geological basin under ${p.gravity} gravity.`);
+                        return;
+                    }
+                }
                 playerPhys.pos.y = terrainY + eyeHeight;
                 playerPhys.vel.y = 0;
                 playerPhys.onGround = true;
@@ -3645,17 +3744,55 @@
                 playerPhys.onGround = false;
             }
 
-            camera.position.copy(playerPhys.pos);
+            // 2. Lethal Liquid / Silicate Magma Submersion Hazard
+            if (p.hasOcean && terrainY < p.oceanLevel - 0.12 && playerPhys.pos.y - eyeHeight <= p.oceanLevel + 0.1) {
+                STATE.inLiquidTimer += dt;
+                if (p.lavaGlow > 0.3) {
+                    STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - 65 * dt);
+                    STATE.suitPower = Math.max(0, STATE.suitPower - 80 * dt);
+                    hazardBanner.classList.remove('hidden');
+                    document.getElementById('surf-hazard-text').textContent = '🌋 MOLTEN SILICATE MAGMA CONTACT!';
+                    if (STATE.suitIntegrity <= 0) {
+                        triggerCrewCasualty(
+                            'Incinerated in Silicate Magma!',
+                            `Fell into a ${p.temp} molten lava basin on ${p.name}.`
+                        );
+                        return;
+                    }
+                } else {
+                    STATE.suitPower = Math.max(0, STATE.suitPower - 38 * dt);
+                    STATE.suitIntegrity = Math.max(0, STATE.suitIntegrity - 26 * dt);
+                    hazardBanner.classList.remove('hidden');
+                    document.getElementById('surf-hazard-text').textContent = '🌊 LIQUID SUBMERSION! POWER SHORTING!';
+                    if (STATE.suitIntegrity <= 0 || STATE.inLiquidTimer > 3.2) {
+                        triggerCrewCasualty(
+                            'Lost in Alien Ocean Basin!',
+                            `Submersion in liquid on ${p.name} shorted exosuit electronics and flooded life support.`
+                        );
+                        return;
+                    }
+                }
+            } else {
+                STATE.inLiquidTimer = Math.max(0, STATE.inLiquidTimer - dt * 2);
+            }
+
+            const shakeOffset = STATE.quakeShake > 0
+                ? new THREE.Vector3((Math.random() - 0.5) * 0.28 * STATE.quakeShake, (Math.random() - 0.5) * 0.22 * STATE.quakeShake, 0)
+                : new THREE.Vector3();
+
+            camera.position.copy(playerPhys.pos).add(shakeOffset);
             const euler = new THREE.Euler(playerPhys.pitch, playerPhys.yaw, 0, 'YXZ');
             camera.quaternion.setFromEuler(euler);
 
+            document.getElementById('surf-elev-val').textContent = `${terrainY >= 0 ? '+' : ''}${terrainY.toFixed(1)} m`;
             document.getElementById('surf-shield').textContent = `${Math.round(STATE.suitIntegrity)}%`;
+            document.getElementById('surf-power-val').textContent = `${Math.round(STATE.suitPower)}%`;
+            document.getElementById('surf-power-bar').style.width = `${Math.round(STATE.suitPower)}%`;
             document.getElementById('surf-fuel-val').textContent = `${Math.round(STATE.jetpackFuel)}%`;
             document.getElementById('surf-fuel-bar').style.width = `${Math.round(STATE.jetpackFuel)}%`;
 
-            // Subtle mechanical animation on deployed scientific instruments & proximity check
             let closest = null;
-            let closestDist = 6.2;
+            let closestDist = 6.8;
 
             activeInstrumentMeshes.forEach((hw) => {
                 if (hw.userData.animPart) {
@@ -3667,6 +3804,8 @@
                     closest = hw.userData.instrument;
                 }
             });
+
+            updateSurfaceQuestUI();
 
             nearestInstrumentCache = closest;
             const interactBtn = document.getElementById('btn-interact-beacon');
@@ -3699,6 +3838,7 @@
     }
 
     window.onload = function () {
+        updateLivesBadge();
         setStage('EARTH_ORBIT');
         animate();
         fetchLiveNasaExoplanets();
