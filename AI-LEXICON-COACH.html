@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LEXICON // Neural Sleeping Vocabulary Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060913',
+            glass: 'rgba(11, 16, 30, 0.72)',
+            glassLight: 'rgba(20, 29, 52, 0.65)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #060913;
+      color: #f1f5f9;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 0;
+    }
+    .glass-panel {
+      background: rgba(10, 15, 28, 0.74);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(16, 24, 44, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    /* Custom Subtle Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 9, 19, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.38); opacity: 0; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    .mic-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      animation: pulseRing 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    @keyframes shimmerGlow {
+      0%, 100% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.22); }
+      50% { box-shadow: 0 0 42px rgba(245, 158, 11, 0.48); }
+    }
+    .drill-glow {
+      animation: shimmerGlow 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- Full-Viewport 4K-Ready WebGL GLSL Neural Core Canvas -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Main HUD Layout -->
+  <div id="app-hud" class="relative z-10 w-full h-full flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+
+    <!-- TOP BAR: Brand, Rank Progression, Model Waterfall Badge & Controls -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 pointer-events-auto">
+      <!-- Brand + Active State Pill -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-wider text-xs sm:text-sm text-white">LEXICON</span>
+            <span id="state-badge" class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">
+              IDLE
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Passive-to-Active Neural Speech Coach</p>
+        </div>
+      </div>
+
+      <!-- Rank & XP Progression Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-2 flex-1 max-w-md min-w-[210px]">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <div class="flex items-center gap-1.5">
+            <span id="rank-tier-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">TIER I</span>
+            <span id="rank-title" class="font-semibold text-slate-100 truncate">Dormant Listener</span>
+          </div>
+          <span class="font-mono text-[11px] text-cyan-300"><span id="xp-current">0</span> <span class="text-slate-500">/ <span id="xp-next">250</span> XP</span></span>
+        </div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-white/5">
+          <div id="xp-bar-fill" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Model Waterfall Status, TTS Toggle, Vault Drawer, API Settings -->
+      <div class="flex items-center gap-2">
+        <!-- Waterfall Active Model Pill -->
+        <button id="btn-waterfall-info" title="View Active AI Waterfall Routing" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2 flex items-center gap-2 text-left">
+          <span id="model-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <div class="hidden md:block">
+            <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400">Waterfall Route</div>
+            <div id="active-model-label" class="text-xs font-mono text-slate-200 max-w-[140px] truncate">Demo Offline Mode</div>
+          </div>
+        </button>
+
+        <!-- TTS Audio Toggle -->
+        <button id="btn-tts-toggle" title="Toggle AI Voice Output" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-cyan-300" aria-label="Toggle Voice Output">
+          <svg id="icon-tts-on" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+          </svg>
+          <svg id="icon-tts-off" class="w-5 h-5 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+          </svg>
+        </button>
+
+        <!-- Awakened Vault & Stats Button -->
+        <button id="btn-open-vault" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2.5 flex items-center gap-2 text-slate-200">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span class="text-xs font-semibold hidden sm:inline">Vault</span>
+          <span id="vault-count-badge" class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
+        </button>
+
+        <!-- API Key & Settings Button -->
+        <button id="btn-open-settings" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-slate-200" title="API Key & Waterfall Settings" aria-label="Settings">
+          <svg class="w-5 h-5 text-cyan-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CENTER OVERLAY: Minimalist Floating Prompt, Evaluation Card & Mandatory Repetition Drill -->
+    <main class="w-full max-w-4xl mx-auto my-auto flex flex-col items-center justify-center gap-3 pointer-events-none px-1">
+
+      <!-- Toast / Notification Banner -->
+      <div id="toast-banner" class="hidden pointer-events-auto glass-panel border-cyan-400/40 rounded-full px-4 py-1.5 text-xs font-medium text-cyan-200 flex items-center gap-2 transition-all">
+        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        <span id="toast-text">Notification</span>
+      </div>
+
+      <!-- AI Challenge Question Card -->
+      <section id="challenge-card" class="w-full glass-panel rounded-3xl p-4 sm:p-6 pointer-events-auto transition-all duration-500">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
+              AI Discussion Prompt
+            </span>
+            <span id="prompt-topic-tag" class="text-[11px] font-mono text-slate-400">#Cognitive Nuance</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-replay-question" title="Listen to Question Again" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              <span>Speak</span>
+            </button>
+            <button id="btn-new-topic" title="Generate Fresh Question" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>New Prompt</span>
+            </button>
+          </div>
+        </div>
+
+        <h1 id="ai-question-text" class="font-serif text-lg sm:text-2xl text-white leading-snug tracking-tight">
+          "Think about a time when you felt completely exhausted after finishing a difficult project. What made the effort worthwhile?"
+        </h1>
+        <p id="ai-tutor-subtext" class="text-xs sm:text-sm text-slate-300/90 mt-2 hidden"></p>
+      </section>
+
+      <!-- EVALUATION & MANDATORY REPETITION DRILL CARD (Shown after user speaks/submits) -->
+      <section id="evaluation-panel" class="hidden w-full glass-panel rounded-3xl p-4 sm:p-5 pointer-events-auto border-amber-400/30 drill-glow transition-all duration-500 max-h-[46vh] overflow-y-auto">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+          <!-- Left Column: Scores & Sentence Correction (7 cols) -->
+          <div class="md:col-span-7 flex flex-col justify-between gap-3">
+            <!-- Score Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase text-slate-400">Sentence</span>
+                <span id="eval-sentence-score" class="text-sm font-bold font-mono text-cyan-300">84/100</span>
+              </div>
+              <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase text-slate-400">Lexicon Depth</span>
+                <span id="eval-vocab-score" class="text-sm font-bold font-mono text-indigo-300">72/100</span>
+              </div>
+              <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase text-slate-400">Earned</span>
+                <span id="eval-xp-earned" class="text-sm font-bold font-mono text-emerald-400">+45 XP</span>
+              </div>
+            </div>
+
+            <!-- User's Original vs Corrected Sentence -->
+            <div class="glass-card rounded-2xl p-3 space-y-2">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Your Response</span>
+                <p id="eval-user-said" class="text-xs text-slate-300 italic mt-0.5">"I was very tired after working all night, but it was good."</p>
+              </div>
+              <div class="border-t border-white/10 pt-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">Refined Phrasing</span>
+                  <button id="btn-speak-corrected" class="text-[10px] font-mono text-cyan-300 hover:underline">Listen</button>
+                </div>
+                <p id="eval-corrected-sentence" class="text-xs sm:text-sm text-white font-medium mt-0.5">
+                  "I felt utterly depleted after working through the night, yet the outcome was deeply rewarding."
+                </p>
+              </div>
+              <p id="eval-grammar-notes" class="text-[11px] text-slate-400 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Right Column: Sleeping Vocabulary Awakening & Repetition Drill (5 cols) -->
+          <div class="md:col-span-5 glass-card rounded-2xl p-3.5 border border-amber-400/35 bg-gradient-to-b from-amber-500/10 to-slate-900/80 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-semibold">Sleeping Word Upgrade</span>
+                <button id="btn-speak-target" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 text-[10px] font-mono flex items-center gap-1">
+                  <span>🔊 Pronounce</span>
+                </button>
+              </div>
+
+              <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+                <span id="eval-basic-word" class="text-xs line-through text-slate-400 font-mono">very tired</span>
+                <span class="text-slate-500 text-xs">→</span>
+                <span id="eval-target-word" class="text-xl sm:text-2xl font-serif font-bold text-amber-300 tracking-wide">depleted</span>
+              </div>
+              <p id="eval-target-def" class="text-[11px] text-slate-300 mt-1 leading-snug">
+                Drained of energy or resources; far stronger than "tired".
+              </p>
+              <p id="eval-target-example" class="text-[11px] text-amber-200/85 italic mt-1">
+                "After the marathon sprint, my mental reserves were completely depleted."
+              </p>
+            </div>
+
+            <!-- Repetition Drill Status & Action -->
+            <div id="drill-action-box" class="pt-2 border-t border-amber-400/20">
+              <div class="flex items-center justify-between text-[11px] mb-1.5">
+                <span id="drill-instruction" class="font-semibold text-amber-200">🎙️ Speak "<span id="drill-word-inline" class="underline">depleted</span>" aloud to awaken (+30 XP)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-drill-mic" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25">
+                  <span>Speak Word Now</span>
+                </button>
+                <button id="btn-skip-drill" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-mono transition" title="Skip Drill">
+                  Next →
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM DOCK: Live Transcript, Audio Visualizer, Mic Trigger & Text Input Fallback -->
+    <footer class="w-full max-w-3xl mx-auto flex flex-col items-center gap-2.5 pointer-events-auto">
+
+      <!-- Live Speech Transcript Bubble -->
+      <div id="transcript-box" class="w-full glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 transition-all">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span id="mic-status-label" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Ready — Tap Mic to Speak or Type Below</span>
+            <span id="speech-api-warning" class="hidden text-[10px] font-mono text-amber-400">(Browser Speech API unavailable — use text input)</span>
+          </div>
+          <p id="live-transcript-text" class="text-xs sm:text-sm text-slate-200 truncate">
+            Your spoken answer will appear here in real time...
+          </p>
+        </div>
+
+        <!-- Micro Audio Amplitude Bars -->
+        <div id="audio-bars" class="flex items-end gap-1 h-6 px-1">
+          <span class="w-1 bg-cyan-400/60 rounded-full transition-all duration-75" style="height: 20%"></span>
+          <span class="w-1 bg-cyan-400/70 rounded-full transition-all duration-75" style="height: 35%"></span>
+          <span class="w-1 bg-cyan-400/90 rounded-full transition-all duration-75" style="height: 50%"></span>
+          <span class="w-1 bg-cyan-400/70 rounded-full transition-all duration-75" style="height: 30%"></span>
+          <span class="w-1 bg-cyan-400/60 rounded-full transition-all duration-75" style="height: 20%"></span>
+        </div>
+      </div>
+
+      <!-- Primary Action Bar: Mic Button + Text Fallback Input -->
+      <div class="w-full flex items-center gap-2.5">
+        <!-- Primary Microphone Button -->
+        <button id="btn-mic-toggle" class="relative shrink-0 w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking">
+          <svg id="icon-mic" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <svg id="icon-stop" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="2.5" />
+          </svg>
+        </button>
+
+        <!-- Text Fallback / Manual Edit Input -->
+        <form id="text-submit-form" class="flex-1 glass-panel rounded-2xl p-1.5 flex items-center gap-2">
+          <input
+            id="manual-text-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Speak with mic or type your answer / repeat target word here..."
+            class="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+          />
+          <button type="submit" id="btn-send-text" class="shrink-0 px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/30 text-xs font-semibold transition">
+            Send
+          </button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: API KEY & MODEL WATERFALL ROUTING -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl w-full max-w-xl p-5 sm:p-6 border border-white/15 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <h2 class="text-lg font-bold text-white">Gemini API & Model Waterfall Router</h2>
+          <p class="text-xs text-slate-400">Configure dynamic model discovery and automatic rate-limit failover</p>
+        </div>
+        <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- API Key Input -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-200 mb-1.5">Google Gemini API Key</label>
+          <div class="flex gap-2">
+            <input
+              id="input-api-key"
+              type="password"
+              placeholder="AIzaSy..."
+              class="flex-1 rounded-xl bg-slate-950/90 border border-white/15 px-3.5 py-2.5 text-xs sm:text-sm font-mono text-cyan-200 focus:outline-none focus:border-cyan-400"
+            />
+            <button id="btn-save-discover" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-95 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 transition">
+              Discover & Save
+            </button>
+          </div>
+        </div>
+
+        <!-- Storage Persistence Opt-in Toggle -->
+        <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-slate-200">Remember key across browser sessions</div>
+            <div class="text-[11px] text-slate-400">Off by default (stored in <code class="text-cyan-300">sessionStorage</code>). Enable to persist in <code class="text-amber-300">localStorage</code>.</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="toggle-persist-key" class="sr-only peer">
+            <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+          </label>
+        </div>
+
+        <!-- Waterfall Priority Chain Display -->
+        <div class="glass-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-200">Active Model Waterfall Chain</span>
+            <span id="waterfall-discovery-status" class="text-[11px] font-mono text-amber-300">Offline Demo Ready</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-2.5">
+            Queries <code class="text-slate-300">v1beta/models</code> and ranks available Gemini models. If the primary model hits quota/429 or errors, execution cascades automatically down the chain:
+          </p>
+          <div id="waterfall-chain-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Demo Mode & Clear Key Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <button id="btn-use-demo" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition">
+            Use Offline Demo Mode
+          </button>
+          <button id="btn-clear-key" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/30 transition">
+            Clear Saved API Key
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: AWAKENED LEXICON VAULT & RANK ANALYTICS -->
+  <div id="modal-vault" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl p-5 sm:p-6 border border-white/15 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <h2 class="text-lg font-bold text-white">Awakened Lexicon Vault & Rank Metrics</h2>
+          <p class="text-xs text-slate-400">Your sleeping English vocabulary promoted to active spoken mastery</p>
+        </div>
+        <button id="btn-close-vault" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Summary Stats Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4 shrink-0">
+        <div class="glass-card rounded-2xl p-3">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Total XP</div>
+          <div id="stat-total-xp" class="text-lg font-bold font-mono text-cyan-300 mt-0.5">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Words Awakened</div>
+          <div id="stat-words-count" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Avg Sentence</div>
+          <div id="stat-avg-sentence" class="text-lg font-bold font-mono text-indigo-300 mt-0.5">—</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Avg Lexicon</div>
+          <div id="stat-avg-vocab" class="text-lg font-bold font-mono text-amber-300 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Search Filter -->
+      <div class="mb-3 shrink-0">
+        <input
+          id="vault-search-input"
+          type="text"
+          placeholder="Search awakened words or definitions..."
+          class="w-full rounded-xl bg-slate-950/85 border border-white/10 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+        />
+      </div>
+
+      <!-- Awakened Words List -->
+      <div id="vault-words-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Data Persistence Controls: Export, Import, Reset -->
+      <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btn-export-json" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10 transition">
+            Export JSON
+          </button>
+          <label class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10 transition cursor-pointer">
+            Import JSON
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button id="btn-reset-progress" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/25 transition">
+          Reset Progress
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- WEBGL 2 / GLSL RAYMARCHED NEURAL LEXICON CORE & AUDIO/AI ENGINE        -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. RANK TIERS & OFFLINE FALLBACK CURRICULUM
+       * ------------------------------------------------------------------- */
+      const RANK_TIERS = [
+        { tier: 'TIER I', title: 'Dormant Listener', minXp: 0, maxXp: 250, level: 'B1–B2 Accessible' },
+        { tier: 'TIER II', title: 'Word Seeker', minXp: 250, maxXp: 650, level: 'B2 Upper-Intermediate' },
+        { tier: 'TIER III', title: 'Articulate Speaker', minXp: 650, maxXp: 1250, level: 'C1 Advanced Nuance' },
+        { tier: 'TIER IV', title: 'Eloquent Rhetorician', minXp: 1250, maxXp: 2200, level: 'C1+ Precision' },
+        { tier: 'TIER V', title: 'Lexicon Virtuoso', minXp: 2200, maxXp: 3600, level: 'C2 Mastery' },
+        { tier: 'TIER VI', title: 'Sovereign Orator', minXp: 3600, maxXp: 999999, level: 'C2+ Literary & Executive' },
+      ];
+
+      const OFFLINE_PROMPTS = [
+        {
+          topic: '#Energy & Effort',
+          question: 'Think about a time when you felt completely exhausted after finishing a difficult project. What made the effort worthwhile?',
+          fallbackEval: {
+            basicWordUsed: 'very tired / exhausted',
+            targetUpgradeWord: 'depleted',
+            targetDefinition: 'Drained of mental or physical energy and reserves.',
+            exampleUsage: 'After working through the night, my energy was completely depleted, yet the breakthrough felt exhilarating.',
+            grammarNotes: 'Replacing intensifiers like "very" with precise participles elevates clarity and emotional weight.'
+          }
+        },
+        {
+          topic: '#Decision Making',
+          question: 'Describe a difficult choice where both options seemed equally risky. How did you eventually make up your mind?',
+          fallbackEval: {
+            basicWordUsed: 'hard choice / problem',
+            targetUpgradeWord: 'predicament',
+            targetDefinition: 'A difficult, perplexing, or trying situation with no easy escape.',
+            exampleUsage: 'Faced with that financial predicament, I weighed the long-term consequences before committing.',
+            grammarNotes: 'Using "predicament" instead of "hard problem" immediately signals sophisticated analytical framing.'
+          }
+        },
+        {
+          topic: '#Architecture & Spaces',
+          question: 'What is a building, city street, or natural place that left a strong impression on you, and why did it feel special?',
+          fallbackEval: {
+            basicWordUsed: 'very impressive / nice',
+            targetUpgradeWord: 'awe-inspiring',
+            targetDefinition: 'Arousing profound admiration, reverence, or wonder.',
+            exampleUsage: 'The cathedral’s vaulted ceiling was genuinely awe-inspiring in the late afternoon light.',
+            grammarNotes: 'Swap generic adjectives like "nice" or "good" for evocative compound descriptors.'
+          }
+        },
+        {
+          topic: '#Storytelling & Media',
+          question: 'Tell me about a book, film, or conversation that changed how you look at the world.',
+          fallbackEval: {
+            basicWordUsed: 'interesting / convincing',
+            targetUpgradeWord: 'compelling',
+            targetDefinition: 'Evoking intense interest, attention, or admiration in a powerfully irresistible way.',
+            exampleUsage: 'The documentary presented a compelling argument that challenged my previous assumptions.',
+            grammarNotes: '"Compelling" captures persuasive power far better than "very interesting".'
+          }
+        },
+        {
+          topic: '#Reflective Thought',
+          question: 'When you have an hour of complete silence with no phone or distractions, what ideas do you usually think about?',
+          fallbackEval: {
+            basicWordUsed: 'think deeply about',
+            targetUpgradeWord: 'contemplate',
+            targetDefinition: 'To look thoughtfully at or meditate deeply upon an idea for a long time.',
+            exampleUsage: 'During quiet morning walks, I often contemplate where my career will be in five years.',
+            grammarNotes: 'Transitive verbs like "contemplate" eliminate unnecessary prepositions and sharpen syntax.'
+          }
+        }
+      ];
+
+      /* -------------------------------------------------------------------
+       * 2. PERSISTENT USER STATE (localStorage) & API KEY (sessionStorage default)
+       * ------------------------------------------------------------------- */
+      const STORAGE_KEY_PROGRESS = 'lexicon_user_progress_v1';
+      const STORAGE_KEY_API = 'lexicon_gemini_api_key';
+      const STORAGE_KEY_PERSIST_PREF = 'lexicon_persist_key_pref';
+
+      const defaultProgress = {
+        xp: 0,
+        sentenceScores: [],
+        vocabScores: [],
+        awakenedWords: [], // { word, basicWord, definition, example, count, awakenedAt }
+        streak: 0,
+      };
+
+      let userProgress = loadProgress();
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
+          if (!raw) return { ...defaultProgress };
+          const parsed = JSON.parse(raw);
+          return {
+            xp: Number(parsed.xp) || 0,
+            sentenceScores: Array.isArray(parsed.sentenceScores) ? parsed.sentenceScores : [],
+            vocabScores: Array.isArray(parsed.vocabScores) ? parsed.vocabScores : [],
+            awakenedWords: Array.isArray(parsed.awakenedWords) ? parsed.awakenedWords : [],
+            streak: Number(parsed.streak) || 0,
+          };
+        } catch (e) {
+          return { ...defaultProgress };
+        }
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(userProgress));
+        } catch (e) {
+          console.warn('Unable to save progress to localStorage:', e);
+        }
+      }
+
+      function getSavedApiKey() {
+        const persistPref = localStorage.getItem(STORAGE_KEY_PERSIST_PREF) === 'true';
+        if (persistPref) {
+          return localStorage.getItem(STORAGE_KEY_API) || sessionStorage.getItem(STORAGE_KEY_API) || '';
+        }
+        return sessionStorage.getItem(STORAGE_KEY_API) || '';
+      }
+
+      function setSavedApiKey(key, persistAcrossSessions) {
+        localStorage.setItem(STORAGE_KEY_PERSIST_PREF, persistAcrossSessions ? 'true' : 'false');
+        if (persistAcrossSessions) {
+          if (key) localStorage.setItem(STORAGE_KEY_API, key);
+          else localStorage.removeItem(STORAGE_KEY_API);
+          sessionStorage.removeItem(STORAGE_KEY_API);
+        } else {
+          if (key) sessionStorage.setItem(STORAGE_KEY_API, key);
+          else sessionStorage.removeItem(STORAGE_KEY_API);
+          localStorage.removeItem(STORAGE_KEY_API);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. APPLICATION STATE & WATERFALL MODEL ROUTER
+       * ------------------------------------------------------------------- */
+      const appState = {
+        mode: 'idle', // 'idle' | 'listening' | 'analyzing' | 'drill_repeat' | 'level_up'
+        apiKey: getSavedApiKey(),
+        waterfallModels: [], // Ordered list of model IDs e.g. ['gemini-2.5-flash', ...]
+        activeModel: null,
+        ttsEnabled: true,
+        currentPromptIndex: 0,
+        currentQuestion: OFFLINE_PROMPTS[0].question,
+        currentTopic: OFFLINE_PROMPTS[0].topic,
+        pendingDrill: null, // { targetWord, basicWord, definition, example, correctedSentence }
+        conversationHistory: [],
+        isRecording: false,
+        audioLevel: 0.0,
+        targetAudioLevel: 0.0,
+        shockwaveTime: -10.0,
+      };
+
+      // Priority order for Gemini model waterfall
+      const WATERFALL_PRIORITY = [
+        'gemini-2.5-flash',
+        'gemini-2.5-pro',
+        'gemini-2.0-flash',
+        'gemini-2.0-flash-lite',
+        'gemini-1.5-flash',
+        'gemini-1.5-pro'
+      ];
+
+      async function discoverModelsWaterfall(apiKey) {
+        const statusEl = document.getElementById('waterfall-discovery-status');
+        const listEl = document.getElementById('waterfall-chain-list');
+
+        if (!apiKey || !apiKey.trim()) {
+          appState.waterfallModels = [];
+          appState.activeModel = null;
+          updateWaterfallUI('Offline Demo Ready', false);
+          return [];
+        }
+
+        statusEl.textContent = 'Querying v1beta/models...';
+        statusEl.className = 'text-[11px] font-mono text-cyan-300';
+
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey.trim())}`);
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const rawModels = Array.isArray(data.models) ? data.models : [];
+
+          // Filter models supporting generateContent and exclude embedding/tts/imagen/aqa specialized models
+          const compatible = rawModels
+            .filter(m =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent') &&
+              m.name &&
+              m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('tts') &&
+              !m.name.includes('image') &&
+              !m.name.includes('vision')
+            )
+            .map(m => m.name.replace(/^models\//, ''));
+
+          // Sort by WATERFALL_PRIORITY first, then remaining Gemini models
+          const prioritized = [];
+          for (const pref of WATERFALL_PRIORITY) {
+            const matches = compatible.filter(id => id === pref || id.startsWith(pref + '-'));
+            for (const match of matches) {
+              if (!prioritized.includes(match)) prioritized.push(match);
+            }
+          }
+          for (const id of compatible) {
+            if (!prioritized.includes(id)) prioritized.push(id);
+          }
+
+          if (prioritized.length === 0) {
+            throw new Error('No generateContent Gemini models found for this key.');
+          }
+
+          appState.waterfallModels = prioritized;
+          appState.activeModel = prioritized[0];
+          updateWaterfallUI(`${prioritized.length} Models Ready`, true);
+          showToast(`Connected! Waterfall primary: ${prioritized[0]}`);
+          return prioritized;
+        } catch (err) {
+          console.warn('Model discovery failed:', err);
+          appState.waterfallModels = [];
+          appState.activeModel = null;
+          updateWaterfallUI(`Error: ${err.message}`, false);
+          showToast(`API Discovery Failed: ${err.message}`);
+          return [];
+        }
+      }
+
+      function updateWaterfallUI(statusText, isLive) {
+        const statusEl = document.getElementById('waterfall-discovery-status');
+        const listEl = document.getElementById('waterfall-chain-list');
+        const labelEl = document.getElementById('active-model-label');
+        const dotEl = document.getElementById('model-status-dot');
+
+        if (statusEl) {
+          statusEl.textContent = statusText;
+          statusEl.className = `text-[11px] font-mono ${isLive ? 'text-emerald-400' : 'text-amber-300'}`;
+        }
+
+        if (labelEl) {
+          labelEl.textContent = isLive && appState.activeModel ? appState.activeModel : 'Demo Offline Mode';
+        }
+        if (dotEl) {
+          dotEl.className = `w-2 h-2 rounded-full ${isLive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400 animate-pulse'}`;
+        }
+
+        if (listEl) {
+          if (!isLive || appState.waterfallModels.length === 0) {
+            listEl.innerHTML = `
+              <div class="text-[11px] font-mono text-slate-400 bg-slate-900/70 rounded-xl px-3 py-2 border border-white/5">
+                1. Local Heuristic & Curated Lexicon Engine (No API Key Required)
+              </div>`;
+          } else {
+            listEl.innerHTML = appState.waterfallModels.slice(0, 8).map((modelId, idx) => {
+              const isActive = modelId === appState.activeModel;
+              return `
+                <div class="flex items-center justify-between text-[11px] font-mono rounded-xl px-3 py-1.5 border ${isActive ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200' : 'bg-slate-900/60 border-white/5 text-slate-400'}">
+                  <span><strong class="text-slate-300">#${idx + 1}</strong> ${modelId}</span>
+                  <span class="text-[10px] uppercase ${isActive ? 'text-emerald-400' : 'text-slate-500'}">${isActive ? 'ACTIVE' : 'STANDBY'}</span>
+                </div>`;
+            }).join('');
+          }
+        }
+      }
+
+      /**
+       * Executes a Gemini generateContent call traversing the waterfall chain on failure/429.
+       */
+      async function callGeminiWaterfall(userPrompt, systemInstruction) {
+        if (!appState.apiKey || appState.waterfallModels.length === 0) {
+          return null; // Caller will use offline mode
+        }
+
+        const modelsToTry = [...appState.waterfallModels];
+        let lastError = null;
+
+        for (let i = 0; i < modelsToTry.length; i++) {
+          const modelId = modelsToTry[i];
+          appState.activeModel = modelId;
+          updateWaterfallUI(`Active: ${modelId}`, true);
+
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(appState.apiKey)}`;
+            const payload = {
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              generationConfig: {
+                temperature: 0.7,
+                responseMimeType: 'application/json'
+              }
+            };
+
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+              const errJson = await response.json().catch(() => ({}));
+              throw new Error(errJson?.error?.message || `HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty response candidate');
+
+            // Resilient JSON extraction (strip markdown fences if present)
+            const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            return JSON.parse(cleaned);
+          } catch (err) {
+            lastError = err;
+            console.warn(`Waterfall fallback from ${modelId}:`, err.message);
+            // Continue to next model in waterfall
+          }
+        }
+
+        showToast(`All waterfall models failed (${lastError?.message || 'error'}). Falling back locally.`);
+        return null;
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. WEB AUDIO SYNTHESIS (CHIMES) & MICROPHONE ANALYSER
+       * ------------------------------------------------------------------- */
+      let audioCtx = null;
+      let micStream = null;
+      let analyserNode = null;
+      let freqDataArray = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playHarmonicChime(type = 'success') {
+        try {
+          ensureAudioContext();
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime;
+          const freqs = type === 'levelup'
+            ? [523.25, 659.25, 783.99, 1046.50]
+            : type === 'awaken'
+            ? [587.33, 880.00, 1174.66]
+            : [440, 554.37];
+
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.07);
+
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.07 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.65);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.7);
+          });
+        } catch (e) {
+          // Ignore audio errors
+        }
+      }
+
+      async function startMicAnalyser() {
+        try {
+          ensureAudioContext();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const source = audioCtx.createMediaStreamSource(micStream);
+          analyserNode = audioCtx.createAnalyser();
+          analyserNode.fftSize = 64;
+          freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
+          source.connect(analyserNode);
+        } catch (e) {
+          // Graceful fallback to simulated amplitude
+          analyserNode = null;
+        }
+      }
+
+      function stopMicAnalyser() {
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+        }
+        analyserNode = null;
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. TEXT-TO-SPEECH (TTS) & SPEECH-TO-TEXT (STT)
+       * ------------------------------------------------------------------- */
+      function speakText(text) {
+        if (!appState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 0.98;
+          utter.pitch = 1.02;
+          const voices = window.speechSynthesis.getVoices();
+          const preferred = voices.find(v =>
+            v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Daniel') || v.name.includes('Samantha'))
+          ) || voices.find(v => v.lang.startsWith('en'));
+          if (preferred) utter.voice = preferred;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore TTS errors
+        }
+      }
+
+      const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let finalTranscriptBuffer = '';
+
+      if (!SpeechRecognitionClass) {
+        document.getElementById('speech-api-warning').classList.remove('hidden');
+      } else {
+        recognition = new SpeechRecognitionClass();
+        recognition.lang = 'en-US';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+          appState.isRecording = true;
+          finalTranscriptBuffer = '';
+          if (appState.mode !== 'drill_repeat') {
+            setAppMode('listening');
+          }
+          updateMicButtonUI(true);
+          document.getElementById('mic-status-label').textContent = 'Listening... Speak naturally in English';
+          document.getElementById('live-transcript-text').textContent = '...';
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscriptBuffer += transcript + ' ';
+            } else {
+              interim += transcript;
+            }
+          }
+          const combined = (finalTranscriptBuffer + interim).trim();
+          if (combined) {
+            document.getElementById('live-transcript-text').textContent = combined;
+            document.getElementById('manual-text-input').value = combined;
+          }
+        };
+
+        recognition.onerror = (event) => {
+          console.warn('SpeechRecognition error:', event.error);
+          appState.isRecording = false;
+          updateMicButtonUI(false);
+          stopMicAnalyser();
+          if (event.error === 'not-allowed') {
+            showToast('Microphone access blocked. You can type your response below.');
+          }
+          if (appState.mode === 'listening') setAppMode('idle');
+          document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
+        };
+
+        recognition.onend = () => {
+          appState.isRecording = false;
+          updateMicButtonUI(false);
+          stopMicAnalyser();
+          const spoken = (finalTranscriptBuffer || document.getElementById('manual-text-input').value).trim();
+          if (spoken && spoken !== '...') {
+            handleUserInputSubmission(spoken);
+          } else {
+            if (appState.mode === 'listening') setAppMode('idle');
+            document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
+          }
+        };
+      }
+
+      function toggleRecording() {
+        if (!recognition) {
+          showToast('Speech-to-Text unavailable in this browser. Type your response below!');
+          document.getElementById('manual-text-input').focus();
+          return;
+        }
+        if (appState.isRecording) {
+          recognition.stop();
+        } else {
+          window.speechSynthesis?.cancel();
+          startMicAnalyser();
+          try {
+            recognition.start();
+          } catch (e) {
+            // Already started
+          }
+        }
+      }
+
+      function updateMicButtonUI(recording) {
+        const btn = document.getElementById('btn-mic-toggle');
+        const iconMic = document.getElementById('icon-mic');
+        const iconStop = document.getElementById('icon-stop');
+        if (recording) {
+          btn.classList.add('mic-pulse', 'from-rose-500', 'via-amber-500', 'to-orange-500');
+          btn.classList.remove('from-indigo-600', 'via-cyan-500', 'to-teal-400');
+          iconMic.classList.add('hidden');
+          iconStop.classList.remove('hidden');
+        } else {
+          btn.classList.remove('mic-pulse', 'from-rose-500', 'via-amber-500', 'to-orange-500');
+          btn.classList.add('from-indigo-600', 'via-cyan-500', 'to-teal-400');
+          iconMic.classList.remove('hidden');
+          iconStop.classList.add('hidden');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. PEDAGOGICAL ENGINE: CONVERSATION, EVALUATION & REPETITION DRILL
+       * ------------------------------------------------------------------- */
+      function getCurrentRank() {
+        for (let i = RANK_TIERS.length - 1; i >= 0; i--) {
+          if (userProgress.xp >= RANK_TIERS[i].minXp) return RANK_TIERS[i];
+        }
+        return RANK_TIERS[0];
+      }
+
+      function setAppMode(newMode) {
+        appState.mode = newMode;
+        const badge = document.getElementById('state-badge');
+        const styles = {
+          idle: ['IDLE', 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25'],
+          listening: ['LISTENING', 'bg-rose-500/20 text-rose-300 border-rose-400/35'],
+          analyzing: ['ANALYZING', 'bg-indigo-500/20 text-indigo-300 border-indigo-400/35'],
+          drill_repeat: ['DRILL: REPEAT WORD', 'bg-amber-500/20 text-amber-300 border-amber-400/40'],
+          level_up: ['AWAKENED!', 'bg-emerald-500/25 text-emerald-300 border-emerald-400/45'],
+        };
+        const [label, cls] = styles[newMode] || styles.idle;
+        badge.textContent = label;
+        badge.className = `text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border ${cls}`;
+      }
+
+      async function handleUserInputSubmission(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+
+        // If currently in Mandatory Repetition Drill Mode, evaluate spoken pronunciation/match
+        if (appState.mode === 'drill_repeat' && appState.pendingDrill) {
+          evaluateDrillRepetition(cleaned);
+          return;
+        }
+
+        // Otherwise, evaluate the user's conversational response
+        setAppMode('analyzing');
+        document.getElementById('mic-status-label').textContent = 'Neural Core analyzing syntax & sleeping lexicon...';
+
+        const currentRank = getCurrentRank();
+        const awakenedList = userProgress.awakenedWords.slice(-15).map(w => w.word).join(', ');
+
+        const systemInstruction = `You are LEXICON, an elite English communication and "sleeping vocabulary" coach.
+Your goal is to turn the user's passive English vocabulary (words they recognize when reading/listening, but rarely use when speaking) into active spoken vocabulary.
+User's current rank: ${currentRank.tier} - ${currentRank.title} (${currentRank.level}).
+Previously awakened words (avoid repeating these if possible): [${awakenedList || 'none'}].
+
+Analyze the user's spoken response to the discussion question. Return ONLY valid JSON with this exact schema:
+{
+  "sentenceScore": number (0-100, evaluating grammar, natural flow, and clarity),
+  "vocabScore": number (0-100, evaluating lexical richness and precision),
+  "correctedSentence": string (a natural, idiomatic, polished version of their sentence incorporating the targetUpgradeWord),
+  "grammarNotes": string (1-2 concise sentences explaining any grammar fixes or why the upgraded phrasing is stronger),
+  "basicWordUsed": string (a simple/common word or phrase from their answer, or a basic concept they expressed),
+  "targetUpgradeWord": string (a single rich, expressive English word—not overly archaic—that upgrades their basic word/idea),
+  "targetDefinition": string (concise, crystal-clear definition),
+  "exampleUsage": string (a vivid example sentence using targetUpgradeWord),
+  "tutorReply": string (warm, intellectually engaging 1-sentence reaction to their point),
+  "nextTopicTag": string (short hashtag like "#Ambition" or "#Human Behavior"),
+  "nextQuestion": string (an engaging follow-up discussion question tailored to their rank that invites expressive vocabulary)
+}`;
+
+        const prompt = `Discussion Question asked to user: "${appState.currentQuestion}"
+User's spoken answer: "${cleaned}"`;
+
+        let result = await callGeminiWaterfall(prompt, systemInstruction);
+
+        if (!result) {
+          // Offline / Demo Heuristic Fallback Evaluation
+          result = buildOfflineEvaluation(cleaned);
+        }
+
+        // Record Scores & Base XP
+        const sScore = Math.max(20, Math.min(100, Number(result.sentenceScore) || 78));
+        const vScore = Math.max(20, Math.min(100, Number(result.vocabScore) || 70));
+        const earnedXp = Math.round((sScore * 0.25) + (vScore * 0.35));
+
+        userProgress.sentenceScores.push(sScore);
+        userProgress.vocabScores.push(vScore);
+        awardXP(earnedXp);
+        saveProgress();
+        refreshAllStatsUI();
+
+        // Populate Evaluation & Repetition Drill Card
+        document.getElementById('eval-sentence-score').textContent = `${sScore}/100`;
+        document.getElementById('eval-vocab-score').textContent = `${vScore}/100`;
+        document.getElementById('eval-xp-earned').textContent = `+${earnedXp} XP`;
+        document.getElementById('eval-user-said').textContent = `"${cleaned}"`;
+        document.getElementById('eval-corrected-sentence').textContent = `"${result.correctedSentence}"`;
+        document.getElementById('eval-grammar-notes').textContent = result.grammarNotes;
+
+        document.getElementById('eval-basic-word').textContent = result.basicWordUsed;
+        document.getElementById('eval-target-word').textContent = result.targetUpgradeWord;
+        document.getElementById('eval-target-def').textContent = result.targetDefinition;
+        document.getElementById('eval-target-example').textContent = `"${result.exampleUsage}"`;
+        document.getElementById('drill-word-inline').textContent = result.targetUpgradeWord;
+
+        // Store pending drill and next question
+        appState.pendingDrill = {
+          targetWord: result.targetUpgradeWord,
+          basicWord: result.basicWordUsed,
+          definition: result.targetDefinition,
+          example: result.exampleUsage,
+          correctedSentence: result.correctedSentence,
+          tutorReply: result.tutorReply,
+          nextQuestion: result.nextQuestion,
+          nextTopicTag: result.nextTopicTag || '#Dialogue'
+        };
+
+        document.getElementById('evaluation-panel').classList.remove('hidden');
+        document.getElementById('manual-text-input').value = '';
+        document.getElementById('manual-text-input').placeholder = `Say or type "${result.targetUpgradeWord}" to awaken it...`;
+        document.getElementById('mic-status-label').textContent = `Drill Mode: Repeat "${result.targetUpgradeWord}" aloud`;
+
+        setAppMode('drill_repeat');
+        playHarmonicChime('success');
+
+        // Speak feedback & prompt repetition
+        speakText(`${result.tutorReply} Instead of ${result.basicWordUsed}, try using the word: ${result.targetUpgradeWord}. Repeat after me: ${result.targetUpgradeWord}.`);
+      }
+
+      function buildOfflineEvaluation(userText) {
+        const lower = userText.toLowerCase();
+        const wordCount = userText.split(/\s+/).filter(Boolean).length;
+        const currentFallback = OFFLINE_PROMPTS[appState.currentPromptIndex % OFFLINE_PROMPTS.length].fallbackEval;
+
+        // Heuristic mapping if user used common basic words
+        const heuristics = [
+          { match: /\b(very good|really good|great|nice)\b/i, basic: 'good / nice', target: 'compelling', def: 'Evoking strong interest, admiration, or attention.', ex: 'You shared a truly compelling perspective on that experience.' },
+          { match: /\b(very tired|exhausted|sleepy)\b/i, basic: 'very tired', target: 'depleted', def: 'Drained of physical or mental energy reserves.', ex: 'Even when my energy felt completely depleted, the milestone kept me going.' },
+          { match: /\b(big problem|hard|difficult)\b/i, basic: 'hard problem', target: 'predicament', def: 'A difficult, perplexing situation requiring careful judgment.', ex: 'Navigating that predicament taught me how to prioritize under pressure.' },
+          { match: /\b(think about|thinking)\b/i, basic: 'think about', target: 'contemplate', def: 'To examine or reflect upon an idea thoughtfully.', ex: 'I often contemplate how small habits compound over time.' },
+          { match: /\b(very important|big deal)\b/i, basic: 'very important', target: 'pivotal', def: 'Of crucial importance in relation to the development of something.', ex: 'That decision turned out to be a pivotal moment in my growth.' }
+        ];
+
+        const hit = heuristics.find(h => h.match.test(lower));
+        const targetWord = hit ? hit.target : currentFallback.targetUpgradeWord;
+        const basicWord = hit ? hit.basic : currentFallback.basicWordUsed;
+        const def = hit ? hit.def : currentFallback.targetDefinition;
+        const example = hit ? hit.ex : currentFallback.exampleUsage;
+
+        const sentenceScore = Math.min(96, Math.max(62, 65 + wordCount * 2));
+        const vocabScore = Math.min(92, Math.max(58, 60 + (userText.length > 50 ? 18 : 8)));
+
+        const capitalized = userText.charAt(0).toUpperCase() + userText.slice(1).replace(/[.!?]*$/, '.');
+        const nextIdx = (appState.currentPromptIndex + 1) % OFFLINE_PROMPTS.length;
+
+        return {
+          sentenceScore,
+          vocabScore,
+          correctedSentence: `${capitalized} (Upgraded with "${targetWord}": ${example})`,
+          grammarNotes: hit ? currentFallback.grammarNotes : 'Good conversational rhythm! Introducing precise descriptive verbs and adjectives will elevate your spoken presence.',
+          basicWordUsed: basicWord,
+          targetUpgradeWord: targetWord,
+          targetDefinition: def,
+          exampleUsage: example,
+          tutorReply: 'Thoughtful response!',
+          nextTopicTag: OFFLINE_PROMPTS[nextIdx].topic,
+          nextQuestion: OFFLINE_PROMPTS[nextIdx].question
+        };
+      }
+
+      function evaluateDrillRepetition(spokenAttempt) {
+        const drill = appState.pendingDrill;
+        if (!drill) return;
+
+        const target = drill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
+        const attempt = spokenAttempt.toLowerCase().replace(/[^a-z\s-]/g, '');
+
+        // Fuzzy / substring / Levenshtein similarity check
+        const words = attempt.split(/\s+/);
+        const exactOrSub = attempt.includes(target) || words.some(w => levenshtein(w, target) <= Math.max(1, Math.floor(target.length * 0.28)));
+
+        if (exactOrSub) {
+          // SUCCESS! Awaken the word in the Vault
+          const existing = userProgress.awakenedWords.find(w => w.word.toLowerCase() === drill.targetWord.toLowerCase());
+          if (existing) {
+            existing.count += 1;
+            existing.awakenedAt = new Date().toISOString();
+          } else {
+            userProgress.awakenedWords.unshift({
+              word: drill.targetWord,
+              basicWord: drill.basicWord,
+              definition: drill.definition,
+              example: drill.example,
+              count: 1,
+              awakenedAt: new Date().toISOString()
+            });
+          }
+
+          userProgress.streak += 1;
+          awardXP(30);
+          saveProgress();
+          refreshAllStatsUI();
+
+          // Visual Shockwave & Emerald State
+          appState.shockwaveTime = performance.now() * 0.001;
+          setAppMode('level_up');
+          playHarmonicChime('awaken');
+          showToast(`✨ "${drill.targetWord}" Awakened! +30 Mastery XP`);
+          speakText(`Spot on! "${drill.targetWord}" is now active in your lexicon.`);
+
+          // Advance to next challenge question after short celebration
+          setTimeout(() => {
+            advanceToNextQuestion();
+          }, 1800);
+        } else {
+          // Gentle retry nudge
+          showToast(`Almost! Try pronouncing "${drill.targetWord}" clearly.`);
+          speakText(`Not quite. Try saying: ${drill.targetWord}.`);
+          document.getElementById('live-transcript-text').textContent = `Heard "${spokenAttempt}" — try saying "${drill.targetWord}"`;
+        }
+      }
+
+      function advanceToNextQuestion() {
+        const drill = appState.pendingDrill;
+        if (drill && drill.nextQuestion) {
+          appState.currentQuestion = drill.nextQuestion;
+          appState.currentTopic = drill.nextTopicTag || '#Dialogue';
+        } else {
+          appState.currentPromptIndex = (appState.currentPromptIndex + 1) % OFFLINE_PROMPTS.length;
+          appState.currentQuestion = OFFLINE_PROMPTS[appState.currentPromptIndex].question;
+          appState.currentTopic = OFFLINE_PROMPTS[appState.currentPromptIndex].topic;
+        }
+
+        appState.pendingDrill = null;
+        document.getElementById('ai-question-text').textContent = `"${appState.currentQuestion}"`;
+        document.getElementById('prompt-topic-tag').textContent = appState.currentTopic;
+        document.getElementById('evaluation-panel').classList.add('hidden');
+        document.getElementById('manual-text-input').value = '';
+        document.getElementById('manual-text-input').placeholder = 'Speak with mic or type your answer / repeat target word here...';
+        document.getElementById('live-transcript-text').textContent = 'Your spoken answer will appear here in real time...';
+        document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
+
+        setAppMode('idle');
+        speakText(appState.currentQuestion);
+      }
+
+      function awardXP(amount) {
+        const prevRank = getCurrentRank();
+        userProgress.xp += amount;
+        const newRank = getCurrentRank();
+        if (newRank.tier !== prevRank.tier) {
+          playHarmonicChime('levelup');
+          showToast(`🏆 RANK PROMOTION: ${newRank.tier} — ${newRank.title}!`);
+        }
+      }
+
+      function levenshtein(a, b) {
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+        for (let i = 1; i <= b.length; i++) {
+          for (let j = 1; j <= a.length; j++) {
+            const cost = b[i - 1] === a[j - 1] ? 0 : 1;
+            matrix[i][j] = Math.min(
+              matrix[i - 1][j] + 1,
+              matrix[i][j - 1] + 1,
+              matrix[i - 1][j - 1] + cost
+            );
+          }
+        }
+        return matrix[b.length][a.length];
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. UI UPDATES, VAULT RENDERING & EVENT LISTENERS
+       * ------------------------------------------------------------------- */
+      let toastTimeout = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const text = document.getElementById('toast-text');
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3800);
+      }
+
+      function refreshAllStatsUI() {
+        const rank = getCurrentRank();
+        document.getElementById('rank-tier-badge').textContent = rank.tier;
+        document.getElementById('rank-title').textContent = rank.title;
+        document.getElementById('xp-current').textContent = userProgress.xp;
+        document.getElementById('xp-next').textContent = rank.maxXp === 999999 ? 'MAX' : rank.maxXp;
+
+        const pct = rank.maxXp === 999999
+          ? 100
+          : Math.min(100, Math.max(4, ((userProgress.xp - rank.minXp) / (rank.maxXp - rank.minXp)) * 100));
+        document.getElementById('xp-bar-fill').style.width = `${pct}%`;
+
+        document.getElementById('vault-count-badge').textContent = userProgress.awakenedWords.length;
+        document.getElementById('stat-total-xp').textContent = userProgress.xp;
+        document.getElementById('stat-words-count').textContent = userProgress.awakenedWords.length;
+
+        const avgS = userProgress.sentenceScores.length
+          ? Math.round(userProgress.sentenceScores.reduce((a, b) => a + b, 0) / userProgress.sentenceScores.length) + '%'
+          : '—';
+        const avgV = userProgress.vocabScores.length
+          ? Math.round(userProgress.vocabScores.reduce((a, b) => a + b, 0) / userProgress.vocabScores.length) + '%'
+          : '—';
+        document.getElementById('stat-avg-sentence').textContent = avgS;
+        document.getElementById('stat-avg-vocab').textContent = avgV;
+
+        renderVaultList();
+      }
+
+      function renderVaultList(filter = '') {
+        const container = document.getElementById('vault-words-list');
+        const query = filter.trim().toLowerCase();
+        const filtered = userProgress.awakenedWords.filter(item =>
+          !query ||
+          item.word.toLowerCase().includes(query) ||
+          item.definition.toLowerCase().includes(query) ||
+          (item.basicWord && item.basicWord.toLowerCase().includes(query))
+        );
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">
+              ${userProgress.awakenedWords.length === 0
+                ? 'No sleeping words awakened yet. Answer a discussion question and complete your first spoken repetition drill!'
+                : 'No matching words found in your vault.'}
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(item => `
+          <div class="glass-card rounded-2xl p-3.5 flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-serif text-base font-bold text-amber-300">${escapeHtml(item.word)}</span>
+                <span class="text-[11px] font-mono text-slate-500">replaces "${escapeHtml(item.basicWord || 'basic term')}"</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                  Mastered ×${item.count || 1}
+                </span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">${escapeHtml(item.definition)}</p>
+              ${item.example ? `<p class="text-[11px] text-slate-400 italic mt-1">"${escapeHtml(item.example)}"</p>` : ''}
+            </div>
+            <button onclick="window.__speakWord('${escapeHtml(item.word).replace(/'/g, "\\'")}')" class="shrink-0 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-cyan-300 text-xs" title="Pronounce">
+              🔊
+            </button>
+          </div>
+        `).join('');
+      }
+
+      window.__speakWord = (word) => speakText(word);
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Wire up DOM Controls
+      document.getElementById('btn-mic-toggle').addEventListener('click', toggleRecording);
+      document.getElementById('btn-drill-mic').addEventListener('click', toggleRecording);
+      document.getElementById('btn-skip-drill').addEventListener('click', advanceToNextQuestion);
+
+      document.getElementById('text-submit-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('manual-text-input');
+        if (input.value.trim()) {
+          handleUserInputSubmission(input.value);
+        }
+      });
+
+      document.getElementById('btn-replay-question').addEventListener('click', () => {
+        speakText(appState.currentQuestion);
+      });
+
+      document.getElementById('btn-new-topic').addEventListener('click', async () => {
+        if (appState.apiKey && appState.waterfallModels.length > 0) {
+          setAppMode('analyzing');
+          const rank = getCurrentRank();
+          const res = await callGeminiWaterfall(
+            `Generate 1 thought-provoking English conversation question for rank ${rank.tier} (${rank.title}) that encourages expressive vocabulary.`,
+            'Return JSON: {"topicTag": "#Topic", "question": "Your question here"}'
+          );
+          if (res && res.question) {
+            appState.currentQuestion = res.question;
+            appState.currentTopic = res.topicTag || '#Dialogue';
+            document.getElementById('ai-question-text').textContent = `"${appState.currentQuestion}"`;
+            document.getElementById('prompt-topic-tag').textContent = appState.currentTopic;
+            document.getElementById('evaluation-panel').classList.add('hidden');
+            setAppMode('idle');
+            speakText(appState.currentQuestion);
+            return;
+          }
+        }
+        advanceToNextQuestion();
+      });
+
+      document.getElementById('btn-speak-target').addEventListener('click', () => {
+        if (appState.pendingDrill) speakText(appState.pendingDrill.targetWord);
+      });
+
+      document.getElementById('btn-speak-corrected').addEventListener('click', () => {
+        if (appState.pendingDrill) speakText(appState.pendingDrill.correctedSentence);
+      });
+
+      document.getElementById('btn-tts-toggle').addEventListener('click', () => {
+        appState.ttsEnabled = !appState.ttsEnabled;
+        document.getElementById('icon-tts-on').classList.toggle('hidden', !appState.ttsEnabled);
+        document.getElementById('icon-tts-off').classList.toggle('hidden', appState.ttsEnabled);
+        if (!appState.ttsEnabled) window.speechSynthesis?.cancel();
+        showToast(appState.ttsEnabled ? 'AI Voice Output Enabled' : 'AI Voice Output Muted');
+      });
+
+      // Settings Modal Controls
+      const modalSettings = document.getElementById('modal-settings');
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('input-api-key').value = appState.apiKey;
+        document.getElementById('toggle-persist-key').checked = localStorage.getItem(STORAGE_KEY_PERSIST_PREF) === 'true';
+        modalSettings.classList.remove('hidden');
+      });
+      document.getElementById('btn-waterfall-info').addEventListener('click', () => {
+        document.getElementById('input-api-key').value = appState.apiKey;
+        document.getElementById('toggle-persist-key').checked = localStorage.getItem(STORAGE_KEY_PERSIST_PREF) === 'true';
+        modalSettings.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => modalSettings.classList.add('hidden'));
+
+      document.getElementById('btn-save-discover').addEventListener('click', async () => {
+        const key = document.getElementById('input-api-key').value.trim();
+        const persist = document.getElementById('toggle-persist-key').checked;
+        appState.apiKey = key;
+        setSavedApiKey(key, persist);
+        await discoverModelsWaterfall(key);
+      });
+
+      document.getElementById('btn-use-demo').addEventListener('click', () => {
+        appState.apiKey = '';
+        appState.waterfallModels = [];
+        appState.activeModel = null;
+        updateWaterfallUI('Offline Demo Ready', false);
+        modalSettings.classList.add('hidden');
+        showToast('Switched to Offline Demo Mode');
+      });
+
+      document.getElementById('btn-clear-key').addEventListener('click', () => {
+        appState.apiKey = '';
+        appState.waterfallModels = [];
+        appState.activeModel = null;
+        setSavedApiKey('', false);
+        document.getElementById('input-api-key').value = '';
+        updateWaterfallUI('Offline Demo Ready', false);
+        showToast('API Key Cleared');
+      });
+
+      // Vault Modal Controls
+      const modalVault = document.getElementById('modal-vault');
+      document.getElementById('btn-open-vault').addEventListener('click', () => {
+        refreshAllStatsUI();
+        modalVault.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-vault').addEventListener('click', () => modalVault.classList.add('hidden'));
+      document.getElementById('vault-search-input').addEventListener('input', (e) => renderVaultList(e.target.value));
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(userProgress, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lexicon-progress-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            userProgress = {
+              xp: Number(imported.xp) || 0,
+              sentenceScores: Array.isArray(imported.sentenceScores) ? imported.sentenceScores : [],
+              vocabScores: Array.isArray(imported.vocabScores) ? imported.vocabScores : [],
+              awakenedWords: Array.isArray(imported.awakenedWords) ? imported.awakenedWords : [],
+              streak: Number(imported.streak) || 0,
+            };
+            saveProgress();
+            refreshAllStatsUI();
+            showToast('Lexicon progress imported successfully!');
+          } catch (err) {
+            showToast('Invalid JSON backup file.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        userProgress = { ...defaultProgress, sentenceScores: [], vocabScores: [], awakenedWords: [] };
+        saveProgress();
+        refreshAllStatsUI();
+        showToast('Progress and Vault reset to Tier I.');
+      });
+
+      /* -------------------------------------------------------------------
+       * 8. HYPERREALISTIC 4K-READY WEBGL + GLSL RAYMARCHED NEURAL CORE SHADER
+       * ------------------------------------------------------------------- */
+      const canvas = document.getElementById('gl-canvas');
+      const gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'high-performance' });
+
+      const VERTEX_SHADER_SRC = `
+        attribute vec2 a_position;
+        void main() {
+          gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+      `;
+
+      const FRAGMENT_SHADER_SRC = `
+        precision highp float;
+
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform float u_audio;
+        uniform float u_shockwave;
+        uniform vec3 u_colorPrimary;
+        uniform vec3 u_colorSecondary;
+        uniform vec3 u_colorAccent;
+        uniform float u_turbulence;
+
+        // Smooth 3D hash & value noise for organic synaptic displacement
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z
+          );
+        }
+
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = p * 2.03 + vec3(0.17, -0.23, 0.31);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        mat2 rot2(float a) {
+          float s = sin(a), c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        // Signed Distance Function of the Lexicon Neural Core + Orbiting Synaptic Rings
+        float mapScene(vec3 p) {
+          vec3 q = p;
+          q.xz *= rot2(u_time * 0.22);
+          q.xy *= rot2(u_time * 0.14);
+
+          float disp = fbm(q * 2.1 + vec3(0.0, u_time * 0.45, 0.0));
+          float harmonic = sin(q.x * 5.0 + u_time * 2.0) * sin(q.y * 5.0 - u_time * 1.6) * sin(q.z * 5.0);
+          float pulse = 1.0 + u_audio * 0.26 + sin(u_time * 1.4) * 0.025;
+
+          float core = length(q) - (0.92 * pulse) + (disp - 0.5) * (0.28 * u_turbulence) + harmonic * (0.045 * u_turbulence);
+
+          // Tilted Orbital Lexicon Ring
+          vec3 r1 = p;
+          r1.xy *= rot2(0.55 + sin(u_time * 0.2) * 0.1);
+          r1.xz *= rot2(u_time * 0.35);
+          vec2 torus1 = vec2(length(r1.xz) - (1.58 + u_audio * 0.18), r1.y);
+          float ring1 = length(torus1) - 0.016;
+
+          return min(core, ring1);
+        }
+
+        vec3 calcNormal(vec3 p) {
+          vec2 e = vec2(0.0025, 0.0);
+          return normalize(vec3(
+            mapScene(p + e.xyy) - mapScene(p - e.xyy),
+            mapScene(p + e.yxy) - mapScene(p - e.yxy),
+            mapScene(p + e.yyx) - mapScene(p - e.yyx)
+          ));
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+
+          // Deep obsidian backdrop with subtle radial nebula vignette
+          vec3 bg = mix(vec3(0.022, 0.033, 0.072), vec3(0.05, 0.08, 0.16), smoothstep(1.2, 0.0, length(uv)));
+          bg += u_colorPrimary * 0.06 * exp(-length(uv) * 2.2);
+
+          // Camera setup
+          vec3 ro = vec3(0.0, 0.12, 3.65);
+          vec3 rd = normalize(vec3(uv, -1.35));
+
+          // Volumetric Raymarching
+          float t = 0.0;
+          float glow = 0.0;
+          bool hit = false;
+          vec3 pos = ro;
+
+          for (int i = 0; i < 64; i++) {
+            pos = ro + rd * t;
+            float d = mapScene(pos);
+            glow += exp(-abs(d) * 6.5) * 0.028;
+            if (d < 0.002) {
+              hit = true;
+              break;
+            }
+            if (t > 6.5) break;
+            t += d * 0.82;
+          }
+
+          vec3 col = bg;
+
+          if (hit) {
+            vec3 n = calcNormal(pos);
+            vec3 viewDir = normalize(ro - pos);
+            vec3 lightDir1 = normalize(vec3(2.2, 2.8, 2.5));
+            vec3 lightDir2 = normalize(vec3(-2.5, -1.6, 1.5));
+
+            float diff1 = max(dot(n, lightDir1), 0.0);
+            float diff2 = max(dot(n, lightDir2), 0.0);
+            float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.2);
+
+            // Specular highlight
+            vec3 halfVec = normalize(lightDir1 + viewDir);
+            float spec = pow(max(dot(n, halfVec), 0.0), 48.0);
+
+            // Subsurface synaptic veins
+            float veins = smoothstep(0.46, 0.62, fbm(pos * 4.2 + u_time * 0.35));
+            vec3 baseMat = mix(u_colorSecondary * 0.35, u_colorPrimary * 0.85, diff1);
+            baseMat += u_colorAccent * veins * (0.65 + u_audio * 1.4);
+            baseMat += u_colorSecondary * diff2 * 0.35;
+
+            col = baseMat + fresnel * mix(u_colorPrimary, u_colorAccent, 0.65) * 1.35 + vec3(1.0) * spec * 0.55;
+          }
+
+          // Volumetric aura glow
+          col += glow * mix(u_colorPrimary, u_colorAccent, 0.45) * (0.85 + u_audio * 1.1);
+
+          // Lexical Stardust Particles
+          for (int i = 0; i < 18; i++) {
+            float fi = float(i);
+            float angle = u_time * (0.18 + fract(fi * 0.37) * 0.25) + fi * 1.7;
+            float radius = 0.72 + fract(fi * 0.61) * 0.85;
+            vec2 pPos = vec2(cos(angle) * radius * 1.35, sin(angle * 1.2 + fi) * radius * 0.75);
+            float pDist = length(uv - pPos);
+            float pSize = 0.003 + 0.002 * sin(u_time * 3.0 + fi);
+            col += mix(u_colorPrimary, u_colorAccent, fract(fi * 0.43)) * smoothstep(pSize * 6.0, 0.0, pDist) * 0.45;
+          }
+
+          // Awakening Shockwave Ring on Word Mastery
+          if (u_shockwave > 0.0 && u_shockwave < 1.8) {
+            float waveR = u_shockwave * 1.15;
+            float waveBand = exp(-abs(length(uv) - waveR) * 26.0) * (1.0 - u_shockwave / 1.8);
+            col += vec3(0.25, 0.98, 0.68) * waveBand * 1.4;
+          }
+
+          // Filmic ACES-inspired tone mapping & gamma correction
+          col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+          col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      let program = null;
+      let uniforms = {};
+
+      function initWebGL() {
+        if (!gl) return;
+        const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+        const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+        if (!vs || !fs) return;
+
+        program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          console.error('WebGL Program Link Error:', gl.getProgramInfoLog(program));
+          return;
+        }
+
+        gl.useProgram(program);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+          -1, -1,  1, -1, -1,  1,
+          -1,  1,  1, -1,  1,  1
+        ]), gl.STATIC_DRAW);
+
+        const posLoc = gl.getAttribLocation(program, 'a_position');
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        uniforms = {
+          resolution: gl.getUniformLocation(program, 'u_resolution'),
+          time: gl.getUniformLocation(program, 'u_time'),
+          audio: gl.getUniformLocation(program, 'u_audio'),
+          shockwave: gl.getUniformLocation(program, 'u_shockwave'),
+          colorPrimary: gl.getUniformLocation(program, 'u_colorPrimary'),
+          colorSecondary: gl.getUniformLocation(program, 'u_colorSecondary'),
+          colorAccent: gl.getUniformLocation(program, 'u_colorAccent'),
+          turbulence: gl.getUniformLocation(program, 'u_turbulence'),
+        };
+      }
+
+      function compileShader(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('Shader Compile Error:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function resizeCanvas() {
+        if (!gl) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.0); // Clamped cleanly for 4K crispness & smooth FPS
+        const w = Math.floor(window.innerWidth * dpr);
+        const h = Math.floor(window.innerHeight * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Smoothly interpolated shader state
+      const shaderCurrent = {
+        primary: [0.14, 0.72, 0.96],
+        secondary: [0.35, 0.25, 0.92],
+        accent: [0.22, 0.90, 0.85],
+        turbulence: 1.0,
+      };
+
+      const STATE_PALETTES = {
+        idle: {
+          primary: [0.14, 0.72, 0.96],   // Bioluminescent Cyan
+          secondary: [0.32, 0.22, 0.88], // Deep Indigo
+          accent: [0.20, 0.88, 0.82],
+          turbulence: 0.95
+        },
+        listening: {
+          primary: [0.96, 0.28, 0.45],   // Vibrant Crimson/Coral Pulse
+          secondary: [0.55, 0.16, 0.85],
+          accent: [0.98, 0.62, 0.25],
+          turbulence: 1.65
+        },
+        analyzing: {
+          primary: [0.48, 0.35, 0.98],   // Electric Violet
+          secondary: [0.12, 0.55, 0.95],
+          accent: [0.75, 0.45, 1.0],
+          turbulence: 1.85
+        },
+        drill_repeat: {
+          primary: [0.96, 0.68, 0.14],   // Warm Amber / Gold Challenge
+          secondary: [0.85, 0.35, 0.12],
+          accent: [1.0, 0.86, 0.35],
+          turbulence: 1.25
+        },
+        level_up: {
+          primary: [0.12, 0.92, 0.58],   // Emerald Mastery
+          secondary: [0.08, 0.65, 0.75],
+          accent: [0.45, 1.0, 0.72],
+          turbulence: 1.15
+        }
+      };
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      const audioBarEls = document.querySelectorAll('#audio-bars span');
+
+      function renderLoop(nowMs) {
+        const t = nowMs * 0.001;
+
+        // Sample real microphone amplitude or procedural fallback
+        if (analyserNode && freqDataArray && appState.isRecording) {
+          analyserNode.getByteFrequencyData(freqDataArray);
+          let sum = 0;
+          for (let i = 0; i < freqDataArray.length; i++) sum += freqDataArray[i];
+          appState.targetAudioLevel = Math.min(1.0, (sum / freqDataArray.length) / 110.0);
+        } else if (appState.isRecording) {
+          appState.targetAudioLevel = 0.35 + 0.35 * Math.sin(t * 9.0) * Math.cos(t * 5.3);
+        } else {
+          appState.targetAudioLevel = 0.05 + 0.04 * Math.sin(t * 1.8);
+        }
+
+        appState.audioLevel = lerp(appState.audioLevel, appState.targetAudioLevel, 0.16);
+
+        // Update mini HUD audio bars
+        for (let i = 0; i < audioBarEls.length; i++) {
+          const wave = Math.abs(Math.sin(t * 6.5 + i * 1.1));
+          const pct = Math.max(16, Math.min(100, (appState.audioLevel * 140 * wave) + 15));
+          audioBarEls[i].style.height = `${pct}%`;
+        }
+
+        // Interpolate shader palette toward active conversation mode
+        const targetPal = STATE_PALETTES[appState.mode] || STATE_PALETTES.idle;
+        for (let c = 0; c < 3; c++) {
+          shaderCurrent.primary[c] = lerp(shaderCurrent.primary[c], targetPal.primary[c], 0.05);
+          shaderCurrent.secondary[c] = lerp(shaderCurrent.secondary[c], targetPal.secondary[c], 0.05);
+          shaderCurrent.accent[c] = lerp(shaderCurrent.accent[c], targetPal.accent[c], 0.05);
+        }
+        shaderCurrent.turbulence = lerp(shaderCurrent.turbulence, targetPal.turbulence, 0.05);
+
+        if (gl && program) {
+          gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+          gl.uniform1f(uniforms.time, t);
+          gl.uniform1f(uniforms.audio, appState.audioLevel);
+          gl.uniform1f(uniforms.shockwave, t - appState.shockwaveTime);
+          gl.uniform3fv(uniforms.colorPrimary, shaderCurrent.primary);
+          gl.uniform3fv(uniforms.colorSecondary, shaderCurrent.secondary);
+          gl.uniform3fv(uniforms.colorAccent, shaderCurrent.accent);
+          gl.uniform1f(uniforms.turbulence, shaderCurrent.turbulence);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. INITIALIZATION ON WINDOW LOAD
+       * ------------------------------------------------------------------- */
+      window.addEventListener('load', async () => {
+        initWebGL();
+        resizeCanvas();
+        refreshAllStatsUI();
+
+        if (appState.apiKey) {
+          await discoverModelsWaterfall(appState.apiKey);
+        } else {
+          updateWaterfallUI('Offline Demo Ready', false);
+        }
+
+        requestAnimationFrame(renderLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
