@@ -451,17 +451,17 @@
         </div>
         <!-- Live Pre-Flight Model Waterfall Status Strip -->
         <div id="waterfall-preflight-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-          <div id="wf-pill-gemini-3-flash-preview" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
-            <span class="truncate">3-flash-preview</span><span>⏳</span>
-          </div>
-          <div id="wf-pill-gemini-2.5-flash" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
+          <div id="wf-pill-0" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
             <span class="truncate">2.5-flash</span><span>⏳</span>
           </div>
-          <div id="wf-pill-gemini-2.0-flash" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
+          <div id="wf-pill-1" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
+            <span class="truncate">3-flash-preview</span><span>⏳</span>
+          </div>
+          <div id="wf-pill-2" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
             <span class="truncate">2.0-flash</span><span>⏳</span>
           </div>
-          <div id="wf-pill-gemini-flash-latest" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
-            <span class="truncate">flash-latest</span><span>⏳</span>
+          <div id="wf-pill-3" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
+            <span class="truncate">2.5-flash-lite</span><span>⏳</span>
           </div>
         </div>
         <div class="text-[10px] text-slate-400 leading-snug space-y-1">
@@ -1483,15 +1483,87 @@
       showToast('🗑️ Stored API Key removed.');
     }
 
-    const WATERFALL_MODELS = [
-      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview', useSearch: true },
+    let WATERFALL_MODELS = [
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', useSearch: true },
+      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview', useSearch: true },
       { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', useSearch: false },
-      { id: 'gemini-flash-latest', label: 'Gemini Flash Latest', useSearch: false }
+      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite', useSearch: false }
     ];
+    let activeWorkingModelId = null;
+
+    function renderWaterfallBar() {
+      const bar = document.getElementById('waterfall-preflight-bar');
+      if (!bar) return;
+      bar.innerHTML = WATERFALL_MODELS.slice(0, 4).map((m, idx) => {
+        const shortName = m.id.replace('gemini-', '');
+        return `
+          <div id="wf-pill-${idx}" data-model-id="${m.id}" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-bold text-slate-400 flex items-center justify-between">
+            <span class="truncate">${shortName}</span><span>⏳</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function discoverAvailableGeminiModels(apiKey) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
+        const resp = await fetch(url);
+        if (!resp.ok) return WATERFALL_MODELS;
+        const data = await resp.json();
+        const rawModels = Array.isArray(data.models) ? data.models : [];
+
+        // Filter to valid text/multimodal generateContent models (exclude tts, image, embedding, aqa)
+        const candidates = rawModels
+          .filter(m =>
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent') &&
+            m.name &&
+            m.name.includes('gemini') &&
+            !m.name.includes('tts') &&
+            !m.name.includes('image') &&
+            !m.name.includes('embedding') &&
+            !m.name.includes('vision')
+          )
+          .map(m => m.name.replace(/^models\//, ''));
+
+        if (!candidates.length) return WATERFALL_MODELS;
+
+        // Rank models from fastest/newest flagship down to reliable fallbacks
+        const priorityOrder = [
+          'gemini-2.5-flash',
+          'gemini-3-flash-preview',
+          'gemini-2.5-pro',
+          'gemini-2.0-flash',
+          'gemini-2.5-flash-lite',
+          'gemini-2.0-flash-lite',
+          'gemini-flash-latest'
+        ];
+
+        const ordered = [];
+        priorityOrder.forEach(pId => {
+          const found = candidates.find(c => c === pId || c.startsWith(pId + '-'));
+          if (found && !ordered.includes(found)) ordered.push(found);
+        });
+        candidates.forEach(c => {
+          if (!ordered.includes(c)) ordered.push(c);
+        });
+
+        WATERFALL_MODELS = ordered.slice(0, 6).map(id => ({
+          id,
+          label: id.replace(/^gemini-/, 'Gemini ').replace(/-/g, ' '),
+          useSearch: id.includes('2.5') || id.includes('3-')
+        }));
+        renderWaterfallBar();
+        window.__pushDiag('OK', `Model Discovery API found ${candidates.length} Gemini models; waterfall set to: ${WATERFALL_MODELS.map(m => m.id).join(' → ')}`);
+      } catch (e) {
+        window.__pushDiag('WARN', `Model Discovery fallback: ${e.message}`);
+      }
+      return WATERFALL_MODELS;
+    }
 
     function setWaterfallPillState(modelId, state, detail = '') {
-      const pill = document.getElementById(`wf-pill-${modelId}`);
+      const idx = WATERFALL_MODELS.findIndex(m => m.id === modelId);
+      const pill = document.getElementById(`wf-pill-${idx}`);
       if (!pill) return;
       const shortName = modelId.replace('gemini-', '');
       if (state === 'testing') {
@@ -1500,6 +1572,7 @@
       } else if (state === 'ok') {
         pill.className = 'px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-300 flex items-center justify-between';
         pill.innerHTML = `<span class="truncate">${shortName}</span><span>✅</span>`;
+        activeWorkingModelId = modelId;
         updateHubModelBadge(shortName, true);
       } else if (state === 'fail') {
         pill.className = 'px-2 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-[10px] font-bold text-rose-300 flex items-center justify-between';
@@ -1527,46 +1600,92 @@
       }
     }
 
-    async function runSilentStartupModelCheck() {
-      const apiKey = getStoredGeminiKey().key || "";
-      for (const m of WATERFALL_MODELS) {
+    async function callGeminiWithWaterfall(apiKey, userPrompt, systemPrompt, allowSearch = true) {
+      if (!WATERFALL_MODELS.length) await discoverAvailableGeminiModels(apiKey);
+
+      // Prioritize already-verified working model at the top of the waterfall
+      const orderedModels = activeWorkingModelId
+        ? [
+            ...WATERFALL_MODELS.filter(m => m.id === activeWorkingModelId),
+            ...WATERFALL_MODELS.filter(m => m.id !== activeWorkingModelId)
+          ]
+        : WATERFALL_MODELS;
+
+      for (const m of orderedModels) {
         setWaterfallPillState(m.id, 'testing');
-        try {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: 'OK' }] }],
-              generationConfig: { maxOutputTokens: 4 }
-            })
-          });
-          if (resp.ok) {
-            setWaterfallPillState(m.id, 'ok');
-            return;
-          } else {
-            const errJson = await resp.json().catch(() => ({}));
-            setWaterfallPillState(m.id, 'fail', errJson?.error?.message || `HTTP ${resp.status}`);
+        const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent${keyParam}`;
+
+        // Try with Google Search grounding first if supported, then retry cleanly without tools if rejected
+        const searchPasses = (allowSearch && m.useSearch) ? [true, false] : [false];
+
+        for (const useTools of searchPasses) {
+          const payload = {
+            contents: [{ parts: [{ text: userPrompt }] }]
+          };
+          if (systemPrompt) {
+            payload.systemInstruction = { parts: [{ text: systemPrompt }] };
           }
-        } catch (err) {
-          setWaterfallPillState(m.id, 'fail', err.message);
+          if (useTools) {
+            payload.tools = [{ google_search: {} }];
+          }
+
+          try {
+            const resp = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!resp.ok) {
+              const errJson = await resp.json().catch(() => ({}));
+              const reason = errJson?.error?.message || `HTTP ${resp.status}`;
+              if (useTools) continue; // Retry same model without search grounding
+              setWaterfallPillState(m.id, 'fail', reason);
+              break;
+            }
+
+            const data = await resp.json();
+            const cand = data?.candidates?.[0];
+            const text = cand?.content?.parts?.map(p => p.text || '').join('').trim();
+            if (text) {
+              setWaterfallPillState(m.id, 'ok');
+              return { text, model: m, candidate: cand, grounded: useTools };
+            }
+          } catch (err) {
+            setWaterfallPillState(m.id, 'fail', err.message);
+            break;
+          }
         }
       }
       updateHubModelBadge('', false);
+      return null;
+    }
+
+    async function runSilentStartupModelCheck() {
+      const apiKey = getStoredGeminiKey().key || "";
+      await discoverAvailableGeminiModels(apiKey);
+      const res = await callGeminiWithWaterfall(apiKey, 'Reply OK', null, false);
+      if (res) {
+        window.__pushDiag('OK', `Active Waterfall Model verified: ${res.model.id}`);
+      }
     }
 
     async function testGeminiWaterfall() {
       const bodyEl = document.getElementById('ai-coach-body');
       const apiKey = getStoredGeminiKey().key || "";
-      bodyEl.innerHTML = `<div class="text-sky-300 font-bold">⚡ Running pre-flight check across all 4 Gemini models...</div>`;
+      bodyEl.innerHTML = `<div class="text-sky-300 font-bold">⚡ Discovering live Gemini models via /v1beta/models &amp; testing waterfall...</div>`;
 
+      await discoverAvailableGeminiModels(apiKey);
       let firstWorking = null;
       const results = [];
 
       for (const m of WATERFALL_MODELS) {
         setWaterfallPillState(m.id, 'testing');
         const t0 = performance.now();
+        const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '';
         try {
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${apiKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent${keyParam}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1578,7 +1697,7 @@
           if (resp.ok) {
             setWaterfallPillState(m.id, 'ok');
             if (!firstWorking) firstWorking = m.label;
-            results.push(`<div class="text-emerald-300 font-semibold">✅ <strong>${m.label}</strong> — Online &amp; Ready (${ms}ms)</div>`);
+            results.push(`<div class="text-emerald-300 font-semibold">✅ <strong>${m.label}</strong> (<code>${m.id}</code>) — Online &amp; Ready (${ms}ms)</div>`);
           } else {
             const errJson = await resp.json().catch(() => ({}));
             const reason = errJson?.error?.message || `HTTP ${resp.status}`;
@@ -1618,67 +1737,26 @@
       srcEl.innerHTML = '';
 
       const userQuery = `Provide a concise, sharp 3-bullet water polo tactical scouting report for ${home.name} (${divLabel}, World Rank #${home.rank}, playing ${home.tactic}) facing ${away.name} (${divLabel}, World Rank #${away.rank}, playing ${away.tactic}) in a World Aquatics Championship match. Include real-world national water polo strengths, 2-meter center-forward strategy, and 6-on-5 man-up advice.`;
+      const sysPrompt = "You are Waterball AI, an elite Olympic water polo analyst and tactical coach. Keep advice sharp, accurate, and formatted cleanly in HTML bullet points.";
       const apiKey = getStoredGeminiKey().key || "";
 
-      for (const m of WATERFALL_MODELS) {
-        setWaterfallPillState(m.id, 'testing');
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${apiKey}`;
-        const payload = {
-          contents: [{ parts: [{ text: userQuery }] }],
-          systemInstruction: {
-            parts: [{ text: "You are Waterball AI, an elite Olympic water polo analyst and tactical coach. Keep advice sharp, accurate, and formatted cleanly in HTML bullet points." }]
-          }
-        };
-        if (m.useSearch) {
-          payload.tools = [{ google_search: {} }];
-        }
-
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            const resp = await fetch(apiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-
-            if (!resp.ok) {
-              const errJson = await resp.json().catch(() => ({}));
-              const reason = errJson?.error?.message || `HTTP ${resp.status}`;
-              if (resp.status === 429 && attempt === 0) {
-                await new Promise(r => setTimeout(r, 1000));
-                continue;
-              }
-              setWaterfallPillState(m.id, 'fail', reason);
-              break;
-            }
-
-            const data = await resp.json();
-            const cand = data?.candidates?.[0];
-            const text = cand?.content?.parts?.[0]?.text;
-            if (text) {
-              setWaterfallPillState(m.id, 'ok');
-              const formatted = text
-                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
-                .replace(/\n/g, '<br/>');
-              bodyEl.innerHTML = `
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-2 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">
-                  ✓ Answered by ${m.label}${m.useSearch ? ' • Search Grounded' : ''}
-                </div>
-                <div>${formatted}</div>
-              `;
-              const attrs = cand?.groundingMetadata?.groundingAttributions || [];
-              const links = attrs.filter(a => a.web?.uri && a.web?.title).slice(0, 3);
-              srcEl.innerHTML = links.map(l => `<a href="${l.web.uri}" target="_blank" class="underline hover:text-white">🔗 ${l.web.title}</a>`).join('');
-              return;
-            }
-          } catch (err) {
-            setWaterfallPillState(m.id, 'fail', err.message);
-            break;
-          }
-        }
+      const result = await callGeminiWithWaterfall(apiKey, userQuery, sysPrompt, true);
+      if (result && result.text) {
+        const formatted = result.text
+          .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
+          .replace(/\n/g, '<br/>');
+        bodyEl.innerHTML = `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-2 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300">
+            ✓ Answered by ${result.model.label} (${result.model.id})${result.grounded ? ' • Search Grounded' : ''}
+          </div>
+          <div>${formatted}</div>
+        `;
+        const attrs = result.candidate?.groundingMetadata?.groundingAttributions || [];
+        const links = attrs.filter(a => a.web?.uri && a.web?.title).slice(0, 3);
+        srcEl.innerHTML = links.map(l => `<a href="${l.web.uri}" target="_blank" class="underline hover:text-white">🔗 ${l.web.title}</a>`).join('');
+        return;
       }
 
-      updateHubModelBadge('', false);
       bodyEl.innerHTML = `
         <div class="space-y-2">
           <p class="text-amber-300 font-bold">⚡ Built-in Waterball AI Tactical Engine (${home.name} vs ${away.name}):</p>
@@ -2962,13 +3040,23 @@
 
     function resetFaceoff(startingTeam) {
       swimmers.forEach(s => {
-        s.pos.copy(s.homePos);
+        if (s.isGK) {
+          s.pos.copy(s.homePos);
+        } else {
+          // Official World Aquatics Swim-Off: line up along each team's 2m goal line
+          const lineZ = s.teamIndex === 0 ? (POOL_HALF_L - 2.1) : (-POOL_HALF_L + 2.1);
+          s.pos.set(s.homePos.x * 1.15, 0, lineZ);
+        }
         s.smoothVel.set(0, 0, 0);
         s.group.position.copy(s.pos);
+        s.group.rotation.y = s.teamIndex === 0 ? Math.PI : 0;
       });
+      // Drop ball at exact center pool (0, 0) for the sprint swim-off
       matchState.ballInFlight = false;
+      matchState.ballHolderIdx = -1;
+      matchState.ballPos.set(0, 0.24, 0);
       matchState.ballVel.set(0, 0, 0);
-      matchState.ballHolderIdx = startingTeam === 0 ? 5 : 12;
+      if (ballMesh) ballMesh.position.copy(matchState.ballPos);
       matchState.controlledIdx = 5;
       matchState.shotClock = 30;
     }
@@ -3441,14 +3529,17 @@
           desiredCam.set(hero.pos.x + Math.sin(nowSec * 0.55) * 1.65, 0.85, hero.pos.z + Math.cos(nowSec * 0.55) * 1.65);
           targetLook.set(hero.pos.x, 0.12, hero.pos.z);
         } else {
-          desiredCam.set(Math.sin(nowSec * 0.25) * 14, 9.5, Math.cos(nowSec * 0.25) * 18);
-          targetLook.set(0, 0.2, 0);
+          // Keep preview camera on the Home (South) half so it never flips behind the opponent
+          desiredCam.set(Math.sin(nowSec * 0.22) * 9.5, 10.5, 19.5);
+          targetLook.set(0, 0.2, -1.5);
         }
       } else {
         const mode = CAM_MODES[matchState.camIndex];
         const focusSw = swimmers[matchState.controlledIdx] || swimmers[5];
         if (mode === 'Broadcast TV') {
-          desiredCam.set(14.5, 10.5, matchState.ballPos.z * 0.65 + 8.5);
+          // Behind Home goal looking down-pool toward Opponent goal (W=Forward, A=Left, D=Right)
+          desiredCam.set(matchState.ballPos.x * 0.35, 11.2, Math.max(12.5, matchState.ballPos.z + 13.5));
+          targetLook.set(matchState.ballPos.x * 0.4, 0.2, matchState.ballPos.z - 4.5);
         } else if (mode === 'Athlete Close-Up' && focusSw) {
           desiredCam.set(focusSw.pos.x + 1.8, 1.35, focusSw.pos.z + 2.4);
           targetLook.set(focusSw.pos.x, 0.18, focusSw.pos.z);
