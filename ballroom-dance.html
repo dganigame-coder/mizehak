@@ -250,6 +250,21 @@
             </p>
           </div>
 
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1.5">Championship Division (Standard & Latin)</label>
+            <div id="division-selector" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-div="ALL_AROUND" class="div-btn px-2 py-2 rounded-xl border text-[11px] font-bold bg-amber-500/25 border-amber-300 text-amber-200 cursor-pointer">
+                👑 10-Dance Mix
+              </button>
+              <button type="button" data-div="LATIN" class="div-btn px-2 py-2 rounded-xl border text-[11px] font-bold bg-white/5 border-white/15 text-slate-300 hover:border-amber-400/50 cursor-pointer">
+                🔥 Latin American
+              </button>
+              <button type="button" data-div="STANDARD" class="div-btn px-2 py-2 rounded-xl border text-[11px] font-bold bg-white/5 border-white/15 text-slate-300 hover:border-amber-400/50 cursor-pointer">
+                🎩 Ballroom Std
+              </button>
+            </div>
+          </div>
+
           <button id="btn-start-tournament" class="gold-btn w-full py-3 rounded-2xl font-display text-base tracking-wider uppercase cursor-pointer">
             Enter Grand Ballroom ✨
           </button>
@@ -526,6 +541,7 @@
     const DANCE_STYLES = [
       {
         id: 'VIENNESE_WALTZ',
+        category: 'STANDARD',
         name: 'Viennese Waltz',
         timeSig: '3/4 • 174 BPM',
         bpm: 116,
@@ -539,7 +555,83 @@
         ]
       },
       {
+        id: 'CHA_CHA',
+        category: 'LATIN',
+        name: 'Cuban Cha-Cha-Cha',
+        timeSig: '4/4 • 124 BPM',
+        bpm: 124,
+        duration: 28,
+        moves: ['New York Crossover', 'Cuban Break', 'Alemana Underarm Turn', 'Hip Twist Chassé', 'Split Cuban Dip'],
+        chordProgression: [
+          [220.00, 261.63, 329.63], // A min
+          [293.66, 349.23, 440.00], // D min
+          [196.00, 246.94, 349.23], // G7
+          [261.63, 329.63, 392.00]  // C maj
+        ]
+      },
+      {
+        id: 'SAMBA',
+        category: 'LATIN',
+        name: 'Brazilian Samba',
+        timeSig: '2/4 • 104 BPM',
+        bpm: 128,
+        duration: 30,
+        moves: ['Samba Whisks', 'Volta Spot Turn', 'Bota Fogos', 'Cruzados Walks', 'Carnival Corta Jaca'],
+        chordProgression: [
+          [261.63, 329.63, 392.00], // C maj
+          [220.00, 277.18, 329.63], // A7
+          [293.66, 349.23, 440.00], // D min
+          [196.00, 246.94, 349.23]  // G7
+        ]
+      },
+      {
+        id: 'RUMBA',
+        category: 'LATIN',
+        name: 'Romantic Rumba',
+        timeSig: '4/4 • 100 BPM',
+        bpm: 100,
+        duration: 30,
+        moves: ['Cuban Hip Rocks', 'Sliding Doors', 'Fan & Hockey Stick', 'Aida Line', 'Spiral & Bolero Dip'],
+        chordProgression: [
+          [220.00, 261.63, 329.63], // A min
+          [174.61, 220.00, 261.63], // F maj
+          [293.66, 349.23, 440.00], // D min
+          [164.81, 207.65, 246.94]  // E7
+        ]
+      },
+      {
+        id: 'PASO_DOBLE',
+        category: 'LATIN',
+        name: 'Spanish Paso Doble',
+        timeSig: '2/4 • 122 BPM',
+        bpm: 122,
+        duration: 30,
+        moves: ['Sur Place March', 'Appel & Chassé Cape', 'Sixteen Spin', 'Spanish Line Arch', 'Grand Flamenco Finale'],
+        chordProgression: [
+          [164.81, 207.65, 246.94], // E maj
+          [174.61, 220.00, 261.63], // F maj
+          [196.00, 246.94, 293.66], // G maj
+          [164.81, 207.65, 246.94]  // E maj
+        ]
+      },
+      {
+        id: 'JIVE',
+        category: 'LATIN',
+        name: 'Championship Jive',
+        timeSig: '4/4 • 176 BPM',
+        bpm: 142,
+        duration: 30,
+        moves: ['Fallaway Rock & Chassé', 'American Spin', 'Flicks & Ball Change', 'Mooch Kick Syncopation', 'Stop-and-Go Dip'],
+        chordProgression: [
+          [261.63, 329.63, 392.00], // C maj
+          [174.61, 220.00, 261.63], // F maj
+          [261.63, 329.63, 392.00], // C maj
+          [196.00, 246.94, 349.23]  // G7
+        ]
+      },
+      {
         id: 'TANGO',
+        category: 'STANDARD',
         name: 'Argentine & Salon Tango',
         timeSig: '4/4 • 128 BPM',
         bpm: 120,
@@ -554,6 +646,7 @@
       },
       {
         id: 'SLOW_WALTZ',
+        category: 'STANDARD',
         name: 'English Slow Waltz',
         timeSig: '3/4 • 90 BPM',
         bpm: 96,
@@ -567,7 +660,23 @@
         ]
       },
       {
+        id: 'FOXTROT',
+        category: 'STANDARD',
+        name: 'Slow Foxtrot',
+        timeSig: '4/4 • 116 BPM',
+        bpm: 112,
+        duration: 30,
+        moves: ['Feather Step', 'Three Step Glide', 'Reverse Wave', 'Hover Telemark', 'Curved Feather Dip'],
+        chordProgression: [
+          [174.61, 220.00, 261.63], // F maj
+          [293.66, 349.23, 440.00], // D min
+          [196.00, 233.08, 293.66], // G min
+          [261.63, 329.63, 392.00]  // C7
+        ]
+      },
+      {
         id: 'QUICKSTEP',
+        category: 'STANDARD',
         name: 'Championship Quickstep',
         timeSig: '4/4 • 200 BPM',
         bpm: 136,
@@ -581,6 +690,16 @@
         ]
       }
     ];
+
+    const CHAMPIONSHIP_PROGRAMS = {
+      ALL_AROUND: ['VIENNESE_WALTZ', 'CHA_CHA', 'SAMBA', 'JIVE'], // Qual -> QF -> SF -> Grand Final
+      LATIN: ['CHA_CHA', 'SAMBA', 'RUMBA', 'PASO_DOBLE'],
+      STANDARD: ['VIENNESE_WALTZ', 'TANGO', 'SLOW_WALTZ', 'QUICKSTEP']
+    };
+
+    function getStyleById(id) {
+      return DANCE_STYLES.find(s => s.id === id) || DANCE_STYLES[0];
+    }
 
     // =========================================================================
     // 2. PROCEDURAL ORCHESTRAL WEB AUDIO ENGINE
@@ -636,27 +755,34 @@
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         const isWaltz = this.currentStyle.timeSig.startsWith('3/4');
+        const isLatin = this.currentStyle.category === 'LATIN';
         const beatsPerBar = isWaltz ? 3 : 4;
         const barIndex = Math.floor(this.stepIndex / beatsPerBar) % this.currentStyle.chordProgression.length;
         const beatInBar = this.stepIndex % beatsPerBar;
         const chord = this.currentStyle.chordProgression[barIndex];
 
         if (beatInBar === 0) {
-          // Warm Double Bass / Cello root note on beat 1
+          // Warm Double Bass / Tumbao Bass root note on beat 1
           this.triggerTone(chord[0] * 0.5, 'triangle', 0.45, 0.22, now);
-          // Soft timpani/percussion accent
-          this.triggerPercussion(95, 0.14, now);
+          this.triggerPercussion(isLatin ? 130 : 95, 0.16, now);
         } else {
-          // Lush Strings & Grand Piano accompaniment on beats 2 & 3 (or 2,3,4)
+          // Lush Strings & Piano accompaniment
           chord.forEach((freq, idx) => {
             this.triggerTone(freq * (idx === 2 ? 2 : 1), 'sine', 0.32, 0.065, now + idx * 0.015);
           });
+          // Syncopated Latin Clave / Timbale / Bongos on off-beats
+          if (isLatin) {
+            this.triggerPercussion(beatInBar === 2 ? 320 : 240, 0.09, now);
+            if (this.currentStyle.id === 'CHA_CHA' && beatInBar === 3) {
+              this.triggerPercussion(420, 0.08, now + 0.12);
+            }
+          }
         }
 
-        // Melodic violin lead on select beats
+        // Melodic violin / brass lead on select beats
         if (beatInBar === 0 || (beatInBar === 2 && Math.random() > 0.35)) {
           const melodyNote = chord[(this.stepIndex + 1) % chord.length] * 2;
-          this.triggerTone(melodyNote, 'triangle', 0.38, 0.075, now);
+          this.triggerTone(melodyNote, isLatin ? 'sawtooth' : 'triangle', 0.34, isLatin ? 0.045 : 0.075, now);
         }
 
         this.stepIndex++;
@@ -1239,106 +1365,154 @@
         this.leader.position.set(0, 0, 0.25);
         this.root.add(this.leader);
 
-        // Tailored Trousers & Patent Leather Dance Shoes
+        // Pelvis & Tailored Trousers with Thighs, Knees, Calves & Patent Dance Shoes
+        const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.145, 0.14, 18), this.tuxMat);
+        pelvis.scale.set(1.08, 1, 0.78);
+        pelvis.position.set(0, 0.9, 0);
+        this.leader.add(pelvis);
+
         this.lLegL = new THREE.Group();
-        this.lLegL.position.set(-0.11, 0.88, 0);
+        this.lLegL.position.set(-0.105, 0.88, 0);
         this.leader.add(this.lLegL);
-        const legMeshL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 10, 16), this.tuxMat);
-        legMeshL.position.y = -0.4;
-        legMeshL.castShadow = true;
-        this.lLegL.add(legMeshL);
-        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), this.shoeMat);
-        shoeL.position.set(0, -0.82, -0.04);
+        const thighL = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.36, 10, 16), this.tuxMat);
+        thighL.position.y = -0.22;
+        thighL.castShadow = true;
+        this.lLegL.add(thighL);
+        const calfL = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.36, 10, 16), this.tuxMat);
+        calfL.position.set(0, -0.60, 0.01);
+        calfL.castShadow = true;
+        this.lLegL.add(calfL);
+        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.065, 0.24), this.shoeMat);
+        shoeL.position.set(0, -0.83, -0.045);
         this.lLegL.add(shoeL);
 
         this.lLegR = new THREE.Group();
-        this.lLegR.position.set(0.11, 0.88, 0);
+        this.lLegR.position.set(0.105, 0.88, 0);
         this.leader.add(this.lLegR);
-        const legMeshR = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 10, 16), this.tuxMat);
-        legMeshR.position.y = -0.4;
-        legMeshR.castShadow = true;
-        this.lLegR.add(legMeshR);
-        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), this.shoeMat);
-        shoeR.position.set(0, -0.82, -0.04);
+        const thighR = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.36, 10, 16), this.tuxMat);
+        thighR.position.y = -0.22;
+        thighR.castShadow = true;
+        this.lLegR.add(thighR);
+        const calfR = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.36, 10, 16), this.tuxMat);
+        calfR.position.set(0, -0.60, 0.01);
+        calfR.castShadow = true;
+        this.lLegR.add(calfR);
+        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.065, 0.24), this.shoeMat);
+        shoeR.position.set(0, -0.83, -0.045);
         this.lLegR.add(shoeR);
 
-        // Athletic V-Taper Tailcoat Torso
+        // Athletic V-Taper Torso
         this.lTorso = new THREE.Group();
-        this.lTorso.position.set(0, 0.9, 0);
+        this.lTorso.position.set(0, 0.92, 0);
         this.leader.add(this.lTorso);
 
-        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.155, 0.56, 20), this.tuxMat);
-        chest.scale.set(1.08, 1, 0.76);
+        const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.15, 0.56, 22), this.tuxMat);
+        chest.scale.set(1.1, 1, 0.76);
         chest.position.y = 0.28;
         chest.castShadow = true;
         this.lTorso.add(chest);
 
-        // White Piqué Vest, Shirt & Bow Tie
+        // Standard Ballroom Formal Group (Hidden in Latin Dances)
+        this.leaderStandardGroup = new THREE.Group();
+        this.lTorso.add(this.leaderStandardGroup);
+
         const shirtFront = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.44, 16), this.shirtMat);
         shirtFront.scale.set(0.95, 1, 0.65);
         shirtFront.position.set(0, 0.31, -0.065);
-        this.lTorso.add(shirtFront);
+        this.leaderStandardGroup.add(shirtFront);
 
         const bowTie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.04), this.shirtMat);
         bowTie.position.set(0, 0.53, -0.14);
-        this.lTorso.add(bowTie);
+        this.leaderStandardGroup.add(bowTie);
 
-        // Satin Peak Lapels
         const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), this.satinLapelMat);
         lapelL.position.set(-0.075, 0.37, -0.13);
         lapelL.rotation.z = -0.22;
-        this.lTorso.add(lapelL);
+        this.leaderStandardGroup.add(lapelL);
 
         const lapelR = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), this.satinLapelMat);
         lapelR.position.set(0.075, 0.37, -0.13);
         lapelR.rotation.z = 0.22;
-        this.lTorso.add(lapelR);
+        this.leaderStandardGroup.add(lapelR);
 
-        // Swallowtail Coat Tails
         const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.025), this.tuxMat);
         tailL.position.set(-0.07, -0.12, 0.14);
         tailL.rotation.set(0.14, 0, -0.05);
-        this.lTorso.add(tailL);
+        this.leaderStandardGroup.add(tailL);
 
         const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.025), this.tuxMat);
         tailR.position.set(0.07, -0.12, 0.14);
         tailR.rotation.set(0.14, 0, 0.05);
-        this.lTorso.add(tailR);
+        this.leaderStandardGroup.add(tailR);
 
-        // Sculpted Neck & Realistic Head Facing Partner (-Z)
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, 14), this.skinMat);
+        // Latin Competition Attire Group (Open V-Neck Chest, Satin Waist Sash & Rolled Sleeves)
+        this.leaderLatinGroup = new THREE.Group();
+        this.leaderLatinGroup.visible = false;
+        this.lTorso.add(this.leaderLatinGroup);
+
+        const openChestSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.06, 0.34, 16), this.skinMat);
+        openChestSkin.scale.set(1.0, 1, 0.72);
+        openChestSkin.position.set(0, 0.39, -0.075);
+        this.leaderLatinGroup.add(openChestSkin);
+
+        const latinSash = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.165, 0.12, 20), this.gownMat);
+        latinSash.scale.set(1.08, 1, 0.78);
+        latinSash.position.set(0, 0.04, 0);
+        this.leaderLatinGroup.add(latinSash);
+
+        // Sculpted Neck, Chin & Realistic Head Facing Partner (-Z)
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.076, 0.13, 16), this.skinMat);
         neck.position.set(0, 0.6, 0);
         this.lTorso.add(neck);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 24), this.leaderHeadMat);
-        head.scale.set(0.92, 1.08, 0.96);
-        head.rotation.y = Math.PI / 2; // Align textured face toward -Z
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.128, 28, 28), this.leaderHeadMat);
+        head.scale.set(0.9, 1.09, 0.96);
+        head.rotation.y = Math.PI / 2;
         head.position.set(0, 0.74, 0);
         head.castShadow = true;
         this.lTorso.add(head);
 
+        const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 18), this.skinMat);
+        jaw.scale.set(0.88, 0.85, 0.95);
+        jaw.position.set(0, 0.67, -0.025);
+        this.lTorso.add(jaw);
+
         const hair = new THREE.Mesh(
-          new THREE.SphereGeometry(0.136, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          new THREE.SphereGeometry(0.134, 22, 22, 0, Math.PI * 2, 0, Math.PI * 0.56),
           new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.32 })
         );
-        hair.scale.set(0.94, 1.06, 0.98);
+        hair.scale.set(0.93, 1.07, 0.98);
         hair.position.set(0, 0.75, 0.015);
         this.lTorso.add(hair);
 
-        // Articulated Ballroom Frame Arms & Hands
-        this.lArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.48, 8, 12), this.tuxMat);
-        this.lArmL.position.set(-0.33, 0.44, -0.17);
-        this.lArmL.rotation.set(0.42, 0.2, 1.15);
+        // Articulated Arms (Bicep + Forearm + Hands)
+        this.lArmL = new THREE.Group();
+        this.lArmL.position.set(-0.22, 0.51, -0.02);
         this.lTorso.add(this.lArmL);
+        const lBicepL = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.24, 8, 12), this.tuxMat);
+        lBicepL.position.set(-0.11, -0.05, -0.07);
+        lBicepL.rotation.set(0.35, 0.2, 1.15);
+        this.lArmL.add(lBicepL);
+        this.lForearmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.24, 8, 12), this.tuxMat);
+        this.lForearmL.position.set(-0.26, -0.01, -0.19);
+        this.lForearmL.rotation.set(0.65, 0.3, 1.35);
+        this.lArmL.add(this.lForearmL);
+        const handL = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), this.skinMat);
+        handL.scale.set(0.85, 0.65, 1.25);
+        handL.position.set(-0.37, 0.02, -0.27);
+        this.lArmL.add(handL);
 
-        const handL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), this.skinMat);
-        handL.position.set(-0.54, 0.52, -0.28);
-        this.lTorso.add(handL);
-
-        this.lArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.46, 8, 12), this.tuxMat);
-        this.lArmR.position.set(0.25, 0.41, -0.23);
-        this.lArmR.rotation.set(0.88, -0.3, -0.75);
+        this.lArmR = new THREE.Group();
+        this.lArmR.position.set(0.22, 0.51, -0.02);
         this.lTorso.add(this.lArmR);
+        const lBicepR = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.24, 8, 12), this.tuxMat);
+        lBicepR.position.set(0.08, -0.08, -0.11);
+        lBicepR.rotation.set(0.75, -0.25, -0.75);
+        this.lArmR.add(lBicepR);
+        this.lForearmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.23, 8, 12), this.tuxMat);
+        this.lForearmR.position.set(0.04, -0.11, -0.24);
+        this.lForearmR.rotation.set(1.15, -0.35, -0.45);
+        this.lArmR.add(this.lForearmR);
       }
 
       buildFollower() {
@@ -1347,35 +1521,67 @@
         this.follower.rotation.y = Math.PI; // Facing Leader
         this.root.add(this.follower);
 
-        // Slender Legs & Satin Ballroom Heels
-        this.fLegL = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.68, 8, 14), this.skinMat);
-        this.fLegL.position.set(-0.08, 0.42, 0);
+        // Anatomically Sculpted Legs (Thighs, Knees, Calves, Ankles & Satin Heels)
+        this.fLegL = new THREE.Group();
+        this.fLegL.position.set(-0.085, 0.84, 0);
         this.follower.add(this.fLegL);
+        const fThighL = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.34, 10, 16), this.skinMat);
+        fThighL.position.y = -0.20;
+        fThighL.castShadow = true;
+        this.fLegL.add(fThighL);
+        const fCalfL = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.36, 10, 16), this.skinMat);
+        fCalfL.position.set(0, -0.56, 0.012);
+        fCalfL.castShadow = true;
+        this.fLegL.add(fCalfL);
+        const fShoeL = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.055, 0.20), this.gownMat);
+        fShoeL.position.set(0, -0.79, -0.04);
+        this.fLegL.add(fShoeL);
 
-        this.fLegR = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.68, 8, 14), this.skinMat);
-        this.fLegR.position.set(0.08, 0.42, 0);
+        this.fLegR = new THREE.Group();
+        this.fLegR.position.set(0.085, 0.84, 0);
         this.follower.add(this.fLegR);
+        const fThighR = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.34, 10, 16), this.skinMat);
+        fThighR.position.y = -0.20;
+        fThighR.castShadow = true;
+        this.fLegR.add(fThighR);
+        const fCalfR = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.36, 10, 16), this.skinMat);
+        fCalfR.position.set(0, -0.56, 0.012);
+        fCalfR.castShadow = true;
+        this.fLegR.add(fCalfR);
+        const fShoeR = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.055, 0.20), this.gownMat);
+        fShoeR.position.set(0, -0.79, -0.04);
+        this.fLegR.add(fShoeR);
+
+        // Contoured Pelvis/Hips
+        const fHips = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.162, 0.15, 20), this.gownMat);
+        fHips.scale.set(1.08, 1, 0.82);
+        fHips.position.set(0, 0.85, 0);
+        this.follower.add(fHips);
 
         this.fTorso = new THREE.Group();
-        this.fTorso.position.set(0, 0.86, 0);
+        this.fTorso.position.set(0, 0.90, 0);
         this.follower.add(this.fTorso);
 
-        // Contoured Couture Bodice & Bare Shoulders
-        const shoulders = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.14, 18), this.skinMat);
+        // Contoured Couture Bodice, Bust & Bare Shoulders
+        const shoulders = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.142, 0.14, 18), this.skinMat);
         shoulders.scale.set(1.05, 1, 0.74);
-        shoulders.position.y = 0.43;
+        shoulders.position.y = 0.41;
         this.fTorso.add(shoulders);
 
-        const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.125, 0.42, 20), this.gownMat);
-        bodice.scale.set(1.04, 1, 0.76);
-        bodice.position.y = 0.21;
+        const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.118, 0.40, 22), this.gownMat);
+        bodice.scale.set(1.04, 1, 0.78);
+        bodice.position.y = 0.20;
         bodice.castShadow = true;
         this.fTorso.add(bodice);
 
-        // Multi-Tiered Flowing Satin & Organza Ballroom Gown Skirt
+        // Skirt Group (Contains BOTH Standard Ballgown & Short Fringed Latin Dress)
         this.skirtGroup = new THREE.Group();
-        this.skirtGroup.position.set(0, 0.04, 0);
+        this.skirtGroup.position.set(0, 0.02, 0);
         this.fTorso.add(this.skirtGroup);
+
+        // 1. Standard Floor-Length Ballgown
+        this.standardSkirtGroup = new THREE.Group();
+        this.skirtGroup.add(this.standardSkirtGroup);
 
         const outerSkirt = new THREE.Mesh(
           new THREE.ConeGeometry(0.72, 0.96, 40, 1, true),
@@ -1383,14 +1589,14 @@
         );
         outerSkirt.position.y = -0.46;
         outerSkirt.castShadow = true;
-        this.skirtGroup.add(outerSkirt);
+        this.standardSkirtGroup.add(outerSkirt);
 
         const midRuffle = new THREE.Mesh(
           new THREE.ConeGeometry(0.64, 0.92, 32, 1, true),
           this.gownMat
         );
         midRuffle.position.y = -0.45;
-        this.skirtGroup.add(midRuffle);
+        this.standardSkirtGroup.add(midRuffle);
 
         const petticoatMat = new THREE.MeshStandardMaterial({
           color: 0xfff7eb,
@@ -1402,52 +1608,96 @@
           petticoatMat
         );
         innerSkirt.position.y = -0.44;
-        this.skirtGroup.add(innerSkirt);
+        this.standardSkirtGroup.add(innerSkirt);
 
-        // Graceful Neck, Realistic Face & Chignon Updo with Crystal Tiara
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 14), this.skinMat);
-        neck.position.set(0, 0.53, 0);
+        // 2. Short Asymmetrical Fringed Latin Dress (Revealing Sculpted Legs!)
+        this.latinSkirtGroup = new THREE.Group();
+        this.latinSkirtGroup.visible = false;
+        this.skirtGroup.add(this.latinSkirtGroup);
+
+        const latinMiniFlounce = new THREE.Mesh(
+          new THREE.ConeGeometry(0.34, 0.34, 32, 1, true),
+          this.gownMat
+        );
+        latinMiniFlounce.position.set(0, -0.15, 0.02);
+        latinMiniFlounce.rotation.x = 0.14;
+        latinMiniFlounce.castShadow = true;
+        this.latinSkirtGroup.add(latinMiniFlounce);
+
+        // Sparkling Latin Tassel Fringes around the Hem
+        const fringeMat = new THREE.MeshStandardMaterial({
+          color: 0xfff0b3,
+          emissive: 0xd4af37,
+          emissiveIntensity: 0.35,
+          roughness: 0.2
+        });
+        for (let f = 0; f < 24; f++) {
+          const fa = (f / 24) * Math.PI * 2;
+          const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.22, 6), fringeMat);
+          fringe.position.set(Math.cos(fa) * 0.26, -0.26, Math.sin(fa) * 0.24);
+          fringe.rotation.z = Math.cos(fa) * 0.22;
+          fringe.rotation.x = -Math.sin(fa) * 0.22;
+          this.latinSkirtGroup.add(fringe);
+        }
+
+        // Graceful Neck, Jawline, Realistic Face & Chignon Updo with Crystal Tiara
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.12, 16), this.skinMat);
+        neck.position.set(0, 0.51, 0);
         this.fTorso.add(neck);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), this.followerHeadMat);
-        head.scale.set(0.92, 1.06, 0.95);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.118, 28, 28), this.followerHeadMat);
+        head.scale.set(0.9, 1.07, 0.95);
         head.rotation.y = Math.PI / 2;
-        head.position.set(0, 0.66, 0);
+        head.position.set(0, 0.64, 0);
         head.castShadow = true;
         this.fTorso.add(head);
 
+        const fJaw = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 16), this.skinMat);
+        fJaw.scale.set(0.86, 0.85, 0.92);
+        fJaw.position.set(0, 0.58, -0.02);
+        this.fTorso.add(fJaw);
+
         const bunMat = new THREE.MeshStandardMaterial({ color: 0x3a2012, roughness: 0.3 });
         const hairCap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.126, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          new THREE.SphereGeometry(0.124, 22, 22, 0, Math.PI * 2, 0, Math.PI * 0.58),
           bunMat
         );
-        hairCap.scale.set(0.94, 1.05, 0.97);
-        hairCap.position.set(0, 0.67, 0.015);
+        hairCap.scale.set(0.93, 1.06, 0.97);
+        hairCap.position.set(0, 0.65, 0.015);
         this.fTorso.add(hairCap);
 
         const bun = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 14), bunMat);
-        bun.position.set(0, 0.69, 0.13);
+        bun.position.set(0, 0.67, 0.13);
         this.fTorso.add(bun);
 
-        // Sparkling Crystal Hairpin / Tiara
         const tiara = new THREE.Mesh(
           new THREE.TorusGeometry(0.095, 0.012, 8, 20, Math.PI),
           new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe699, emissiveIntensity: 1.4 })
         );
-        tiara.position.set(0, 0.74, -0.02);
+        tiara.position.set(0, 0.72, -0.02);
         tiara.rotation.x = -0.35;
         this.fTorso.add(tiara);
 
-        // Graceful Follower Frame Arms
-        this.fArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.46, 8, 12), this.skinMat);
-        this.fArmR.position.set(0.31, 0.4, -0.17);
+        // Sculpted Follower Arms & Slender Hands
+        this.fArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.46, 8, 12), this.skinMat);
+        this.fArmR.position.set(0.31, 0.39, -0.17);
         this.fArmR.rotation.set(0.42, -0.2, -1.15);
         this.fTorso.add(this.fArmR);
 
-        this.fArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.44, 8, 12), this.skinMat);
-        this.fArmL.position.set(-0.23, 0.42, -0.2);
+        this.fArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.44, 8, 12), this.skinMat);
+        this.fArmL.position.set(-0.23, 0.41, -0.2);
         this.fArmL.rotation.set(0.95, 0.25, 0.7);
         this.fTorso.add(this.fArmL);
+      }
+
+      setWardrobeMode(isLatin) {
+        if (this.leaderStandardGroup) this.leaderStandardGroup.visible = !isLatin;
+        if (this.leaderLatinGroup) this.leaderLatinGroup.visible = isLatin;
+        if (this.lForearmL) this.lForearmL.material = isLatin ? this.skinMat : this.tuxMat;
+        if (this.lForearmR) this.lForearmR.material = isLatin ? this.skinMat : this.tuxMat;
+
+        if (this.standardSkirtGroup) this.standardSkirtGroup.visible = !isLatin;
+        if (this.latinSkirtGroup) this.latinSkirtGroup.visible = isLatin;
       }
 
       setGownColor(hex) {
@@ -1520,45 +1770,72 @@
         }
 
         if (isDancing) {
+          const isLatin = ['CHA_CHA', 'SAMBA', 'RUMBA', 'PASO_DOBLE', 'JIVE'].includes(styleId);
+          this.setWardrobeMode(isLatin);
+          const isJiveOrSamba = styleId === 'JIVE' || styleId === 'SAMBA';
+          const isPaso = styleId === 'PASO_DOBLE';
+
           // Sweep around the grand ballroom parquet in a graceful ellipse
-          this.orbitAngle += delta * 0.44 * speedMult;
+          this.orbitAngle += delta * (isLatin ? 0.32 : 0.44) * speedMult;
           this.root.position.x = Math.cos(this.orbitAngle) * this.orbitRx;
           this.root.position.z = Math.sin(this.orbitAngle) * this.orbitRz;
 
           // Continuous ballroom rotation + burst spins from LEFT/RIGHT cues
-          this.spinAngle += delta * (1.85 * speedMult + this.spinVelocityBoost);
+          const baseSpin = isLatin ? 0.95 : 1.85;
+          this.spinAngle += delta * (baseSpin * speedMult + this.spinVelocityBoost);
           this.root.rotation.y = this.spinAngle;
 
-          // Rise & Fall + Lunge crouch during Dips
-          const riseAndFall = Math.abs(Math.sin(t * 3.14)) * 0.1;
-          this.root.position.y = riseAndFall - this.dipAmount * 0.26;
+          // Rise & Fall (Standard) vs Samba Bounce / Jive Hop (Latin)
+          const verticalMotion = isJiveOrSamba
+            ? Math.abs(Math.sin(t * 4.8)) * 0.14
+            : Math.abs(Math.sin(t * 3.14)) * (isLatin ? 0.04 : 0.1);
+          this.root.position.y = verticalMotion - this.dipAmount * 0.26;
 
-          // Promenade V-opening between Leader & Follower
-          this.leader.rotation.y = -this.promenadeOpen * 0.55;
-          this.follower.rotation.y = Math.PI + this.promenadeOpen * 0.65;
-          this.follower.position.x = 0.06 + this.promenadeOpen * 0.24;
+          // Open Latin Hold & Distance vs Closed Ballroom Frame
+          const latinOpenBase = isLatin ? 0.42 : 0;
+          const totalOpen = latinOpenBase + this.promenadeOpen;
+          this.leader.rotation.y = -totalOpen * 0.42;
+          this.follower.rotation.y = Math.PI + totalOpen * 0.52;
+          this.follower.position.x = 0.06 + totalOpen * 0.24;
+          this.follower.position.z = -0.25 - (isLatin ? 0.18 : 0) - this.promenadeOpen * 0.16;
 
-          // Leader Posture (leans forward into Dip, tilts into Oversway)
+          // Cuban Hip Motion (Figure-8 Pelvic Sway for Rumba, Cha-Cha, Samba)
+          const hipSway = isLatin ? Math.sin(t * 4.2) * 0.18 : 0;
           const sway = Math.sin(t * 2.2) * 0.08 + this.swayTilt;
-          this.lTorso.rotation.z = sway;
-          this.lTorso.rotation.x = this.dipAmount * 0.52;
+          this.lTorso.rotation.z = sway - hipSway * 0.5;
+          this.lTorso.rotation.x = this.dipAmount * 0.52 - (isPaso ? 0.12 : 0);
 
-          // Follower Dramatic Back-Arch & Extended Leg in Dip
-          this.fTorso.rotation.z = -sway * 1.15;
-          this.fTorso.rotation.x = -0.14 - this.dipAmount * 0.95;
-          this.fLegR.rotation.x = this.dipAmount * 0.78;
+          // Follower Dramatic Back-Arch, Cuban Hip Sway & Extended Leg in Dip
+          this.fTorso.rotation.z = -sway * 1.15 + hipSway;
+          this.fTorso.rotation.x = -0.14 - this.dipAmount * 0.95 - (isPaso ? 0.18 : 0);
+          this.fTorso.position.x = hipSway * 0.22;
+
+          // Expressive Latin Arm Styling vs Closed Ballroom Hold
+          if (isLatin) {
+            this.fArmL.rotation.set(0.35 + Math.sin(t * 3.2) * 0.35, 0.4, 1.35);
+            this.lArmR.rotation.set(0.55, -0.4, -1.15);
+          } else {
+            this.fArmL.rotation.set(0.95, 0.25, 0.7);
+            this.lArmR.rotation.set(0.88, -0.3, -0.75);
+          }
+
+          // Jive Kicks / Latin Walks vs Standard Strides
+          const kickFactor = styleId === 'JIVE' ? Math.max(0, Math.sin(t * 5.2)) * 0.65 : 0;
+          this.fLegR.rotation.x = this.dipAmount * 0.78 + kickFactor;
           this.fLegL.rotation.x = -this.dipAmount * 0.22;
 
-          // Centrifugal Gown Skirt Flare during Spins & Flourishes
-          const spinIntensity = Math.min(1.5, Math.abs(this.spinVelocityBoost) * 0.16 + this.flourishBoost * 0.32);
+          // Centrifugal Gown Skirt Flare during Spins & Latin Hip Twists
+          const spinIntensity = Math.min(1.5, Math.abs(this.spinVelocityBoost) * 0.16 + this.flourishBoost * 0.32 + Math.abs(hipSway) * 0.65);
           const flare = 1 + Math.abs(Math.sin(t * 2.5)) * 0.14 + spinIntensity;
           this.skirtGroup.scale.set(flare, 1 - spinIntensity * 0.12, flare);
-          this.skirtGroup.rotation.z = Math.sin(t * 3.1) * 0.14 + this.swayTilt * 0.4;
+          this.skirtGroup.rotation.z = Math.sin(t * 3.1) * 0.14 + this.swayTilt * 0.4 + hipSway * 0.7;
 
           // Leader Footwork Stride & Lunge
           this.lLegL.rotation.x = Math.sin(t * 4.2) * 0.32 + this.dipAmount * 0.42;
-          this.lLegR.rotation.x = -Math.sin(t * 4.2) * 0.32 - this.dipAmount * 0.48;
+          this.lLegR.rotation.x = -Math.sin(t * 4.2) * 0.32 - this.dipAmount * 0.48 - kickFactor * 0.6;
         } else {
+          const isLatinPreview = ['CHA_CHA', 'SAMBA', 'RUMBA', 'PASO_DOBLE', 'JIVE'].includes(styleId);
+          this.setWardrobeMode(isLatinPreview);
           // Poised Showcase Stance
           this.root.position.lerp(
             new THREE.Vector3(Math.cos(this.orbitPhase) * (this.isPlayer ? 0 : 3.6), 0, Math.sin(this.orbitPhase) * (this.isPlayer ? 0 : 2.8)),
@@ -1621,6 +1898,7 @@
     // =========================================================================
     const state = {
       selectedNationId: 'IT',
+      selectedDivision: 'ALL_AROUND', // ALL_AROUND | LATIN | STANDARD
       countrySearchQuery: '',
       playerLeader: 'Lorenzo',
       playerFollower: 'Sofia',
@@ -1736,6 +2014,20 @@
       initSetupUI();
     });
 
+    document.querySelectorAll('.div-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedDivision = btn.dataset.div;
+        const previewProg = CHAMPIONSHIP_PROGRAMS[state.selectedDivision] || CHAMPIONSHIP_PROGRAMS.ALL_AROUND;
+        state.currentStyle = getStyleById(previewProg[0]);
+        document.querySelectorAll('.div-btn').forEach(b => {
+          const active = b.dataset.div === state.selectedDivision;
+          b.className = active
+            ? 'div-btn px-2 py-2 rounded-xl border text-[11px] font-bold bg-amber-500/25 border-amber-300 text-amber-200 cursor-pointer'
+            : 'div-btn px-2 py-2 rounded-xl border text-[11px] font-bold bg-white/5 border-white/15 text-slate-300 hover:border-amber-400/50 cursor-pointer';
+        });
+      });
+    });
+
     // Spawn 4 showcase international couples on the ballroom floor right on the title screen
     spawnRivalCouplesOnFloor([
       NATIONS.find(n => n.id === 'IL'),
@@ -1784,7 +2076,8 @@
     // --- Stage 1: Qualification ---
     function enterQualificationStage() {
       state.stage = 'QUALIFICATION';
-      state.currentStyle = DANCE_STYLES[0]; // Viennese Waltz
+      const program = CHAMPIONSHIP_PROGRAMS[state.selectedDivision] || CHAMPIONSHIP_PROGRAMS.ALL_AROUND;
+      state.currentStyle = getStyleById(program[0]);
       document.getElementById('hud-stage-title').textContent = 'WORLD QUALIFICATIONS';
       document.getElementById('hub-round-badge').textContent = 'STAGE 1 OF 4 • WORLD QUALIFICATIONS';
       document.getElementById('hub-round-title').textContent = '16 Nations Dance — Top 8 Advance to Knockouts';
@@ -2122,7 +2415,9 @@
         { id: 'QF4', c1: top8[2], c2: top8[5], winner: null }
       ];
 
-      setupKnockoutHub('QUARTERFINAL', DANCE_STYLES[1], 'STAGE 2 OF 4 • QUARTERFINAL KNOCKOUTS', 'Head-to-Head Elimination — Tango');
+      const program = CHAMPIONSHIP_PROGRAMS[state.selectedDivision] || CHAMPIONSHIP_PROGRAMS.ALL_AROUND;
+      const qfStyle = getStyleById(program[1]);
+      setupKnockoutHub('QUARTERFINAL', qfStyle, 'STAGE 2 OF 4 • QUARTERFINAL KNOCKOUTS', `Head-to-Head Elimination — ${qfStyle.name}`);
     }
 
     function setupKnockoutHub(stageName, danceStyle, badgeText, titleText) {
@@ -2220,7 +2515,9 @@
           { id: 'SF1', c1: state.bracket.qf[0].winner, c2: state.bracket.qf[1].winner, winner: null },
           { id: 'SF2', c1: state.bracket.qf[2].winner, c2: state.bracket.qf[3].winner, winner: null }
         ];
-        setupKnockoutHub('SEMIFINAL', DANCE_STYLES[2], 'STAGE 3 OF 4 • WORLD SEMIFINALS', 'Final Four Showdown — English Slow Waltz');
+        const program = CHAMPIONSHIP_PROGRAMS[state.selectedDivision] || CHAMPIONSHIP_PROGRAMS.ALL_AROUND;
+        const sfStyle = getStyleById(program[2]);
+        setupKnockoutHub('SEMIFINAL', sfStyle, 'STAGE 3 OF 4 • WORLD SEMIFINALS', `Final Four Showdown — ${sfStyle.name}`);
       } else {
         state.bracket.final = {
           id: 'FINAL',
@@ -2228,7 +2525,9 @@
           c2: state.bracket.sf[1].winner,
           winner: null
         };
-        setupKnockoutHub('FINAL', DANCE_STYLES[3], 'STAGE 4 OF 4 • CHAMPIONSHIP GRAND FINAL', 'The Golden Salonic Trophy — Quickstep');
+        const program = CHAMPIONSHIP_PROGRAMS[state.selectedDivision] || CHAMPIONSHIP_PROGRAMS.ALL_AROUND;
+        const finalStyle = getStyleById(program[3]);
+        setupKnockoutHub('FINAL', finalStyle, 'STAGE 4 OF 4 • CHAMPIONSHIP GRAND FINAL', `The Golden Salonic Trophy — ${finalStyle.name}`);
       }
     }
 
