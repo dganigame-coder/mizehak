@@ -326,6 +326,10 @@
           <button id="btn-test-speech" type="button" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/25 transition">
             Check Mic
           </button>
+          <button id="btn-open-logs" type="button" class="font-mono text-[10px] px-2 py-0.5 rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 transition flex items-center gap-1">
+            <span>Logs</span>
+            <span id="log-count-badge" class="px-1 rounded bg-purple-400/20 text-purple-100">0</span>
+          </button>
         </div>
       </div>
 
@@ -351,10 +355,10 @@
         </div>
       </div>
 
-      <!-- Primary Action Bar: Mic Button + Text Fallback Input -->
-      <div class="w-full flex items-center gap-2.5">
-        <!-- Primary Microphone Button -->
-        <button id="btn-mic-toggle" type="button" class="relative shrink-0 w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking">
+      <!-- Primary Action Bar: Mic Button + Gemini Audio Note Fallback + Text Input -->
+      <div class="w-full flex items-center gap-2">
+        <!-- Primary Microphone Button (Web Speech API) -->
+        <button id="btn-mic-toggle" type="button" class="relative shrink-0 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking" title="Web Speech API Live Transcription">
           <svg id="icon-mic" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
           </svg>
@@ -363,21 +367,64 @@
           </svg>
         </button>
 
+        <!-- Secondary Audio Recorder Fallback (Sends raw audio directly to Gemini API if Web Speech fails) -->
+        <button id="btn-audio-fallback" type="button" class="shrink-0 px-2.5 py-2.5 rounded-2xl glass-panel hover:bg-slate-800/90 border border-amber-400/30 text-amber-200 text-[11px] font-mono flex flex-col items-center justify-center leading-tight transition" title="Fallback: Record audio clip and transcribe via Gemini API (works when browser SpeechRecognition is blocked)">
+          <span id="audio-fb-icon" class="text-sm">🎙️AI</span>
+          <span id="audio-fb-label" class="text-[9px] uppercase tracking-tighter">Audio Note</span>
+        </button>
+
         <!-- Text Fallback / Manual Edit Input -->
-        <form id="text-submit-form" class="flex-1 glass-panel rounded-2xl p-1.5 flex items-center gap-2">
+        <form id="text-submit-form" class="flex-1 glass-panel rounded-2xl p-1.5 flex items-center gap-2 min-w-0">
           <input
             id="manual-text-input"
             type="text"
             autocomplete="off"
             placeholder="Tap mic to speak live or type your answer / target word here..."
-            class="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+            class="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none min-w-0"
           />
-          <button type="submit" id="btn-send-text" class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/30 to-indigo-500/30 hover:from-cyan-500/45 hover:to-indigo-500/45 text-cyan-100 border border-cyan-400/35 text-xs font-semibold transition">
+          <button type="submit" id="btn-send-text" class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500/30 to-indigo-500/30 hover:from-cyan-500/45 hover:to-indigo-500/45 text-cyan-100 border border-cyan-400/35 text-xs font-semibold transition">
             Send / Done
           </button>
         </form>
       </div>
     </footer>
+  </div>
+
+  <!-- MODAL 3: LIVE SPEECH-TO-TEXT & WATERFALL DIAGNOSTIC LOG CONSOLE -->
+  <div id="modal-logs" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="glass-panel rounded-3xl w-full max-w-4xl p-4 sm:p-6 border border-purple-400/25 max-h-[92vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-white">Speech-to-Text & Waterfall Telemetry Logs</h2>
+            <span id="logs-modal-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">0 events</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Real-time browser Web Speech API lifecycle, permissions, audio hardware & Gemini waterfall trace</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-run-full-probe" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-mono text-cyan-200 border border-cyan-400/30 transition">
+            Probe Mic & Env
+          </button>
+          <button id="btn-copy-logs" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-mono text-emerald-200 border border-emerald-400/30 transition">
+            Copy Logs
+          </button>
+          <button id="btn-clear-logs" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-mono text-rose-200 border border-rose-400/30 transition">
+            Clear
+          </button>
+          <button id="btn-close-logs" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <!-- Environment Summary Strip -->
+      <div id="log-env-summary" class="mt-3 p-2.5 rounded-2xl bg-slate-950/90 border border-white/10 font-mono text-[11px] text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-1.5 shrink-0">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Scrollable Terminal Log Stream -->
+      <div id="diagnostic-log-stream" class="mt-3 flex-1 overflow-y-auto rounded-2xl bg-slate-950/95 border border-white/10 p-3 font-mono text-[11px] leading-relaxed space-y-1 min-h-[240px]">
+        <!-- Log entries appended here -->
+      </div>
+    </div>
   </div>
 
   <!-- MODAL 1: API KEY & MODEL WATERFALL ROUTING -->
@@ -711,202 +758,108 @@
           }
           const data = await res.json();
           const rawModels = Array.isArray(data.models) ? data.models : [];
-
-          // Filter models supporting generateContent and exclude embedding/tts/imagen/aqa specialized models
-          const compatible = rawModels
-            .filter(m =>
-              Array.isArray(m.supportedGenerationMethods) &&
-              m.supportedGenerationMethods.includes('generateContent') &&
-              m.name &&
-              m.name.includes('gemini') &&
-              !m.name.includes('embedding') &&
-              !m.name.includes('tts') &&
-              !m.name.includes('image') &&
-              !m.name.includes('vision')
-            )
-            .map(m => m.name.replace(/^models\//, ''));
-
-          // Sort by WATERFALL_PRIORITY first, then remaining Gemini models
-          const prioritized = [];
-          for (const pref of WATERFALL_PRIORITY) {
-            const matches = compatible.filter(id => id === pref || id.startsWith(pref + '-'));
-            for (const match of matches) {
-              if (!prioritized.includes(match)) prioritized.push(match);
-            }
-          }
-          for (const id of compatible) {
-            if (!prioritized.includes(id)) prioritized.push(id);
-          }
-
-          if (prioritized.length === 0) {
-            throw new Error('No generateContent Gemini models found for this key.');
-          }
-
+          logDiag('WATERFALL', `Fetched ${rawModels.length} total models from v1beta/models`);
+// ... existing code ... -->
           appState.waterfallModels = prioritized;
           appState.activeModel = prioritized[0];
+          logDiag('WATERFALL', `Ranked ${prioritized.length} compatible models`, { chain: prioritized.slice(0, 6) });
           updateWaterfallUI(`${prioritized.length} Models Ready`, true);
           showToast(`Connected! Waterfall primary: ${prioritized[0]}`);
           return prioritized;
         } catch (err) {
           console.warn('Model discovery failed:', err);
+          logDiag('ERROR', `Model discovery failed: ${err.message}`);
           appState.waterfallModels = [];
           appState.activeModel = null;
-          updateWaterfallUI(`Error: ${err.message}`, false);
-          showToast(`API Discovery Failed: ${err.message}`);
-          return [];
-        }
-      }
-
-      function updateWaterfallUI(statusText, isLive) {
-        const statusEl = document.getElementById('waterfall-discovery-status');
-        const listEl = document.getElementById('waterfall-chain-list');
-        const labelEl = document.getElementById('active-model-label');
-        const dotEl = document.getElementById('model-status-dot');
-
-        if (statusEl) {
-          statusEl.textContent = statusText;
-          statusEl.className = `text-[11px] font-mono ${isLive ? 'text-emerald-400' : 'text-amber-300'}`;
-        }
-
-        if (labelEl) {
-          labelEl.textContent = isLive && appState.activeModel ? appState.activeModel : 'Demo Offline Mode';
-        }
-        if (dotEl) {
-          dotEl.className = `w-2 h-2 rounded-full ${isLive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400 animate-pulse'}`;
-        }
-
-        if (listEl) {
-          if (!isLive || appState.waterfallModels.length === 0) {
-            listEl.innerHTML = `
-              <div class="text-[11px] font-mono text-slate-400 bg-slate-900/70 rounded-xl px-3 py-2 border border-white/5">
-                1. Local Heuristic & Curated Lexicon Engine (No API Key Required)
-              </div>`;
-          } else {
-            listEl.innerHTML = appState.waterfallModels.slice(0, 8).map((modelId, idx) => {
-              const isActive = modelId === appState.activeModel;
-              return `
-                <div class="flex items-center justify-between text-[11px] font-mono rounded-xl px-3 py-1.5 border ${isActive ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200' : 'bg-slate-900/60 border-white/5 text-slate-400'}">
-                  <span><strong class="text-slate-300">#${idx + 1}</strong> ${modelId}</span>
-                  <span class="text-[10px] uppercase ${isActive ? 'text-emerald-400' : 'text-slate-500'}">${isActive ? 'ACTIVE' : 'STANDBY'}</span>
-                </div>`;
-            }).join('');
-          }
-        }
-      }
-
-      /**
-       * Executes a Gemini generateContent call traversing the waterfall chain on failure/429.
-       */
-      async function callGeminiWaterfall(userPrompt, systemInstruction) {
-        if (!appState.apiKey || appState.waterfallModels.length === 0) {
-          return null; // Caller will use offline mode
-        }
-
-        const modelsToTry = [...appState.waterfallModels];
-        let lastError = null;
-
-        for (let i = 0; i < modelsToTry.length; i++) {
+// ... existing code ... -->
           const modelId = modelsToTry[i];
           appState.activeModel = modelId;
           updateWaterfallUI(`Active: ${modelId}`, true);
+          logDiag('WATERFALL', `Attempt #${i + 1} calling ${modelId}`);
 
           try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(appState.apiKey)}`;
-            const payload = {
-              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-              systemInstruction: { parts: [{ text: systemInstruction }] },
-              generationConfig: {
-                temperature: 0.7,
-                responseMimeType: 'application/json'
-              }
-            };
-
-            const response = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-
-            if (!response.ok) {
-              const errJson = await response.json().catch(() => ({}));
-              throw new Error(errJson?.error?.message || `HTTP ${response.status}`);
-            }
-
-            const data = await response.json();
+// ... existing code ... -->
             const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (!rawText) throw new Error('Empty response candidate');
 
+            logDiag('WATERFALL', `Success from ${modelId} (${rawText.length} chars)`);
             // Resilient JSON extraction (strip markdown fences if present)
             const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
             return JSON.parse(cleaned);
           } catch (err) {
             lastError = err;
             console.warn(`Waterfall fallback from ${modelId}:`, err.message);
+            logDiag('WARN', `Model ${modelId} failed -> cascading to next`, { error: err.message });
             // Continue to next model in waterfall
           }
         }
-
-        showToast(`All waterfall models failed (${lastError?.message || 'error'}). Falling back locally.`);
-        return null;
-      }
-
+// ... existing code ... -->
       /* -------------------------------------------------------------------
-       * 4. WEB AUDIO SYNTHESIS (CHIMES ONLY — ZERO MIC HARDWARE CONTENTION)
+       * 5. DIAGNOSTIC TELEMETRY LOGGER, ENV PROBE, STT & GEMINI AUDIO FALLBACK
        * ------------------------------------------------------------------- */
-      let audioCtx = null;
+      const diagnosticLogs = [];
+      const MAX_DIAG_LOGS = 250;
 
-      function ensureAudioContext() {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) {
-            audioCtx = new AudioContextClass();
-          }
+      function formatTimestampMs(date = new Date()) {
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        const ss = String(date.getSeconds()).padStart(2, '0');
+        const ms = String(date.getMilliseconds()).padStart(3, '0');
+        return `${hh}:${mm}:${ss}.${ms}`;
+      }
+
+      function logDiag(category, message, detailObj = null) {
+        const ts = formatTimestampMs();
+        const detailStr = detailObj ? ' ' + JSON.stringify(detailObj) : '';
+        const entry = { ts, category, message, detailStr };
+        diagnosticLogs.push(entry);
+        if (diagnosticLogs.length > MAX_DIAG_LOGS) {
+          diagnosticLogs.shift();
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
+
+        // Console mirror for DevTools
+        console.log(`[LEXICON ${ts}] [${category}] ${message}`, detailObj || '');
+
+        // Update badge counters
+        const countBadge = document.getElementById('log-count-badge');
+        const modalCount = document.getElementById('logs-modal-count');
+        if (countBadge) countBadge.textContent = diagnosticLogs.length;
+        if (modalCount) modalCount.textContent = `${diagnosticLogs.length} events`;
+
+        // Append to terminal UI
+        const stream = document.getElementById('diagnostic-log-stream');
+        if (stream) {
+          const catColors = {
+            ENV: 'text-cyan-300',
+            STT: 'text-emerald-300',
+            RESULT: 'text-amber-300',
+            AUDIO_FB: 'text-indigo-300',
+            WATERFALL: 'text-purple-300',
+            WARN: 'text-amber-400',
+            ERROR: 'text-rose-400 font-semibold'
+          };
+          const colorCls = catColors[category] || 'text-slate-300';
+          const row = document.createElement('div');
+          row.className = 'border-b border-white/5 pb-1 break-all';
+          row.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${colorCls}">[${escapeHtml(category)}]</span> <span class="text-slate-200">${escapeHtml(message)}</span>${detailStr ? `<span class="text-slate-400">${escapeHtml(detailStr)}</span>` : ''}`;
+          stream.appendChild(row);
+          stream.scrollTop = stream.scrollHeight;
         }
       }
 
-      function playHarmonicChime(type = 'success') {
-        try {
-          ensureAudioContext();
-          if (!audioCtx) return;
-
-          const now = audioCtx.currentTime;
-          const freqs = type === 'levelup'
-            ? [523.25, 659.25, 783.99, 1046.50]
-            : type === 'awaken'
-            ? [587.33, 880.00, 1174.66]
-            : [440, 554.37];
-
-          freqs.forEach((f, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(f, now + idx * 0.07);
-
-            gain.gain.setValueAtTime(0.0001, now + idx * 0.07);
-            gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.07 + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.65);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + idx * 0.07);
-            osc.stop(now + idx * 0.07 + 0.7);
-          });
-        } catch (e) {
-          // Ignore audio errors
-        }
+      function renderEnvSummaryBox() {
+        const box = document.getElementById('log-env-summary');
+        if (!box) return;
+        const hasSR = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+        const isIframe = window.self !== window.top;
+        box.innerHTML = `
+          <div><span class="text-slate-500">Protocol / Secure:</span> <span class="text-cyan-300">${escapeHtml(window.location.protocol)}</span> / <span class="${window.isSecureContext ? 'text-emerald-300' : 'text-rose-300'}">${window.isSecureContext}</span></div>
+          <div><span class="text-slate-500">In Iframe:</span> <span class="${isIframe ? 'text-amber-300' : 'text-emerald-300'}">${isIframe}</span> | <span class="text-slate-500">SpeechRecognition:</span> <span class="${hasSR ? 'text-emerald-300' : 'text-rose-300'}">${hasSR}</span></div>
+          <div class="sm:col-span-2 truncate"><span class="text-slate-500">UserAgent:</span> <span class="text-slate-300">${escapeHtml(navigator.userAgent)}</span></div>
+        `;
       }
 
-      function triggerSpeechCadencePulse(strength = 0.85) {
-        appState.lastSpeechBurstTime = performance.now() * 0.001;
-        appState.targetAudioLevel = Math.max(appState.targetAudioLevel, strength);
-      }
-
-      /* -------------------------------------------------------------------
-       * 5. TEXT-TO-SPEECH (TTS), DIAGNOSTICS & CONTINUOUS SPEECH-TO-TEXT (STT)
-       * ------------------------------------------------------------------- */
       function updateDiagnosticBar(stateLabel, hintText, tone = 'ready') {
         const dot = document.getElementById('diag-status-dot');
         const pill = document.getElementById('diag-state-pill');
@@ -929,10 +882,20 @@
       }
 
       async function runEnvironmentMicDiagnostics(verbose = false) {
+        renderEnvSummaryBox();
         const envBadge = document.getElementById('diag-env-badge');
         const isFileProtocol = window.location.protocol === 'file:';
         const isInIframe = window.self !== window.top;
         const hasSpeechAPI = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+        logDiag('ENV', 'Running environment & microphone diagnostic probe', {
+          protocol: window.location.protocol,
+          isSecureContext: window.isSecureContext,
+          inIframe: isInIframe,
+          hasSpeechRecognition: hasSpeechAPI,
+          hasMediaDevices: Boolean(navigator.mediaDevices),
+          online: navigator.onLine
+        });
 
         if (envBadge) {
           if (isFileProtocol) {
@@ -947,24 +910,44 @@
           }
         }
 
+        // Enumerate audio input devices (without holding stream open)
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const mics = devices.filter(d => d.kind === 'audioinput');
+            logDiag('ENV', `Detected ${mics.length} audioinput device(s)`, {
+              devices: mics.map((m, i) => ({ index: i, label: m.label || '(unlabeled until mic granted)', deviceId: m.deviceId ? m.deviceId.slice(0, 8) + '...' : 'default' }))
+            });
+            if (mics.length === 0) {
+              logDiag('ERROR', 'Zero audioinput hardware devices reported by browser!');
+            }
+          } catch (e) {
+            logDiag('WARN', `enumerateDevices failed: ${e.message}`);
+          }
+        }
+
         if (!hasSpeechAPI) {
-          updateDiagnosticBar('UNSUPPORTED', 'Browser lacks Web Speech API (use Chrome/Edge/Safari or type below)', 'error');
+          logDiag('ERROR', 'window.SpeechRecognition and window.webkitSpeechRecognition are both undefined in this browser.');
+          updateDiagnosticBar('UNSUPPORTED', 'Browser lacks Web Speech API — use Audio Note or type below', 'error');
           return;
         }
 
         if (isFileProtocol) {
+          logDiag('WARN', 'Running from file:// origin. Chrome/Android WebView often blocks SpeechRecognition on file://.');
           updateDiagnosticBar('FILE:// WARNING', 'Serve over http://localhost or HTTPS if mic fails to capture', 'warn');
         }
 
         if (navigator.permissions && navigator.permissions.query) {
           try {
             const status = await navigator.permissions.query({ name: 'microphone' });
+            logDiag('ENV', `Microphone permission state: "${status.state}"`);
             if (status.state === 'denied') {
               updateDiagnosticBar('MIC BLOCKED', 'Microphone permission denied in browser site settings — allow mic or type below', 'error');
             } else if (verbose) {
               updateDiagnosticBar('READY', `SpeechRecognition active | Mic permission: ${status.state.toUpperCase()}`, 'ready');
             }
           } catch (e) {
+            logDiag('ENV', `Permissions.query("microphone") unsupported in this browser: ${e.message}`);
             if (verbose) {
               updateDiagnosticBar('READY', 'Web Speech API initialized — tap mic button to test live capture', 'ready');
             }
@@ -997,6 +980,7 @@
       let recognition = null;
       let finalTranscriptBuffer = '';
       let latestInterimBuffer = '';
+      let sttResultEventCount = 0;
 
       function renderLiveTranscript(finalStr, interimStr) {
         const displayEl = document.getElementById('live-transcript-text');
@@ -1016,6 +1000,7 @@
 
       if (!SpeechRecognitionClass) {
         document.getElementById('speech-api-warning').classList.remove('hidden');
+        logDiag('ERROR', 'SpeechRecognition API not present on window object.');
       } else {
         recognition = new SpeechRecognitionClass();
         recognition.lang = 'en-US';
@@ -1026,6 +1011,8 @@
         recognition.onstart = () => {
           appState.isRecording = true;
           appState.speechDetected = false;
+          sttResultEventCount = 0;
+          logDiag('STT', 'Event: onstart (recognition service bound & active)', { lang: recognition.lang, continuous: recognition.continuous, interimResults: recognition.interimResults });
           if (appState.mode !== 'drill_repeat') {
             setAppMode('listening');
           }
@@ -1035,35 +1022,67 @@
           renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
         };
 
+        recognition.onaudiostart = () => {
+          logDiag('STT', 'Event: onaudiostart (browser started capturing audio stream)');
+        };
+
         recognition.onsoundstart = () => {
+          logDiag('STT', 'Event: onsoundstart (sound energy detected on microphone)');
           triggerSpeechCadencePulse(0.65);
           updateDiagnosticBar('SOUND DETECTED', 'Audio input active — processing vocal cadence...', 'hearing');
         };
 
         recognition.onspeechstart = () => {
           appState.speechDetected = true;
+          logDiag('STT', 'Event: onspeechstart (human speech pattern recognized)');
           triggerSpeechCadencePulse(0.95);
           updateDiagnosticBar('HEARING SPEECH', 'Transcribing English speech in real time...', 'hearing');
         };
 
         recognition.onspeechend = () => {
+          logDiag('STT', 'Event: onspeechend (speech utterance pause detected)');
           triggerSpeechCadencePulse(0.35);
           if (appState.intentionalListening) {
             updateDiagnosticBar('PAUSED / LISTENING', 'Still listening — keep speaking or tap Stop/Send to submit', 'listening');
           }
         };
 
+        recognition.onsoundend = () => {
+          logDiag('STT', 'Event: onsoundend (sound energy ceased)');
+        };
+
+        recognition.onaudioend = () => {
+          logDiag('STT', 'Event: onaudioend (browser stopped capturing audio stream)');
+        };
+
+        recognition.onnomatch = (event) => {
+          logDiag('WARN', 'Event: onnomatch (speech heard, but no confident English match returned)', { resultsLength: event.results ? event.results.length : 0 });
+        };
+
         recognition.onresult = (event) => {
+          sttResultEventCount += 1;
           let newFinal = '';
           let interim = '';
+          const debugSlices = [];
+
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
+            const res = event.results[i];
+            const alt0 = res[0];
+            const transcript = alt0.transcript;
+            debugSlices.push({
+              idx: i,
+              isFinal: res.isFinal,
+              confidence: typeof alt0.confidence === 'number' ? Number(alt0.confidence.toFixed(3)) : null,
+              text: transcript
+            });
+            if (res.isFinal) {
               newFinal += transcript + ' ';
             } else {
               interim += transcript;
             }
           }
+
+          logDiag('RESULT', `Event: onresult #${sttResultEventCount} (resultIndex=${event.resultIndex}, total=${event.results.length})`, { slices: debugSlices });
 
           if (newFinal) {
             finalTranscriptBuffer = (finalTranscriptBuffer + ' ' + newFinal).replace(/\s+/g, ' ').trim();
@@ -1078,6 +1097,7 @@
             const candidate = `${finalTranscriptBuffer} ${latestInterimBuffer}`.toLowerCase();
             const target = appState.pendingDrill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
             if (target && candidate.includes(target)) {
+              logDiag('STT', `Target drill word "${target}" matched in live stream — auto-submitting`);
               stopAndSubmitSpeech();
             }
           }
@@ -1085,14 +1105,16 @@
 
         recognition.onerror = (event) => {
           const code = event.error || 'unknown';
-          console.warn('SpeechRecognition error:', code);
+          const detailMsg = event.message || '';
+          console.warn('SpeechRecognition error:', code, detailMsg);
+          logDiag('ERROR', `Event: onerror -> code="${code}"`, { message: detailMsg, intentionalListening: appState.intentionalListening, speechDetected: appState.speechDetected });
 
           const errorGuides = {
             'not-allowed': 'MIC ERROR: not-allowed — Allow microphone in browser address bar or exit sandboxed iframe.',
-            'service-not-allowed': 'MIC ERROR: service-not-allowed — Speech service blocked in this iframe/browser.',
+            'service-not-allowed': 'MIC ERROR: service-not-allowed — Speech service blocked in this iframe/browser. Try "Audio Note" button!',
             'no-speech': 'MIC ERROR: no-speech — No voice detected; check mic input volume or speak closer.',
             'audio-capture': 'MIC ERROR: audio-capture — No working microphone hardware found.',
-            'network': 'MIC ERROR: network — Browser speech server unreachable; check internet or type below.',
+            'network': 'MIC ERROR: network — Browser speech server unreachable (common in Brave/offline/iframe). Try "Audio Note" button!',
             'aborted': 'Speech capture stopped.'
           };
 
@@ -1105,7 +1127,7 @@
           appState.isRecording = false;
           updateMicButtonUI(false);
 
-          const msg = errorGuides[code] || `MIC ERROR: ${code}`;
+          const msg = errorGuides[code] || `MIC ERROR: ${code} ${detailMsg}`;
           updateDiagnosticBar(`ERROR: ${code.toUpperCase()}`, msg, 'error');
           document.getElementById('mic-status-label').textContent = msg;
           if (code !== 'aborted') {
@@ -1115,14 +1137,23 @@
         };
 
         recognition.onend = () => {
+          logDiag('STT', 'Event: onend', {
+            intentionalListening: appState.intentionalListening,
+            speechDetected: appState.speechDetected,
+            resultEventsReceived: sttResultEventCount,
+            finalBufferLen: finalTranscriptBuffer.length,
+            interimBufferLen: latestInterimBuffer.length
+          });
           appState.isRecording = false;
 
           // If user hasn't clicked Stop/Send yet (e.g. Chrome ~60s timeout or brief pause), restart cleanly
           if (appState.intentionalListening) {
             try {
+              logDiag('STT', 'Auto-restarting continuous session (intentionalListening=true)...');
               recognition.start();
               return;
             } catch (e) {
+              logDiag('ERROR', `Failed to auto-restart SpeechRecognition: ${e.message}`);
               appState.intentionalListening = false;
             }
           }
@@ -1137,28 +1168,180 @@
             latestInterimBuffer = '';
             handleUserInputSubmission(spoken);
           } else {
-            updateDiagnosticBar('READY', 'No words captured — tap mic to try again or type below', 'ready');
+            if (appState.speechDetected && sttResultEventCount === 0) {
+              logDiag('WARN', 'DIAGNOSIS: Speech was detected (onspeechstart fired), but 0 onresult events arrived. Your browser/iframe is blocking Google cloud STT endpoint — use the "Audio Note" button or open outside iframe!');
+            }
+            updateDiagnosticBar('READY', 'No words captured — check Logs or use Audio Note / type below', 'ready');
             if (appState.mode === 'listening') setAppMode('idle');
-            document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
+            document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak, use Audio Note, or Type Below';
           }
         };
       }
 
+      /* -------------------------------------------------------------------
+       * 5B. GEMINI MULTIMODAL AUDIO NOTE FALLBACK (MediaRecorder -> Gemini)
+       * Bypasses browser Web Speech API restrictions when API key is set!
+       * ------------------------------------------------------------------- */
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let isRecordingFallbackAudio = false;
+
+      async function toggleAudioNoteFallback() {
+        const btn = document.getElementById('btn-audio-fallback');
+        const label = document.getElementById('audio-fb-label');
+        const icon = document.getElementById('audio-fb-icon');
+
+        if (isRecordingFallbackAudio && mediaRecorder) {
+          logDiag('AUDIO_FB', 'Stopping MediaRecorder audio note...');
+          isRecordingFallbackAudio = false;
+          mediaRecorder.stop();
+          btn.classList.remove('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          label.textContent = 'Audio Note';
+          icon.textContent = '🎙️AI';
+          return;
+        }
+
+        if (!appState.apiKey || appState.waterfallModels.length === 0) {
+          logDiag('WARN', 'Audio Note clicked without active Gemini API key');
+          showToast('Add your Gemini API Key in Settings (⚙️) to use direct AI Audio transcription!');
+          document.getElementById('btn-open-settings').click();
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          logDiag('ERROR', 'navigator.mediaDevices.getUserMedia unavailable for Audio Note fallback');
+          showToast('Audio recording unavailable in this browser context.');
+          return;
+        }
+
+        try {
+          if (appState.intentionalListening || appState.isRecording) {
+            appState.intentionalListening = false;
+            try { recognition?.stop(); } catch (e) {}
+          }
+
+          logDiag('AUDIO_FB', 'Requesting getUserMedia({ audio: true }) for Gemini Audio Note...');
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+
+          audioChunks = [];
+          mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          logDiag('AUDIO_FB', `MediaRecorder started`, { mimeType: mediaRecorder.mimeType });
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            logDiag('AUDIO_FB', `Audio blob captured (${blob.size} bytes, ${blob.type})`);
+
+            if (blob.size < 400) {
+              logDiag('WARN', 'Recorded audio blob too small/empty');
+              updateDiagnosticBar('READY', 'Audio clip too short — hold/speak longer', 'warn');
+              return;
+            }
+
+            updateDiagnosticBar('TRANSCRIBING...', 'Sending audio directly to Gemini waterfall...', 'hearing');
+            document.getElementById('mic-status-label').textContent = 'Gemini AI transcribing your audio clip...';
+
+            const base64Audio = await blobToBase64(blob);
+            const transcribedText = await transcribeAudioWithGeminiWaterfall(base64Audio, blob.type || 'audio/webm');
+
+            if (transcribedText) {
+              logDiag('AUDIO_FB', `Gemini transcribed audio: "${transcribedText}"`);
+              document.getElementById('manual-text-input').value = transcribedText;
+              document.getElementById('live-transcript-text').textContent = transcribedText;
+              updateDiagnosticBar('CAPTURED', 'Gemini AI transcribed your audio — evaluating...', 'captured');
+              handleUserInputSubmission(transcribedText);
+            } else {
+              updateDiagnosticBar('ERROR', 'Gemini could not transcribe audio — check Logs', 'error');
+            }
+          };
+
+          mediaRecorder.start(250);
+          isRecordingFallbackAudio = true;
+          setAppMode('listening');
+          btn.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          label.textContent = 'Stop & Send';
+          icon.textContent = '⏹️';
+          updateDiagnosticBar('REC AUDIO NOTE', 'Recording raw audio for Gemini AI — tap "Stop & Send" when done', 'listening');
+          document.getElementById('mic-status-label').textContent = 'Recording Audio Note for Gemini AI...';
+        } catch (err) {
+          logDiag('ERROR', `Audio Note getUserMedia/MediaRecorder failed: ${err.name} - ${err.message}`);
+          updateDiagnosticBar('MIC ERROR', `${err.name}: ${err.message}`, 'error');
+          showToast(`Mic error: ${err.message}`);
+        }
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const commaIdx = res.indexOf(',');
+            resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function transcribeAudioWithGeminiWaterfall(base64Data, mimeType) {
+        const cleanMime = mimeType.split(';')[0] || 'audio/webm';
+        for (let i = 0; i < appState.waterfallModels.length; i++) {
+          const modelId = appState.waterfallModels[i];
+          logDiag('WATERFALL', `Audio transcription attempt #${i + 1} with ${modelId}`);
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(appState.apiKey)}`;
+            const payload = {
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: 'Transcribe the spoken English in this audio accurately. Return ONLY the exact spoken words as plain text with no commentary or quotes.' },
+                  { inlineData: { mimeType: cleanMime, data: base64Data } }
+                ]
+              }]
+            };
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              const errJson = await res.json().catch(() => ({}));
+              throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (text) return text;
+          } catch (err) {
+            logDiag('WARN', `Audio transcription failed on ${modelId}: ${err.message}`);
+          }
+        }
+        return null;
+      }
+
       function stopAndSubmitSpeech() {
+        logDiag('STT', 'User/system triggered stopAndSubmitSpeech()');
         appState.intentionalListening = false;
         if (recognition && appState.isRecording) {
           try {
             recognition.stop();
           } catch (e) {
-            // Ignore
+            logDiag('WARN', `recognition.stop() threw: ${e.message}`);
           }
         }
       }
 
       function toggleRecording() {
+        logDiag('STT', `toggleRecording() clicked (intentionalListening=${appState.intentionalListening}, isRecording=${appState.isRecording})`);
         if (!recognition) {
-          updateDiagnosticBar('UNSUPPORTED', 'Web Speech API unavailable in this browser — type below', 'error');
-          showToast('Speech-to-Text unavailable in this browser. Type your response below!');
+          updateDiagnosticBar('UNSUPPORTED', 'Web Speech API unavailable — use Audio Note or type below', 'error');
+          showToast('Speech-to-Text unavailable in this browser. Use Audio Note or type below!');
           document.getElementById('manual-text-input').focus();
           return;
         }
@@ -1171,9 +1354,11 @@
           document.getElementById('manual-text-input').value = '';
           appState.intentionalListening = true;
           try {
+            logDiag('STT', 'Calling recognition.start()...');
             recognition.start();
           } catch (e) {
             appState.intentionalListening = false;
+            logDiag('ERROR', `recognition.start() threw synchronously: ${e.name} - ${e.message}`);
             updateDiagnosticBar('START FAILED', `Could not start mic: ${e.message}`, 'error');
           }
         }
@@ -1566,9 +1751,45 @@ User's spoken answer: "${cleaned}"`;
 
       // Wire up DOM Controls
       document.getElementById('btn-mic-toggle').addEventListener('click', toggleRecording);
+      document.getElementById('btn-audio-fallback').addEventListener('click', toggleAudioNoteFallback);
       document.getElementById('btn-drill-mic').addEventListener('click', toggleRecording);
       document.getElementById('btn-skip-drill').addEventListener('click', advanceToNextQuestion);
       document.getElementById('btn-test-speech').addEventListener('click', () => runEnvironmentMicDiagnostics(true));
+
+      // Diagnostic Logs Modal Controls
+      const modalLogs = document.getElementById('modal-logs');
+      document.getElementById('btn-open-logs').addEventListener('click', () => {
+        renderEnvSummaryBox();
+        modalLogs.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-logs').addEventListener('click', () => modalLogs.classList.add('hidden'));
+      document.getElementById('btn-run-full-probe').addEventListener('click', () => runEnvironmentMicDiagnostics(true));
+      document.getElementById('btn-clear-logs').addEventListener('click', () => {
+        diagnosticLogs.length = 0;
+        document.getElementById('diagnostic-log-stream').innerHTML = '';
+        document.getElementById('log-count-badge').textContent = '0';
+        document.getElementById('logs-modal-count').textContent = '0 events';
+        logDiag('ENV', 'Diagnostic log buffer cleared.');
+      });
+      document.getElementById('btn-copy-logs').addEventListener('click', () => {
+        const header = `LEXICON DIAGNOSTIC REPORT (${new Date().toISOString()})\nProtocol: ${window.location.protocol} | SecureContext: ${window.isSecureContext} | InIframe: ${window.self !== window.top}\nUserAgent: ${navigator.userAgent}\n----------------------------------------\n`;
+        const body = diagnosticLogs.map(l => `[${l.ts}] [${l.category}] ${l.message}${l.detailStr}`).join('\n');
+        const fullText = header + body;
+
+        const ta = document.createElement('textarea');
+        ta.value = fullText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied ${diagnosticLogs.length} diagnostic log entries to clipboard!`);
+        } catch (err) {
+          showToast('Copy failed — select text directly inside the log window.');
+        }
+        document.body.removeChild(ta);
+      });
 
       document.getElementById('text-submit-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -2011,8 +2232,11 @@ User's spoken answer: "${cleaned}"`;
         const t = nowMs * 0.001;
 
         // Smoothly drive audio reactivity from Web Speech API vocal cadence events (zero getUserMedia contention)
+      function renderLoop(nowMs) {
+        const t = nowMs * 0.001;
+
         const sinceBurst = t - appState.lastSpeechBurstTime;
-        if (appState.isRecording) {
+        if (appState.isRecording || isRecordingFallbackAudio) {
           const burstDecay = sinceBurst < 0.85 ? Math.exp(-sinceBurst * 2.4) * 0.72 : 0.0;
           const vocalSyllableWave = (0.28 + burstDecay) * (0.65 + 0.35 * Math.sin(t * 11.5) * Math.cos(t * 6.7));
           appState.targetAudioLevel = Math.min(1.0, vocalSyllableWave);
