@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AQUA APEX // World Aquatics 4K Championship</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Rajdhani', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030914;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    #arena-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 0;
+    }
+    .broadcast-glass {
+      background: linear-gradient(135deg, rgba(7, 17, 34, 0.84), rgba(4, 11, 24, 0.90));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .omega-card {
+      background: rgba(8, 20, 40, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .paddle-btn {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.28), rgba(2, 132, 199, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 8px 25px rgba(2, 132, 199, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.1s ease;
+    }
+    .paddle-btn:active, .paddle-btn.active-hit {
+      transform: scale(0.94);
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.55), rgba(14, 165, 233, 0.35));
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.65);
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: 0 0 28px 6px rgba(250, 204, 21, 0.35); }
+    }
+    .wr-badge-glow {
+      animation: pulseGold 2s infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(3, 9, 20, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 4K WebGL Three.js Canvas -->
+  <canvas id="arena-canvas"></canvas>
+
+  <!-- TOP BROADCAST HEADER BAR -->
+  <header class="fixed top-0 left-0 right-0 z-30 p-2.5 sm:p-4 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Championship Brand & Event Title -->
+      <div class="broadcast-glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-cyan-500/30 font-display font-bold text-lg text-white">
+          AQ
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold tracking-wider text-sm sm:text-base text-white">AQUA APEX</span>
+            <span id="hdr-tier-pill" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              WORLD CHAMPIONSHIPS
+            </span>
+          </div>
+          <div id="hdr-event-subtitle" class="text-[11px] font-mono text-slate-300">
+            Men's 100m Freestyle &bull; 50m Olympic Pool
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Live Omega Chronometer & World Record Target -->
+      <div class="broadcast-glass rounded-2xl px-4 py-1.5 flex items-center gap-4 pointer-events-auto">
+        <div>
+          <div class="text-[9px] font-mono uppercase tracking-widest text-cyan-300">OMEGA LIVE CLOCK</div>
+          <div id="hud-race-clock" class="font-mono font-extrabold text-xl sm:text-2xl text-white tracking-tight">00:00.00</div>
+        </div>
+        <div class="h-7 w-px bg-white/15"></div>
+        <div>
+          <div class="text-[9px] font-mono uppercase tracking-widest text-amber-300">WR PACE LINE</div>
+          <div id="hud-wr-target" class="font-mono font-bold text-xs sm:text-sm text-amber-200">46.40s (PAN Z.)</div>
+        </div>
+        <div class="hidden md:block h-7 w-px bg-white/15"></div>
+        <div class="hidden md:block">
+          <div class="text-[9px] font-mono uppercase tracking-widest text-emerald-300">DISTANCE / LEG</div>
+          <div id="hud-distance-leg" class="font-mono font-bold text-xs sm:text-sm text-emerald-200">0.0m / 100m</div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Camera Switcher, 4K DPR Toggle, Sound, Career Medals, Setup -->
+      <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <button id="btn-cycle-cam" type="button" class="broadcast-glass hover:bg-slate-800/90 transition rounded-2xl px-3 py-2 flex items-center gap-1.5 text-xs font-mono text-cyan-200" title="Switch Broadcast Camera (C)">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span id="cam-mode-label">HERO CHASE</span>
+        </button>
+
+        <button id="btn-toggle-4k" type="button" class="broadcast-glass hover:bg-slate-800/90 transition rounded-2xl px-2.5 py-2 text-[11px] font-mono font-bold text-emerald-300 border-emerald-400/30" title="Toggle Native 4K Ultra Pixel Ratio">
+          4K ULTRA
+        </button>
+
+        <button id="btn-toggle-audio" type="button" class="broadcast-glass hover:bg-slate-800/90 transition rounded-2xl p-2 text-cyan-300" title="Toggle Stadium Audio">
+          <svg id="icon-sound-on" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+
+        <button id="btn-open-medals" type="button" class="broadcast-glass hover:bg-slate-800/90 transition rounded-2xl px-2.5 py-2 flex items-center gap-1.5 text-xs font-mono text-amber-300" title="Career Medal Cabinet">
+          <span>&#127941;</span>
+          <span id="hdr-medal-total">0</span>
+        </button>
+
+        <button id="btn-open-lobby" type="button" class="broadcast-glass hover:bg-slate-800/90 transition rounded-2xl px-3 py-2 text-xs font-semibold text-white bg-cyan-600/25 border-cyan-400/40">
+          Race Setup
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEFT LIVE LANE LEADERBOARD OVERLAY (DURING RACE) -->
+  <aside id="live-lane-tower" class="hidden fixed left-3 sm:left-4 top-24 z-20 w-52 sm:w-60 broadcast-glass rounded-2xl p-2.5 pointer-events-none">
+    <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-cyan-300 pb-1.5 mb-1.5 border-b border-white/10">
+      <span>LIVE STANDINGS</span>
+      <span id="tower-split-label">50m SPLIT</span>
+    </div>
+    <div id="lane-standings-list" class="space-y-1 text-[11px] font-mono"></div>
+  </aside>
+
+  <!-- CENTER ACTION CALLOUTS (TAKE YOUR MARKS / BEEP / FLIP TURN / RELAY EXCHANGE) -->
+  <div id="race-callout-banner" class="hidden fixed inset-x-0 top-28 sm:top-32 z-30 flex flex-col items-center justify-center pointer-events-none px-4">
+    <div id="callout-pill" class="broadcast-glass rounded-3xl px-7 py-4 text-center border-2 border-amber-400/60 shadow-2xl transform transition-all duration-150">
+      <div id="callout-sub" class="text-[11px] font-mono uppercase tracking-widest text-amber-300">STARTING BLOCKS</div>
+      <div id="callout-main" class="font-display font-extrabold text-3xl sm:text-5xl text-white tracking-wider mt-0.5">TAKE YOUR MARKS</div>
+      <div id="callout-hint" class="text-xs font-mono text-cyan-200 mt-1">Wait for the electronic horn, then tap DIVE / SPACE!</div>
+    </div>
+  </div>
+
+  <!-- BOTTOM INTERACTIVE SWIMMER BIOMECHANICS & PADDLE HUD (DURING RACE) -->
+  <footer id="race-control-hud" class="hidden fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-5 pointer-events-none">
+    <div class="max-w-4xl mx-auto flex flex-col gap-2.5">
+
+      <!-- Telemetry Gauges: Velocity, Stroke Cadence Sweet-Spot, Lactic Stamina -->
+      <div class="broadcast-glass rounded-2xl p-3 grid grid-cols-12 gap-3 items-center pointer-events-auto">
+        <!-- Speed & Stroke Rate -->
+        <div class="col-span-4 sm:col-span-3">
+          <div class="text-[10px] font-mono uppercase text-slate-400">SPEED / SPM</div>
+          <div class="font-mono font-bold text-sm sm:text-base text-cyan-300">
+            <span id="gauge-speed">0.00</span> m/s <span class="text-slate-500">|</span> <span id="gauge-spm">0</span>
+          </div>
+        </div>
+
+        <!-- Rhythm & Timing Sweet Spot Bar -->
+        <div class="col-span-4 sm:col-span-6">
+          <div class="flex justify-between text-[10px] font-mono uppercase mb-1">
+            <span class="text-slate-300">HYDRODYNAMIC CADENCE</span>
+            <span id="gauge-rhythm-status" class="text-emerald-300">OPTIMAL CATCH</span>
+          </div>
+          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10 relative">
+            <div class="absolute inset-y-0 left-[38%] right-[24%] bg-emerald-500/25 border-x border-emerald-400/50"></div>
+            <div id="gauge-cadence-bar" class="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-75" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <!-- Oxygen / Lactic Stamina -->
+        <div class="col-span-4 sm:col-span-3">
+          <div class="flex justify-between text-[10px] font-mono uppercase mb-1">
+            <span class="text-slate-400">OXYGEN / LACTATE</span>
+            <span id="gauge-stamina-pct" class="text-emerald-300">100%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10">
+            <div id="gauge-stamina-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 rounded-full transition-all duration-100" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactile Stroke / Dive / Wall-Turn Action Controls -->
+      <div class="grid grid-cols-12 gap-2.5 pointer-events-auto">
+        <button id="btn-stroke-left" type="button" class="paddle-btn col-span-5 rounded-2xl py-3.5 sm:py-4 px-3 flex flex-col items-center justify-center text-white">
+          <span class="font-display font-bold text-base sm:text-xl tracking-wider">LEFT CATCH [A / &larr;]</span>
+          <span class="text-[10px] font-mono text-cyan-200">Alternating Stroke Pull</span>
+        </button>
+
+        <button id="btn-action-dive-turn" type="button" class="col-span-2 rounded-2xl py-3.5 sm:py-4 px-2 bg-gradient-to-b from-amber-400 to-orange-500 hover:brightness-110 active:scale-95 transition text-slate-950 font-display font-extrabold text-sm sm:text-lg tracking-wider flex flex-col items-center justify-center shadow-lg shadow-amber-500/30">
+          <span id="btn-center-action-label">DIVE</span>
+          <span class="text-[9px] font-mono font-bold uppercase">[SPACE]</span>
+        </button>
+
+        <button id="btn-stroke-right" type="button" class="paddle-btn col-span-5 rounded-2xl py-3.5 sm:py-4 px-3 flex flex-col items-center justify-center text-white">
+          <span class="font-display font-bold text-base sm:text-xl tracking-wider">RIGHT CATCH [D / &rarr;]</span>
+          <span class="text-[10px] font-mono text-cyan-200">Alternating Stroke Pull</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: CHAMPIONSHIP CONFIGURATOR & TEAM / NATION SELECTOR -->
+  <div id="modal-lobby" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="broadcast-glass rounded-3xl w-full max-w-4xl p-4 sm:p-6 border border-cyan-400/30 max-h-[92vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">OFFICIAL ENTRY DESK</span>
+            <span class="text-xs font-mono text-slate-400">50m Olympic Standard &bull; 8 Lanes</span>
+          </div>
+          <h1 class="font-display font-bold text-2xl sm:text-3xl text-white tracking-wide mt-1">
+            INTERNATIONAL SWIMMING CHAMPIONSHIP
+          </h1>
+        </div>
+        <button id="btn-close-lobby" type="button" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-mono text-slate-200">
+          Resume View
+        </button>
+      </div>
+
+      <!-- Scrollable Configuration Body -->
+      <div class="mt-4 overflow-y-auto pr-1 space-y-4 flex-1">
+        <!-- Row 1: Tier, Format (Single vs Teams), Division (Men vs Women) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Competition Tier -->
+          <div class="omega-card rounded-2xl p-3">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-cyan-300 mb-2">1. Competition Tier</label>
+            <div class="grid grid-cols-3 gap-1.5" id="selector-tier">
+              <button type="button" data-val="local" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Local</button>
+              <button type="button" data-val="european" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">European</button>
+              <button type="button" data-val="world" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/25 text-white border border-cyan-400/50 transition">World</button>
+            </div>
+            <p id="desc-tier" class="text-[11px] text-slate-400 mt-2">Global Olympic &amp; World Aquatics finalists with live World Record laser line.</p>
+          </div>
+
+          <!-- Format: Single vs Teams -->
+          <div class="omega-card rounded-2xl p-3">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-cyan-300 mb-2">2. Race Format</label>
+            <div class="grid grid-cols-2 gap-1.5" id="selector-format">
+              <button type="button" data-val="single" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/25 text-white border border-cyan-400/50 transition">Single (100m)</button>
+              <button type="button" data-val="teams" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Teams (4&times;100m)</button>
+            </div>
+            <p id="desc-format" class="text-[11px] text-slate-400 mt-2">Individual 100m two-length championship final with 50m wall flip-turn.</p>
+          </div>
+
+          <!-- Division: Men vs Women -->
+          <div class="omega-card rounded-2xl p-3">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-cyan-300 mb-2">3. Category Division</label>
+            <div class="grid grid-cols-2 gap-1.5" id="selector-gender">
+              <button type="button" data-val="men" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/25 text-white border border-cyan-400/50 transition">Men's</button>
+              <button type="button" data-val="women" class="cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Women's</button>
+            </div>
+            <p id="desc-gender" class="text-[11px] text-slate-400 mt-2">Official Men's World Aquatics qualifying times &amp; biomechanical models.</p>
+          </div>
+        </div>
+
+        <!-- Row 2: Stroke Discipline -->
+        <div class="omega-card rounded-2xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="text-[10px] font-mono uppercase tracking-wider text-cyan-300">4. Stroke Discipline</label>
+            <span id="stroke-wr-preview" class="text-[11px] font-mono text-amber-300">World Record: 46.40s &bull; Pan Zhanle (CHN)</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="selector-stroke">
+            <button type="button" data-val="freestyle" class="cfg-btn py-2.5 px-3 rounded-xl text-xs font-semibold bg-cyan-500/25 text-white border border-cyan-400/50 transition">Freestyle (Crawl)</button>
+            <button type="button" data-val="butterfly" class="cfg-btn py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Butterfly</button>
+            <button type="button" data-val="backstroke" class="cfg-btn py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Backstroke</button>
+            <button type="button" data-val="breaststroke" class="cfg-btn py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition">Breaststroke</button>
+          </div>
+        </div>
+
+        <!-- Row 3: Nation / Club Roster Selector -->
+        <div class="omega-card rounded-2xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <label id="roster-section-label" class="text-[10px] font-mono uppercase tracking-wider text-cyan-300">5. Select Your Nation / Club (Seeded in Center Lane 4)</label>
+              <div id="selected-nation-summary" class="text-xs text-white font-semibold mt-0.5">
+                United States (USA) &mdash; Rating 98 &bull; Lane 4
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <select id="local-country-filter" class="hidden rounded-xl bg-slate-950/90 border border-cyan-400/40 px-2.5 py-1.5 text-xs text-cyan-200 focus:outline-none"></select>
+              <input
+                id="nation-search-input"
+                type="text"
+                placeholder="Search any country, city, or club..."
+                class="rounded-xl bg-slate-950/90 border border-white/15 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 flex-1 sm:w-56"
+              />
+            </div>
+          </div>
+
+          <div id="nation-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+
+          <!-- Custom Local City Club Creator (visible in Local mode) -->
+          <div id="custom-club-bar" class="hidden mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-mono uppercase text-amber-300">+ Add Your City Club:</span>
+            <input id="custom-club-city" type="text" placeholder="City / Club Name (e.g. Gedera Dolphins)" class="rounded-lg bg-slate-950/90 border border-white/15 px-2.5 py-1 text-xs text-white flex-1 min-w-[160px]" />
+            <input id="custom-club-code" type="text" maxlength="4" placeholder="CODE" class="rounded-lg bg-slate-950/90 border border-white/15 px-2 py-1 text-xs font-mono uppercase text-cyan-200 w-16" />
+            <button id="btn-add-custom-club" type="button" class="px-3 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-xs font-semibold transition">Create Club</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Start Action -->
+      <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="text-[11px] text-slate-400 font-mono">
+          Controls: <span class="text-cyan-300">[SPACE]</span> Dive &amp; Wall Turn &bull; <span class="text-cyan-300">[A / D]</span> or <span class="text-cyan-300">[&larr; / &rarr;]</span> Stroke Rhythm &bull; <span class="text-cyan-300">[C]</span> Camera
+        </div>
+        <button id="btn-launch-race" type="button" class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 hover:brightness-110 active:scale-98 text-white font-display font-bold text-lg tracking-wider shadow-xl shadow-cyan-500/30 transition">
+          ENTER STARTING BLOCKS &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: OFFICIAL OMEGA PHOTO-FINISH RESULTS & PODIUM -->
+  <div id="modal-results" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="broadcast-glass rounded-3xl w-full max-w-3xl p-5 sm:p-6 border border-amber-400/35 max-h-[92vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">OFFICIAL OMEGA PHOTO-FINISH</span>
+            <span id="res-wr-badge" class="hidden text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold wr-badge-glow">NEW WORLD RECORD!</span>
+          </div>
+          <h2 id="res-event-title" class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">
+            WORLD CHAMPIONSHIPS &mdash; MEN'S 100M FREESTYLE
+          </h2>
+        </div>
+        <div id="res-player-medal-banner" class="text-right">
+          <div class="text-[10px] font-mono uppercase text-slate-400">YOUR FINISH</div>
+          <div id="res-player-rank-text" class="font-display font-extrabold text-2xl text-amber-300">1ST PLACE &bull; GOLD</div>
+        </div>
+      </div>
+
+      <!-- Full 8-Lane Classification Table -->
+      <div class="mt-4 overflow-y-auto flex-1 pr-1">
+        <table class="w-full text-left border-collapse font-mono text-xs">
+          <thead>
+            <tr class="text-[10px] uppercase text-slate-400 border-b border-white/10">
+              <th class="py-2 px-2">RK</th>
+              <th class="py-2 px-2">LN</th>
+              <th class="py-2 px-2">NATION / SWIMMER</th>
+              <th class="py-2 px-2">RT</th>
+              <th class="py-2 px-2">50M</th>
+              <th class="py-2 px-2 text-right">FINAL TIME</th>
+            </tr>
+          </thead>
+          <tbody id="res-table-body" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button id="btn-res-change-event" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+          Change Event / Nation
+        </button>
+        <button id="btn-res-rematch" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:brightness-110 text-white font-display font-bold text-base tracking-wider shadow-lg shadow-cyan-500/25 transition">
+          SWIM REMATCH &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PERSISTENT CAREER MEDAL CABINET -->
+  <div id="modal-medals" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="broadcast-glass rounded-3xl w-full max-w-lg p-5 sm:p-6 border border-amber-400/30">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-white">CAREER AQUATICS MEDAL CABINET</h2>
+          <p class="text-xs text-slate-400">Saved locally across Local, European &amp; World Championships</p>
+        </div>
+        <button id="btn-close-medals" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-300">&#x2715;</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 my-4 text-center">
+        <div class="omega-card rounded-2xl p-3 border-amber-400/30">
+          <div class="text-2xl">&#129351;</div>
+          <div id="career-gold" class="font-mono font-extrabold text-2xl text-amber-300 mt-1">0</div>
+          <div class="text-[10px] font-mono uppercase text-slate-400">GOLD</div>
+        </div>
+        <div class="omega-card rounded-2xl p-3 border-slate-300/30">
+          <div class="text-2xl">&#129352;</div>
+          <div id="career-silver" class="font-mono font-extrabold text-2xl text-slate-200 mt-1">0</div>
+          <div class="text-[10px] font-mono uppercase text-slate-400">SILVER</div>
+        </div>
+        <div class="omega-card rounded-2xl p-3 border-orange-400/30">
+          <div class="text-2xl">&#129353;</div>
+          <div id="career-bronze" class="font-mono font-extrabold text-2xl text-orange-300 mt-1">0</div>
+          <div class="text-[10px] font-mono uppercase text-slate-400">BRONZE</div>
+        </div>
+      </div>
+
+      <div id="career-records-list" class="omega-card rounded-2xl p-3 max-h-44 overflow-y-auto space-y-1.5 text-xs font-mono"></div>
+
+      <div class="mt-4 flex justify-between items-center">
+        <button id="btn-reset-career" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/30">
+          Reset Career
+        </button>
+        <button id="btn-close-medals-2" type="button" class="px-4 py-2 rounded-xl bg-cyan-500/25 text-cyan-200 text-xs font-semibold border border-cyan-400/35">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4K WEBGL + GLSL SHADERS + BIOMECHANICAL SWIMMING ENGINE               -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. OFFICIAL WORLD AQUATICS DATA: ALL 200+ NATIONS & CITY CLUBS
+       * ------------------------------------------------------------------- */
+      const FEATURED_NATIONS = [
+        { code: 'USA', name: 'United States', region: 'americas', rating: 98, primary: '#1d4ed8', secondary: '#dc2626', cap: '#ffffff', cities: ['Indianapolis', 'Austin', 'Mission Viejo', 'Fort Lauderdale', 'Palo Alto', 'Baltimore', 'Phoenix', 'Charlotte'], men: ['Caeleb Dressel', 'Jack Alexy', 'Hunter Armstrong', 'Chris Guiliano'], women: ['Torri Huske', 'Kate Douglass', 'Gretchen Walsh', 'Simone Manuel'] },
+        { code: 'AUS', name: 'Australia', region: 'oceania', rating: 97, primary: '#facc15', secondary: '#15803d', cap: '#facc15', cities: ['Brisbane', 'Sydney', 'Melbourne', 'Perth', 'Gold Coast', 'Adelaide', 'Canberra', 'Sunshine Coast'], men: ['Kyle Chalmers', 'Cameron McEvoy', 'Jack Cartwright', 'Flynn Southam'], women: ['Mollie O’Callaghan', 'Ariarne Titmus', 'Kaylee McKeown', 'Shayna Jack'] },
+        { code: 'CHN', name: 'China', region: 'asia', rating: 97, primary: '#dc2626', secondary: '#facc15', cap: '#dc2626', cities: ['Shanghai', 'Beijing', 'Hangzhou', 'Shenzhen', 'Guangzhou', 'Wuhan', 'Chengdu', 'Qingdao'], men: ['Pan Zhanle', 'Wang Shun', 'Qin Haiyang', 'Xu Jiayu'], women: ['Zhang Yufei', 'Yang Junxuan', 'Tang Qianting', 'Wu Qingfeng'] },
+        { code: 'FRA', name: 'France', region: 'european', rating: 96, primary: '#1e40af', secondary: '#ef4444', cap: '#1e40af', cities: ['Paris', 'Marseille', 'Toulouse', 'Nice', 'Lyon', 'Antibes', 'Bordeaux', 'Strasbourg'], men: ['Leon Marchand', 'Maxime Grousset', 'Florent Manaudou', 'Yohann Ndoye-Brouard'], women: ['Beryl Gastaldello', 'Marie Wattel', 'Charlotte Bonnet', 'Anastasiia Kirpichnikova'] },
+        { code: 'GBR', name: 'Great Britain', region: 'european', rating: 95, primary: '#1e3a8a', secondary: '#dc2626', cap: '#ffffff', cities: ['London', 'Manchester', 'Loughborough', 'Bath', 'Sheffield', 'Edinburgh', 'Glasgow', 'Plymouth'], men: ['Duncan Scott', 'Matthew Richards', 'Adam Peaty', 'Tom Dean'], women: ['Anna Hopkin', 'Freya Anderson', 'Abbie Wood', 'Medi Harris'] },
+        { code: 'ITA', name: 'Italy', region: 'european', rating: 95, primary: '#0284c7', secondary: '#16a34a', cap: '#0284c7', cities: ['Rome', 'Milan', 'Turin', 'Florence', 'Naples', 'Bologna', 'Verona', 'Riccione'], men: ['Thomas Ceccon', 'Alessandro Miressi', 'Nicolo Martinenghi', 'Gregorio Paltrinieri'], women: ['Benedetta Pilato', 'Simona Quadarella', 'Sara Curtis', 'Silvia Di Pietro'] },
+        { code: 'NED', name: 'Netherlands', region: 'european', rating: 94, primary: '#ea580c', secondary: '#1d4ed8', cap: '#ea580c', cities: ['Eindhoven', 'Amsterdam', 'Rotterdam', 'The Hague', 'Utrecht', 'Drachten', 'Groningen', 'Amersfoort'], men: ['Nyls Korstanje', 'Arno Kamminga', 'Caspar Corbeau', 'Stan Pijnenburg'], women: ['Marrit Steenbergen', 'Tes Schouten', 'Kim Busch', 'Valerie van Roon'] },
+        { code: 'CAN', name: 'Canada', region: 'americas', rating: 94, primary: '#dc2626', secondary: '#ffffff', cap: '#dc2626', cities: ['Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Ottawa', 'Edmonton', 'Winnipeg', 'Victoria'], men: ['Joshua Liendo', 'Ilya Kharun', 'Finlay Knox', 'Javier Acevedo'], women: ['Summer McIntosh', 'Maggie Mac Neil', 'Penny Oleksiak', 'Kylie Masse'] },
+        { code: 'HUN', name: 'Hungary', region: 'european', rating: 93, primary: '#15803d', secondary: '#dc2626', cap: '#15803d', cities: ['Budapest', 'Debrecen', 'Gyor', 'Szeged', 'Pecs', 'Veszprem', 'Eger', 'Kaposvar'], men: ['Kristof Milak', 'Hubert Kos', 'Nandor Nemeth', 'Szebasztian Szabo'], women: ['Katinka Hosszu', 'Petra Senanszky', 'Nikolett Padar', 'Ajna Kesely'] },
+        { code: 'SWE', name: 'Sweden', region: 'european', rating: 92, primary: '#eab308', secondary: '#1d4ed8', cap: '#1d4ed8', cities: ['Stockholm', 'Gothenburg', 'Malmo', 'Uppsala', 'Helsingborg', 'Linkoping', 'Orebro', 'Lund'], men: ['Bjorn Seeliger', 'Robin Hanson', 'Erik Persson', 'Victor Johansson'], women: ['Sarah Sjostrom', 'Louise Hansson', 'Sophie Hansson', 'Michelle Coleman'] },
+        { code: 'GER', name: 'Germany', region: 'european', rating: 92, primary: '#111827', secondary: '#facc15', cap: '#111827', cities: ['Berlin', 'Magdeburg', 'Hamburg', 'Munich', 'Frankfurt', 'Essen', 'Heidelberg', 'Cologne'], men: ['Lukas Martens', 'Josha Salchow', 'Melvin Imoudu', 'Rafael Miroslaw'], women: ['Isabel Gose', 'Angelina Kohler', 'Nele Schulze', 'Anna Elendt'] },
+        { code: 'JPN', name: 'Japan', region: 'asia', rating: 92, primary: '#ffffff', secondary: '#dc2626', cap: '#ffffff', cities: ['Tokyo', 'Osaka', 'Yokohama', 'Nagoya', 'Fukuoka', 'Sapporo', 'Kobe', 'Kyoto'], men: ['Katsuhiro Matsumoto', 'Daiya Seto', 'Tomoru Honda', 'Ryosuke Irie'], women: ['Rikako Ikee', 'Yui Ohashi', 'Satomi Suzuki', 'Waka Kobori'] },
+        { code: 'ROU', name: 'Romania', region: 'european', rating: 93, primary: '#facc15', secondary: '#1d4ed8', cap: '#1d4ed8', cities: ['Bucharest', 'Cluj-Napoca', 'Otopeni', 'Timisoara', 'Iasi', 'Constanta', 'Brasov', 'Oradea'], men: ['David Popovici', 'Robert Glinta', 'Vlad Stancu', 'Patrick Dinu'], women: ['Rebecca Diaconescu', 'Aissia Prisecariu', 'Bianca Costea', 'Brigitta Vass'] },
+        { code: 'ISR', name: 'Israel', region: 'european', rating: 90, primary: '#2563eb', secondary: '#ffffff', cap: '#ffffff', cities: ['Tel Aviv', 'Jerusalem', 'Gedera', 'Netanya', 'Haifa', 'Rishon LeZion', 'Ashdod', 'Beer Sheva'], men: ['Tomer Frankel', 'Denis Loktev', 'Gal Cohen Groumi', 'Meiron Cheruti'], women: ['Anastasia Gorbenko', 'Aviv Barzelay', 'Lea Polonsky', 'Daria Golovaty'] },
+        { code: 'ESP', name: 'Spain', region: 'european', rating: 90, primary: '#dc2626', secondary: '#facc15', cap: '#dc2626', cities: ['Barcelona', 'Madrid', 'Sabadell', 'Valencia', 'Seville', 'Malaga', 'Palma', 'Bilbao'], men: ['Hugo Gonzalez', 'Sergio de Celis', 'Mario Molla', 'Carlos Garach'], women: ['Mireia Belmonte', 'Carmen Weiler', 'Jessica Vall', 'Africa Zamorano'] },
+        { code: 'POL', name: 'Poland', region: 'european', rating: 90, primary: '#dc2626', secondary: '#ffffff', cap: '#ffffff', cities: ['Warsaw', 'Lublin', 'Krakow', 'Wroclaw', 'Gdansk', 'Poznan', 'Lodz', 'Katowice'], men: ['Ksawery Masiuk', 'Jakub Majerski', 'Kacper Stokowski', 'Kamil Sieradzki'], women: ['Katarzyna Wasick', 'Kornelia Fiedkiewicz', 'Adela Piskorska', 'Paulina Peda'] },
+        { code: 'BRA', name: 'Brazil', region: 'americas', rating: 90, primary: '#16a34a', secondary: '#facc15', cap: '#facc15', cities: ['Rio de Janeiro', 'Sao Paulo', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Brasilia', 'Recife', 'Salvador'], men: ['Guilherme Caribe', 'Fernando Scheffer', 'Marcelo Chierighini', 'Guilherme Costa'], women: ['Beatriz Dizotti', 'Stephanie Balduccini', 'Maria Fernanda Costa', 'Gabrielle Roncatto'] },
+        { code: 'KOR', name: 'South Korea', region: 'asia', rating: 91, primary: '#ffffff', secondary: '#1d4ed8', cap: '#1d4ed8', cities: ['Seoul', 'Busan', 'Incheon', 'Daegu', 'Daejeon', 'Gwangju', 'Suwon', 'Ulsan'], men: ['Hwang Sun-woo', 'Kim Woo-min', 'Lee Ho-joon', 'Ji Yu-chan'], women: ['Kim Seo-yeong', 'Hur Yeon-kyung', 'Lee Eun-ji', 'Han Da-kyung'] },
+        { code: 'RSA', name: 'South Africa', region: 'africa', rating: 90, primary: '#15803d', secondary: '#facc15', cap: '#15803d', cities: ['Pretoria', 'Cape Town', 'Durban', 'Johannesburg', 'Gqeberha', 'Bloemfontein', 'Stellenbosch', 'Pietermaritzburg'], men: ['Chad le Clos', 'Pieter Coetze', 'Matthew Sates', 'Clayton Jimmie'], women: ['Tatjana Smith', 'Erin Gallagher', 'Aimee Canny', 'Rebecca Meder'] },
+        { code: 'IRL', name: 'Ireland', region: 'european', rating: 91, primary: '#16a34a', secondary: '#f97316', cap: '#16a34a', cities: ['Dublin', 'Limerick', 'Cork', 'Belfast', 'Galway', 'Bangor', 'Waterford', 'Kilkenny'], men: ['Daniel Wiffen', 'Shane Ryan', 'Darragh Greene', 'Max McCusker'], women: ['Mona McSharry', 'Danielle Hill', 'Ellen Walshe', 'Victoria Catterson'] },
+        { code: 'SUI', name: 'Switzerland', region: 'european', rating: 89, primary: '#dc2626', secondary: '#ffffff', cap: '#dc2626', cities: ['Zurich', 'Geneva', 'Lausanne', 'Basel', 'Bern', 'Lugano', 'Uster', 'Lucerne'], men: ['Noe Ponti', 'Roman Mityukov', 'Antonio Djakovic', 'Jeremy Desplanches'], women: ['Lisa Mamie', 'Nina Kost', 'Maria Ugolkova', 'Noemi Girardet'] },
+        { code: 'GRE', name: 'Greece', region: 'european', rating: 89, primary: '#0284c7', secondary: '#ffffff', cap: '#0284c7', cities: ['Athens', 'Thessaloniki', 'Patras', 'Heraklion', 'Larissa', 'Volos', 'Chania', 'Ioannina'], men: ['Apostolos Christou', 'Kristian Gkolomeev', 'Andreas Vazaios', 'Stergios Bilas'], women: ['Anna Ntountounaki', 'Theodora Drakou', 'Nora Drakou', 'Georgia Damasioti'] },
+        { code: 'LTU', name: 'Lithuania', region: 'european', rating: 89, primary: '#15803d', secondary: '#facc15', cap: '#facc15', cities: ['Vilnius', 'Kaunas', 'Klaipeda', 'Siauliai', 'Panevezys', 'Alytus', 'Marijampole', 'Druskininkai'], men: ['Danas Rapsys', 'Andrius Sidlauskas', 'Tomas Navikonis', 'Tajus Juska'], women: ['Ruta Meilutyte', 'Kotryna Teterevkova', 'Smilte Plytnykaite', 'Justine Murdock'] },
+        { code: 'NZL', name: 'New Zealand', region: 'oceania', rating: 88, primary: '#111827', secondary: '#ffffff', cap: '#111827', cities: ['Auckland', 'Wellington', 'Christchurch', 'Hamilton', 'Dunedin', 'Tauranga', 'Napier', 'Queenstown'], men: ['Lewis Clareburt', 'Cameron Gray', 'Zac Reid', 'Kane Follows'], women: ['Erika Fairweather', 'Eve Thomas', 'Hazel Ouwehand', 'Caitlin Deans'] },
+      ];
+
+      // Complete Global World Aquatics Federation Directory (All Remaining 185+ Nations & Territories)
+      // Format: [IOC_CODE, Country_Name, Region, Capital/Primary_City]
+      const ALL_WORLD_FEDERATIONS_RAW = [
+        ['AFG','Afghanistan','asia','Kabul'],['ALB','Albania','european','Tirana'],['ALG','Algeria','africa','Algiers'],
+        ['ASA','American Samoa','oceania','Pago Pago'],['AND','Andorra','european','Andorra la Vella'],['ANG','Angola','africa','Luanda'],
+        ['ANT','Antigua and Barbuda','americas','St. John’s'],['ARG','Argentina','americas','Buenos Aires'],['ARM','Armenia','european','Yerevan'],
+        ['ARU','Aruba','americas','Oranjestad'],['AUT','Austria','european','Vienna'],['AZE','Azerbaijan','european','Baku'],
+        ['BAH','Bahamas','americas','Nassau'],['BRN','Bahrain','asia','Manama'],['BAN','Bangladesh','asia','Dhaka'],
+        ['BAR','Barbados','americas','Bridgetown'],['BLR','Belarus','european','Minsk'],['BEL','Belgium','european','Brussels'],
+        ['BIZ','Belize','americas','Belize City'],['BEN','Benin','africa','Cotonou'],['BER','Bermuda','americas','Hamilton'],
+        ['BHU','Bhutan','asia','Thimphu'],['BOL','Bolivia','americas','La Paz'],['BIH','Bosnia and Herzegovina','european','Sarajevo'],
+        ['BOT','Botswana','africa','Gaborone'],['BRU','Brunei','asia','Bandar Seri Begawan'],['BUL','Bulgaria','european','Sofia'],
+        ['BUR','Burkina Faso','africa','Ouagadougou'],['BDI','Burundi','africa','Bujumbura'],['CPV','Cabo Verde','africa','Praia'],
+        ['CAM','Cambodia','asia','Phnom Penh'],['CMR','Cameroon','africa','Yaounde'],['CAY','Cayman Islands','americas','George Town'],
+        ['CAF','Central African Republic','africa','Bangui'],['CHA','Chad','africa','N’Djamena'],['CHI','Chile','americas','Santiago'],
+        ['COL','Colombia','americas','Bogota'],['COM','Comoros','africa','Moroni'],['CGO','Congo','africa','Brazzaville'],
+        ['COD','DR Congo','africa','Kinshasa'],['COK','Cook Islands','oceania','Avarua'],['CRC','Costa Rica','americas','San Jose'],
+        ['CIV','Cote d’Ivoire','africa','Abidjan'],['CRO','Croatia','european','Zagreb'],['CUB','Cuba','americas','Havana'],
+        ['CUW','Curacao','americas','Willemstad'],['CYP','Cyprus','european','Nicosia'],['CZE','Czechia','european','Prague'],
+        ['DEN','Denmark','european','Copenhagen'],['DJI','Djibouti','africa','Djibouti City'],['DMA','Dominica','americas','Roseau'],
+        ['DOM','Dominican Republic','americas','Santo Domingo'],['ECU','Ecuador','americas','Quito'],['EGY','Egypt','africa','Cairo'],
+        ['ESA','El Salvador','americas','San Salvador'],['GEQ','Equatorial Guinea','africa','Malabo'],['ERI','Eritrea','africa','Asmara'],
+        ['EST','Estonia','european','Tallinn'],['SWZ','Eswatini','africa','Mbabane'],['ETH','Ethiopia','africa','Addis Ababa'],
+        ['FAR','Faroe Islands','european','Torshavn'],['FIJ','Fiji','oceania','Suva'],['FIN','Finland','european','Helsinki'],
+        ['GAB','Gabon','africa','Libreville'],['GAM','Gambia','africa','Banjul'],['GEO','Georgia','european','Tbilisi'],
+        ['GHA','Ghana','africa','Accra'],['GIB','Gibraltar','european','Gibraltar'],['GRN','Grenada','americas','St. George’s'],
+        ['GUM','Guam','oceania','Hagatna'],['GUA','Guatemala','americas','Guatemala City'],['GUI','Guinea','africa','Conakry'],
+        ['GBS','Guinea-Bissau','africa','Bissau'],['GUY','Guyana','americas','Georgetown'],['HAI','Haiti','americas','Port-au-Prince'],
+        ['HON','Honduras','americas','Tegucigalpa'],['HKG','Hong Kong, China','asia','Kowloon'],['ISL','Iceland','european','Reykjavik'],
+        ['IND','India','asia','Bengaluru'],['INA','Indonesia','asia','Jakarta'],['IRI','Iran','asia','Tehran'],
+        ['IRQ','Iraq','asia','Baghdad'],['JAM','Jamaica','americas','Kingston'],['JOR','Jordan','asia','Amman'],
+        ['KAZ','Kazakhstan','asia','Almaty'],['KEN','Kenya','africa','Nairobi'],['KIR','Kiribati','oceania','Tarawa'],
+        ['PRK','DPR Korea','asia','Pyongyang'],['KOS','Kosovo','european','Pristina'],['KUW','Kuwait','asia','Kuwait City'],
+        ['KGZ','Kyrgyzstan','asia','Bishkek'],['LAO','Laos','asia','Vientiane'],['LAT','Latvia','european','Riga'],
+        ['LBN','Lebanon','asia','Beirut'],['LES','Lesotho','africa','Maseru'],['LBR','Liberia','africa','Monrovia'],
+        ['LBA','Libya','africa','Tripoli'],['LIE','Liechtenstein','european','Vaduz'],['LUX','Luxembourg','european','Luxembourg City'],
+        ['MAC','Macao, China','asia','Macao'],['MAD','Madagascar','africa','Antananarivo'],['MAW','Malawi','africa','Lilongwe'],
+        ['MAS','Malaysia','asia','Kuala Lumpur'],['MDV','Maldives','asia','Male'],['MLI','Mali','africa','Bamako'],
+        ['MLT','Malta','european','Valletta'],['MHL','Marshall Islands','oceania','Majuro'],['MTN','Mauritania','africa','Nouakchott'],
+        ['MRI','Mauritius','africa','Port Louis'],['MEX','Mexico','americas','Mexico City'],['FSM','Micronesia','oceania','Palikir'],
+        ['MDA','Moldova','european','Chisinau'],['MON','Monaco','european','Monte Carlo'],['MGL','Mongolia','asia','Ulaanbaatar'],
+        ['MNE','Montenegro','european','Podgorica'],['MAR','Morocco','africa','Casablanca'],['MOZ','Mozambique','africa','Maputo'],
+        ['MYA','Myanmar','asia','Yangon'],['NAM','Namibia','africa','Windhoek'],['NRU','Nauru','oceania','Yaren'],
+        ['NEP','Nepal','asia','Kathmandu'],['NCA','Nicaragua','americas','Managua'],['NIG','Niger','africa','Niamey'],
+        ['NGR','Nigeria','africa','Lagos'],['MKD','North Macedonia','european','Skopje'],['MNP','Northern Mariana Islands','oceania','Saipan'],
+        ['NOR','Norway','european','Oslo'],['OMA','Oman','asia','Muscat'],['PAK','Pakistan','asia','Islamabad'],
+        ['PLW','Palau','oceania','Koror'],['PLE','Palestine','asia','Ramallah'],['PAN','Panama','americas','Panama City'],
+        ['PNG','Papua New Guinea','oceania','Port Moresby'],['PAR','Paraguay','americas','Asuncion'],['PER','Peru','americas','Lima'],
+        ['PHI','Philippines','asia','Manila'],['POR','Portugal','european','Lisbon'],['PUR','Puerto Rico','americas','San Juan'],
+        ['QAT','Qatar','asia','Doha'],['RWA','Rwanda','africa','Kigali'],['SKN','Saint Kitts and Nevis','americas','Basseterre'],
+        ['LCA','Saint Lucia','americas','Castries'],['VIN','St. Vincent & Grenadines','americas','Kingstown'],['SAM','Samoa','oceania','Apia'],
+        ['SMR','San Marino','european','San Marino'],['STP','Sao Tome and Principe','africa','Sao Tome'],['KSA','Saudi Arabia','asia','Riyadh'],
+        ['SEN','Senegal','africa','Dakar'],['SRB','Serbia','european','Belgrade'],['SEY','Seychelles','africa','Victoria'],
+        ['SLE','Sierra Leone','africa','Freetown'],['SGP','Singapore','asia','Singapore'],['SVK','Slovakia','european','Bratislava'],
+        ['SLO','Slovenia','european','Ljubljana'],['SOL','Solomon Islands','oceania','Honiara'],['SOM','Somalia','africa','Mogadishu'],
+        ['SSD','South Sudan','africa','Juba'],['SRI','Sri Lanka','asia','Colombo'],['SUD','Sudan','africa','Khartoum'],
+        ['SUR','Suriname','americas','Paramaribo'],['SYR','Syria','asia','Damascus'],['TPE','Chinese Taipei','asia','Taipei'],
+        ['TJK','Tajikistan','asia','Dushanbe'],['TAN','Tanzania','africa','Dar es Salaam'],['THA','Thailand','asia','Bangkok'],
+        ['TLS','Timor-Leste','asia','Dili'],['TOG','Togo','africa','Lome'],['TGA','Tonga','oceania','Nuku’alofa'],
+        ['TTO','Trinidad and Tobago','americas','Port of Spain'],['TUN','Tunisia','africa','Tunis'],['TUR','Turkiye','european','Istanbul'],
+        ['TKM','Turkmenistan','asia','Ashgabat'],['TKS','Turks and Caicos','americas','Providenciales'],['TUV','Tuvalu','oceania','Funafuti'],
+        ['UGA','Uganda','africa','Kampala'],['UKR','Ukraine','european','Kyiv'],['UAE','United Arab Emirates','asia','Dubai'],
+        ['URU','Uruguay','americas','Montevideo'],['UZB','Uzbekistan','asia','Tashkent'],['VAN','Vanuatu','oceania','Port Vila'],
+        ['VEN','Venezuela','americas','Caracas'],['VIE','Vietnam','asia','Ho Chi Minh City'],['ISV','US Virgin Islands','americas','Charlotte Amalie'],
+        ['IVB','British Virgin Islands','americas','Road Town'],['YEM','Yemen','asia','Sana’a'],['ZAM','Zambia','africa','Lusaka'],
+        ['ZIM','Zimbabwe','africa','Harare']
+      ];
+
+      const PALETTE_SWATCHES = [
+        ['#0284c7', '#ffffff'], ['#dc2626', '#facc15'], ['#15803d', '#ffffff'], ['#1d4ed8', '#ef4444'],
+        ['#ea580c', '#111827'], ['#0d9488', '#facc15'], ['#7c3aed', '#ffffff'], ['#b91c1c', '#1e3a8a']
+      ];
+
+      function buildAllNationalTeams() {
+        const map = new Map();
+        FEATURED_NATIONS.forEach(n => map.set(n.code, n));
+
+        ALL_WORLD_FEDERATIONS_RAW.forEach((row, idx) => {
+          const [code, name, region, capital] = row;
+          if (map.has(code)) return;
+          const sw = PALETTE_SWATCHES[idx % PALETTE_SWATCHES.length];
+          const rating = 79 + (idx % 10);
+          map.set(code, {
+            code,
+            name,
+            region,
+            rating,
+            primary: sw[0],
+            secondary: sw[1],
+            cap: sw[0],
+            cities: [capital, `${name} North`, `${name} Coastal`, `${name} Metro`, `${name} Central`, `${name} Bay`, `${name} Valley`, `${name} Olympic`],
+            men: [`${code} Sprinter I`, `${code} Sprinter II`, `${code} Anchor III`, `${code} Finisher IV`],
+            women: [`${code} Star I`, `${code} Star II`, `${code} Anchor III`, `${code} Finisher IV`]
+          });
+        });
+
+        return Array.from(map.values()).sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+      }
+
+      const NATIONS_DB = buildAllNationalTeams();
+      const customUserClubs = [];
+
+      // Generates 8 authentic Local City Swim Clubs for ANY selected country in the world
+      function getLocalCityClubsForCountry(countryCode) {
+        const nation = NATIONS_DB.find(n => n.code === countryCode) || NATIONS_DB[0];
+        const clubSuffixes = ['Aquatics', 'Swim Club', 'Dolphins', 'Wave SC', 'Tritons', 'Olympic Club', 'Sharks SC', 'Hydro Club'];
+        const cityList = nation.cities || [nation.name];
+
+        const generated = cityList.slice(0, 8).map((cityName, idx) => {
+          const cleanCode = cityName.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X');
+          const sw = PALETTE_SWATCHES[(idx + nation.code.charCodeAt(0)) % PALETTE_SWATCHES.length];
+          return {
+            code: cleanCode,
+            name: `${cityName} ${clubSuffixes[idx % clubSuffixes.length]}`,
+            countryCode: nation.code,
+            countryName: nation.name,
+            region: 'local',
+            rating: Math.max(75, Math.min(88, nation.rating - 10 + (idx % 5))),
+            primary: idx % 2 === 0 ? nation.primary : sw[0],
+            secondary: idx % 2 === 0 ? nation.secondary : sw[1],
+            cap: nation.cap,
+            men: [`${cityName} Lead`, `${cityName} Second`, `${cityName} Third`, `${cityName} Anchor`],
+            women: [`${cityName} Lead`, `${cityName} Second`, `${cityName} Third`, `${cityName} Anchor`]
+          };
+        });
+
+        const matchingCustom = customUserClubs.filter(c => c.countryCode === nation.code);
+        return [...matchingCustom, ...generated];
+      }
+        },
+        teams: {
+          men: {
+            freestyle: { time: 188.24, holder: 'USA RELAY (3:08.24)' },
+            butterfly: { time: 204.50, holder: 'CHAMPIONSHIP FLY RELAY' },
+            backstroke: { time: 210.80, holder: 'CHAMPIONSHIP BACK RELAY' },
+            breaststroke: { time: 230.40, holder: 'CHAMPIONSHIP BREAST RELAY' },
+          },
+          women: {
+            freestyle: { time: 207.92, holder: 'AUSTRALIA RELAY (3:27.92)' },
+            butterfly: { time: 222.10, holder: 'CHAMPIONSHIP FLY RELAY' },
+            backstroke: { time: 231.50, holder: 'CHAMPIONSHIP BACK RELAY' },
+            breaststroke: { time: 259.20, holder: 'CHAMPIONSHIP BREAST RELAY' },
+          }
+        }
+      };
+
+      /* -------------------------------------------------------------------
+       * 2. PERSISTENT CAREER MEDAL & RECORD STORAGE
+       * ------------------------------------------------------------------- */
+      const STORAGE_CAREER_KEY = 'aqua_apex_career_v1';
+      function loadCareer() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CAREER_KEY);
+          if (!raw) return { gold: 0, silver: 0, bronze: 0, records: [] };
+          const p = JSON.parse(raw);
+          return {
+            gold: Number(p.gold) || 0,
+            silver: Number(p.silver) || 0,
+            bronze: Number(p.bronze) || 0,
+            records: Array.isArray(p.records) ? p.records : []
+          };
+        } catch (e) {
+          return { gold: 0, silver: 0, bronze: 0, records: [] };
+        }
+      }
+
+      let careerData = loadCareer();
+      function saveCareer() {
+        try {
+          localStorage.setItem(STORAGE_CAREER_KEY, JSON.stringify(careerData));
+        } catch (e) {}
+      }
+
+      function refreshCareerUI() {
+        const total = careerData.gold + careerData.silver + careerData.bronze;
+        document.getElementById('hdr-medal-total').textContent = String(total);
+        document.getElementById('career-gold').textContent = String(careerData.gold);
+        document.getElementById('career-silver').textContent = String(careerData.silver);
+        document.getElementById('career-bronze').textContent = String(careerData.bronze);
+
+        const listEl = document.getElementById('career-records-list');
+        if (!careerData.records.length) {
+          listEl.innerHTML = '<div class="text-slate-400 text-center py-4">Complete a championship final to log your official Omega times here.</div>';
+          return;
+        }
+        listEl.innerHTML = careerData.records.slice(0, 15).map(r => `
+          <div class="flex items-center justify-between py-1 border-b border-white/5">
+            <span class="text-slate-200 truncate pr-2">${r.event} (${r.nation})</span>
+            <span class="text-cyan-300 font-bold shrink-0">${formatSwimTime(r.time)} ${r.isWR ? '&#127942;WR' : ''}</span>
+          </div>
+        `).join('');
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. PROCEDURAL WEB AUDIO ENGINE (HORN, SPLASHES, CROWD & TOUCHPAD)
+       * ------------------------------------------------------------------- */
+      class ArenaAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        ensureCtx() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playStartBeep() {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          // Official Omega dual-tone electronic start horn
+          [880, 1320].forEach(freq => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.45);
+          });
+        }
+
+        playSplash(intensity = 0.6) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const duration = 0.18 + intensity * 0.28;
+          const sampleRate = ctx.sampleRate;
+          const length = Math.floor(sampleRate * duration);
+          const buffer = ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            const env = Math.exp(-i / (sampleRate * (0.06 + intensity * 0.1)));
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(550 + intensity * 650, now);
+          filter.Q.setValueAtTime(1.1, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(Math.min(0.25, 0.06 + intensity * 0.16), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+        }
+
+        playTouchpadChime() {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [587.33, 880, 1174.66].forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+            gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.07 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.5);
+          });
+        }
+      }
+
+      const arenaAudio = new ArenaAudioEngine();
+
+      /* -------------------------------------------------------------------
+       * 4. GAME STATE & CONFIGURATION LOGIC
+       * ------------------------------------------------------------------- */
+      const gameConfig = {
+        tier: 'world',      // 'local' | 'european' | 'world'
+        format: 'single',   // 'single' | 'teams'
+        gender: 'men',      // 'men' | 'women'
+        stroke: 'freestyle',// 'freestyle' | 'butterfly' | 'backstroke' | 'breaststroke'
+        localCountryCode: 'ISR',
+        playerNationCode: 'USA',
+        ultra4K: true,
+        cameraMode: 0,      // 0: Hero Chase, 1: Broadcast Trackside, 2: Underwater Caustics, 3: Drone Overhead
+      };
+
+      const CAMERA_MODES = ['HERO CHASE', 'BROADCAST SIDE', 'UNDERWATER CAM', 'DRONE OVERHEAD'];
+
+      const raceState = {
+        phase: 'lobby',     // 'lobby' | 'marks' | 'racing' | 'finished'
+        clock: 0,
+        marksTimer: 0,
+        marksDuration: 2.2,
+        playerLaneIndex: 3, // Lane 4 (0-indexed: 3)
+        lanes: [],
+        lastPaddleSide: null,
+        strokeCadence: 0.5,
+        stamina: 1.0,
+        turnPromptActive: false,
+        turnBoostUsedForLeg: -1,
+        wrLineZ: -25,
+      };
+
+      function getFilteredNations() {
+        if (gameConfig.tier === 'local') return getLocalCityClubsForCountry(gameConfig.localCountryCode);
+        if (gameConfig.tier === 'european') return NATIONS_DB.filter(n => n.region === 'european');
+        return NATIONS_DB;
+      }
+
+      function getCurrentWR() {
+        return WORLD_RECORDS[gameConfig.format][gameConfig.gender][gameConfig.stroke];
+      }
+
+      function formatSwimTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00.00';
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        const whole = Math.floor(rem);
+        const hundredths = Math.floor((rem - whole) * 100);
+        if (mins > 0) {
+          return `${mins}:${String(whole).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+        }
+        return `${String(whole).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. THREE.JS 4K SCENE, CUSTOM GLSL WATER & STADIUM ARCHITECTURE
+       * ------------------------------------------------------------------- */
+      const canvas = document.getElementById('arena-canvas');
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x040b18);
+      scene.fog = new THREE.FogExp2(0x051022, 0.0068);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 350);
+      camera.position.set(16, 6.5, 29);
+
+      // Arena Lighting Rig (Overhead Stadium Floodlights + Underwater Caustic Bounce)
+      const ambientLight = new THREE.HemisphereLight(0x8be9fd, 0x06243d, 0.95);
+      scene.add(ambientLight);
+
+      const mainSpot1 = new THREE.DirectionalLight(0xffffff, 1.45);
+      mainSpot1.position.set(18, 28, 15);
+      mainSpot1.castShadow = true;
+      mainSpot1.shadow.mapSize.width = 2048;
+      mainSpot1.shadow.mapSize.height = 2048;
+      mainSpot1.shadow.camera.near = 5;
+      mainSpot1.shadow.camera.far = 90;
+      const d = 32;
+      mainSpot1.shadow.camera.left = -d;
+      mainSpot1.shadow.camera.right = d;
+      mainSpot1.shadow.camera.top = d;
+      mainSpot1.shadow.camera.bottom = -d;
+      scene.add(mainSpot1);
+
+      const rimSpot = new THREE.DirectionalLight(0x38bdf8, 0.85);
+      rimSpot.position.set(-22, 18, -24);
+      scene.add(rimSpot);
+
+      const underGlow = new THREE.PointLight(0x06b6d4, 1.4, 65);
+      underGlow.position.set(0, -1.2, 0);
+      scene.add(underGlow);
+
+      // Official Olympic Pool Dimensions: 50m Length (Z: -25 to +25), 25m Width (X: -12.5 to +12.5), 2.5m Depth
+      const POOL_LEN = 50;
+      const POOL_WID = 25;
+      const POOL_DEPTH = 2.5;
+      const LANE_COUNT = 8;
+      const LANE_WIDTH = 2.5; // 8 competition lanes + 2 outer buffer lanes = 25m
+
+      function getLaneX(laneIndex) {
+        // Lanes 1..8 centered across -8.75m to +8.75m
+        return (laneIndex - 3.5) * LANE_WIDTH;
+      }
+
+      // Procedural High-Resolution Olympic Ceramic Pool Tile Texture
+      function createPoolTileTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 2048;
+        const ctx = c.getContext('2d');
+
+        // Crisp cyan-white submerged ceramic base
+        ctx.fillStyle = '#dff6ff';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Micro-tile grid
+        ctx.strokeStyle = 'rgba(14, 116, 144, 0.16)';
+        ctx.lineWidth = 2;
+        const cols = 40;
+        const rows = 80;
+        for (let i = 0; i <= cols; i++) {
+          const x = (i / cols) * c.width;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+        }
+        for (let j = 0; j <= rows; j++) {
+          const y = (j / rows) * c.height;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+        }
+
+        // Official World Aquatics dark navy lane bottom lines + T-marks 1.6m from walls
+        ctx.fillStyle = '#07192e';
+        const marginTop = (1.6 / POOL_LEN) * c.height;
+        const marginBot = c.height - marginTop;
+        const lineW = (0.25 / POOL_WID) * c.width;
+        const tBarW = (1.0 / POOL_WID) * c.width;
+
+        for (let lane = 0; lane < LANE_COUNT; lane++) {
+          const worldX = getLaneX(lane);
+          const u = ((worldX + POOL_WID * 0.5) / POOL_WID) * c.width;
+          // Center line
+          ctx.fillRect(u - lineW * 0.5, marginTop, lineW, marginBot - marginTop);
+          // Top T-bar
+          ctx.fillRect(u - tBarW * 0.5, marginTop, tBarW, lineW * 1.2);
+          // Bottom T-bar
+          ctx.fillRect(u - tBarW * 0.5, marginBot - lineW * 1.2, tBarW, lineW * 1.2);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Pool Floor with Custom Underwater Caustics Shader Injection
+      const tileTex = createPoolTileTexture();
+      const floorGeo = new THREE.PlaneGeometry(POOL_WID, POOL_LEN, 1, 1);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: tileTex,
+        roughness: 0.35,
+        metalness: 0.05,
+      });
+
+      const floorUniforms = {
+        uTime: { value: 0 },
+      };
+
+      floorMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = floorUniforms.uTime;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\nvarying vec3 vWorldPos;`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `
+            #include <common>
+            uniform float uTime;
+            varying vec3 vWorldPos;
+            float causticPattern(vec2 uv, float t) {
+              vec2 p = mod(uv * 6.28318, 6.28318) - 250.0;
+              vec2 i = p;
+              float c = 1.0;
+              float inten = 0.005;
+              for (int n = 0; n < 4; n++) {
+                float time = t * (1.0 - (3.5 / float(n + 1)));
+                i = p + vec2(cos(time - i.x) + sin(time + i.y), sin(time - i.y) + cos(time + i.x));
+                c += 1.0 / length(vec2(p.x / (sin(i.x + time) / inten), p.y / (cos(i.y + time) / inten)));
+              }
+              c /= 4.0;
+              c = 1.17 - pow(c, 1.4);
+              return pow(abs(c), 7.0);
+            }
+          `)
+          .replace('#include <dithering_fragment>', `
+            float caust = causticPattern(vWorldPos.xz * 0.065, uTime * 0.85);
+            gl_FragColor.rgb += vec3(0.18, 0.55, 0.72) * caust * 0.65;
+            gl_FragColor.rgb *= vec3(0.76, 0.93, 1.0);
+            #include <dithering_fragment>
+          `);
+      };
+
+      const poolFloor = new THREE.Mesh(floorGeo, floorMat);
+      poolFloor.rotation.x = -Math.PI / 2;
+      poolFloor.position.y = -POOL_DEPTH;
+      poolFloor.receiveShadow = true;
+      scene.add(poolFloor);
+
+      // Pool Inner Walls & Omega Electronic Touchpads
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xbfefff, roughness: 0.3 });
+      const longWallGeo = new THREE.BoxGeometry(0.4, POOL_DEPTH + 0.3, POOL_LEN + 0.8);
+      const leftWall = new THREE.Mesh(longWallGeo, wallMat);
+      leftWall.position.set(-POOL_WID * 0.5 - 0.2, -POOL_DEPTH * 0.5 + 0.15, 0);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(longWallGeo, wallMat);
+      rightWall.position.set(POOL_WID * 0.5 + 0.2, -POOL_DEPTH * 0.5 + 0.15, 0);
+      scene.add(rightWall);
+
+      const endWallGeo = new THREE.BoxGeometry(POOL_WID + 0.8, POOL_DEPTH + 0.3, 0.4);
+      const startBulkhead = new THREE.Mesh(endWallGeo, wallMat);
+      startBulkhead.position.set(0, -POOL_DEPTH * 0.5 + 0.15, POOL_LEN * 0.5 + 0.2);
+      scene.add(startBulkhead);
+
+      const turnBulkhead = new THREE.Mesh(endWallGeo, wallMat);
+      turnBulkhead.position.set(0, -POOL_DEPTH * 0.5 + 0.15, -POOL_LEN * 0.5 - 0.2);
+      scene.add(turnBulkhead);
+
+      // Surrounding Olympic Deck & Stadium Grandstands
+      const deckMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 });
+      const deckRing = new THREE.Mesh(new THREE.BoxGeometry(46, 0.4, 74), deckMat);
+      deckRing.position.set(0, 0.12, 0);
+      // Carve opening visually by placing 4 perimeter deck slabs
+      const sideDeckGeo = new THREE.BoxGeometry(10.5, 0.45, 72);
+      const deckL = new THREE.Mesh(sideDeckGeo, deckMat);
+      deckL.position.set(-POOL_WID * 0.5 - 5.25, 0.15, 0);
+      deckL.receiveShadow = true;
+      scene.add(deckL);
+
+      const deckR = new THREE.Mesh(sideDeckGeo, deckMat);
+      deckR.position.set(POOL_WID * 0.5 + 5.25, 0.15, 0);
+      deckR.receiveShadow = true;
+      scene.add(deckR);
+
+      const endDeckGeo = new THREE.BoxGeometry(46, 0.45, 11);
+      const deckStart = new THREE.Mesh(endDeckGeo, deckMat);
+      deckStart.position.set(0, 0.15, POOL_LEN * 0.5 + 5.5);
+      deckStart.receiveShadow = true;
+      scene.add(deckStart);
+
+      const deckTurn = new THREE.Mesh(endDeckGeo, deckMat);
+      deckTurn.position.set(0, 0.15, -POOL_LEN * 0.5 - 5.5);
+      deckTurn.receiveShadow = true;
+      scene.add(deckTurn);
+
+      // Tiered Stadium Grandstands & Overhead Floodlight Trusses
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+      for (let tier = 0; tier < 6; tier++) {
+        const tierMeshL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 70), standMat);
+        tierMeshL.position.set(-22 - tier * 2.0, 1.2 + tier * 1.15, 0);
+        scene.add(tierMeshL);
+
+        const tierMeshR = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 70), standMat);
+        tierMeshR.position.set(22 + tier * 2.0, 1.2 + tier * 1.15, 0);
+        scene.add(tierMeshR);
+      }
+
+      // Arena Overhead Light Bars
+      const lightBarMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+      for (let z = -22; z <= 22; z += 11) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(28, 0.25, 0.45), lightBarMat);
+        bar.position.set(0, 16.5, z);
+        scene.add(bar);
+      }
+
+      // 5m Backstroke Turn Flags Suspended Across Pool
+      const flagRopeMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+      [-20, 20].forEach(zPos => {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, POOL_WID + 2, 8), flagRopeMat);
+        rope.rotation.z = Math.PI / 2;
+        rope.position.set(0, 2.2, zPos);
+        scene.add(rope);
+
+        for (let x = -11.5; x <= 11.5; x += 0.9) {
+          const pennant = new THREE.Mesh(
+            new THREE.ConeGeometry(0.16, 0.36, 3),
+            new THREE.MeshBasicMaterial({ color: Math.abs(Math.round(x)) % 2 === 0 ? 0xef4444 : 0xffffff })
+          );
+          pennant.position.set(x, 2.02, zPos);
+          pennant.rotation.x = Math.PI;
+          scene.add(pennant);
+        }
+      });
+
+      // Official World Aquatics Wave-Damping Lane Ropes (9 divider lines for 8 lanes)
+      function buildLaneRopes() {
+        const ropeGroup = new THREE.Group();
+        const discGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.14, 10);
+        discGeo.rotateX(Math.PI / 2);
+
+        const matRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+        const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+        const matBlue = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+        const matGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 });
+        const matWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+
+        for (let divider = 0; divider <= LANE_COUNT; divider++) {
+          const x = (divider - 4) * LANE_WIDTH;
+          // Center lanes (4 & 5) bounded by yellow ropes; 2,3,6,7 blue; outer green
+          let baseMat = matBlue;
+          if (divider === 3 || divider === 4 || divider === 5) baseMat = matYellow;
+          else if (divider === 0 || divider === 1 || divider === 7 || divider === 8) baseMat = matGreen;
+
+          for (let z = -24.85; z <= 24.85; z += 0.22) {
+            let m = baseMat;
+            if (Math.abs(z) > 20.0) m = matRed;       // Official 5m red danger zone
+            else if (Math.abs(z) < 0.35) m = matWhite; // 25m center marker
+
+            const disc = new THREE.Mesh(discGeo, m);
+            disc.position.set(x, 0.01, z);
+            ropeGroup.add(disc);
+          }
+        }
+        scene.add(ropeGroup);
+      }
+      buildLaneRopes();
+
+      // Omega Inclined Starting Blocks & Electronic Touchpads for All 8 Lanes
+      function buildStartingBlocksAndTouchpads() {
+        const blockBaseMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.2 });
+        const topPadMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+        const touchpadMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4, emissive: 0x422006 });
+
+        for (let lane = 0; lane < LANE_COUNT; lane++) {
+          const x = getLaneX(lane);
+
+          // Start Wall Omega Block (Z = +25.45)
+          const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.72), blockBaseMat);
+          pedestal.position.set(x, 0.52, POOL_LEN * 0.5 + 0.42);
+          pedestal.castShadow = true;
+          scene.add(pedestal);
+
+          const inclinedTop = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.76), topPadMat);
+          inclinedTop.position.set(x, 0.88, POOL_LEN * 0.5 + 0.40);
+          inclinedTop.rotation.x = 0.16;
+          scene.add(inclinedTop);
+
+          // Start Wall Electronic Touchpad (Z = +24.98)
+          const tpStart = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 0.04), touchpadMat);
+          tpStart.position.set(x, -0.15, POOL_LEN * 0.5 - 0.01);
+          scene.add(tpStart);
+
+          // Far Turn Wall Electronic Touchpad (Z = -24.98)
+          const tpTurn = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 0.04), touchpadMat);
+          tpTurn.position.set(x, -0.15, -POOL_LEN * 0.5 + 0.01);
+          scene.add(tpTurn);
+        }
+      }
+      buildStartingBlocksAndTouchpads();
+
+      // Custom GLSL 4K Water Surface Shader with Dual Gerstner Waves, Kelvin Swimmer Wakes & Fresnel Optics
+      const waterUniforms = {
+        uTime: { value: 0 },
+        uSwimmers: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 100, 0, 0)) },
+        uWrLineZ: { value: -25.0 },
+        uShowWrLine: { value: 1.0 },
+        uSkyTop: { value: new THREE.Color(0x0b2545) },
+        uSkyHorizon: { value: new THREE.Color(0x134e7a) },
+        uDeepWater: { value: new THREE.Color(0x033859) },
+        uShallowWater: { value: new THREE.Color(0x0ea5e9) },
+      };
+
+      const WATER_VERTEX_SHADER = `
+        uniform float uTime;
+        uniform vec4 uSwimmers[8];
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vWakeFoam;
+
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vec3 p = worldPosition.xyz;
+
+          // Multi-directional micro-capillary Gerstner ripples
+          float w1 = sin(p.x * 2.4 + uTime * 2.6) * cos(p.z * 2.1 - uTime * 2.2) * 0.018;
+          float w2 = sin((p.x + p.z) * 4.5 - uTime * 3.8) * 0.009;
+          float height = w1 + w2;
+          float foam = 0.0;
+
+          // Dynamic Kelvin V-wakes & splash disturbance for each of the 8 swimmers
+          for (int i = 0; i < 8; i++) {
+            vec2 sPos = uSwimmers[i].xy;
+            float sDir = uSwimmers[i].z;
+            float sSpeed = uSwimmers[i].w;
+            if (sSpeed > 0.05) {
+              vec2 rel = p.xz - sPos;
+              float dist = length(rel);
+              // Bow wave & turbulent wake trail behind swimmer
+              float wakeEnvelope = exp(-dist * 0.85) * sSpeed;
+              float bowRipple = sin(dist * 11.0 - uTime * 14.0) * wakeEnvelope * 0.055;
+              height += bowRipple;
+              foam += smoothstep(1.35, 0.0, dist) * sSpeed * 0.72;
+            }
+          }
+
+          p.y += height;
+          vWorldPos = p;
+          vWakeFoam = clamp(foam, 0.0, 1.0);
+
+          // Analytical normal approximation
+          float nx = cos(p.x * 2.4 + uTime * 2.6) * 0.06 + vWakeFoam * sin(p.x * 14.0 + uTime * 12.0) * 0.18;
+          float nz = sin(p.z * 2.1 - uTime * 2.2) * 0.06 + vWakeFoam * cos(p.z * 14.0 - uTime * 12.0) * 0.18;
+          vNormal = normalize(vec3(-nx, 1.0, -nz));
+
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        }
+      `;
+
+      const WATER_FRAGMENT_SHADER = `
+        precision highp float;
+        uniform float uTime;
+        uniform float uWrLineZ;
+        uniform float uShowWrLine;
+        uniform vec3 uSkyTop;
+        uniform vec3 uSkyHorizon;
+        uniform vec3 uDeepWater;
+        uniform vec3 uShallowWater;
+
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vWakeFoam;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float noise2(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          // High-frequency normal perturbation for 4K sparkle
+          float n1 = noise2(vWorldPos.xz * 3.5 + vec2(uTime * 0.9, -uTime * 1.1));
+          float n2 = noise2(vWorldPos.xz * 8.0 - vec2(uTime * 1.4, uTime * 0.8));
+          vec3 pert = vec3((n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.08, 0.0, (n2 - 0.5) * 0.14);
+          vec3 N = normalize(vNormal + pert);
+
+          // Schlick Fresnel reflection vs Snell refraction transparency
+          float fresnel = pow(1.0 - max(dot(N, viewDir), 0.0), 3.6);
+          vec3 reflDir = reflect(-viewDir, N);
+          vec3 skyCol = mix(uSkyHorizon, uSkyTop, clamp(reflDir.y * 1.5, 0.0, 1.0));
+
+          // Stadium overhead floodlight specular glints
+          vec3 lightDir = normalize(vec3(0.35, 0.88, 0.32));
+          vec3 halfVec = normalize(lightDir + viewDir);
+          float spec = pow(max(dot(N, halfVec), 0.0), 140.0);
+
+          vec3 waterBody = mix(uDeepWater, uShallowWater, 0.45 + 0.25 * n1);
+          vec3 col = mix(waterBody, skyCol, clamp(fresnel * 0.85, 0.12, 0.92));
+          col += vec3(1.0, 0.98, 0.92) * spec * 1.35;
+
+          // Aerated whitewater wake foam behind swimmers
+          float foamGrain = noise2(vWorldPos.xz * 14.0 + uTime * 4.5);
+          float aerated = smoothstep(0.22, 0.88, vWakeFoam * (0.65 + 0.55 * foamGrain));
+          col = mix(col, vec3(0.92, 0.98, 1.0), aerated * 0.82);
+
+          // Projected World Record Laser Line across the pool surface
+          if (uShowWrLine > 0.5 && abs(uWrLineZ) < 24.9) {
+            float dLine = abs(vWorldPos.z - uWrLineZ);
+            float coreLaser = exp(-dLine * 32.0);
+            float glowLaser = exp(-dLine * 5.5) * 0.35;
+            col += vec3(1.0, 0.78, 0.12) * (coreLaser + glowLaser);
+          }
+
+          // Semi-transparent so submerged lane lines & underwater swimmers remain crisp
+          float alpha = clamp(0.46 + fresnel * 0.38 + aerated * 0.42, 0.44, 0.95);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      const waterGeo = new THREE.PlaneGeometry(POOL_WID, POOL_LEN, 128, 256);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.ShaderMaterial({
+        uniforms: waterUniforms,
+        vertexShader: WATER_VERTEX_SHADER,
+        fragmentShader: WATER_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = 0.0;
+      scene.add(waterMesh);
+
+      /* -------------------------------------------------------------------
+       * 6. ARTICULATED 3D HUMAN SWIMMER RIGS & BIOMECHANICAL ANIMATION
+       * ------------------------------------------------------------------- */
+      const SKIN_TONES = [0xf2c29b, 0xe0a375, 0xc68652, 0x8d5524, 0xf5d0b5, 0xa86b3c];
+
+      function createArticulatedSwimmer(nation, isWomen, laneIdx) {
+        const root = new THREE.Group();
+        const skinColor = SKIN_TONES[(laneIdx + (isWomen ? 2 : 0)) % SKIN_TONES.length];
+        const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.48, metalness: 0.05 });
+        const suitMat = new THREE.MeshStandardMaterial({ color: nation.primary, roughness: 0.35, metalness: 0.15 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: nation.secondary, roughness: 0.35 });
+        const capMat = new THREE.MeshStandardMaterial({ color: nation.cap, roughness: 0.25 });
+        const goggleMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.12, metalness: 0.85 });
+
+        // Torso & Hydrodynamic Racing Tech Suit (Kneeskin for Women, Jammers for Men)
+        const shoulderW = isWomen ? 0.38 : 0.46;
+        const torsoGroup = new THREE.Group();
+        root.add(torsoGroup);
+
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(shoulderW, 0.19, 0.56), isWomen ? suitMat : skinMat);
+        chest.position.set(0, 0.02, -0.15);
+        chest.castShadow = true;
+        torsoGroup.add(chest);
+
+        const hips = new THREE.Mesh(new THREE.BoxGeometry(isWomen ? 0.34 : 0.36, 0.17, 0.42), suitMat);
+        hips.position.set(0, 0.0, 0.32);
+        torsoGroup.add(hips);
+
+        // Racing Stripe Accent
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(shoulderW + 0.01, 0.04, 0.45), accentMat);
+        stripe.position.set(0, 0.04, 0.15);
+        torsoGroup.add(stripe);
+
+        // Head, Swim Cap & Tinted Racing Goggles
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 0.05, -0.50);
+        torsoGroup.add(headPivot);
+
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 16), skinMat);
+        headPivot.add(headMesh);
+
+        const capMesh = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), capMat);
+        capMesh.rotation.x = -0.35;
+        headPivot.add(capMesh);
+
+        const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.06), goggleMat);
+        goggles.position.set(0, -0.02, -0.105);
+        headPivot.add(goggles);
+
+        // Articulated Left & Right Arms
+        function makeArm(sideSign) {
+          const shoulder = new THREE.Group();
+          shoulder.position.set(sideSign * (shoulderW * 0.54), 0.03, -0.38);
+
+          const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.34), skinMat);
+          upperArm.position.set(0, 0, -0.16);
+          shoulder.add(upperArm);
+
+          const elbow = new THREE.Group();
+          elbow.position.set(0, 0, -0.33);
+          shoulder.add(elbow);
+
+          const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.32), skinMat);
+          forearm.position.set(0, 0, -0.15);
+          elbow.add(forearm);
+
+          const hand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.14), skinMat);
+          hand.position.set(0, 0, -0.33);
+          elbow.add(hand);
+
+          torsoGroup.add(shoulder);
+          return { shoulder, elbow };
+        }
+
+        const leftArm = makeArm(-1);
+        const rightArm = makeArm(1);
+
+        // Articulated Left & Right Legs (Thighs in Tech Suit + Calves + Feet)
+        function makeLeg(sideSign) {
+          const hipJoint = new THREE.Group();
+          hipJoint.position.set(sideSign * 0.11, 0.0, 0.52);
+
+          const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), suitMat);
+          thigh.position.set(0, 0, 0.21);
+          hipJoint.add(thigh);
+
+          const kneeJoint = new THREE.Group();
+          kneeJoint.position.set(0, 0, 0.42);
+          hipJoint.add(kneeJoint);
+
+          const calf = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.40), skinMat);
+          calf.position.set(0, 0, 0.20);
+          kneeJoint.add(calf);
+
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.035, 0.18), skinMat);
+          foot.position.set(0, -0.02, 0.42);
+          kneeJoint.add(foot);
+
+          torsoGroup.add(hipJoint);
+          return { hipJoint, kneeJoint };
+        }
+
+        const leftLeg = makeLeg(-1);
+        const rightLeg = makeLeg(1);
+
+        return {
+          root,
+          torsoGroup,
+          headPivot,
+          leftArm,
+          rightArm,
+          leftLeg,
+          rightLeg,
+        };
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. RACE INITIALIZATION, LANE SEEDING & BIOMECHANICAL PHYSICS
+       * ------------------------------------------------------------------- */
+      const swimmersGroup = new THREE.Group();
+      scene.add(swimmersGroup);
+
+      function buildRaceLanes() {
+        while (swimmersGroup.children.length > 0) {
+          swimmersGroup.remove(swimmersGroup.children[0]);
+        }
+        raceState.lanes = [];
+
+        const poolPool = getFilteredNations();
+        const playerNation = poolPool.find(n => n.code === gameConfig.playerNationCode) || poolPool[0];
+        gameConfig.playerNationCode = playerNation.code;
+
+        // Pick 7 AI opponents
+        const opponents = poolPool.filter(n => n.code !== playerNation.code);
+        while (opponents.length < 7) {
+          opponents.push(NATIONS_DB[opponents.length % NATIONS_DB.length]);
+        }
+
+        // Seed order: Player always in Center Lane 4 (index 3)
+        const seededNations = [
+          opponents[5], opponents[3], opponents[1], playerNation,
+          opponents[0], opponents[2], opponents[4], opponents[6]
+        ];
+
+        const wrTarget = getCurrentWR().time;
+        const totalDist = gameConfig.format === 'teams' ? 400 : 100;
+        const baseTargetSpeed = totalDist / wrTarget;
+
+        for (let i = 0; i < LANE_COUNT; i++) {
+          const nation = seededNations[i];
+          const isPlayer = (i === raceState.playerLaneIndex);
+          const roster = nation[gameConfig.gender];
+          const rig = createArticulatedSwimmer(nation, gameConfig.gender === 'women', i);
+
+          const laneX = getLaneX(i);
+          // Start crouched on Omega starting block (Z = +25.15, Y = 0.94)
+          rig.root.position.set(laneX, 0.94, POOL_LEN * 0.5 + 0.15);
+          swimmersGroup.add(rig.root);
+
+          // AI realistic pacing variance based on nation rating
+          const ratingFactor = 0.94 + ((nation.rating - 78) / 20) * 0.068;
+          const aiSpeed = baseTargetSpeed * ratingFactor * (0.985 + Math.random() * 0.025);
+
+          raceState.lanes.push({
+            laneNumber: i + 1,
+            laneIndex: i,
+            x: laneX,
+            nation,
+            roster,
+            isPlayer,
+            rig,
+            distance: 0,       // 0m to 100m (or 400m in teams)
+            worldZ: 25.0,
+            worldY: 0.94,
+            speed: 0,
+            targetAiSpeed: aiSpeed,
+            reactionTime: isPlayer ? null : (0.58 + Math.random() * 0.12),
+            diveStarted: false,
+            diveTimer: 0,
+            strokePhase: Math.random() * Math.PI * 2,
+            split50Time: null,
+            finishTime: null,
+            legIndex: 0,
+          });
+        }
+      }
+
+      function poseSwimmerBiomechanics(lane, dt) {
+        const rig = lane.rig;
+        const stroke = gameConfig.stroke;
+
+        // 1. Pre-Start Crouch on Starting Block (or Backstroke in-water start)
+        if (!lane.diveStarted) {
+          if (stroke === 'backstroke') {
+            rig.root.position.set(lane.x, -0.18, 24.65);
+            rig.torsoGroup.rotation.set(0.35, 0, Math.PI);
+            rig.leftArm.shoulder.rotation.x = -1.2;
+            rig.rightArm.shoulder.rotation.x = -1.2;
+          } else {
+            rig.root.position.set(lane.x, 0.95, 25.18);
+            rig.torsoGroup.rotation.set(-0.52, 0, 0);
+            rig.leftArm.shoulder.rotation.x = 0.95;
+            rig.rightArm.shoulder.rotation.x = 0.95;
+            rig.leftLeg.kneeJoint.rotation.x = -0.85;
+            rig.rightLeg.kneeJoint.rotation.x = -0.45;
+          }
+          return;
+        }
+
+        // Determine current 50m lap direction (odd legs go 0->50m [-Z], even legs return 50->100m [+Z])
+        const lapNumber = Math.floor(lane.distance / 50);
+        const lapProgress = lane.distance % 50;
+        const goingAway = (lapNumber % 2 === 0);
+        const targetZ = goingAway ? (25.0 - lapProgress) : (-25.0 + lapProgress);
+        lane.worldZ = targetZ;
+
+        // Dive Entry & Underwater Dolphin Streamline (first 12m of each leg)
+        const legLocalDist = lane.distance % 100;
+        if (legLocalDist < 12.0 && !lane.finishTime) {
+          const tDive = legLocalDist / 12.0;
+          // Parabolic flight into -0.65m underwater streamline, then rising to surface
+          let yPos = -0.12;
+          if (tDive < 0.28) {
+            const arc = tDive / 0.28;
+            yPos = (1.0 - arc) * 0.95 - Math.sin(arc * Math.PI * 0.85) * 0.55;
+          } else {
+            const rise = (tDive - 0.28) / 0.72;
+            yPos = -0.58 * (1.0 - rise) - 0.12 * rise;
+          }
+          lane.worldY = yPos;
+          rig.root.position.set(lane.x, yPos, targetZ);
+          rig.root.rotation.y = goingAway ? 0 : Math.PI;
+
+          // Hands locked overhead in torpedo streamline + dolphin kick undulation
+          const dolphin = Math.sin(lane.strokePhase * 2.4);
+          rig.torsoGroup.rotation.set(dolphin * 0.14, 0, 0);
+          rig.leftArm.shoulder.rotation.set(-3.05, 0.12, 0);
+          rig.rightArm.shoulder.rotation.set(-3.05, -0.12, 0);
+          rig.leftArm.elbow.rotation.x = 0;
+          rig.rightArm.elbow.rotation.x = 0;
+          rig.leftLeg.hipJoint.rotation.x = dolphin * 0.35;
+          rig.rightLeg.hipJoint.rotation.x = dolphin * 0.35;
+          rig.leftLeg.kneeJoint.rotation.x = Math.max(0, -dolphin * 0.45);
+          rig.rightLeg.kneeJoint.rotation.x = Math.max(0, -dolphin * 0.45);
+          return;
+        }
+
+        // Surface Swimming Phase
+        lane.worldY = -0.11 + Math.sin(lane.strokePhase * 2.0) * 0.025;
+        rig.root.position.set(lane.x, lane.worldY, targetZ);
+        rig.root.rotation.y = goingAway ? 0 : Math.PI;
+
+        // Flip-Turn Tumble within 1.2m of the 50m turn wall
+        const distToWall = Math.min(lapProgress, 50 - lapProgress);
+        if (distToWall < 0.95 && lane.distance > 45 && !lane.finishTime) {
+          const tumble = (1.0 - distToWall / 0.95) * Math.PI;
+          rig.torsoGroup.rotation.set(tumble, 0, 0);
+          return;
+        }
+
+        const p = lane.strokePhase;
+
+        if (stroke === 'freestyle') {
+          // Alternating 360-degree front crawl + body roll + breathing head turn
+          const roll = Math.sin(p) * 0.34;
+          rig.torsoGroup.rotation.set(0.05, 0, roll);
+          rig.headPivot.rotation.set(0, Math.max(0, Math.sin(p)) * 0.65, 0);
+
+          rig.leftArm.shoulder.rotation.set(p, 0, -0.15);
+          rig.rightArm.shoulder.rotation.set(p + Math.PI, 0, 0.15);
+          rig.leftArm.elbow.rotation.x = Math.sin(p) > 0 ? -0.55 : -0.15;
+          rig.rightArm.elbow.rotation.x = Math.sin(p + Math.PI) > 0 ? -0.55 : -0.15;
+
+          // 6-beat flutter kick
+          rig.leftLeg.hipJoint.rotation.x = Math.sin(p * 3.0) * 0.28;
+          rig.rightLeg.hipJoint.rotation.x = -Math.sin(p * 3.0) * 0.28;
+          rig.leftLeg.kneeJoint.rotation.x = Math.max(0, Math.cos(p * 3.0) * 0.22);
+          rig.rightLeg.kneeJoint.rotation.x = Math.max(0, -Math.cos(p * 3.0) * 0.22);
+        } else if (stroke === 'butterfly') {
+          // Simultaneous dual-arm butterfly recovery + body wave + dolphin kick
+          const wave = Math.sin(p);
+          rig.torsoGroup.rotation.set(wave * 0.28, 0, 0);
+          rig.headPivot.rotation.set(Math.max(0, wave) * 0.45, 0, 0);
+
+          rig.leftArm.shoulder.rotation.set(p, 0, -0.32);
+          rig.rightArm.shoulder.rotation.set(p, 0, 0.32);
+          rig.leftArm.elbow.rotation.x = -0.25;
+          rig.rightArm.elbow.rotation.x = -0.25;
+
+          const kick = Math.sin(p * 2.0);
+          rig.leftLeg.hipJoint.rotation.x = kick * 0.38;
+          rig.rightLeg.hipJoint.rotation.x = kick * 0.38;
+          rig.leftLeg.kneeJoint.rotation.x = Math.max(0, -kick * 0.45);
+          rig.rightLeg.kneeJoint.rotation.x = Math.max(0, -kick * 0.45);
+        } else if (stroke === 'backstroke') {
+          // Supine body roll + alternating backward windmill arms
+          const roll = Math.sin(p) * 0.32;
+          rig.torsoGroup.rotation.set(-0.08, 0, Math.PI + roll);
+          rig.headPivot.rotation.set(0.15, 0, 0);
+
+          rig.leftArm.shoulder.rotation.set(-p, 0, -0.18);
+          rig.rightArm.shoulder.rotation.set(-p + Math.PI, 0, 0.18);
+          rig.leftArm.elbow.rotation.x = 0.15;
+          rig.rightArm.elbow.rotation.x = 0.15;
+
+          rig.leftLeg.hipJoint.rotation.x = Math.sin(p * 3.0) * 0.26;
+          rig.rightLeg.hipJoint.rotation.x = -Math.sin(p * 3.0) * 0.26;
+        } else {
+          // Breaststroke: Out-sweep pull + frog whip-kick
+          const cycle = Math.sin(p);
+          rig.torsoGroup.rotation.set(Math.max(0, cycle) * 0.34, 0, 0);
+          rig.headPivot.rotation.set(Math.max(0, cycle) * 0.42, 0, 0);
+
+          const armSweep = Math.cos(p) * 0.85;
+          rig.leftArm.shoulder.rotation.set(-1.6 + cycle * 0.7, -armSweep, -0.25);
+          rig.rightArm.shoulder.rotation.set(-1.6 + cycle * 0.7, armSweep, 0.25);
+          rig.leftArm.elbow.rotation.x = -0.45;
+          rig.rightArm.elbow.rotation.x = -0.45;
+
+          const whip = Math.max(0, -cycle);
+          rig.leftLeg.hipJoint.rotation.set(whip * 0.45, -whip * 0.35, 0);
+          rig.rightLeg.hipJoint.rotation.set(whip * 0.45, whip * 0.35, 0);
+          rig.leftLeg.kneeJoint.rotation.x = -whip * 0.85;
+          rig.rightLeg.kneeJoint.rotation.x = -whip * 0.85;
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. PLAYER INPUTS: DIVE REACTION, STROKE RHYTHM & WALL TURN BOOST
+       * ------------------------------------------------------------------- */
+      function triggerPlayerDiveOrTurn() {
+        const playerLane = raceState.lanes[raceState.playerLaneIndex];
+        if (!playerLane) return;
+
+        if (raceState.phase === 'marks') {
+          // False start guard (if reacted before horn, small penalty delay)
+          showCallout('FALSE START PENALTY!', '+0.25s REACTION DELAY', 'Wait for the electronic horn next time!');
+          playerLane.reactionTime = 0.88;
+          return;
+        }
+
+        if (raceState.phase !== 'racing') return;
+
+        // 1. Dive off the starting blocks
+        if (!playerLane.diveStarted) {
+          playerLane.diveStarted = true;
+          playerLane.reactionTime = Number(Math.max(0.52, raceState.clock).toFixed(2));
+          playerLane.speed = (gameConfig.format === 'teams' ? 400 : 100) / getCurrentWR().time * 1.18;
+          arenaAudio.playSplash(1.0);
+          hideCallout();
+          document.getElementById('btn-center-action-label').textContent = 'SURGE';
+          return;
+        }
+
+        // 2. Timed 50m Wall Flip-Turn / Relay Exchange Boost
+        const currentLap = Math.floor(playerLane.distance / 50);
+        const distInLap = playerLane.distance % 50;
+        if (distInLap > 45.5 && raceState.turnBoostUsedForLeg !== currentLap) {
+          raceState.turnBoostUsedForLeg = currentLap;
+          playerLane.speed *= 1.24;
+          raceState.stamina = Math.min(1.0, raceState.stamina + 0.16);
+          arenaAudio.playSplash(0.85);
+          showCallout('EXPLOSIVE WALL PUSH-OFF!', '+24% STREAMLINE VELOCITY', 'Keep alternating Left & Right strokes!');
+          setTimeout(hideCallout, 1100);
+          return;
+        }
+
+        // 3. Mid-pool underwater dolphin surge if stamina permits
+        if (raceState.stamina > 0.25) {
+          raceState.stamina = Math.max(0.05, raceState.stamina - 0.12);
+          playerLane.speed *= 1.09;
+          arenaAudio.playSplash(0.55);
+        }
+      }
+
+      function triggerPlayerStroke(side) {
+        if (raceState.phase !== 'racing') return;
+        const playerLane = raceState.lanes[raceState.playerLaneIndex];
+        if (!playerLane || !playerLane.diveStarted || playerLane.finishTime) return;
+
+        const btnId = side === 'left' ? 'btn-stroke-left' : 'btn-stroke-right';
+        const btnEl = document.getElementById(btnId);
+        if (btnEl) {
+          btnEl.classList.add('active-hit');
+          setTimeout(() => btnEl.classList.remove('active-hit'), 110);
+        }
+
+        // Alternating Left/Right catch builds hydrodynamic cadence; spamming same arm causes drag
+        const isAlternating = (raceState.lastPaddleSide !== side);
+        raceState.lastPaddleSide = side;
+
+        if (isAlternating) {
+          raceState.strokeCadence = Math.min(1.0, raceState.strokeCadence + 0.13);
+          raceState.stamina = Math.max(0.12, raceState.stamina - 0.014);
+        } else {
+          raceState.strokeCadence = Math.max(0.25, raceState.strokeCadence - 0.08);
+          raceState.stamina = Math.max(0.10, raceState.stamina - 0.025);
+        }
+
+        arenaAudio.playSplash(0.38);
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. RACE SIMULATION STEP & CAMERA DIRECTOR
+       * ------------------------------------------------------------------- */
+      function showCallout(mainText, subText, hintText) {
+        const banner = document.getElementById('race-callout-banner');
+        document.getElementById('callout-main').textContent = mainText;
+        document.getElementById('callout-sub').textContent = subText;
+        document.getElementById('callout-hint').textContent = hintText;
+        banner.classList.remove('hidden');
+      }
+
+      function hideCallout() {
+        document.getElementById('race-callout-banner').classList.add('hidden');
+      }
+
+      function startChampionshipRace() {
+        document.getElementById('modal-lobby').classList.add('hidden');
+        document.getElementById('modal-results').classList.add('hidden');
+        document.getElementById('race-control-hud').classList.remove('hidden');
+        document.getElementById('live-lane-tower').classList.remove('hidden');
+
+        buildRaceLanes();
+
+        raceState.phase = 'marks';
+        raceState.clock = 0;
+        raceState.marksTimer = 0;
+        raceState.marksDuration = 1.8 + Math.random() * 1.1;
+        raceState.lastPaddleSide = null;
+        raceState.strokeCadence = 0.55;
+        raceState.stamina = 1.0;
+        raceState.turnBoostUsedForLeg = -1;
+
+        document.getElementById('btn-center-action-label').textContent = 'DIVE';
+        updateHeaderLabels();
+        showCallout('TAKE YOUR MARKS', `${gameConfig.tier.toUpperCase()} FINAL`, 'Wait for the electronic horn, then press DIVE [SPACE]!');
+      }
+
+      function updateRaceSimulation(dt) {
+        if (raceState.phase === 'lobby') {
+          // Gentle showcase animation on starting blocks
+          raceState.lanes.forEach(l => poseSwimmerBiomechanics(l, dt));
+          return;
+        }
+
+        if (raceState.phase === 'marks') {
+          raceState.marksTimer += dt;
+          raceState.lanes.forEach(l => poseSwimmerBiomechanics(l, dt));
+          if (raceState.marksTimer >= raceState.marksDuration) {
+            raceState.phase = 'racing';
+            raceState.clock = 0;
+            arenaAudio.playStartBeep();
+            showCallout('GO! DIVE NOW!', 'ELECTRONIC HORN SOUNDED', 'Tap DIVE [SPACE] immediately for fastest reaction time!');
+          }
+          return;
+        }
+
+        if (raceState.phase !== 'racing') return;
+
+        raceState.clock += dt;
+        const totalDistance = gameConfig.format === 'teams' ? 400 : 100;
+        const wrData = getCurrentWR();
+        const wrSpeed = totalDistance / wrData.time;
+
+        // Update projected World Record laser line Z position
+        const wrDist = Math.min(totalDistance, raceState.clock * wrSpeed);
+        const wrLap = Math.floor(wrDist / 50);
+        const wrLapProg = wrDist % 50;
+        raceState.wrLineZ = (wrLap % 2 === 0) ? (25.0 - wrLapProg) : (-25.0 + wrLapProg);
+        waterUniforms.uWrLineZ.value = raceState.wrLineZ;
+
+        // Natural cadence decay & aerobic oxygen recovery
+        raceState.strokeCadence = Math.max(0.28, raceState.strokeCadence - dt * 0.22);
+        raceState.stamina = Math.min(1.0, raceState.stamina + dt * 0.045);
+
+        let allFinished = true;
+
+        for (let i = 0; i < raceState.lanes.length; i++) {
+          const lane = raceState.lanes[i];
+          if (lane.finishTime !== null) {
+            poseSwimmerBiomechanics(lane, dt);
+            continue;
+          }
+
+          allFinished = false;
+
+          if (!lane.isPlayer) {
+            // AI Swimmer Logic
+            if (!lane.diveStarted && raceState.clock >= lane.reactionTime) {
+              lane.diveStarted = true;
+              lane.speed = lane.targetAiSpeed * 1.15;
+              arenaAudio.playSplash(0.5);
+            }
+            if (lane.diveStarted) {
+              const fatigueWave = 1.0 + Math.sin(raceState.clock * 0.7 + i) * 0.025;
+              lane.speed += (lane.targetAiSpeed * fatigueWave - lane.speed) * Math.min(1, dt * 2.5);
+              lane.distance += lane.speed * dt;
+            }
+          } else {
+            // Player Swimmer Logic
+            if (lane.diveStarted) {
+              const staminaFactor = 0.78 + raceState.stamina * 0.26;
+              const cadenceFactor = 0.72 + raceState.strokeCadence * 0.36;
+              const desiredSpeed = wrSpeed * staminaFactor * cadenceFactor;
+              lane.speed += (desiredSpeed - lane.speed) * Math.min(1, dt * 3.2);
+              lane.distance += lane.speed * dt;
+
+              // Prompt 50m Wall Flip-Turn / Relay Exchange window
+              const currentLap = Math.floor(lane.distance / 50);
+              const distInLap = lane.distance % 50;
+              if (distInLap > 46.2 && currentLap < (totalDistance / 50) - 1 && raceState.turnBoostUsedForLeg !== currentLap) {
+                const isRelayExchange = (gameConfig.format === 'teams') && ((currentLap + 1) % 2 === 0);
+                showCallout(
+                  isRelayExchange ? 'RELAY TAKEOVER ZONE!' : '50M TURN WALL!',
+                  'TIMED BOOST WINDOW',
+                  'Press [SPACE] / TURN now for explosive wall push-off!'
+                );
+                document.getElementById('btn-center-action-label').textContent = isRelayExchange ? 'RELAY' : 'TURN';
+              } else if (raceState.turnBoostUsedForLeg === currentLap) {
+                document.getElementById('btn-center-action-label').textContent = 'SURGE';
+              }
+            }
+          }
+
+          // Advance biomechanical stroke phase
+          if (lane.diveStarted) {
+            lane.strokePhase += dt * (2.6 + lane.speed * 2.1);
+            lane.legIndex = Math.min(3, Math.floor(lane.distance / 100));
+
+            // Record 50m split
+            if (lane.distance >= 50 && lane.split50Time === null) {
+              lane.split50Time = raceState.clock;
+            }
+
+            // Finish Line Touchpad!
+            if (lane.distance >= totalDistance) {
+              lane.distance = totalDistance;
+              lane.finishTime = raceState.clock;
+              lane.speed = 0;
+              if (lane.isPlayer) {
+                arenaAudio.playTouchpadChime();
+                hideCallout();
+              }
+            }
+          }
+
+          poseSwimmerBiomechanics(lane, dt);
+
+          // Update water shader Kelvin wake uniform for this swimmer
+          const activeWake = (lane.diveStarted && !lane.finishTime) ? Math.min(1.0, lane.speed / 2.2) : 0.0;
+          waterUniforms.uSwimmers.value[i].set(lane.x, lane.worldZ, 1.0, activeWake);
+        }
+
+        updateRaceHUD();
+
+        // Conclude race once player + podium finishers touch wall (or all lanes finish)
+        const playerLane = raceState.lanes[raceState.playerLaneIndex];
+        if (allFinished || (playerLane && playerLane.finishTime !== null && raceState.clock > playerLane.finishTime + 1.8)) {
+          concludeChampionshipRace();
+        }
+      }
+
+      function updateRaceHUD() {
+        document.getElementById('hud-race-clock').textContent = formatSwimTime(raceState.clock);
+
+        const playerLane = raceState.lanes[raceState.playerLaneIndex];
+        const totalDist = gameConfig.format === 'teams' ? 400 : 100;
+        if (playerLane) {
+          const legStr = gameConfig.format === 'teams' ? ` (Leg ${playerLane.legIndex + 1}/4)` : '';
+          document.getElementById('hud-distance-leg').textContent = `${playerLane.distance.toFixed(1)}m / ${totalDist}m${legStr}`;
+          document.getElementById('gauge-speed').textContent = playerLane.speed.toFixed(2);
+          document.getElementById('gauge-spm').textContent = String(Math.round(32 + raceState.strokeCadence * 30));
+        }
+
+        document.getElementById('gauge-cadence-bar').style.width = `${Math.round(raceState.strokeCadence * 100)}%`;
+        const stamPct = Math.round(raceState.stamina * 100);
+        document.getElementById('gauge-stamina-pct').textContent = `${stamPct}%`;
+        document.getElementById('gauge-stamina-bar').style.width = `${stamPct}%`;
+
+        // Live Standings Tower sorted by distance
+        const sorted = [...raceState.lanes].sort((a, b) => {
+          if (a.finishTime !== null && b.finishTime !== null) return a.finishTime - b.finishTime;
+          if (a.finishTime !== null) return -1;
+          if (b.finishTime !== null) return 1;
+          return b.distance - a.distance;
+        });
+
+        const listEl = document.getElementById('lane-standings-list');
+        listEl.innerHTML = sorted.map((l, idx) => `
+          <div class="flex items-center justify-between px-2 py-1 rounded-lg ${l.isPlayer ? 'bg-cyan-500/25 border border-cyan-400/40 text-white font-bold' : 'text-slate-300'}">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="text-slate-400 w-3">${idx + 1}</span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${l.nation.primary}"></span>
+              <span>${l.nation.code}</span>
+              <span class="text-[9px] text-slate-400">L${l.laneNumber}</span>
+            </div>
+            <span class="text-cyan-200">${l.finishTime !== null ? formatSwimTime(l.finishTime) : l.distance.toFixed(1) + 'm'}</span>
+          </div>
+        `).join('');
+      }
+
+      function concludeChampionshipRace() {
+        raceState.phase = 'finished';
+        hideCallout();
+        document.getElementById('race-control-hud').classList.add('hidden');
+
+        // Assign final times to any trailing AI swimmers
+        const totalDist = gameConfig.format === 'teams' ? 400 : 100;
+        raceState.lanes.forEach(l => {
+          if (l.finishTime === null) {
+            const rem = Math.max(0.1, totalDist - l.distance);
+            l.finishTime = raceState.clock + rem / Math.max(1.2, l.targetAiSpeed);
+          }
+        });
+
+        const ranked = [...raceState.lanes].sort((a, b) => a.finishTime - b.finishTime);
+        const playerRank = ranked.findIndex(l => l.isPlayer) + 1;
+        const playerLane = ranked[playerRank - 1];
+        const wrObj = getCurrentWR();
+        const brokeWR = playerLane.finishTime < wrObj.time;
+
+        // Award Career Medals & Records
+        if (playerRank === 1) careerData.gold += 1;
+        else if (playerRank === 2) careerData.silver += 1;
+        else if (playerRank === 3) careerData.bronze += 1;
+
+        const eventLabel = `${gameConfig.gender === 'men' ? "Men's" : "Women's"} ${gameConfig.format === 'teams' ? '4x100m' : '100m'} ${gameConfig.stroke.toUpperCase()}`;
+        careerData.records.unshift({
+          event: eventLabel,
+          nation: playerLane.nation.code,
+          time: playerLane.finishTime,
+          isWR: brokeWR,
+          date: new Date().toISOString()
+        });
+        saveCareer();
+        refreshCareerUI();
+
+        // Populate Official Omega Photo-Finish Modal
+        document.getElementById('res-event-title').textContent = `${gameConfig.tier.toUpperCase()} CHAMPIONSHIPS — ${eventLabel}`;
+        document.getElementById('res-wr-badge').classList.toggle('hidden', !brokeWR);
+
+        const rankLabels = ['1ST PLACE • GOLD MEDAL', '2ND PLACE • SILVER MEDAL', '3RD PLACE • BRONZE MEDAL'];
+        document.getElementById('res-player-rank-text').textContent = rankLabels[playerRank - 1] || `${playerRank}TH PLACE`;
+
+        const tbody = document.getElementById('res-table-body');
+        tbody.innerHTML = ranked.map((l, idx) => {
+          const swimmerName = gameConfig.format === 'teams' ? `${l.nation.name} Relay Squad` : l.roster[0];
+          const medalIcon = idx === 0 ? '&#129351;' : idx === 1 ? '&#129352;' : idx === 2 ? '&#129353;' : `${idx + 1}`;
+          return `
+            <tr class="${l.isPlayer ? 'bg-cyan-500/20 text-white font-bold' : 'text-slate-300'}">
+              <td class="py-2 px-2">${medalIcon}</td>
+              <td class="py-2 px-2 text-slate-400">L${l.laneNumber}</td>
+              <td class="py-2 px-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${l.nation.primary}"></span>
+                ${l.nation.code} &mdash; ${swimmerName}
+              </td>
+              <td class="py-2 px-2 text-slate-400">${(l.reactionTime || 0.62).toFixed(2)}s</td>
+              <td class="py-2 px-2 text-slate-400">${l.split50Time ? formatSwimTime(l.split50Time) : '—'}</td>
+              <td class="py-2 px-2 text-right text-cyan-200">${formatSwimTime(l.finishTime)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('modal-results').classList.remove('hidden');
+      }
+
+      function updateCameraRig(t) {
+        const playerLane = raceState.lanes[raceState.playerLaneIndex];
+        const px = playerLane ? playerLane.x : 0;
+        const pz = playerLane ? playerLane.worldZ : 15;
+        const py = playerLane ? playerLane.worldY : 0;
+        const lapNum = playerLane ? Math.floor(playerLane.distance / 50) : 0;
+        const dirSign = (lapNum % 2 === 0) ? 1 : -1;
+
+        if (raceState.phase === 'lobby') {
+          // Cinematic sweeping arena orbit over the 4K Olympic pool
+          camera.position.set(Math.sin(t * 0.22) * 18, 7.5 + Math.sin(t * 0.35) * 1.2, Math.cos(t * 0.22) * 26);
+          camera.lookAt(0, -0.3, 0);
+          return;
+        }
+
+        if (gameConfig.cameraMode === 0) {
+          // HERO CHASE CAM: Dynamic low-angle broadcast tracking behind/beside player
+          const targetPos = new THREE.Vector3(px + 2.4, Math.max(1.35, py + 1.55), pz + dirSign * 4.4);
+          camera.position.lerp(targetPos, 0.12);
+          camera.lookAt(px * 0.7, -0.1, pz - dirSign * 4.5);
+        } else if (gameConfig.cameraMode === 1) {
+          // BROADCAST TRACKSIDE DOLLY CAM
+          const targetPos = new THREE.Vector3(14.8, 3.8, pz);
+          camera.position.lerp(targetPos, 0.14);
+          camera.lookAt(0, -0.1, pz - dirSign * 2.0);
+        } else if (gameConfig.cameraMode === 2) {
+          // UNDERWATER CAUSTICS CAM (submerged below surface looking at swimmers & Snell's window)
+          const targetPos = new THREE.Vector3(px + 1.65, -0.95, pz - dirSign * 2.6);
+          camera.position.lerp(targetPos, 0.15);
+          camera.lookAt(px, -0.25, pz + dirSign * 1.2);
+        } else {
+          // DRONE OVERHEAD TACTICAL CAM
+          const targetPos = new THREE.Vector3(0, 24.5, pz * 0.45);
+          camera.position.lerp(targetPos, 0.10);
+          camera.lookAt(0, 0, pz * 0.45);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. UI LOBBY BINDINGS, NATION ROSTER RENDERING & KEYBOARD/TOUCH
+       * ------------------------------------------------------------------- */
+      function updateHeaderLabels() {
+        const tierNames = {
+          local: 'LOCAL NATIONAL TRIALS',
+          european: 'EUROPEAN AQUATICS CHAMPIONSHIPS',
+          world: 'WORLD AQUATICS CHAMPIONSHIPS'
+        };
+        document.getElementById('hdr-tier-pill').textContent = tierNames[gameConfig.tier];
+        const genderStr = gameConfig.gender === 'men' ? "Men's" : "Women's";
+        const distStr = gameConfig.format === 'teams' ? '4x100m Relay' : '100m';
+        const strokeStr = gameConfig.stroke.charAt(0).toUpperCase() + gameConfig.stroke.slice(1);
+        document.getElementById('hdr-event-subtitle').textContent = `${genderStr} ${distStr} ${strokeStr} • 50m Olympic Pool`;
+
+        const wr = getCurrentWR();
+        document.getElementById('hud-wr-target').textContent = `${formatSwimTime(wr.time)} (${wr.holder.split(' ')[0]})`;
+        document.getElementById('stroke-wr-preview').textContent = `World Record: ${formatSwimTime(wr.time)} • ${wr.holder}`;
+      }
+
+      function renderNationGrid(searchFilter = '') {
+        const grid = document.getElementById('nation-grid');
+        const countrySelect = document.getElementById('local-country-filter');
+        const customClubBar = document.getElementById('custom-club-bar');
+        const sectionLabel = document.getElementById('roster-section-label');
+
+        const isLocal = gameConfig.tier === 'local';
+        countrySelect.classList.toggle('hidden', !isLocal);
+        customClubBar.classList.toggle('hidden', !isLocal);
+
+        if (isLocal) {
+          if (countrySelect.options.length === 0) {
+            const sortedCountries = [...NATIONS_DB].sort((a, b) => a.name.localeCompare(b.name));
+            countrySelect.innerHTML = sortedCountries.map(c =>
+              `<option value="${c.code}" ${c.code === gameConfig.localCountryCode ? 'selected' : ''}>${c.name} (${c.code})</option>`
+            ).join('');
+          }
+          sectionLabel.textContent = `5. Select Local City Team in ${countrySelect.options[countrySelect.selectedIndex]?.text || gameConfig.localCountryCode} (Lane 4)`;
+        } else if (gameConfig.tier === 'european') {
+          sectionLabel.textContent = `5. Select European National Team (${getFilteredNations().length} Federations • Lane 4)`;
+        } else {
+          sectionLabel.textContent = `5. Select National Team (${NATIONS_DB.length} World Aquatics Nations • Lane 4)`;
+        }
+
+        const list = getFilteredNations();
+        if (!list.some(n => n.code === gameConfig.playerNationCode && (!isLocal || n.name))) {
+          gameConfig.playerNationCode = list[0].code;
+        }
+
+        const q = searchFilter.trim().toLowerCase();
+        const filtered = list.filter(n =>
+          !q || n.name.toLowerCase().includes(q) || n.code.toLowerCase().includes(q)
+        );
+
+        const activeNation = list.find(n => n.code === gameConfig.playerNationCode) || list[0];
+        const rosterPreview = activeNation[gameConfig.gender].slice(0, gameConfig.format === 'teams' ? 4 : 1).join(', ');
+        document.getElementById('selected-nation-summary').textContent =
+          `${activeNation.name} (${activeNation.code}) — Rating ${activeNation.rating} • Roster: ${rosterPreview}`;
+
+        grid.innerHTML = filtered.map(n => {
+          const isSel = n.code === gameConfig.playerNationCode && n.name === activeNation.name;
+          return `
+            <button type="button" data-code="${n.code}" data-name="${n.name}" class="nation-card-btn p-2.5 rounded-xl text-left transition flex items-center justify-between gap-2 ${isSel ? 'bg-cyan-500/25 border border-cyan-400 text-white' : 'bg-slate-950/70 hover:bg-slate-900 border border-white/10 text-slate-300'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:${n.primary}"></span>
+                <div class="truncate">
+                  <div class="text-xs font-bold truncate">${n.code}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${n.name}</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-cyan-300">${n.rating}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function bindOptionGroup(containerId, stateKey, onChange) {
+        const container = document.getElementById(containerId);
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('.cfg-btn');
+          if (!btn) return;
+          gameConfig[stateKey] = btn.dataset.val;
+          container.querySelectorAll('.cfg-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/25 text-white border border-cyan-400/50 transition'
+              : 'cfg-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 border border-white/10 transition';
+          });
+          if (onChange) onChange();
+          updateHeaderLabels();
+          renderNationGrid(document.getElementById('nation-search-input').value);
+        });
+      }
+
+      bindOptionGroup('selector-tier', 'tier', () => {
+        const desc = {
+          local: 'National qualification trials featuring 8 regional aquatic clubs.',
+          european: 'LEN European Aquatics Championships across top European nations.',
+          world: 'World Aquatics global championship final with live World Record laser line.'
+        };
+        document.getElementById('desc-tier').textContent = desc[gameConfig.tier];
+      });
+
+      bindOptionGroup('selector-format', 'format', () => {
+        document.getElementById('desc-format').textContent = gameConfig.format === 'teams'
+          ? '4x100m National Team Relay with 4 swimmers & live exchange takeovers!'
+          : 'Individual 100m two-length championship final with 50m wall flip-turn.';
+      });
+
+      bindOptionGroup('selector-gender', 'gender', () => {
+        document.getElementById('desc-gender').textContent = gameConfig.gender === 'women'
+          ? "Official Women's World Aquatics benchmarks & kneeskin racing tech-suit models."
+          : "Official Men's World Aquatics benchmarks & jammer biomechanical models.";
+      });
+
+      bindOptionGroup('selector-stroke', 'stroke');
+
+      document.getElementById('nation-grid').addEventListener('click', (e) => {
+        const card = e.target.closest('.nation-card-btn');
+        if (!card) return;
+        gameConfig.playerNationCode = card.dataset.code;
+        renderNationGrid(document.getElementById('nation-search-input').value);
+      });
+
+      document.getElementById('local-country-filter').addEventListener('change', (e) => {
+        gameConfig.localCountryCode = e.target.value;
+        const clubs = getLocalCityClubsForCountry(gameConfig.localCountryCode);
+        if (clubs.length > 0) gameConfig.playerNationCode = clubs[0].code;
+        renderNationGrid(document.getElementById('nation-search-input').value);
+      });
+
+      document.getElementById('btn-add-custom-club').addEventListener('click', () => {
+        const cityInput = document.getElementById('custom-club-city');
+        const codeInput = document.getElementById('custom-club-code');
+        const clubName = cityInput.value.trim();
+        if (!clubName) return;
+        const code = (codeInput.value.trim() || clubName.slice(0, 3)).toUpperCase();
+        const nation = NATIONS_DB.find(n => n.code === gameConfig.localCountryCode) || NATIONS_DB[0];
+        customUserClubs.unshift({
+          code,
+          name: clubName,
+          countryCode: nation.code,
+          countryName: nation.name,
+          region: 'local',
+          rating: 85,
+          primary: nation.primary,
+          secondary: nation.secondary,
+          cap: nation.cap,
+          men: [`${clubName} Swimmer 1`, `${clubName} Swimmer 2`, `${clubName} Swimmer 3`, `${clubName} Swimmer 4`],
+          women: [`${clubName} Swimmer 1`, `${clubName} Swimmer 2`, `${clubName} Swimmer 3`, `${clubName} Swimmer 4`]
+        });
+        gameConfig.playerNationCode = code;
+        cityInput.value = '';
+        codeInput.value = '';
+        renderNationGrid(document.getElementById('nation-search-input').value);
+      });
+
+      document.getElementById('nation-search-input').addEventListener('input', (e) => {
+        renderNationGrid(e.target.value);
+      });
+
+      document.getElementById('btn-launch-race').addEventListener('click', () => {
+        arenaAudio.ensureCtx();
+        startChampionshipRace();
+      });
+
+      document.getElementById('btn-open-lobby').addEventListener('click', () => {
+        document.getElementById('modal-lobby').classList.remove('hidden');
+        document.getElementById('btn-close-lobby').classList.toggle('hidden', raceState.phase === 'lobby');
+      });
+
+      document.getElementById('btn-close-lobby').addEventListener('click', () => {
+        document.getElementById('modal-lobby').classList.add('hidden');
+      });
+
+      document.getElementById('btn-res-rematch').addEventListener('click', startChampionshipRace);
+      document.getElementById('btn-res-change-event').addEventListener('click', () => {
+        document.getElementById('modal-results').classList.add('hidden');
+        document.getElementById('modal-lobby').classList.remove('hidden');
+      });
+
+      // Tactile Paddle & Action Button Listeners
+      document.getElementById('btn-stroke-left').addEventListener('click', () => triggerPlayerStroke('left'));
+      document.getElementById('btn-stroke-right').addEventListener('click', () => triggerPlayerStroke('right'));
+      document.getElementById('btn-action-dive-turn').addEventListener('click', triggerPlayerDiveOrTurn);
+
+      // Camera, 4K DPR, Audio & Career Medals Controls
+      document.getElementById('btn-cycle-cam').addEventListener('click', () => {
+        gameConfig.cameraMode = (gameConfig.cameraMode + 1) % CAMERA_MODES.length;
+        document.getElementById('cam-mode-label').textContent = CAMERA_MODES[gameConfig.cameraMode];
+      });
+
+      document.getElementById('btn-toggle-4k').addEventListener('click', (e) => {
+        gameConfig.ultra4K = !gameConfig.ultra4K;
+        renderer.setPixelRatio(gameConfig.ultra4K ? Math.min(window.devicePixelRatio || 1, 2.5) : 1.0);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        e.currentTarget.textContent = gameConfig.ultra4K ? '4K ULTRA' : '1080P PERF';
+      });
+
+      document.getElementById('btn-toggle-audio').addEventListener('click', () => {
+        arenaAudio.enabled = !arenaAudio.enabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !arenaAudio.enabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', arenaAudio.enabled);
+      });
+
+      document.getElementById('btn-open-medals').addEventListener('click', () => {
+        refreshCareerUI();
+        document.getElementById('modal-medals').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-medals').addEventListener('click', () => document.getElementById('modal-medals').classList.add('hidden'));
+      document.getElementById('btn-close-medals-2').addEventListener('click', () => document.getElementById('modal-medals').classList.add('hidden'));
+      document.getElementById('btn-reset-career').addEventListener('click', () => {
+        careerData = { gold: 0, silver: 0, bronze: 0, records: [] };
+        saveCareer();
+        refreshCareerUI();
+      });
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.code === 'Space') {
+          if (!document.getElementById('modal-lobby').classList.contains('hidden')) return;
+          e.preventDefault();
+          triggerPlayerDiveOrTurn();
+        } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          triggerPlayerStroke('left');
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          triggerPlayerStroke('right');
+        } else if (e.code === 'KeyC') {
+          gameConfig.cameraMode = (gameConfig.cameraMode + 1) % CAMERA_MODES.length;
+          document.getElementById('cam-mode-label').textContent = CAMERA_MODES[gameConfig.cameraMode];
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* -------------------------------------------------------------------
+       * 11. MAIN 4K ANIMATION LOOP
+       * ------------------------------------------------------------------- */
+      let lastFrameTime = performance.now();
+
+      function animate(nowMs) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (nowMs - lastFrameTime) * 0.001);
+        lastFrameTime = nowMs;
+        const t = nowMs * 0.001;
+
+        waterUniforms.uTime.value = t;
+        floorUniforms.uTime.value = t;
+
+        updateRaceSimulation(dt);
+        updateCameraRig(t);
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        updateHeaderLabels();
+        renderNationGrid();
+        refreshCareerUI();
+        buildRaceLanes();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
