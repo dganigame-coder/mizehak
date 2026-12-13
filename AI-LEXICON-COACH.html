@@ -25,7 +25,7 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
     * {
@@ -51,19 +51,18 @@
       z-index: 0;
     }
     .glass-panel {
-      background: rgba(10, 15, 28, 0.74);
+      background: rgba(10, 15, 28, 0.76);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .glass-card {
-      background: rgba(16, 24, 44, 0.68);
+      background: rgba(16, 24, 44, 0.7);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    /* Custom Subtle Scrollbar */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -102,7 +101,7 @@
 </head>
 <body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
 
-  <!-- Full-Viewport 4K-Ready WebGL GLSL Neural Core Canvas -->
+  <!-- Full-Viewport WebGL GLSL Neural Core Canvas -->
   <canvas id="gl-canvas"></canvas>
 
   <!-- Main HUD Layout -->
@@ -138,14 +137,13 @@
           <span class="font-mono text-[11px] text-cyan-300"><span id="xp-current">0</span> <span class="text-slate-500">/ <span id="xp-next">250</span> XP</span></span>
         </div>
         <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-white/5">
-          <div id="xp-bar-fill" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+          <div id="xp-bar-fill" class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-700 ease-out" style="width: 4%"></div>
         </div>
       </div>
 
       <!-- Right Controls: Model Waterfall Status, TTS Toggle, Vault Drawer, API Settings -->
       <div class="flex items-center gap-2">
-        <!-- Waterfall Active Model Pill -->
-        <button id="btn-waterfall-info" title="View Active AI Waterfall Routing" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2 flex items-center gap-2 text-left">
+        <button id="btn-waterfall-info" type="button" title="View Active AI Waterfall Routing" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2 flex items-center gap-2 text-left">
           <span id="model-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <div class="hidden md:block">
             <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400">Waterfall Route</div>
@@ -153,8 +151,7 @@
           </div>
         </button>
 
-        <!-- TTS Audio Toggle -->
-        <button id="btn-tts-toggle" title="Toggle AI Voice Output" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-cyan-300" aria-label="Toggle Voice Output">
+        <button id="btn-tts-toggle" type="button" title="Toggle AI Voice Output" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-cyan-300" aria-label="Toggle Voice Output">
           <svg id="icon-tts-on" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
           </svg>
@@ -163,8 +160,7 @@
           </svg>
         </button>
 
-        <!-- Awakened Vault & Stats Button -->
-        <button id="btn-open-vault" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2.5 flex items-center gap-2 text-slate-200">
+        <button id="btn-open-vault" type="button" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl px-3 py-2.5 flex items-center gap-2 text-slate-200">
           <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
           </svg>
@@ -172,8 +168,7 @@
           <span id="vault-count-badge" class="text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">0</span>
         </button>
 
-        <!-- API Key & Settings Button -->
-        <button id="btn-open-settings" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-slate-200" title="API Key & Waterfall Settings" aria-label="Settings">
+        <button id="btn-open-settings" type="button" class="glass-panel hover:bg-slate-800/80 transition rounded-2xl p-2.5 text-slate-200" title="API Key & Waterfall Settings" aria-label="Settings">
           <svg class="w-5 h-5 text-cyan-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -182,7 +177,7 @@
       </div>
     </header>
 
-    <!-- CENTER OVERLAY: Minimalist Floating Prompt, Evaluation Card & Mandatory Repetition Drill -->
+    <!-- CENTER OVERLAY: Floating Prompt, Evaluation Card & Mandatory Repetition Drill -->
     <main class="w-full max-w-4xl mx-auto my-auto flex flex-col items-center justify-center gap-3 pointer-events-none px-1">
 
       <!-- Toast / Notification Banner -->
@@ -198,16 +193,16 @@
             <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/25">
               AI Discussion Prompt
             </span>
-            <span id="prompt-topic-tag" class="text-[11px] font-mono text-slate-400">#Cognitive Nuance</span>
+            <span id="prompt-topic-tag" class="text-[11px] font-mono text-slate-400">#Energy &amp; Effort</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btn-replay-question" title="Listen to Question Again" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
+            <button id="btn-replay-question" type="button" title="Listen to Question Again" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
               </svg>
               <span>Speak</span>
             </button>
-            <button id="btn-new-topic" title="Generate Fresh Question" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
+            <button id="btn-new-topic" type="button" title="Generate Fresh Question" class="text-xs text-slate-400 hover:text-cyan-300 transition flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5">
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
               </svg>
@@ -219,16 +214,14 @@
         <h1 id="ai-question-text" class="font-serif text-lg sm:text-2xl text-white leading-snug tracking-tight">
           "Think about a time when you felt completely exhausted after finishing a difficult project. What made the effort worthwhile?"
         </h1>
-        <p id="ai-tutor-subtext" class="text-xs sm:text-sm text-slate-300/90 mt-2 hidden"></p>
       </section>
 
-      <!-- EVALUATION & MANDATORY REPETITION DRILL CARD (Shown after user speaks/submits) -->
+      <!-- EVALUATION & MANDATORY REPETITION DRILL CARD -->
       <section id="evaluation-panel" class="hidden w-full glass-panel rounded-3xl p-4 sm:p-5 pointer-events-auto border-amber-400/30 drill-glow transition-all duration-500 max-h-[46vh] overflow-y-auto">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
 
-          <!-- Left Column: Scores & Sentence Correction (7 cols) -->
+          <!-- Left Column: Scores & Sentence Correction -->
           <div class="md:col-span-7 flex flex-col justify-between gap-3">
-            <!-- Score Pills -->
             <div class="flex flex-wrap items-center gap-2">
               <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
                 <span class="text-[10px] font-mono uppercase text-slate-400">Grammar</span>
@@ -248,38 +241,37 @@
               </div>
             </div>
 
-            <!-- User's Original vs Corrected Sentence -->
             <div class="glass-card rounded-2xl p-3 space-y-2">
               <div>
                 <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Your Response</span>
-                <p id="eval-user-said" class="text-xs text-slate-300 italic mt-0.5">"I was very tired after working all night, but it was good."</p>
+                <p id="eval-user-said" class="text-xs text-slate-300 italic mt-0.5">"..."</p>
               </div>
               <div class="border-t border-white/10 pt-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">Refined Phrasing</span>
-                  <button id="btn-speak-corrected" class="text-[10px] font-mono text-cyan-300 hover:underline">Listen</button>
+                  <button id="btn-speak-corrected" type="button" class="text-[10px] font-mono text-cyan-300 hover:underline">Listen</button>
                 </div>
                 <p id="eval-corrected-sentence" class="text-xs sm:text-sm text-white font-medium mt-0.5">
-                  "I felt utterly depleted after working through the night, yet the outcome was deeply rewarding."
+                  "..."
                 </p>
               </div>
               <p id="eval-grammar-notes" class="text-[11px] text-slate-400 leading-relaxed"></p>
             </div>
           </div>
 
-          <!-- Right Column: Sleeping Vocabulary Awakening & Repetition Drill (5 cols) -->
+          <!-- Right Column: Sleeping Vocabulary Awakening & Repetition Drill -->
           <div class="md:col-span-5 glass-card rounded-2xl p-3.5 border border-amber-400/35 bg-gradient-to-b from-amber-500/10 to-slate-900/80 flex flex-col justify-between gap-2.5">
             <div>
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-semibold">Sleeping Word Upgrade</span>
-                <button id="btn-speak-target" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 text-[10px] font-mono flex items-center gap-1">
-                  <span>🔊 Pronounce</span>
+                <button id="btn-speak-target" type="button" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 text-[10px] font-mono flex items-center gap-1">
+                  <span>Pronounce</span>
                 </button>
               </div>
 
               <div class="mt-2 flex items-baseline gap-2 flex-wrap">
                 <span id="eval-basic-word" class="text-xs line-through text-slate-400 font-mono">very tired</span>
-                <span class="text-slate-500 text-xs">→</span>
+                <span class="text-slate-500 text-xs">&rarr;</span>
                 <span id="eval-target-word" class="text-xl sm:text-2xl font-serif font-bold text-amber-300 tracking-wide">depleted</span>
                 <span id="eval-target-ipa" class="text-xs font-mono text-amber-200/75">/dɪˈpliːtɪd/</span>
               </div>
@@ -291,17 +283,16 @@
               </p>
             </div>
 
-            <!-- Repetition Drill Status & Action -->
             <div id="drill-action-box" class="pt-2 border-t border-amber-400/20">
               <div class="flex items-center justify-between text-[11px] mb-1.5">
-                <span id="drill-instruction" class="font-semibold text-amber-200">🎙️ Speak "<span id="drill-word-inline" class="underline">depleted</span>" aloud to awaken (+30 XP)</span>
+                <span id="drill-instruction" class="font-semibold text-amber-200">Speak "<span id="drill-word-inline" class="underline">depleted</span>" aloud to awaken (+30 XP)</span>
               </div>
               <div class="flex items-center gap-2">
-                <button id="btn-drill-mic" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25">
+                <button id="btn-drill-mic" type="button" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25">
                   <span>Speak Word Now</span>
                 </button>
-                <button id="btn-skip-drill" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-mono transition" title="Skip Drill">
-                  Next →
+                <button id="btn-skip-drill" type="button" class="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-mono transition" title="Skip Drill">
+                  Next &rarr;
                 </button>
               </div>
             </div>
@@ -311,7 +302,7 @@
       </section>
     </main>
 
-    <!-- BOTTOM DOCK: Mic Diagnostics Bar, Live Transcript, Audio Visualizer, Mic Trigger & Text Input Fallback -->
+    <!-- BOTTOM DOCK: Mic Diagnostics Bar, Live Transcript, Audio Visualizer, Mic Trigger & Text Input -->
     <footer class="w-full max-w-3xl mx-auto flex flex-col items-center gap-2 pointer-events-auto">
 
       <!-- Real-Time Speech & Mic Diagnostic Bar -->
@@ -319,10 +310,10 @@
         <div class="flex items-center gap-2 min-w-0">
           <span id="diag-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
           <span id="diag-state-pill" class="font-mono font-semibold uppercase tracking-wider text-emerald-300 shrink-0">READY</span>
-          <span id="diag-hint-text" class="text-slate-300 truncate">Web Speech API ready — tap mic to speak continuously</span>
+          <span id="diag-hint-text" class="text-slate-300 truncate">Initializing speech engine...</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="diag-env-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">ORIGIN: OK</span>
+          <span id="diag-env-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">ENV</span>
           <button id="btn-test-speech" type="button" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/25 transition">
             Check Mic
           </button>
@@ -338,14 +329,13 @@
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-2 mb-0.5">
             <span id="mic-status-label" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Ready — Tap Mic to Speak or Type Below</span>
-            <span id="speech-api-warning" class="hidden text-[10px] font-mono text-amber-400">(Speech API unavailable — type or use Audio Note)</span>
+            <span id="speech-api-warning" class="hidden text-[10px] font-mono text-amber-400">(Speech API unavailable — use Audio Note or type below)</span>
           </div>
           <p id="live-transcript-text" class="text-xs sm:text-sm text-slate-200 break-words line-clamp-2">
             Your spoken answer will appear here in real time...
           </p>
         </div>
 
-        <!-- Micro Audio Amplitude Bars -->
         <div id="audio-bars" class="flex items-end gap-1 h-6 px-1 shrink-0">
           <span class="w-1 bg-cyan-400/60 rounded-full transition-all duration-75" style="height: 20%"></span>
           <span class="w-1 bg-cyan-400/70 rounded-full transition-all duration-75" style="height: 35%"></span>
@@ -357,8 +347,7 @@
 
       <!-- Primary Action Bar: Mic Button + Gemini Audio Note Fallback + Text Input -->
       <div class="w-full flex items-center gap-2">
-        <!-- Primary Microphone Button (Web Speech API) -->
-        <button id="btn-mic-toggle" type="button" class="relative shrink-0 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking" title="Web Speech API Live Transcription">
+        <button id="btn-mic-toggle" type="button" class="relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking" title="Web Speech API Live Transcription">
           <svg id="icon-mic" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
           </svg>
@@ -367,13 +356,11 @@
           </svg>
         </button>
 
-        <!-- Secondary Audio Recorder Fallback (Sends raw audio directly to Gemini API if Web Speech fails) -->
-        <button id="btn-audio-fallback" type="button" class="shrink-0 px-2.5 py-2.5 rounded-2xl glass-panel hover:bg-slate-800/90 border border-amber-400/30 text-amber-200 text-[11px] font-mono flex flex-col items-center justify-center leading-tight transition" title="Fallback: Record audio clip and transcribe via Gemini API (works when browser SpeechRecognition is blocked)">
-          <span id="audio-fb-icon" class="text-sm">🎙️AI</span>
+        <button id="btn-audio-fallback" type="button" class="shrink-0 px-2.5 py-2.5 rounded-2xl glass-panel hover:bg-slate-800/90 border border-amber-400/30 text-amber-200 text-[11px] font-mono flex flex-col items-center justify-center leading-tight transition" title="Fallback: Record audio clip and transcribe via Gemini API">
+          <span id="audio-fb-icon" class="text-xs font-bold">AI REC</span>
           <span id="audio-fb-label" class="text-[9px] uppercase tracking-tighter">Audio Note</span>
         </button>
 
-        <!-- Text Fallback / Manual Edit Input -->
         <form id="text-submit-form" class="flex-1 glass-panel rounded-2xl p-1.5 flex items-center gap-2 min-w-0">
           <input
             id="manual-text-input"
@@ -390,56 +377,18 @@
     </footer>
   </div>
 
-  <!-- MODAL 3: LIVE SPEECH-TO-TEXT & WATERFALL DIAGNOSTIC LOG CONSOLE -->
-  <div id="modal-logs" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
-    <div class="glass-panel rounded-3xl w-full max-w-4xl p-4 sm:p-6 border border-purple-400/25 max-h-[92vh] flex flex-col">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-base sm:text-lg font-bold text-white">Speech-to-Text & Waterfall Telemetry Logs</h2>
-            <span id="logs-modal-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">0 events</span>
-          </div>
-          <p class="text-[11px] text-slate-400">Real-time browser Web Speech API lifecycle, permissions, audio hardware & Gemini waterfall trace</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-run-full-probe" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-mono text-cyan-200 border border-cyan-400/30 transition">
-            Probe Mic & Env
-          </button>
-          <button id="btn-copy-logs" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-mono text-emerald-200 border border-emerald-400/30 transition">
-            Copy Logs
-          </button>
-          <button id="btn-clear-logs" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-mono text-rose-200 border border-rose-400/30 transition">
-            Clear
-          </button>
-          <button id="btn-close-logs" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
-        </div>
-      </div>
-
-      <!-- Environment Summary Strip -->
-      <div id="log-env-summary" class="mt-3 p-2.5 rounded-2xl bg-slate-950/90 border border-white/10 font-mono text-[11px] text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-1.5 shrink-0">
-        <!-- Populated dynamically -->
-      </div>
-
-      <!-- Scrollable Terminal Log Stream -->
-      <div id="diagnostic-log-stream" class="mt-3 flex-1 overflow-y-auto rounded-2xl bg-slate-950/95 border border-white/10 p-3 font-mono text-[11px] leading-relaxed space-y-1 min-h-[240px]">
-        <!-- Log entries appended here -->
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL 1: API KEY & MODEL WATERFALL ROUTING -->
   <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl w-full max-w-xl p-5 sm:p-6 border border-white/15 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
         <div>
-          <h2 class="text-lg font-bold text-white">Gemini API & Model Waterfall Router</h2>
+          <h2 class="text-lg font-bold text-white">Gemini API &amp; Model Waterfall Router</h2>
           <p class="text-xs text-slate-400">Configure dynamic model discovery and automatic rate-limit failover</p>
         </div>
-        <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+        <button id="btn-close-settings" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">&#x2715;</button>
       </div>
 
       <div class="mt-4 space-y-4">
-        <!-- API Key Input -->
         <div>
           <label class="block text-xs font-semibold text-slate-200 mb-1.5">Google Gemini API Key</label>
           <div class="flex gap-2">
@@ -449,13 +398,12 @@
               placeholder="AIzaSy..."
               class="flex-1 rounded-xl bg-slate-950/90 border border-white/15 px-3.5 py-2.5 text-xs sm:text-sm font-mono text-cyan-200 focus:outline-none focus:border-cyan-400"
             />
-            <button id="btn-save-discover" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-95 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 transition">
-              Discover & Save
+            <button id="btn-save-discover" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-95 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20 transition">
+              Discover &amp; Save
             </button>
           </div>
         </div>
 
-        <!-- Storage Persistence Opt-in Toggle -->
         <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
           <div>
             <div class="text-xs font-semibold text-slate-200">Remember key across browser sessions</div>
@@ -467,7 +415,6 @@
           </label>
         </div>
 
-        <!-- Waterfall Priority Chain Display -->
         <div class="glass-card rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-200">Active Model Waterfall Chain</span>
@@ -476,17 +423,14 @@
           <p class="text-[11px] text-slate-400 mb-2.5">
             Queries <code class="text-slate-300">v1beta/models</code> and ranks available Gemini models. If the primary model hits quota/429 or errors, execution cascades automatically down the chain:
           </p>
-          <div id="waterfall-chain-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="waterfall-chain-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- Demo Mode & Clear Key Actions -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-          <button id="btn-use-demo" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition">
+          <button id="btn-use-demo" type="button" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition">
             Use Offline Demo Mode
           </button>
-          <button id="btn-clear-key" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/30 transition">
+          <button id="btn-clear-key" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/30 transition">
             Clear Saved API Key
           </button>
         </div>
@@ -499,13 +443,12 @@
     <div class="glass-panel rounded-3xl w-full max-w-2xl p-5 sm:p-6 border border-white/15 max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
         <div>
-          <h2 class="text-lg font-bold text-white">Awakened Lexicon Vault & Rank Metrics</h2>
+          <h2 class="text-lg font-bold text-white">Awakened Lexicon Vault &amp; Rank Metrics</h2>
           <p class="text-xs text-slate-400">Your sleeping English vocabulary promoted to active spoken mastery</p>
         </div>
-        <button id="btn-close-vault" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+        <button id="btn-close-vault" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">&#x2715;</button>
       </div>
 
-      <!-- Summary Stats Grid -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4 shrink-0">
         <div class="glass-card rounded-2xl p-3">
           <div class="text-[10px] font-mono uppercase text-slate-400">Total XP</div>
@@ -516,16 +459,15 @@
           <div id="stat-words-count" class="text-lg font-bold font-mono text-emerald-400 mt-0.5">0</div>
         </div>
         <div class="glass-card rounded-2xl p-3">
-          <div class="text-[10px] font-mono uppercase text-slate-400">Avg Sentence</div>
-          <div id="stat-avg-sentence" class="text-lg font-bold font-mono text-indigo-300 mt-0.5">—</div>
+          <div class="text-[10px] font-mono uppercase text-slate-400">Avg Grammar</div>
+          <div id="stat-avg-sentence" class="text-lg font-bold font-mono text-indigo-300 mt-0.5">&mdash;</div>
         </div>
         <div class="glass-card rounded-2xl p-3">
           <div class="text-[10px] font-mono uppercase text-slate-400">Avg Lexicon</div>
-          <div id="stat-avg-vocab" class="text-lg font-bold font-mono text-amber-300 mt-0.5">—</div>
+          <div id="stat-avg-vocab" class="text-lg font-bold font-mono text-amber-300 mt-0.5">&mdash;</div>
         </div>
       </div>
 
-      <!-- Search Filter -->
       <div class="mb-3 shrink-0">
         <input
           id="vault-search-input"
@@ -535,15 +477,11 @@
         />
       </div>
 
-      <!-- Awakened Words List -->
-      <div id="vault-words-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="vault-words-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]"></div>
 
-      <!-- Data Persistence Controls: Export, Import, Reset -->
       <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
-          <button id="btn-export-json" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10 transition">
+          <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10 transition">
             Export JSON
           </button>
           <label class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10 transition cursor-pointer">
@@ -551,25 +489,129 @@
             <input id="input-import-json" type="file" accept=".json" class="hidden" />
           </label>
         </div>
-        <button id="btn-reset-progress" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/25 transition">
+        <button id="btn-reset-progress" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/25 transition">
           Reset Progress
         </button>
       </div>
     </div>
   </div>
 
+  <!-- MODAL 3: LIVE SPEECH-TO-TEXT & WATERFALL DIAGNOSTIC LOG CONSOLE -->
+  <div id="modal-logs" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="glass-panel rounded-3xl w-full max-w-4xl p-4 sm:p-6 border border-purple-400/25 max-h-[92vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-white">Speech-to-Text &amp; Waterfall Telemetry Logs</h2>
+            <span id="logs-modal-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">0 events</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Real-time browser Web Speech API lifecycle, permissions, audio hardware &amp; Gemini waterfall trace</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-run-full-probe" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-mono text-cyan-200 border border-cyan-400/30 transition">
+            Probe Mic &amp; Env
+          </button>
+          <button id="btn-copy-logs" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-mono text-emerald-200 border border-emerald-400/30 transition">
+            Copy Logs
+          </button>
+          <button id="btn-clear-logs" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-mono text-rose-200 border border-rose-400/30 transition">
+            Clear
+          </button>
+          <button id="btn-close-logs" type="button" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white">&#x2715;</button>
+        </div>
+      </div>
+
+      <div id="log-env-summary" class="mt-3 p-2.5 rounded-2xl bg-slate-950/90 border border-white/10 font-mono text-[11px] text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-1.5 shrink-0"></div>
+
+      <div id="diagnostic-log-stream" class="mt-3 flex-1 overflow-y-auto rounded-2xl bg-slate-950/95 border border-white/10 p-3 font-mono text-[11px] leading-relaxed space-y-1 min-h-[240px]"></div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
-  <!-- WEBGL 2 / GLSL RAYMARCHED NEURAL LEXICON CORE & AUDIO/AI ENGINE        -->
+  <!-- APPLICATION LOGIC: TELEMETRY, WATERFALL AI, STT, AUDIO & WEBGL SHADER -->
   <!-- ===================================================================== -->
   <script>
     (() => {
       'use strict';
 
       /* -------------------------------------------------------------------
-       * 1. RANK TIERS & OFFLINE FALLBACK CURRICULUM
+       * 1. DIAGNOSTIC TELEMETRY LOGGER & GLOBAL ERROR TRAP (BOUND FIRST)
+       * ------------------------------------------------------------------- */
+      const diagnosticLogs = [];
+      const MAX_DIAG_LOGS = 300;
+
+      function formatTimestampMs(date) {
+        const d = date || new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const ms = String(d.getMilliseconds()).padStart(3, '0');
+        return `${hh}:${mm}:${ss}.${ms}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function logDiag(category, message, detailObj) {
+        const ts = formatTimestampMs(new Date());
+        let detailStr = '';
+        if (detailObj !== undefined && detailObj !== null) {
+          try {
+            detailStr = ' ' + JSON.stringify(detailObj);
+          } catch (e) {
+            detailStr = ' [Unserializable detail]';
+          }
+        }
+        diagnosticLogs.push({ ts, category, message, detailStr });
+        if (diagnosticLogs.length > MAX_DIAG_LOGS) {
+          diagnosticLogs.shift();
+        }
+
+        const countBadge = document.getElementById('log-count-badge');
+        const modalCount = document.getElementById('logs-modal-count');
+        if (countBadge) countBadge.textContent = String(diagnosticLogs.length);
+        if (modalCount) modalCount.textContent = `${diagnosticLogs.length} events`;
+
+        const stream = document.getElementById('diagnostic-log-stream');
+        if (stream) {
+          const catColors = {
+            ENV: 'text-cyan-300',
+            STT: 'text-emerald-300',
+            RESULT: 'text-amber-300',
+            AUDIO_FB: 'text-indigo-300',
+            WATERFALL: 'text-purple-300',
+            WARN: 'text-amber-400',
+            ERROR: 'text-rose-400 font-semibold'
+          };
+          const colorCls = catColors[category] || 'text-slate-300';
+          const row = document.createElement('div');
+          row.className = 'border-b border-white/5 pb-1 break-all';
+          row.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${colorCls}">[${escapeHtml(category)}]</span> <span class="text-slate-200">${escapeHtml(message)}</span>${detailStr ? `<span class="text-slate-400">${escapeHtml(detailStr)}</span>` : ''}`;
+          stream.appendChild(row);
+          stream.scrollTop = stream.scrollHeight;
+        }
+      }
+
+      window.addEventListener('error', (e) => {
+        logDiag('ERROR', `Uncaught JS error: ${e.message}`, { filename: e.filename, lineno: e.lineno, colno: e.colno });
+      });
+
+      window.addEventListener('unhandledrejection', (e) => {
+        logDiag('ERROR', `Unhandled Promise rejection: ${e.reason && e.reason.message ? e.reason.message : String(e.reason)}`);
+      });
+
+      logDiag('ENV', 'LEXICON runtime script booted cleanly.');
+
+      /* -------------------------------------------------------------------
+       * 2. RANK TIERS, OFFLINE CURRICULUM & PERSISTENT STORAGE
        * ------------------------------------------------------------------- */
       const RANK_TIERS = [
-        { tier: 'TIER I', title: 'Dormant Listener', minXp: 0, maxXp: 250, level: 'B1–B2 Accessible' },
+        { tier: 'TIER I', title: 'Dormant Listener', minXp: 0, maxXp: 250, level: 'B1-B2 Accessible' },
         { tier: 'TIER II', title: 'Tentative Speaker', minXp: 250, maxXp: 650, level: 'B2 Upper-Intermediate' },
         { tier: 'TIER III', title: 'Articulate Conversationalist', minXp: 650, maxXp: 1250, level: 'C1 Advanced Nuance' },
         { tier: 'TIER IV', title: 'Eloquent Rhetorician', minXp: 1250, maxXp: 2200, level: 'C1+ Precision' },
@@ -640,9 +682,6 @@
         }
       ];
 
-      /* -------------------------------------------------------------------
-       * 2. PERSISTENT USER STATE (localStorage) & API KEY (sessionStorage default)
-       * ------------------------------------------------------------------- */
       const STORAGE_KEY_PROGRESS = 'lexicon_user_progress_v1';
       const STORAGE_KEY_API = 'lexicon_gemini_api_key';
       const STORAGE_KEY_PERSIST_PREF = 'lexicon_persist_key_pref';
@@ -651,11 +690,9 @@
         xp: 0,
         sentenceScores: [],
         vocabScores: [],
-        awakenedWords: [], // { word, basicWord, definition, example, count, awakenedAt }
+        awakenedWords: [],
         streak: 0,
       };
-
-      let userProgress = loadProgress();
 
       function loadProgress() {
         try {
@@ -674,49 +711,58 @@
         }
       }
 
+      let userProgress = loadProgress();
+
       function saveProgress() {
         try {
           localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(userProgress));
         } catch (e) {
-          console.warn('Unable to save progress to localStorage:', e);
+          logDiag('WARN', `Unable to persist progress: ${e.message}`);
         }
       }
 
       function getSavedApiKey() {
-        const persistPref = localStorage.getItem(STORAGE_KEY_PERSIST_PREF) === 'true';
-        if (persistPref) {
-          return localStorage.getItem(STORAGE_KEY_API) || sessionStorage.getItem(STORAGE_KEY_API) || '';
+        try {
+          const persistPref = localStorage.getItem(STORAGE_KEY_PERSIST_PREF) === 'true';
+          if (persistPref) {
+            return localStorage.getItem(STORAGE_KEY_API) || sessionStorage.getItem(STORAGE_KEY_API) || '';
+          }
+          return sessionStorage.getItem(STORAGE_KEY_API) || '';
+        } catch (e) {
+          return '';
         }
-        return sessionStorage.getItem(STORAGE_KEY_API) || '';
       }
 
       function setSavedApiKey(key, persistAcrossSessions) {
-        localStorage.setItem(STORAGE_KEY_PERSIST_PREF, persistAcrossSessions ? 'true' : 'false');
-        if (persistAcrossSessions) {
-          if (key) localStorage.setItem(STORAGE_KEY_API, key);
-          else localStorage.removeItem(STORAGE_KEY_API);
-          sessionStorage.removeItem(STORAGE_KEY_API);
-        } else {
-          if (key) sessionStorage.setItem(STORAGE_KEY_API, key);
-          else sessionStorage.removeItem(STORAGE_KEY_API);
-          localStorage.removeItem(STORAGE_KEY_API);
+        try {
+          localStorage.setItem(STORAGE_KEY_PERSIST_PREF, persistAcrossSessions ? 'true' : 'false');
+          if (persistAcrossSessions) {
+            if (key) localStorage.setItem(STORAGE_KEY_API, key);
+            else localStorage.removeItem(STORAGE_KEY_API);
+            sessionStorage.removeItem(STORAGE_KEY_API);
+          } else {
+            if (key) sessionStorage.setItem(STORAGE_KEY_API, key);
+            else sessionStorage.removeItem(STORAGE_KEY_API);
+            localStorage.removeItem(STORAGE_KEY_API);
+          }
+        } catch (e) {
+          logDiag('WARN', `Storage write blocked: ${e.message}`);
         }
       }
 
       /* -------------------------------------------------------------------
-       * 3. APPLICATION STATE & WATERFALL MODEL ROUTER
+       * 3. APPLICATION STATE & GEMINI WATERFALL ROUTER
        * ------------------------------------------------------------------- */
       const appState = {
-        mode: 'idle', // 'idle' | 'listening' | 'analyzing' | 'drill_repeat' | 'level_up'
+        mode: 'idle',
         apiKey: getSavedApiKey(),
-        waterfallModels: [], // Ordered list of model IDs e.g. ['gemini-2.5-flash', ...]
+        waterfallModels: [],
         activeModel: null,
         ttsEnabled: true,
         currentPromptIndex: 0,
         currentQuestion: OFFLINE_PROMPTS[0].question,
         currentTopic: OFFLINE_PROMPTS[0].topic,
-        pendingDrill: null, // { targetWord, basicWord, definition, example, correctedSentence }
-        conversationHistory: [],
+        pendingDrill: null,
         isRecording: false,
         intentionalListening: false,
         speechDetected: false,
@@ -726,7 +772,6 @@
         shockwaveTime: -10.0,
       };
 
-      // Priority order for Gemini model waterfall
       const WATERFALL_PRIORITY = [
         'gemini-2.5-flash',
         'gemini-2.5-pro',
@@ -736,10 +781,49 @@
         'gemini-1.5-pro'
       ];
 
-      async function discoverModelsWaterfall(apiKey) {
+      function updateWaterfallUI(statusText, isConnected) {
         const statusEl = document.getElementById('waterfall-discovery-status');
         const listEl = document.getElementById('waterfall-chain-list');
+        const topLabel = document.getElementById('active-model-label');
+        const topDot = document.getElementById('model-status-dot');
 
+        if (statusEl) {
+          statusEl.textContent = statusText;
+          statusEl.className = isConnected
+            ? 'text-[11px] font-mono text-emerald-400'
+            : 'text-[11px] font-mono text-amber-300';
+        }
+
+        if (isConnected && appState.activeModel) {
+          topLabel.textContent = appState.activeModel;
+          topDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else {
+          topLabel.textContent = 'Demo Offline Mode';
+          topDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        }
+
+        if (!listEl) return;
+        if (!appState.waterfallModels.length) {
+          listEl.innerHTML = `<div class="text-xs font-mono text-slate-400 py-2 px-3 rounded-xl bg-slate-950/60">No API key configured. Using local linguistic heuristic engine.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = appState.waterfallModels.slice(0, 8).map((m, idx) => {
+          const isActive = m === appState.activeModel;
+          return `
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-mono ${isActive ? 'bg-cyan-500/15 border border-cyan-400/35 text-cyan-200' : 'bg-slate-950/60 text-slate-400'}">
+              <div class="flex items-center gap-2 truncate">
+                <span class="text-[10px] px-1.5 py-0.2 rounded bg-white/10">#${idx + 1}</span>
+                <span class="truncate">${escapeHtml(m)}</span>
+              </div>
+              <span class="text-[10px] uppercase">${isActive ? 'PRIMARY' : 'STANDBY'}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function discoverModelsWaterfall(apiKey) {
+        const statusEl = document.getElementById('waterfall-discovery-status');
         if (!apiKey || !apiKey.trim()) {
           appState.waterfallModels = [];
           appState.activeModel = null;
@@ -747,8 +831,10 @@
           return [];
         }
 
-        statusEl.textContent = 'Querying v1beta/models...';
-        statusEl.className = 'text-[11px] font-mono text-cyan-300';
+        if (statusEl) {
+          statusEl.textContent = 'Querying v1beta/models...';
+          statusEl.className = 'text-[11px] font-mono text-cyan-300';
+        }
 
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey.trim())}`);
@@ -758,8 +844,34 @@
           }
           const data = await res.json();
           const rawModels = Array.isArray(data.models) ? data.models : [];
-          logDiag('WATERFALL', `Fetched ${rawModels.length} total models from v1beta/models`);
-// ... existing code ... -->
+          logDiag('WATERFALL', `Fetched ${rawModels.length} models from v1beta/models`);
+
+          const compatible = rawModels
+            .filter(m =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent') &&
+              m.name && m.name.includes('gemini') &&
+              !m.name.includes('embedding') &&
+              !m.name.includes('vision') &&
+              !m.name.includes('aqa')
+            )
+            .map(m => m.name.replace(/^models\//, ''));
+
+          const prioritized = [];
+          for (const pref of WATERFALL_PRIORITY) {
+            const matches = compatible.filter(id => id === pref || id.startsWith(pref + '-'));
+            for (const match of matches) {
+              if (!prioritized.includes(match)) prioritized.push(match);
+            }
+          }
+          for (const id of compatible) {
+            if (!prioritized.includes(id)) prioritized.push(id);
+          }
+
+          if (prioritized.length === 0) {
+            throw new Error('No generateContent Gemini models returned for this API key.');
+          }
+
           appState.waterfallModels = prioritized;
           appState.activeModel = prioritized[0];
           logDiag('WATERFALL', `Ranked ${prioritized.length} compatible models`, { chain: prioritized.slice(0, 6) });
@@ -767,11 +879,22 @@
           showToast(`Connected! Waterfall primary: ${prioritized[0]}`);
           return prioritized;
         } catch (err) {
-          console.warn('Model discovery failed:', err);
           logDiag('ERROR', `Model discovery failed: ${err.message}`);
           appState.waterfallModels = [];
           appState.activeModel = null;
-// ... existing code ... -->
+          updateWaterfallUI(`Error: ${err.message}`, false);
+          showToast(`API Key check failed: ${err.message}`);
+          return [];
+        }
+      }
+
+      async function callGeminiWaterfall(userPrompt, systemInstruction) {
+        if (!appState.apiKey || appState.waterfallModels.length === 0) {
+          return null;
+        }
+
+        const modelsToTry = [...appState.waterfallModels];
+        for (let i = 0; i < modelsToTry.length; i++) {
           const modelId = modelsToTry[i];
           appState.activeModel = modelId;
           updateWaterfallUI(`Active: ${modelId}`, true);
@@ -779,75 +902,45 @@
 
           try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(appState.apiKey)}`;
-// ... existing code ... -->
+            const payload = {
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: {
+                temperature: 0.65,
+                responseMimeType: 'application/json'
+              }
+            };
+
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+              const errJson = await res.json().catch(() => ({}));
+              throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
             const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (!rawText) throw new Error('Empty response candidate');
 
             logDiag('WATERFALL', `Success from ${modelId} (${rawText.length} chars)`);
-            // Resilient JSON extraction (strip markdown fences if present)
             const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
             return JSON.parse(cleaned);
           } catch (err) {
-            lastError = err;
-            console.warn(`Waterfall fallback from ${modelId}:`, err.message);
             logDiag('WARN', `Model ${modelId} failed -> cascading to next`, { error: err.message });
-            // Continue to next model in waterfall
           }
         }
-// ... existing code ... -->
+
+        showToast('All Gemini waterfall models hit limits — using Offline Engine.');
+        return null;
+      }
+
       /* -------------------------------------------------------------------
-       * 5. DIAGNOSTIC TELEMETRY LOGGER, ENV PROBE, STT & GEMINI AUDIO FALLBACK
+       * 4. ENVIRONMENT PROBE, WEB SPEECH API & GEMINI AUDIO NOTE FALLBACK
        * ------------------------------------------------------------------- */
-      const diagnosticLogs = [];
-      const MAX_DIAG_LOGS = 250;
-
-      function formatTimestampMs(date = new Date()) {
-        const hh = String(date.getHours()).padStart(2, '0');
-        const mm = String(date.getMinutes()).padStart(2, '0');
-        const ss = String(date.getSeconds()).padStart(2, '0');
-        const ms = String(date.getMilliseconds()).padStart(3, '0');
-        return `${hh}:${mm}:${ss}.${ms}`;
-      }
-
-      function logDiag(category, message, detailObj = null) {
-        const ts = formatTimestampMs();
-        const detailStr = detailObj ? ' ' + JSON.stringify(detailObj) : '';
-        const entry = { ts, category, message, detailStr };
-        diagnosticLogs.push(entry);
-        if (diagnosticLogs.length > MAX_DIAG_LOGS) {
-          diagnosticLogs.shift();
-        }
-
-        // Console mirror for DevTools
-        console.log(`[LEXICON ${ts}] [${category}] ${message}`, detailObj || '');
-
-        // Update badge counters
-        const countBadge = document.getElementById('log-count-badge');
-        const modalCount = document.getElementById('logs-modal-count');
-        if (countBadge) countBadge.textContent = diagnosticLogs.length;
-        if (modalCount) modalCount.textContent = `${diagnosticLogs.length} events`;
-
-        // Append to terminal UI
-        const stream = document.getElementById('diagnostic-log-stream');
-        if (stream) {
-          const catColors = {
-            ENV: 'text-cyan-300',
-            STT: 'text-emerald-300',
-            RESULT: 'text-amber-300',
-            AUDIO_FB: 'text-indigo-300',
-            WATERFALL: 'text-purple-300',
-            WARN: 'text-amber-400',
-            ERROR: 'text-rose-400 font-semibold'
-          };
-          const colorCls = catColors[category] || 'text-slate-300';
-          const row = document.createElement('div');
-          row.className = 'border-b border-white/5 pb-1 break-all';
-          row.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${colorCls}">[${escapeHtml(category)}]</span> <span class="text-slate-200">${escapeHtml(message)}</span>${detailStr ? `<span class="text-slate-400">${escapeHtml(detailStr)}</span>` : ''}`;
-          stream.appendChild(row);
-          stream.scrollTop = stream.scrollHeight;
-        }
-      }
-
       function renderEnvSummaryBox() {
         const box = document.getElementById('log-env-summary');
         if (!box) return;
@@ -860,7 +953,7 @@
         `;
       }
 
-      function updateDiagnosticBar(stateLabel, hintText, tone = 'ready') {
+      function updateDiagnosticBar(stateLabel, hintText, tone) {
         const dot = document.getElementById('diag-status-dot');
         const pill = document.getElementById('diag-state-pill');
         const hint = document.getElementById('diag-hint-text');
@@ -874,14 +967,14 @@
           error: ['bg-rose-500', 'text-rose-300'],
           warn: ['bg-amber-400', 'text-amber-300']
         };
-        const [dotCls, pillCls] = tones[tone] || tones.ready;
-        dot.className = `w-2 h-2 rounded-full shrink-0 ${dotCls}`;
-        pill.className = `font-mono font-semibold uppercase tracking-wider shrink-0 ${pillCls}`;
+        const pair = tones[tone] || tones.ready;
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${pair[0]}`;
+        pill.className = `font-mono font-semibold uppercase tracking-wider shrink-0 ${pair[1]}`;
         pill.textContent = stateLabel;
         hint.textContent = hintText;
       }
 
-      async function runEnvironmentMicDiagnostics(verbose = false) {
+      async function runEnvironmentMicDiagnostics(verbose) {
         renderEnvSummaryBox();
         const envBadge = document.getElementById('diag-env-badge');
         const isFileProtocol = window.location.protocol === 'file:';
@@ -910,13 +1003,12 @@
           }
         }
 
-        // Enumerate audio input devices (without holding stream open)
         if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
           try {
             const devices = await navigator.mediaDevices.enumerateDevices();
             const mics = devices.filter(d => d.kind === 'audioinput');
             logDiag('ENV', `Detected ${mics.length} audioinput device(s)`, {
-              devices: mics.map((m, i) => ({ index: i, label: m.label || '(unlabeled until mic granted)', deviceId: m.deviceId ? m.deviceId.slice(0, 8) + '...' : 'default' }))
+              devices: mics.map((m, i) => ({ index: i, label: m.label || '(unlabeled until mic granted)' }))
             });
             if (mics.length === 0) {
               logDiag('ERROR', 'Zero audioinput hardware devices reported by browser!');
@@ -935,6 +1027,7 @@
         if (isFileProtocol) {
           logDiag('WARN', 'Running from file:// origin. Chrome/Android WebView often blocks SpeechRecognition on file://.');
           updateDiagnosticBar('FILE:// WARNING', 'Serve over http://localhost or HTTPS if mic fails to capture', 'warn');
+          return;
         }
 
         if (navigator.permissions && navigator.permissions.query) {
@@ -942,19 +1035,24 @@
             const status = await navigator.permissions.query({ name: 'microphone' });
             logDiag('ENV', `Microphone permission state: "${status.state}"`);
             if (status.state === 'denied') {
-              updateDiagnosticBar('MIC BLOCKED', 'Microphone permission denied in browser site settings — allow mic or type below', 'error');
-            } else if (verbose) {
-              updateDiagnosticBar('READY', `SpeechRecognition active | Mic permission: ${status.state.toUpperCase()}`, 'ready');
+              updateDiagnosticBar('MIC BLOCKED', 'Microphone permission denied in browser site settings', 'error');
+              return;
             }
           } catch (e) {
-            logDiag('ENV', `Permissions.query("microphone") unsupported in this browser: ${e.message}`);
-            if (verbose) {
-              updateDiagnosticBar('READY', 'Web Speech API initialized — tap mic button to test live capture', 'ready');
-            }
+            logDiag('ENV', `Permissions.query("microphone") unsupported: ${e.message}`);
           }
-        } else if (verbose) {
-          updateDiagnosticBar('READY', 'Web Speech API initialized — tap mic button to speak', 'ready');
         }
+
+        updateDiagnosticBar(
+          'READY',
+          verbose ? 'Probe complete — tap Mic to speak or open Logs for details' : 'Web Speech API ready — tap mic to speak continuously',
+          'ready'
+        );
+      }
+
+      function triggerSpeechCadencePulse(strength) {
+        appState.lastSpeechBurstTime = performance.now() * 0.001;
+        appState.targetAudioLevel = Math.max(appState.targetAudioLevel, strength || 0.8);
       }
 
       function speakText(text) {
@@ -1002,280 +1100,189 @@
         document.getElementById('speech-api-warning').classList.remove('hidden');
         logDiag('ERROR', 'SpeechRecognition API not present on window object.');
       } else {
-        recognition = new SpeechRecognitionClass();
-        recognition.lang = 'en-US';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.maxAlternatives = 3;
+        try {
+          recognition = new SpeechRecognitionClass();
+          recognition.lang = 'en-US';
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.maxAlternatives = 3;
 
-        recognition.onstart = () => {
-          appState.isRecording = true;
-          appState.speechDetected = false;
-          sttResultEventCount = 0;
-          logDiag('STT', 'Event: onstart (recognition service bound & active)', { lang: recognition.lang, continuous: recognition.continuous, interimResults: recognition.interimResults });
-          if (appState.mode !== 'drill_repeat') {
-            setAppMode('listening');
-          }
-          updateMicButtonUI(true);
-          updateDiagnosticBar('LISTENING...', 'Speak now — words stream live; tap Mic or Send when done', 'listening');
-          document.getElementById('mic-status-label').textContent = 'Live Mic Active — Speak continuously, then tap Stop or Send';
-          renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
-        };
-
-        recognition.onaudiostart = () => {
-          logDiag('STT', 'Event: onaudiostart (browser started capturing audio stream)');
-        };
-
-        recognition.onsoundstart = () => {
-          logDiag('STT', 'Event: onsoundstart (sound energy detected on microphone)');
-          triggerSpeechCadencePulse(0.65);
-          updateDiagnosticBar('SOUND DETECTED', 'Audio input active — processing vocal cadence...', 'hearing');
-        };
-
-        recognition.onspeechstart = () => {
-          appState.speechDetected = true;
-          logDiag('STT', 'Event: onspeechstart (human speech pattern recognized)');
-          triggerSpeechCadencePulse(0.95);
-          updateDiagnosticBar('HEARING SPEECH', 'Transcribing English speech in real time...', 'hearing');
-        };
-
-        recognition.onspeechend = () => {
-          logDiag('STT', 'Event: onspeechend (speech utterance pause detected)');
-          triggerSpeechCadencePulse(0.35);
-          if (appState.intentionalListening) {
-            updateDiagnosticBar('PAUSED / LISTENING', 'Still listening — keep speaking or tap Stop/Send to submit', 'listening');
-          }
-        };
-
-        recognition.onsoundend = () => {
-          logDiag('STT', 'Event: onsoundend (sound energy ceased)');
-        };
-
-        recognition.onaudioend = () => {
-          logDiag('STT', 'Event: onaudioend (browser stopped capturing audio stream)');
-        };
-
-        recognition.onnomatch = (event) => {
-          logDiag('WARN', 'Event: onnomatch (speech heard, but no confident English match returned)', { resultsLength: event.results ? event.results.length : 0 });
-        };
-
-        recognition.onresult = (event) => {
-          sttResultEventCount += 1;
-          let newFinal = '';
-          let interim = '';
-          const debugSlices = [];
-
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const res = event.results[i];
-            const alt0 = res[0];
-            const transcript = alt0.transcript;
-            debugSlices.push({
-              idx: i,
-              isFinal: res.isFinal,
-              confidence: typeof alt0.confidence === 'number' ? Number(alt0.confidence.toFixed(3)) : null,
-              text: transcript
-            });
-            if (res.isFinal) {
-              newFinal += transcript + ' ';
-            } else {
-              interim += transcript;
+          recognition.onstart = () => {
+            appState.isRecording = true;
+            appState.speechDetected = false;
+            sttResultEventCount = 0;
+            logDiag('STT', 'Event: onstart (recognition service bound & active)', { lang: recognition.lang, continuous: recognition.continuous, interimResults: recognition.interimResults });
+            if (appState.mode !== 'drill_repeat') {
+              setAppMode('listening');
             }
-          }
-
-          logDiag('RESULT', `Event: onresult #${sttResultEventCount} (resultIndex=${event.resultIndex}, total=${event.results.length})`, { slices: debugSlices });
-
-          if (newFinal) {
-            finalTranscriptBuffer = (finalTranscriptBuffer + ' ' + newFinal).replace(/\s+/g, ' ').trim();
-          }
-          latestInterimBuffer = interim.trim();
-          triggerSpeechCadencePulse(interim ? 0.92 : 0.78);
-          updateDiagnosticBar('HEARING SPEECH', 'Live transcript streaming — tap Mic or Send when finished', 'hearing');
-          renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
-
-          // In Drill Repeat mode, auto-submit immediately once the target word is clearly spoken!
-          if (appState.mode === 'drill_repeat' && appState.pendingDrill) {
-            const candidate = `${finalTranscriptBuffer} ${latestInterimBuffer}`.toLowerCase();
-            const target = appState.pendingDrill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
-            if (target && candidate.includes(target)) {
-              logDiag('STT', `Target drill word "${target}" matched in live stream — auto-submitting`);
-              stopAndSubmitSpeech();
-            }
-          }
-        };
-
-        recognition.onerror = (event) => {
-          const code = event.error || 'unknown';
-          const detailMsg = event.message || '';
-          console.warn('SpeechRecognition error:', code, detailMsg);
-          logDiag('ERROR', `Event: onerror -> code="${code}"`, { message: detailMsg, intentionalListening: appState.intentionalListening, speechDetected: appState.speechDetected });
-
-          const errorGuides = {
-            'not-allowed': 'MIC ERROR: not-allowed — Allow microphone in browser address bar or exit sandboxed iframe.',
-            'service-not-allowed': 'MIC ERROR: service-not-allowed — Speech service blocked in this iframe/browser. Try "Audio Note" button!',
-            'no-speech': 'MIC ERROR: no-speech — No voice detected; check mic input volume or speak closer.',
-            'audio-capture': 'MIC ERROR: audio-capture — No working microphone hardware found.',
-            'network': 'MIC ERROR: network — Browser speech server unreachable (common in Brave/offline/iframe). Try "Audio Note" button!',
-            'aborted': 'Speech capture stopped.'
+            updateMicButtonUI(true);
+            updateDiagnosticBar('LISTENING...', 'Speak now — words stream live; tap Mic or Send when done', 'listening');
+            document.getElementById('mic-status-label').textContent = 'Live Mic Active — Speak continuously, then tap Stop or Send';
+            renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
           };
 
-          if (code === 'no-speech' && appState.intentionalListening) {
-            updateDiagnosticBar('NO SPEECH YET', errorGuides['no-speech'], 'warn');
-            return;
-          }
+          recognition.onaudiostart = () => {
+            logDiag('STT', 'Event: onaudiostart (browser started capturing audio stream)');
+          };
 
-          appState.intentionalListening = false;
-          appState.isRecording = false;
-          updateMicButtonUI(false);
+          recognition.onsoundstart = () => {
+            logDiag('STT', 'Event: onsoundstart (sound energy detected on microphone)');
+            triggerSpeechCadencePulse(0.65);
+            updateDiagnosticBar('SOUND DETECTED', 'Audio input active — processing vocal cadence...', 'hearing');
+          };
 
-          const msg = errorGuides[code] || `MIC ERROR: ${code} ${detailMsg}`;
-          updateDiagnosticBar(`ERROR: ${code.toUpperCase()}`, msg, 'error');
-          document.getElementById('mic-status-label').textContent = msg;
-          if (code !== 'aborted') {
-            showToast(msg);
-          }
-          if (appState.mode === 'listening') setAppMode('idle');
-        };
+          recognition.onspeechstart = () => {
+            appState.speechDetected = true;
+            logDiag('STT', 'Event: onspeechstart (human speech pattern recognized)');
+            triggerSpeechCadencePulse(0.95);
+            updateDiagnosticBar('HEARING SPEECH', 'Transcribing English speech in real time...', 'hearing');
+          };
 
-        recognition.onend = () => {
-          logDiag('STT', 'Event: onend', {
-            intentionalListening: appState.intentionalListening,
-            speechDetected: appState.speechDetected,
-            resultEventsReceived: sttResultEventCount,
-            finalBufferLen: finalTranscriptBuffer.length,
-            interimBufferLen: latestInterimBuffer.length
-          });
-          appState.isRecording = false;
+          recognition.onspeechend = () => {
+            logDiag('STT', 'Event: onspeechend (speech utterance pause detected)');
+            triggerSpeechCadencePulse(0.35);
+            if (appState.intentionalListening) {
+              updateDiagnosticBar('PAUSED / LISTENING', 'Still listening — keep speaking or tap Stop/Send to submit', 'listening');
+            }
+          };
 
-          // If user hasn't clicked Stop/Send yet (e.g. Chrome ~60s timeout or brief pause), restart cleanly
-          if (appState.intentionalListening) {
-            try {
-              logDiag('STT', 'Auto-restarting continuous session (intentionalListening=true)...');
-              recognition.start();
+          recognition.onsoundend = () => {
+            logDiag('STT', 'Event: onsoundend (sound energy ceased)');
+          };
+
+          recognition.onaudioend = () => {
+            logDiag('STT', 'Event: onaudioend (browser stopped capturing audio stream)');
+          };
+
+          recognition.onnomatch = (event) => {
+            logDiag('WARN', 'Event: onnomatch (speech heard, but no confident English match returned)', { resultsLength: event.results ? event.results.length : 0 });
+          };
+
+          recognition.onresult = (event) => {
+            sttResultEventCount += 1;
+            let newFinal = '';
+            let interim = '';
+            const debugSlices = [];
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const res = event.results[i];
+              const alt0 = res[0];
+              const transcript = alt0.transcript;
+              debugSlices.push({
+                idx: i,
+                isFinal: res.isFinal,
+                confidence: typeof alt0.confidence === 'number' ? Number(alt0.confidence.toFixed(3)) : null,
+                text: transcript
+              });
+              if (res.isFinal) {
+                newFinal += transcript + ' ';
+              } else {
+                interim += transcript;
+              }
+            }
+
+            logDiag('RESULT', `Event: onresult #${sttResultEventCount} (resultIndex=${event.resultIndex}, total=${event.results.length})`, { slices: debugSlices });
+
+            if (newFinal) {
+              finalTranscriptBuffer = (finalTranscriptBuffer + ' ' + newFinal).replace(/\s+/g, ' ').trim();
+            }
+            latestInterimBuffer = interim.trim();
+            triggerSpeechCadencePulse(interim ? 0.92 : 0.78);
+            updateDiagnosticBar('HEARING SPEECH', 'Live transcript streaming — tap Mic or Send when finished', 'hearing');
+            renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
+
+            if (appState.mode === 'drill_repeat' && appState.pendingDrill) {
+              const candidate = `${finalTranscriptBuffer} ${latestInterimBuffer}`.toLowerCase();
+              const target = appState.pendingDrill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
+              if (target && candidate.includes(target)) {
+                logDiag('STT', `Target drill word "${target}" matched in live stream — auto-submitting`);
+                stopAndSubmitSpeech();
+              }
+            }
+          };
+
+          recognition.onerror = (event) => {
+            const code = event.error || 'unknown';
+            const detailMsg = event.message || '';
+            logDiag('ERROR', `Event: onerror -> code="${code}"`, { message: detailMsg, intentionalListening: appState.intentionalListening, speechDetected: appState.speechDetected });
+
+            const errorGuides = {
+              'not-allowed': 'MIC ERROR: not-allowed — Allow microphone in browser address bar or exit sandboxed iframe.',
+              'service-not-allowed': 'MIC ERROR: service-not-allowed — Speech service blocked in this iframe/browser. Try "Audio Note" button!',
+              'no-speech': 'MIC ERROR: no-speech — No voice detected; check mic input volume or speak closer.',
+              'audio-capture': 'MIC ERROR: audio-capture — No working microphone hardware found.',
+              'network': 'MIC ERROR: network — Browser speech server unreachable (common in Brave/offline/iframe). Try "Audio Note" button!',
+              'aborted': 'Speech capture stopped.'
+            };
+
+            if (code === 'no-speech' && appState.intentionalListening) {
+              updateDiagnosticBar('NO SPEECH YET', errorGuides['no-speech'], 'warn');
               return;
-            } catch (e) {
-              logDiag('ERROR', `Failed to auto-restart SpeechRecognition: ${e.message}`);
-              appState.intentionalListening = false;
             }
-          }
 
-          updateMicButtonUI(false);
-          const spoken = `${finalTranscriptBuffer} ${latestInterimBuffer}`.replace(/\s+/g, ' ').trim()
-            || document.getElementById('manual-text-input').value.trim();
+            appState.intentionalListening = false;
+            appState.isRecording = false;
+            updateMicButtonUI(false);
 
-          if (spoken && spoken !== '...') {
-            updateDiagnosticBar('CAPTURED', `Captured ${spoken.split(/\s+/).length} word(s) — evaluating...`, 'captured');
-            finalTranscriptBuffer = '';
-            latestInterimBuffer = '';
-            handleUserInputSubmission(spoken);
-          } else {
-            if (appState.speechDetected && sttResultEventCount === 0) {
-              logDiag('WARN', 'DIAGNOSIS: Speech was detected (onspeechstart fired), but 0 onresult events arrived. Your browser/iframe is blocking Google cloud STT endpoint — use the "Audio Note" button or open outside iframe!');
+            const msg = errorGuides[code] || `MIC ERROR: ${code} ${detailMsg}`;
+            updateDiagnosticBar(`ERROR: ${code.toUpperCase()}`, msg, 'error');
+            document.getElementById('mic-status-label').textContent = msg;
+            if (code !== 'aborted') {
+              showToast(msg);
             }
-            updateDiagnosticBar('READY', 'No words captured — check Logs or use Audio Note / type below', 'ready');
             if (appState.mode === 'listening') setAppMode('idle');
-            document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak, use Audio Note, or Type Below';
-          }
-        };
+          };
+
+          recognition.onend = () => {
+            logDiag('STT', 'Event: onend', {
+              intentionalListening: appState.intentionalListening,
+              speechDetected: appState.speechDetected,
+              resultEventsReceived: sttResultEventCount,
+              finalBufferLen: finalTranscriptBuffer.length,
+              interimBufferLen: latestInterimBuffer.length
+            });
+            appState.isRecording = false;
+
+            if (appState.intentionalListening) {
+              try {
+                logDiag('STT', 'Auto-restarting continuous session (intentionalListening=true)...');
+                recognition.start();
+                return;
+              } catch (e) {
+                logDiag('ERROR', `Failed to auto-restart SpeechRecognition: ${e.message}`);
+                appState.intentionalListening = false;
+              }
+            }
+
+            updateMicButtonUI(false);
+            const spoken = `${finalTranscriptBuffer} ${latestInterimBuffer}`.replace(/\s+/g, ' ').trim()
+              || document.getElementById('manual-text-input').value.trim();
+
+            if (spoken && spoken !== '...') {
+              updateDiagnosticBar('CAPTURED', `Captured ${spoken.split(/\s+/).length} word(s) — evaluating...`, 'captured');
+              finalTranscriptBuffer = '';
+              latestInterimBuffer = '';
+              handleUserInputSubmission(spoken);
+            } else {
+              if (appState.speechDetected && sttResultEventCount === 0) {
+                logDiag('WARN', 'DIAGNOSIS: Speech was detected (onspeechstart fired), but 0 onresult events arrived. Browser/iframe is blocking cloud STT — use "Audio Note" or open outside iframe.');
+              }
+              updateDiagnosticBar('READY', 'No words captured — check Logs or use Audio Note / type below', 'ready');
+              if (appState.mode === 'listening') setAppMode('idle');
+              document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak, use Audio Note, or Type Below';
+            }
+          };
+        } catch (err) {
+          logDiag('ERROR', `SpeechRecognition constructor failed: ${err.message}`);
+        }
       }
 
       /* -------------------------------------------------------------------
-       * 5B. GEMINI MULTIMODAL AUDIO NOTE FALLBACK (MediaRecorder -> Gemini)
-       * Bypasses browser Web Speech API restrictions when API key is set!
+       * 4B. GEMINI MULTIMODAL AUDIO NOTE FALLBACK (MediaRecorder -> Gemini)
        * ------------------------------------------------------------------- */
       let mediaRecorder = null;
       let audioChunks = [];
       let isRecordingFallbackAudio = false;
-
-      async function toggleAudioNoteFallback() {
-        const btn = document.getElementById('btn-audio-fallback');
-        const label = document.getElementById('audio-fb-label');
-        const icon = document.getElementById('audio-fb-icon');
-
-        if (isRecordingFallbackAudio && mediaRecorder) {
-          logDiag('AUDIO_FB', 'Stopping MediaRecorder audio note...');
-          isRecordingFallbackAudio = false;
-          mediaRecorder.stop();
-          btn.classList.remove('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
-          label.textContent = 'Audio Note';
-          icon.textContent = '🎙️AI';
-          return;
-        }
-
-        if (!appState.apiKey || appState.waterfallModels.length === 0) {
-          logDiag('WARN', 'Audio Note clicked without active Gemini API key');
-          showToast('Add your Gemini API Key in Settings (⚙️) to use direct AI Audio transcription!');
-          document.getElementById('btn-open-settings').click();
-          return;
-        }
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          logDiag('ERROR', 'navigator.mediaDevices.getUserMedia unavailable for Audio Note fallback');
-          showToast('Audio recording unavailable in this browser context.');
-          return;
-        }
-
-        try {
-          if (appState.intentionalListening || appState.isRecording) {
-            appState.intentionalListening = false;
-            try { recognition?.stop(); } catch (e) {}
-          }
-
-          logDiag('AUDIO_FB', 'Requesting getUserMedia({ audio: true }) for Gemini Audio Note...');
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-            ? 'audio/webm;codecs=opus'
-            : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
-
-          audioChunks = [];
-          mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-          logDiag('AUDIO_FB', `MediaRecorder started`, { mimeType: mediaRecorder.mimeType });
-
-          mediaRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) audioChunks.push(e.data);
-          };
-
-          mediaRecorder.onstop = async () => {
-            stream.getTracks().forEach(t => t.stop());
-            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-            logDiag('AUDIO_FB', `Audio blob captured (${blob.size} bytes, ${blob.type})`);
-
-            if (blob.size < 400) {
-              logDiag('WARN', 'Recorded audio blob too small/empty');
-              updateDiagnosticBar('READY', 'Audio clip too short — hold/speak longer', 'warn');
-              return;
-            }
-
-            updateDiagnosticBar('TRANSCRIBING...', 'Sending audio directly to Gemini waterfall...', 'hearing');
-            document.getElementById('mic-status-label').textContent = 'Gemini AI transcribing your audio clip...';
-
-            const base64Audio = await blobToBase64(blob);
-            const transcribedText = await transcribeAudioWithGeminiWaterfall(base64Audio, blob.type || 'audio/webm');
-
-            if (transcribedText) {
-              logDiag('AUDIO_FB', `Gemini transcribed audio: "${transcribedText}"`);
-              document.getElementById('manual-text-input').value = transcribedText;
-              document.getElementById('live-transcript-text').textContent = transcribedText;
-              updateDiagnosticBar('CAPTURED', 'Gemini AI transcribed your audio — evaluating...', 'captured');
-              handleUserInputSubmission(transcribedText);
-            } else {
-              updateDiagnosticBar('ERROR', 'Gemini could not transcribe audio — check Logs', 'error');
-            }
-          };
-
-          mediaRecorder.start(250);
-          isRecordingFallbackAudio = true;
-          setAppMode('listening');
-          btn.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
-          label.textContent = 'Stop & Send';
-          icon.textContent = '⏹️';
-          updateDiagnosticBar('REC AUDIO NOTE', 'Recording raw audio for Gemini AI — tap "Stop & Send" when done', 'listening');
-          document.getElementById('mic-status-label').textContent = 'Recording Audio Note for Gemini AI...';
-        } catch (err) {
-          logDiag('ERROR', `Audio Note getUserMedia/MediaRecorder failed: ${err.name} - ${err.message}`);
-          updateDiagnosticBar('MIC ERROR', `${err.name}: ${err.message}`, 'error');
-          showToast(`Mic error: ${err.message}`);
-        }
-      }
 
       function blobToBase64(blob) {
         return new Promise((resolve, reject) => {
@@ -1325,8 +1332,99 @@
         return null;
       }
 
+      async function toggleAudioNoteFallback() {
+        const btn = document.getElementById('btn-audio-fallback');
+        const label = document.getElementById('audio-fb-label');
+        const icon = document.getElementById('audio-fb-icon');
+
+        if (isRecordingFallbackAudio && mediaRecorder) {
+          logDiag('AUDIO_FB', 'Stopping MediaRecorder audio note...');
+          isRecordingFallbackAudio = false;
+          mediaRecorder.stop();
+          btn.classList.remove('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          label.textContent = 'Audio Note';
+          icon.textContent = 'AI REC';
+          return;
+        }
+
+        if (!appState.apiKey || appState.waterfallModels.length === 0) {
+          logDiag('WARN', 'Audio Note clicked without active Gemini API key');
+          showToast('Add your Gemini API Key in Settings to use direct AI Audio transcription!');
+          document.getElementById('modal-settings').classList.remove('hidden');
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          logDiag('ERROR', 'getUserMedia or MediaRecorder unavailable in this browser context');
+          showToast('Audio recording unavailable in this browser context.');
+          return;
+        }
+
+        try {
+          if (appState.intentionalListening || appState.isRecording) {
+            appState.intentionalListening = false;
+            try { if (recognition) recognition.stop(); } catch (e) {}
+          }
+
+          logDiag('AUDIO_FB', 'Requesting getUserMedia({ audio: true }) for Gemini Audio Note...');
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+
+          audioChunks = [];
+          mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          logDiag('AUDIO_FB', 'MediaRecorder started', { mimeType: mediaRecorder.mimeType });
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            logDiag('AUDIO_FB', `Audio blob captured (${blob.size} bytes, ${blob.type})`);
+
+            if (blob.size < 400) {
+              logDiag('WARN', 'Recorded audio blob too small/empty');
+              updateDiagnosticBar('READY', 'Audio clip too short — speak longer', 'warn');
+              return;
+            }
+
+            updateDiagnosticBar('TRANSCRIBING...', 'Sending audio directly to Gemini waterfall...', 'hearing');
+            document.getElementById('mic-status-label').textContent = 'Gemini AI transcribing your audio clip...';
+
+            const base64Audio = await blobToBase64(blob);
+            const transcribedText = await transcribeAudioWithGeminiWaterfall(base64Audio, blob.type || 'audio/webm');
+
+            if (transcribedText) {
+              logDiag('AUDIO_FB', `Gemini transcribed audio: "${transcribedText}"`);
+              document.getElementById('manual-text-input').value = transcribedText;
+              document.getElementById('live-transcript-text').textContent = transcribedText;
+              updateDiagnosticBar('CAPTURED', 'Gemini AI transcribed your audio — evaluating...', 'captured');
+              handleUserInputSubmission(transcribedText);
+            } else {
+              updateDiagnosticBar('ERROR', 'Gemini could not transcribe audio — check Logs', 'error');
+            }
+          };
+
+          mediaRecorder.start(250);
+          isRecordingFallbackAudio = true;
+          setAppMode('listening');
+          btn.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          label.textContent = 'Stop & Send';
+          icon.textContent = 'STOP';
+          updateDiagnosticBar('REC AUDIO NOTE', 'Recording raw audio for Gemini AI — tap "Stop & Send" when done', 'listening');
+          document.getElementById('mic-status-label').textContent = 'Recording Audio Note for Gemini AI...';
+        } catch (err) {
+          logDiag('ERROR', `Audio Note getUserMedia/MediaRecorder failed: ${err.name} - ${err.message}`);
+          updateDiagnosticBar('MIC ERROR', `${err.name}: ${err.message}`, 'error');
+          showToast(`Mic error: ${err.message}`);
+        }
+      }
+
       function stopAndSubmitSpeech() {
-        logDiag('STT', 'User/system triggered stopAndSubmitSpeech()');
+        logDiag('STT', 'Triggered stopAndSubmitSpeech()');
         appState.intentionalListening = false;
         if (recognition && appState.isRecording) {
           try {
@@ -1348,7 +1446,7 @@
         if (appState.intentionalListening || appState.isRecording) {
           stopAndSubmitSpeech();
         } else {
-          window.speechSynthesis?.cancel();
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
           finalTranscriptBuffer = '';
           latestInterimBuffer = '';
           document.getElementById('manual-text-input').value = '';
@@ -1382,6 +1480,39 @@
       }
 
       /* -------------------------------------------------------------------
+       * 5. WEB AUDIO SYNTHETIC CHIMES (ZERO EXTERNAL AUDIO URLS)
+       * ------------------------------------------------------------------- */
+      function playHarmonicChime(type) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          const freqs = type === 'levelup'
+            ? [523.25, 659.25, 783.99, 1046.5]
+            : type === 'awaken'
+              ? [440, 554.37, 659.25]
+              : [392.0, 493.88];
+
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.08 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.6);
+          });
+        } catch (e) {
+          // Ignore audio context restrictions
+        }
+      }
+
+      /* -------------------------------------------------------------------
        * 6. PEDAGOGICAL ENGINE: CONVERSATION, EVALUATION & REPETITION DRILL
        * ------------------------------------------------------------------- */
       function getCurrentRank() {
@@ -1401,22 +1532,20 @@
           drill_repeat: ['DRILL: REPEAT WORD', 'bg-amber-500/20 text-amber-300 border-amber-400/40'],
           level_up: ['AWAKENED!', 'bg-emerald-500/25 text-emerald-300 border-emerald-400/45'],
         };
-        const [label, cls] = styles[newMode] || styles.idle;
-        badge.textContent = label;
-        badge.className = `text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border ${cls}`;
+        const pair = styles[newMode] || styles.idle;
+        badge.textContent = pair[0];
+        badge.className = `text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border ${pair[1]}`;
       }
 
       async function handleUserInputSubmission(text) {
         const cleaned = text.trim();
         if (!cleaned) return;
 
-        // If currently in Mandatory Repetition Drill Mode, evaluate spoken pronunciation/match
         if (appState.mode === 'drill_repeat' && appState.pendingDrill) {
           evaluateDrillRepetition(cleaned);
           return;
         }
 
-        // Otherwise, evaluate the user's conversational response
         setAppMode('analyzing');
         document.getElementById('mic-status-label').textContent = 'Neural Core analyzing syntax & sleeping lexicon...';
 
@@ -1430,32 +1559,29 @@ Previously awakened words (avoid repeating these if possible): [${awakenedList |
 
 Analyze the user's spoken response to the discussion question. Return ONLY valid JSON with this exact schema:
 {
-  "grammarScore": number (0-100, evaluating grammar, natural flow, and clarity),
-  "vocabularyScore": number (0-100, evaluating lexical richness and precision),
-  "overallScore": number (0-100, holistic communication effectiveness),
+  "grammarScore": number (0-100),
+  "vocabularyScore": number (0-100),
+  "overallScore": number (0-100),
   "correctedSentence": string (a natural, idiomatic, polished version of their sentence incorporating the targetUpgradeWord),
   "grammarNotes": string (1-2 concise sentences explaining any grammar fixes or why the upgraded phrasing is stronger),
   "basicWordUsed": string (a simple/common word or phrase from their answer, or a basic concept they expressed),
-  "targetUpgradeWord": string (a single rich, expressive English word—not overly archaic—that upgrades their basic word/idea),
-  "targetIpa": string (IPA phonetic transcription of targetUpgradeWord, e.g. "/dɪˈpliːtɪd/"),
-  "targetDefinition": string (concise, crystal-clear definition),
+  "targetUpgradeWord": string (a single rich, expressive English word that upgrades their basic word/idea),
+  "targetIpa": string (IPA phonetic transcription of targetUpgradeWord),
+  "targetDefinition": string (concise definition),
   "exampleUsage": string (a vivid example sentence using targetUpgradeWord),
   "tutorReply": string (warm, intellectually engaging 1-sentence reaction to their point),
-  "nextTopicTag": string (short hashtag like "#Ambition" or "#Human Behavior"),
-  "nextQuestion": string (an engaging follow-up discussion question tailored to their rank that invites expressive vocabulary)
+  "nextTopicTag": string (short hashtag like "#Ambition"),
+  "nextQuestion": string (an engaging follow-up discussion question tailored to their rank)
 }`;
 
         const prompt = `Discussion Question asked to user: "${appState.currentQuestion}"
 User's spoken answer: "${cleaned}"`;
 
         let result = await callGeminiWaterfall(prompt, systemInstruction);
-
         if (!result) {
-          // Offline / Demo Heuristic Fallback Evaluation
           result = buildOfflineEvaluation(cleaned);
         }
 
-        // Record Scores & Base XP
         const sScore = Math.max(20, Math.min(100, Number(result.grammarScore ?? result.sentenceScore) || 78));
         const vScore = Math.max(20, Math.min(100, Number(result.vocabularyScore ?? result.vocabScore) || 70));
         const oScore = Math.max(20, Math.min(100, Number(result.overallScore) || Math.round((sScore + vScore) / 2)));
@@ -1467,7 +1593,6 @@ User's spoken answer: "${cleaned}"`;
         saveProgress();
         refreshAllStatsUI();
 
-        // Populate Evaluation & Repetition Drill Card
         document.getElementById('eval-sentence-score').textContent = `${sScore}/100`;
         document.getElementById('eval-vocab-score').textContent = `${vScore}/100`;
         document.getElementById('eval-overall-score').textContent = `${oScore}/100`;
@@ -1483,7 +1608,6 @@ User's spoken answer: "${cleaned}"`;
         document.getElementById('eval-target-example').textContent = `"${result.exampleUsage}"`;
         document.getElementById('drill-word-inline').textContent = result.targetUpgradeWord;
 
-        // Store pending drill and next question
         appState.pendingDrill = {
           targetWord: result.targetUpgradeWord,
           basicWord: result.basicWordUsed,
@@ -1503,7 +1627,6 @@ User's spoken answer: "${cleaned}"`;
         setAppMode('drill_repeat');
         playHarmonicChime('success');
 
-        // Speak feedback & prompt repetition
         speakText(`${result.tutorReply} Instead of ${result.basicWordUsed}, try using the word: ${result.targetUpgradeWord}. Repeat after me: ${result.targetUpgradeWord}.`);
       }
 
@@ -1512,7 +1635,6 @@ User's spoken answer: "${cleaned}"`;
         const wordCount = userText.split(/\s+/).filter(Boolean).length;
         const currentFallback = OFFLINE_PROMPTS[appState.currentPromptIndex % OFFLINE_PROMPTS.length].fallbackEval;
 
-        // Heuristic mapping if user used common basic words
         const heuristics = [
           { match: /\b(very good|really good|great|nice)\b/i, basic: 'good / nice', target: 'compelling', ipa: '/kəmˈpelɪŋ/', def: 'Evoking strong interest, admiration, or attention.', ex: 'You shared a truly compelling perspective on that experience.' },
           { match: /\b(very tired|exhausted|sleepy)\b/i, basic: 'very tired', target: 'depleted', ipa: '/dɪˈpliːtɪd/', def: 'Drained of physical or mental energy reserves.', ex: 'Even when my energy felt completely depleted, the milestone kept me going.' },
@@ -1559,12 +1681,10 @@ User's spoken answer: "${cleaned}"`;
         const target = drill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
         const attempt = spokenAttempt.toLowerCase().replace(/[^a-z\s-]/g, '');
 
-        // Fuzzy / substring / Levenshtein similarity check
         const words = attempt.split(/\s+/);
         const exactOrSub = attempt.includes(target) || words.some(w => levenshtein(w, target) <= Math.max(1, Math.floor(target.length * 0.28)));
 
         if (exactOrSub) {
-          // SUCCESS! Awaken the word in the Vault
           const existing = userProgress.awakenedWords.find(w => w.word.toLowerCase() === drill.targetWord.toLowerCase());
           if (existing) {
             existing.count += 1;
@@ -1585,19 +1705,16 @@ User's spoken answer: "${cleaned}"`;
           saveProgress();
           refreshAllStatsUI();
 
-          // Visual Shockwave & Emerald State
           appState.shockwaveTime = performance.now() * 0.001;
           setAppMode('level_up');
           playHarmonicChime('awaken');
-          showToast(`✨ "${drill.targetWord}" Awakened! +30 Mastery XP`);
+          showToast(`"${drill.targetWord}" Awakened! +30 Mastery XP`);
           speakText(`Spot on! "${drill.targetWord}" is now active in your lexicon.`);
 
-          // Advance to next challenge question after short celebration
           setTimeout(() => {
             advanceToNextQuestion();
           }, 1800);
         } else {
-          // Gentle retry nudge
           showToast(`Almost! Try pronouncing "${drill.targetWord}" clearly.`);
           speakText(`Not quite. Try saying: ${drill.targetWord}.`);
           document.getElementById('live-transcript-text').textContent = `Heard "${spokenAttempt}" — try saying "${drill.targetWord}"`;
@@ -1620,7 +1737,7 @@ User's spoken answer: "${cleaned}"`;
         document.getElementById('prompt-topic-tag').textContent = appState.currentTopic;
         document.getElementById('evaluation-panel').classList.add('hidden');
         document.getElementById('manual-text-input').value = '';
-        document.getElementById('manual-text-input').placeholder = 'Speak with mic or type your answer / repeat target word here...';
+        document.getElementById('manual-text-input').placeholder = 'Tap mic to speak live or type your answer / target word here...';
         document.getElementById('live-transcript-text').textContent = 'Your spoken answer will appear here in real time...';
         document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
 
@@ -1634,7 +1751,7 @@ User's spoken answer: "${cleaned}"`;
         const newRank = getCurrentRank();
         if (newRank.tier !== prevRank.tier) {
           playHarmonicChime('levelup');
-          showToast(`🏆 RANK PROMOTION: ${newRank.tier} — ${newRank.title}!`);
+          showToast(`RANK PROMOTION: ${newRank.tier} — ${newRank.title}!`);
         }
       }
 
@@ -1663,6 +1780,7 @@ User's spoken answer: "${cleaned}"`;
       function showToast(msg) {
         const banner = document.getElementById('toast-banner');
         const text = document.getElementById('toast-text');
+        if (!banner || !text) return;
         text.textContent = msg;
         banner.classList.remove('hidden');
         clearTimeout(toastTimeout);
@@ -1675,17 +1793,17 @@ User's spoken answer: "${cleaned}"`;
         const rank = getCurrentRank();
         document.getElementById('rank-tier-badge').textContent = rank.tier;
         document.getElementById('rank-title').textContent = rank.title;
-        document.getElementById('xp-current').textContent = userProgress.xp;
-        document.getElementById('xp-next').textContent = rank.maxXp === 999999 ? 'MAX' : rank.maxXp;
+        document.getElementById('xp-current').textContent = String(userProgress.xp);
+        document.getElementById('xp-next').textContent = rank.maxXp === 999999 ? 'MAX' : String(rank.maxXp);
 
         const pct = rank.maxXp === 999999
           ? 100
           : Math.min(100, Math.max(4, ((userProgress.xp - rank.minXp) / (rank.maxXp - rank.minXp)) * 100));
         document.getElementById('xp-bar-fill').style.width = `${pct}%`;
 
-        document.getElementById('vault-count-badge').textContent = userProgress.awakenedWords.length;
-        document.getElementById('stat-total-xp').textContent = userProgress.xp;
-        document.getElementById('stat-words-count').textContent = userProgress.awakenedWords.length;
+        document.getElementById('vault-count-badge').textContent = String(userProgress.awakenedWords.length);
+        document.getElementById('stat-total-xp').textContent = String(userProgress.xp);
+        document.getElementById('stat-words-count').textContent = String(userProgress.awakenedWords.length);
 
         const avgS = userProgress.sentenceScores.length
           ? Math.round(userProgress.sentenceScores.reduce((a, b) => a + b, 0) / userProgress.sentenceScores.length) + '%'
@@ -1699,9 +1817,10 @@ User's spoken answer: "${cleaned}"`;
         renderVaultList();
       }
 
-      function renderVaultList(filter = '') {
+      function renderVaultList(filter) {
         const container = document.getElementById('vault-words-list');
-        const query = filter.trim().toLowerCase();
+        if (!container) return;
+        const query = (filter || '').trim().toLowerCase();
         const filtered = userProgress.awakenedWords.filter(item =>
           !query ||
           item.word.toLowerCase().includes(query) ||
@@ -1726,37 +1845,32 @@ User's spoken answer: "${cleaned}"`;
                 <span class="font-serif text-base font-bold text-amber-300">${escapeHtml(item.word)}</span>
                 <span class="text-[11px] font-mono text-slate-500">replaces "${escapeHtml(item.basicWord || 'basic term')}"</span>
                 <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
-                  Mastered ×${item.count || 1}
+                  Mastered &times;${item.count || 1}
                 </span>
               </div>
               <p class="text-xs text-slate-300 mt-1">${escapeHtml(item.definition)}</p>
               ${item.example ? `<p class="text-[11px] text-slate-400 italic mt-1">"${escapeHtml(item.example)}"</p>` : ''}
             </div>
-            <button onclick="window.__speakWord('${escapeHtml(item.word).replace(/'/g, "\\'")}')" class="shrink-0 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-cyan-300 text-xs" title="Pronounce">
-              🔊
+            <button type="button" data-pronounce="${escapeHtml(item.word)}" class="btn-vault-pronounce shrink-0 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-cyan-300 text-xs font-mono" title="Pronounce">
+              Speak
             </button>
           </div>
         `).join('');
       }
 
-      window.__speakWord = (word) => speakText(word);
+      document.getElementById('vault-words-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-vault-pronounce');
+        if (btn && btn.dataset.pronounce) {
+          speakText(btn.dataset.pronounce);
+        }
+      });
 
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      // Wire up DOM Controls
       document.getElementById('btn-mic-toggle').addEventListener('click', toggleRecording);
       document.getElementById('btn-audio-fallback').addEventListener('click', toggleAudioNoteFallback);
       document.getElementById('btn-drill-mic').addEventListener('click', toggleRecording);
       document.getElementById('btn-skip-drill').addEventListener('click', advanceToNextQuestion);
       document.getElementById('btn-test-speech').addEventListener('click', () => runEnvironmentMicDiagnostics(true));
 
-      // Diagnostic Logs Modal Controls
       const modalLogs = document.getElementById('modal-logs');
       document.getElementById('btn-open-logs').addEventListener('click', () => {
         renderEnvSummaryBox();
@@ -1793,7 +1907,6 @@ User's spoken answer: "${cleaned}"`;
 
       document.getElementById('text-submit-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        // If actively recording, stop speech recognition cleanly and submit captured text
         if (appState.intentionalListening || appState.isRecording) {
           stopAndSubmitSpeech();
           return;
@@ -1842,11 +1955,10 @@ User's spoken answer: "${cleaned}"`;
         appState.ttsEnabled = !appState.ttsEnabled;
         document.getElementById('icon-tts-on').classList.toggle('hidden', !appState.ttsEnabled);
         document.getElementById('icon-tts-off').classList.toggle('hidden', appState.ttsEnabled);
-        if (!appState.ttsEnabled) window.speechSynthesis?.cancel();
+        if (!appState.ttsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
         showToast(appState.ttsEnabled ? 'AI Voice Output Enabled' : 'AI Voice Output Muted');
       });
 
-      // Settings Modal Controls
       const modalSettings = document.getElementById('modal-settings');
       document.getElementById('btn-open-settings').addEventListener('click', () => {
         document.getElementById('input-api-key').value = appState.apiKey;
@@ -1887,7 +1999,6 @@ User's spoken answer: "${cleaned}"`;
         showToast('API Key Cleared');
       });
 
-      // Vault Modal Controls
       const modalVault = document.getElementById('modal-vault');
       document.getElementById('btn-open-vault').addEventListener('click', () => {
         refreshAllStatsUI();
@@ -1907,12 +2018,12 @@ User's spoken answer: "${cleaned}"`;
       });
 
       document.getElementById('input-import-json').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
+        const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const imported = JSON.parse(reader.result);
+            const imported = JSON.parse(String(reader.result));
             userProgress = {
               xp: Number(imported.xp) || 0,
               sentenceScores: Array.isArray(imported.sentenceScores) ? imported.sentenceScores : [],
@@ -1938,10 +2049,15 @@ User's spoken answer: "${cleaned}"`;
       });
 
       /* -------------------------------------------------------------------
-       * 8. HYPERREALISTIC 4K-READY WEBGL + GLSL RAYMARCHED NEURAL CORE SHADER
+       * 8. WEBGL + GLSL RAYMARCHED NEURAL CORE SHADER
        * ------------------------------------------------------------------- */
       const canvas = document.getElementById('gl-canvas');
-      const gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'high-performance' });
+      let gl = null;
+      try {
+        gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        logDiag('WARN', `WebGL context failed: ${e.message}`);
+      }
 
       const VERTEX_SHADER_SRC = `
         attribute vec2 a_position;
@@ -1962,7 +2078,6 @@ User's spoken answer: "${cleaned}"`;
         uniform vec3 u_colorAccent;
         uniform float u_turbulence;
 
-        // Smooth 3D hash & value noise for organic synaptic displacement
         float hash(vec3 p) {
           p = fract(p * 0.3183099 + 0.1);
           p *= 17.0;
@@ -1997,7 +2112,6 @@ User's spoken answer: "${cleaned}"`;
           return mat2(c, -s, s, c);
         }
 
-        // Signed Distance Function of the Lexicon Neural Core + Orbiting Synaptic Rings
         float mapScene(vec3 p) {
           vec3 q = p;
           q.xz *= rot2(u_time * 0.22);
@@ -2009,7 +2123,6 @@ User's spoken answer: "${cleaned}"`;
 
           float core = length(q) - (0.92 * pulse) + (disp - 0.5) * (0.28 * u_turbulence) + harmonic * (0.045 * u_turbulence);
 
-          // Tilted Orbital Lexicon Ring
           vec3 r1 = p;
           r1.xy *= rot2(0.55 + sin(u_time * 0.2) * 0.1);
           r1.xz *= rot2(u_time * 0.35);
@@ -2031,15 +2144,12 @@ User's spoken answer: "${cleaned}"`;
         void main() {
           vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
 
-          // Deep obsidian backdrop with subtle radial nebula vignette
           vec3 bg = mix(vec3(0.022, 0.033, 0.072), vec3(0.05, 0.08, 0.16), smoothstep(1.2, 0.0, length(uv)));
           bg += u_colorPrimary * 0.06 * exp(-length(uv) * 2.2);
 
-          // Camera setup
           vec3 ro = vec3(0.0, 0.12, 3.65);
           vec3 rd = normalize(vec3(uv, -1.35));
 
-          // Volumetric Raymarching
           float t = 0.0;
           float glow = 0.0;
           bool hit = false;
@@ -2069,11 +2179,9 @@ User's spoken answer: "${cleaned}"`;
             float diff2 = max(dot(n, lightDir2), 0.0);
             float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.2);
 
-            // Specular highlight
             vec3 halfVec = normalize(lightDir1 + viewDir);
             float spec = pow(max(dot(n, halfVec), 0.0), 48.0);
 
-            // Subsurface synaptic veins
             float veins = smoothstep(0.46, 0.62, fbm(pos * 4.2 + u_time * 0.35));
             vec3 baseMat = mix(u_colorSecondary * 0.35, u_colorPrimary * 0.85, diff1);
             baseMat += u_colorAccent * veins * (0.65 + u_audio * 1.4);
@@ -2082,10 +2190,8 @@ User's spoken answer: "${cleaned}"`;
             col = baseMat + fresnel * mix(u_colorPrimary, u_colorAccent, 0.65) * 1.35 + vec3(1.0) * spec * 0.55;
           }
 
-          // Volumetric aura glow
           col += glow * mix(u_colorPrimary, u_colorAccent, 0.45) * (0.85 + u_audio * 1.1);
 
-          // Lexical Stardust Particles
           for (int i = 0; i < 18; i++) {
             float fi = float(i);
             float angle = u_time * (0.18 + fract(fi * 0.37) * 0.25) + fi * 1.7;
@@ -2096,14 +2202,12 @@ User's spoken answer: "${cleaned}"`;
             col += mix(u_colorPrimary, u_colorAccent, fract(fi * 0.43)) * smoothstep(pSize * 6.0, 0.0, pDist) * 0.45;
           }
 
-          // Awakening Shockwave Ring on Word Mastery
           if (u_shockwave > 0.0 && u_shockwave < 1.8) {
             float waveR = u_shockwave * 1.15;
             float waveBand = exp(-abs(length(uv) - waveR) * 26.0) * (1.0 - u_shockwave / 1.8);
             col += vec3(0.25, 0.98, 0.68) * waveBand * 1.4;
           }
 
-          // Filmic ACES-inspired tone mapping & gamma correction
           col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
           col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
 
@@ -2114,62 +2218,67 @@ User's spoken answer: "${cleaned}"`;
       let program = null;
       let uniforms = {};
 
-      function initWebGL() {
-        if (!gl) return;
-        const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
-        const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
-        if (!vs || !fs) return;
-
-        program = gl.createProgram();
-        gl.attachShader(program, vs);
-        gl.attachShader(program, fs);
-        gl.linkProgram(program);
-
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          console.error('WebGL Program Link Error:', gl.getProgramInfoLog(program));
-          return;
-        }
-
-        gl.useProgram(program);
-
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-          -1, -1,  1, -1, -1,  1,
-          -1,  1,  1, -1,  1,  1
-        ]), gl.STATIC_DRAW);
-
-        const posLoc = gl.getAttribLocation(program, 'a_position');
-        gl.enableVertexAttribArray(posLoc);
-        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-        uniforms = {
-          resolution: gl.getUniformLocation(program, 'u_resolution'),
-          time: gl.getUniformLocation(program, 'u_time'),
-          audio: gl.getUniformLocation(program, 'u_audio'),
-          shockwave: gl.getUniformLocation(program, 'u_shockwave'),
-          colorPrimary: gl.getUniformLocation(program, 'u_colorPrimary'),
-          colorSecondary: gl.getUniformLocation(program, 'u_colorSecondary'),
-          colorAccent: gl.getUniformLocation(program, 'u_colorAccent'),
-          turbulence: gl.getUniformLocation(program, 'u_turbulence'),
-        };
-      }
-
       function compileShader(type, src) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-          console.error('Shader Compile Error:', gl.getShaderInfoLog(shader));
+          logDiag('ERROR', `Shader compile error: ${gl.getShaderInfoLog(shader)}`);
           gl.deleteShader(shader);
           return null;
         }
         return shader;
       }
 
+      function initWebGL() {
+        if (!gl) return;
+        try {
+          const vs = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+          const fs = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+          if (!vs || !fs) return;
+
+          program = gl.createProgram();
+          gl.attachShader(program, vs);
+          gl.attachShader(program, fs);
+          gl.linkProgram(program);
+
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            logDiag('ERROR', `WebGL program link error: ${gl.getProgramInfoLog(program)}`);
+            program = null;
+            return;
+          }
+
+          gl.useProgram(program);
+
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+            -1, -1,  1, -1, -1,  1,
+            -1,  1,  1, -1,  1,  1
+          ]), gl.STATIC_DRAW);
+
+          const posLoc = gl.getAttribLocation(program, 'a_position');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          uniforms = {
+            resolution: gl.getUniformLocation(program, 'u_resolution'),
+            time: gl.getUniformLocation(program, 'u_time'),
+            audio: gl.getUniformLocation(program, 'u_audio'),
+            shockwave: gl.getUniformLocation(program, 'u_shockwave'),
+            colorPrimary: gl.getUniformLocation(program, 'u_colorPrimary'),
+            colorSecondary: gl.getUniformLocation(program, 'u_colorSecondary'),
+            colorAccent: gl.getUniformLocation(program, 'u_colorAccent'),
+            turbulence: gl.getUniformLocation(program, 'u_turbulence'),
+          };
+        } catch (err) {
+          logDiag('ERROR', `initWebGL exception: ${err.message}`);
+        }
+      }
+
       function resizeCanvas() {
         if (!gl) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.0); // Clamped cleanly for 4K crispness & smooth FPS
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
         const w = Math.floor(window.innerWidth * dpr);
         const h = Math.floor(window.innerHeight * dpr);
         if (canvas.width !== w || canvas.height !== h) {
@@ -2181,7 +2290,6 @@ User's spoken answer: "${cleaned}"`;
 
       window.addEventListener('resize', resizeCanvas);
 
-      // Smoothly interpolated shader state
       const shaderCurrent = {
         primary: [0.14, 0.72, 0.96],
         secondary: [0.35, 0.25, 0.92],
@@ -2191,31 +2299,31 @@ User's spoken answer: "${cleaned}"`;
 
       const STATE_PALETTES = {
         idle: {
-          primary: [0.14, 0.72, 0.96],   // Bioluminescent Cyan
-          secondary: [0.32, 0.22, 0.88], // Deep Indigo
+          primary: [0.14, 0.72, 0.96],
+          secondary: [0.32, 0.22, 0.88],
           accent: [0.20, 0.88, 0.82],
           turbulence: 0.95
         },
         listening: {
-          primary: [0.96, 0.28, 0.45],   // Vibrant Crimson/Coral Pulse
+          primary: [0.96, 0.28, 0.45],
           secondary: [0.55, 0.16, 0.85],
           accent: [0.98, 0.62, 0.25],
           turbulence: 1.65
         },
         analyzing: {
-          primary: [0.48, 0.35, 0.98],   // Electric Violet
+          primary: [0.48, 0.35, 0.98],
           secondary: [0.12, 0.55, 0.95],
           accent: [0.75, 0.45, 1.0],
           turbulence: 1.85
         },
         drill_repeat: {
-          primary: [0.96, 0.68, 0.14],   // Warm Amber / Gold Challenge
+          primary: [0.96, 0.68, 0.14],
           secondary: [0.85, 0.35, 0.12],
           accent: [1.0, 0.86, 0.35],
           turbulence: 1.25
         },
         level_up: {
-          primary: [0.12, 0.92, 0.58],   // Emerald Mastery
+          primary: [0.12, 0.92, 0.58],
           secondary: [0.08, 0.65, 0.75],
           accent: [0.45, 1.0, 0.72],
           turbulence: 1.15
@@ -2231,10 +2339,6 @@ User's spoken answer: "${cleaned}"`;
       function renderLoop(nowMs) {
         const t = nowMs * 0.001;
 
-        // Smoothly drive audio reactivity from Web Speech API vocal cadence events (zero getUserMedia contention)
-      function renderLoop(nowMs) {
-        const t = nowMs * 0.001;
-
         const sinceBurst = t - appState.lastSpeechBurstTime;
         if (appState.isRecording || isRecordingFallbackAudio) {
           const burstDecay = sinceBurst < 0.85 ? Math.exp(-sinceBurst * 2.4) * 0.72 : 0.0;
@@ -2246,14 +2350,12 @@ User's spoken answer: "${cleaned}"`;
 
         appState.audioLevel = lerp(appState.audioLevel, appState.targetAudioLevel, 0.16);
 
-        // Update mini HUD audio bars
         for (let i = 0; i < audioBarEls.length; i++) {
           const wave = Math.abs(Math.sin(t * 6.5 + i * 1.1));
           const pct = Math.max(16, Math.min(100, (appState.audioLevel * 140 * wave) + 15));
           audioBarEls[i].style.height = `${pct}%`;
         }
 
-        // Interpolate shader palette toward active conversation mode
         const targetPal = STATE_PALETTES[appState.mode] || STATE_PALETTES.idle;
         for (let c = 0; c < 3; c++) {
           shaderCurrent.primary[c] = lerp(shaderCurrent.primary[c], targetPal.primary[c], 0.05);
@@ -2278,22 +2380,27 @@ User's spoken answer: "${cleaned}"`;
       }
 
       /* -------------------------------------------------------------------
-       * 9. INITIALIZATION ON WINDOW LOAD
+       * 9. BOOTSTRAP IMMEDIATELY ON DOM READY
        * ------------------------------------------------------------------- */
-      window.addEventListener('load', async () => {
+      async function bootstrap() {
         initWebGL();
         resizeCanvas();
         refreshAllStatsUI();
         runEnvironmentMicDiagnostics(false);
+        requestAnimationFrame(renderLoop);
 
         if (appState.apiKey) {
           await discoverModelsWaterfall(appState.apiKey);
         } else {
           updateWaterfallUI('Offline Demo Ready', false);
         }
+      }
 
-        requestAnimationFrame(renderLoop);
-      });
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrap);
+      } else {
+        bootstrap();
+      }
     })();
   </script>
 </body>
