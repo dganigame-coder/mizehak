@@ -610,6 +610,22 @@
         const matchingCustom = customUserClubs.filter(c => c.countryCode === nation.code);
         return [...matchingCustom, ...generated];
       }
+
+      // Official World Aquatics Record Benchmarks (100m Single & 4x100m Relay)
+      const WORLD_RECORDS = {
+        single: {
+          men: {
+            freestyle: { time: 46.40, holder: 'PAN ZHANLE (CHN)' },
+            butterfly: { time: 49.45, holder: 'CAELEB DRESSEL (USA)' },
+            backstroke: { time: 51.60, holder: 'THOMAS CECCON (ITA)' },
+            breaststroke: { time: 56.88, holder: 'ADAM PEATY (GBR)' },
+          },
+          women: {
+            freestyle: { time: 51.71, holder: 'SARAH SJOSTROM (SWE)' },
+            butterfly: { time: 55.18, holder: 'GRETCHEN WALSH (USA)' },
+            backstroke: { time: 57.13, holder: 'REGAN SMITH (USA)' },
+            breaststroke: { time: 64.13, holder: 'LILLY KING (USA)' },
+          }
         },
         teams: {
           men: {
