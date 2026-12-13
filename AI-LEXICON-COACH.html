@@ -231,12 +231,16 @@
             <!-- Score Pills -->
             <div class="flex flex-wrap items-center gap-2">
               <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-mono uppercase text-slate-400">Sentence</span>
+                <span class="text-[10px] font-mono uppercase text-slate-400">Grammar</span>
                 <span id="eval-sentence-score" class="text-sm font-bold font-mono text-cyan-300">84/100</span>
               </div>
               <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-mono uppercase text-slate-400">Lexicon Depth</span>
+                <span class="text-[10px] font-mono uppercase text-slate-400">Lexicon</span>
                 <span id="eval-vocab-score" class="text-sm font-bold font-mono text-indigo-300">72/100</span>
+              </div>
+              <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase text-slate-400">Overall</span>
+                <span id="eval-overall-score" class="text-sm font-bold font-mono text-purple-300">78/100</span>
               </div>
               <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2">
                 <span class="text-[10px] font-mono uppercase text-slate-400">Earned</span>
@@ -277,6 +281,7 @@
                 <span id="eval-basic-word" class="text-xs line-through text-slate-400 font-mono">very tired</span>
                 <span class="text-slate-500 text-xs">→</span>
                 <span id="eval-target-word" class="text-xl sm:text-2xl font-serif font-bold text-amber-300 tracking-wide">depleted</span>
+                <span id="eval-target-ipa" class="text-xs font-mono text-amber-200/75">/dɪˈpliːtɪd/</span>
               </div>
               <p id="eval-target-def" class="text-[11px] text-slate-300 mt-1 leading-snug">
                 Drained of energy or resources; far stronger than "tired".
@@ -306,23 +311,38 @@
       </section>
     </main>
 
-    <!-- BOTTOM DOCK: Live Transcript, Audio Visualizer, Mic Trigger & Text Input Fallback -->
-    <footer class="w-full max-w-3xl mx-auto flex flex-col items-center gap-2.5 pointer-events-auto">
+    <!-- BOTTOM DOCK: Mic Diagnostics Bar, Live Transcript, Audio Visualizer, Mic Trigger & Text Input Fallback -->
+    <footer class="w-full max-w-3xl mx-auto flex flex-col items-center gap-2 pointer-events-auto">
+
+      <!-- Real-Time Speech & Mic Diagnostic Bar -->
+      <div id="mic-diagnostic-bar" class="w-full glass-panel rounded-xl px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] border border-white/10">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="diag-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="diag-state-pill" class="font-mono font-semibold uppercase tracking-wider text-emerald-300 shrink-0">READY</span>
+          <span id="diag-hint-text" class="text-slate-300 truncate">Web Speech API ready — tap mic to speak continuously</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="diag-env-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">ORIGIN: OK</span>
+          <button id="btn-test-speech" type="button" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/25 transition">
+            Check Mic
+          </button>
+        </div>
+      </div>
 
       <!-- Live Speech Transcript Bubble -->
       <div id="transcript-box" class="w-full glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 transition-all">
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 mb-0.5">
+          <div class="flex items-center justify-between gap-2 mb-0.5">
             <span id="mic-status-label" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Ready — Tap Mic to Speak or Type Below</span>
-            <span id="speech-api-warning" class="hidden text-[10px] font-mono text-amber-400">(Browser Speech API unavailable — use text input)</span>
+            <span id="speech-api-warning" class="hidden text-[10px] font-mono text-amber-400">(Speech API unavailable — type or use Audio Note)</span>
           </div>
-          <p id="live-transcript-text" class="text-xs sm:text-sm text-slate-200 truncate">
+          <p id="live-transcript-text" class="text-xs sm:text-sm text-slate-200 break-words line-clamp-2">
             Your spoken answer will appear here in real time...
           </p>
         </div>
 
         <!-- Micro Audio Amplitude Bars -->
-        <div id="audio-bars" class="flex items-end gap-1 h-6 px-1">
+        <div id="audio-bars" class="flex items-end gap-1 h-6 px-1 shrink-0">
           <span class="w-1 bg-cyan-400/60 rounded-full transition-all duration-75" style="height: 20%"></span>
           <span class="w-1 bg-cyan-400/70 rounded-full transition-all duration-75" style="height: 35%"></span>
           <span class="w-1 bg-cyan-400/90 rounded-full transition-all duration-75" style="height: 50%"></span>
@@ -334,7 +354,7 @@
       <!-- Primary Action Bar: Mic Button + Text Fallback Input -->
       <div class="w-full flex items-center gap-2.5">
         <!-- Primary Microphone Button -->
-        <button id="btn-mic-toggle" class="relative shrink-0 w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking">
+        <button id="btn-mic-toggle" type="button" class="relative shrink-0 w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 via-cyan-500 to-teal-400 text-white flex items-center justify-center shadow-xl shadow-cyan-500/25 hover:scale-105 active:scale-95 transition-all" aria-label="Start or Stop Speaking">
           <svg id="icon-mic" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
           </svg>
@@ -349,11 +369,11 @@
             id="manual-text-input"
             type="text"
             autocomplete="off"
-            placeholder="Speak with mic or type your answer / repeat target word here..."
+            placeholder="Tap mic to speak live or type your answer / target word here..."
             class="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
           />
-          <button type="submit" id="btn-send-text" class="shrink-0 px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/30 text-xs font-semibold transition">
-            Send
+          <button type="submit" id="btn-send-text" class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/30 to-indigo-500/30 hover:from-cyan-500/45 hover:to-indigo-500/45 text-cyan-100 border border-cyan-400/35 text-xs font-semibold transition">
+            Send / Done
           </button>
         </form>
       </div>
@@ -503,10 +523,10 @@
        * ------------------------------------------------------------------- */
       const RANK_TIERS = [
         { tier: 'TIER I', title: 'Dormant Listener', minXp: 0, maxXp: 250, level: 'B1–B2 Accessible' },
-        { tier: 'TIER II', title: 'Word Seeker', minXp: 250, maxXp: 650, level: 'B2 Upper-Intermediate' },
-        { tier: 'TIER III', title: 'Articulate Speaker', minXp: 650, maxXp: 1250, level: 'C1 Advanced Nuance' },
+        { tier: 'TIER II', title: 'Tentative Speaker', minXp: 250, maxXp: 650, level: 'B2 Upper-Intermediate' },
+        { tier: 'TIER III', title: 'Articulate Conversationalist', minXp: 650, maxXp: 1250, level: 'C1 Advanced Nuance' },
         { tier: 'TIER IV', title: 'Eloquent Rhetorician', minXp: 1250, maxXp: 2200, level: 'C1+ Precision' },
-        { tier: 'TIER V', title: 'Lexicon Virtuoso', minXp: 2200, maxXp: 3600, level: 'C2 Mastery' },
+        { tier: 'TIER V', title: 'Lexical Virtuoso', minXp: 2200, maxXp: 3600, level: 'C2 Mastery' },
         { tier: 'TIER VI', title: 'Sovereign Orator', minXp: 3600, maxXp: 999999, level: 'C2+ Literary & Executive' },
       ];
 
@@ -517,6 +537,7 @@
           fallbackEval: {
             basicWordUsed: 'very tired / exhausted',
             targetUpgradeWord: 'depleted',
+            targetIpa: '/dɪˈpliːtɪd/',
             targetDefinition: 'Drained of mental or physical energy and reserves.',
             exampleUsage: 'After working through the night, my energy was completely depleted, yet the breakthrough felt exhilarating.',
             grammarNotes: 'Replacing intensifiers like "very" with precise participles elevates clarity and emotional weight.'
@@ -528,6 +549,7 @@
           fallbackEval: {
             basicWordUsed: 'hard choice / problem',
             targetUpgradeWord: 'predicament',
+            targetIpa: '/prɪˈdɪkəmənt/',
             targetDefinition: 'A difficult, perplexing, or trying situation with no easy escape.',
             exampleUsage: 'Faced with that financial predicament, I weighed the long-term consequences before committing.',
             grammarNotes: 'Using "predicament" instead of "hard problem" immediately signals sophisticated analytical framing.'
@@ -539,6 +561,7 @@
           fallbackEval: {
             basicWordUsed: 'very impressive / nice',
             targetUpgradeWord: 'awe-inspiring',
+            targetIpa: '/ˈɔː ɪnˌspaɪərɪŋ/',
             targetDefinition: 'Arousing profound admiration, reverence, or wonder.',
             exampleUsage: 'The cathedral’s vaulted ceiling was genuinely awe-inspiring in the late afternoon light.',
             grammarNotes: 'Swap generic adjectives like "nice" or "good" for evocative compound descriptors.'
@@ -550,6 +573,7 @@
           fallbackEval: {
             basicWordUsed: 'interesting / convincing',
             targetUpgradeWord: 'compelling',
+            targetIpa: '/kəmˈpelɪŋ/',
             targetDefinition: 'Evoking intense interest, attention, or admiration in a powerfully irresistible way.',
             exampleUsage: 'The documentary presented a compelling argument that challenged my previous assumptions.',
             grammarNotes: '"Compelling" captures persuasive power far better than "very interesting".'
@@ -561,6 +585,7 @@
           fallbackEval: {
             basicWordUsed: 'think deeply about',
             targetUpgradeWord: 'contemplate',
+            targetIpa: '/ˈkɒntəmpleɪt/',
             targetDefinition: 'To look thoughtfully at or meditate deeply upon an idea for a long time.',
             exampleUsage: 'During quiet morning walks, I often contemplate where my career will be in five years.',
             grammarNotes: 'Transitive verbs like "contemplate" eliminate unnecessary prepositions and sharpen syntax.'
@@ -646,6 +671,9 @@
         pendingDrill: null, // { targetWord, basicWord, definition, example, correctedSentence }
         conversationHistory: [],
         isRecording: false,
+        intentionalListening: false,
+        speechDetected: false,
+        lastSpeechBurstTime: 0,
         audioLevel: 0.0,
         targetAudioLevel: 0.0,
         shockwaveTime: -10.0,
@@ -823,12 +851,9 @@
       }
 
       /* -------------------------------------------------------------------
-       * 4. WEB AUDIO SYNTHESIS (CHIMES) & MICROPHONE ANALYSER
+       * 4. WEB AUDIO SYNTHESIS (CHIMES ONLY — ZERO MIC HARDWARE CONTENTION)
        * ------------------------------------------------------------------- */
       let audioCtx = null;
-      let micStream = null;
-      let analyserNode = null;
-      let freqDataArray = null;
 
       function ensureAudioContext() {
         if (!audioCtx) {
@@ -874,33 +899,81 @@
         }
       }
 
-      async function startMicAnalyser() {
-        try {
-          ensureAudioContext();
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const source = audioCtx.createMediaStreamSource(micStream);
-          analyserNode = audioCtx.createAnalyser();
-          analyserNode.fftSize = 64;
-          freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
-          source.connect(analyserNode);
-        } catch (e) {
-          // Graceful fallback to simulated amplitude
-          analyserNode = null;
-        }
-      }
-
-      function stopMicAnalyser() {
-        if (micStream) {
-          micStream.getTracks().forEach(t => t.stop());
-          micStream = null;
-        }
-        analyserNode = null;
+      function triggerSpeechCadencePulse(strength = 0.85) {
+        appState.lastSpeechBurstTime = performance.now() * 0.001;
+        appState.targetAudioLevel = Math.max(appState.targetAudioLevel, strength);
       }
 
       /* -------------------------------------------------------------------
-       * 5. TEXT-TO-SPEECH (TTS) & SPEECH-TO-TEXT (STT)
+       * 5. TEXT-TO-SPEECH (TTS), DIAGNOSTICS & CONTINUOUS SPEECH-TO-TEXT (STT)
        * ------------------------------------------------------------------- */
+      function updateDiagnosticBar(stateLabel, hintText, tone = 'ready') {
+        const dot = document.getElementById('diag-status-dot');
+        const pill = document.getElementById('diag-state-pill');
+        const hint = document.getElementById('diag-hint-text');
+        if (!dot || !pill || !hint) return;
+
+        const tones = {
+          ready: ['bg-emerald-400', 'text-emerald-300'],
+          listening: ['bg-rose-400 animate-ping', 'text-rose-300'],
+          hearing: ['bg-amber-400 animate-pulse', 'text-amber-300'],
+          captured: ['bg-cyan-400', 'text-cyan-300'],
+          error: ['bg-rose-500', 'text-rose-300'],
+          warn: ['bg-amber-400', 'text-amber-300']
+        };
+        const [dotCls, pillCls] = tones[tone] || tones.ready;
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${dotCls}`;
+        pill.className = `font-mono font-semibold uppercase tracking-wider shrink-0 ${pillCls}`;
+        pill.textContent = stateLabel;
+        hint.textContent = hintText;
+      }
+
+      async function runEnvironmentMicDiagnostics(verbose = false) {
+        const envBadge = document.getElementById('diag-env-badge');
+        const isFileProtocol = window.location.protocol === 'file:';
+        const isInIframe = window.self !== window.top;
+        const hasSpeechAPI = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+        if (envBadge) {
+          if (isFileProtocol) {
+            envBadge.textContent = 'FILE:// ORIGIN';
+            envBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30';
+          } else if (isInIframe) {
+            envBadge.textContent = 'IFRAME EMBED';
+            envBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30';
+          } else {
+            envBadge.textContent = `${window.location.protocol.replace(':', '').toUpperCase()} OK`;
+            envBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25';
+          }
+        }
+
+        if (!hasSpeechAPI) {
+          updateDiagnosticBar('UNSUPPORTED', 'Browser lacks Web Speech API (use Chrome/Edge/Safari or type below)', 'error');
+          return;
+        }
+
+        if (isFileProtocol) {
+          updateDiagnosticBar('FILE:// WARNING', 'Serve over http://localhost or HTTPS if mic fails to capture', 'warn');
+        }
+
+        if (navigator.permissions && navigator.permissions.query) {
+          try {
+            const status = await navigator.permissions.query({ name: 'microphone' });
+            if (status.state === 'denied') {
+              updateDiagnosticBar('MIC BLOCKED', 'Microphone permission denied in browser site settings — allow mic or type below', 'error');
+            } else if (verbose) {
+              updateDiagnosticBar('READY', `SpeechRecognition active | Mic permission: ${status.state.toUpperCase()}`, 'ready');
+            }
+          } catch (e) {
+            if (verbose) {
+              updateDiagnosticBar('READY', 'Web Speech API initialized — tap mic button to test live capture', 'ready');
+            }
+          }
+        } else if (verbose) {
+          updateDiagnosticBar('READY', 'Web Speech API initialized — tap mic button to speak', 'ready');
+        }
+      }
+
       function speakText(text) {
         if (!appState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
         try {
@@ -923,84 +996,185 @@
       const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
       let recognition = null;
       let finalTranscriptBuffer = '';
+      let latestInterimBuffer = '';
+
+      function renderLiveTranscript(finalStr, interimStr) {
+        const displayEl = document.getElementById('live-transcript-text');
+        const inputEl = document.getElementById('manual-text-input');
+        const combined = `${finalStr} ${interimStr}`.replace(/\s+/g, ' ').trim();
+
+        if (!combined) {
+          displayEl.innerHTML = '<span class="text-slate-400">Listening... start speaking English clearly...</span>';
+          return;
+        }
+
+        const safeFinal = escapeHtml(finalStr.trim());
+        const safeInterim = escapeHtml(interimStr.trim());
+        displayEl.innerHTML = `${safeFinal ? `<span class="text-white font-medium">${safeFinal}</span> ` : ''}${safeInterim ? `<span class="text-cyan-300/90 italic">${safeInterim}</span>` : ''}`;
+        inputEl.value = combined;
+      }
 
       if (!SpeechRecognitionClass) {
         document.getElementById('speech-api-warning').classList.remove('hidden');
       } else {
         recognition = new SpeechRecognitionClass();
         recognition.lang = 'en-US';
-        recognition.continuous = false;
+        recognition.continuous = true;
         recognition.interimResults = true;
+        recognition.maxAlternatives = 3;
 
         recognition.onstart = () => {
           appState.isRecording = true;
-          finalTranscriptBuffer = '';
+          appState.speechDetected = false;
           if (appState.mode !== 'drill_repeat') {
             setAppMode('listening');
           }
           updateMicButtonUI(true);
-          document.getElementById('mic-status-label').textContent = 'Listening... Speak naturally in English';
-          document.getElementById('live-transcript-text').textContent = '...';
+          updateDiagnosticBar('LISTENING...', 'Speak now — words stream live; tap Mic or Send when done', 'listening');
+          document.getElementById('mic-status-label').textContent = 'Live Mic Active — Speak continuously, then tap Stop or Send';
+          renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
+        };
+
+        recognition.onsoundstart = () => {
+          triggerSpeechCadencePulse(0.65);
+          updateDiagnosticBar('SOUND DETECTED', 'Audio input active — processing vocal cadence...', 'hearing');
+        };
+
+        recognition.onspeechstart = () => {
+          appState.speechDetected = true;
+          triggerSpeechCadencePulse(0.95);
+          updateDiagnosticBar('HEARING SPEECH', 'Transcribing English speech in real time...', 'hearing');
+        };
+
+        recognition.onspeechend = () => {
+          triggerSpeechCadencePulse(0.35);
+          if (appState.intentionalListening) {
+            updateDiagnosticBar('PAUSED / LISTENING', 'Still listening — keep speaking or tap Stop/Send to submit', 'listening');
+          }
         };
 
         recognition.onresult = (event) => {
+          let newFinal = '';
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const transcript = event.results[i][0].transcript;
             if (event.results[i].isFinal) {
-              finalTranscriptBuffer += transcript + ' ';
+              newFinal += transcript + ' ';
             } else {
               interim += transcript;
             }
           }
-          const combined = (finalTranscriptBuffer + interim).trim();
-          if (combined) {
-            document.getElementById('live-transcript-text').textContent = combined;
-            document.getElementById('manual-text-input').value = combined;
+
+          if (newFinal) {
+            finalTranscriptBuffer = (finalTranscriptBuffer + ' ' + newFinal).replace(/\s+/g, ' ').trim();
+          }
+          latestInterimBuffer = interim.trim();
+          triggerSpeechCadencePulse(interim ? 0.92 : 0.78);
+          updateDiagnosticBar('HEARING SPEECH', 'Live transcript streaming — tap Mic or Send when finished', 'hearing');
+          renderLiveTranscript(finalTranscriptBuffer, latestInterimBuffer);
+
+          // In Drill Repeat mode, auto-submit immediately once the target word is clearly spoken!
+          if (appState.mode === 'drill_repeat' && appState.pendingDrill) {
+            const candidate = `${finalTranscriptBuffer} ${latestInterimBuffer}`.toLowerCase();
+            const target = appState.pendingDrill.targetWord.toLowerCase().replace(/[^a-z-]/g, '');
+            if (target && candidate.includes(target)) {
+              stopAndSubmitSpeech();
+            }
           }
         };
 
         recognition.onerror = (event) => {
-          console.warn('SpeechRecognition error:', event.error);
+          const code = event.error || 'unknown';
+          console.warn('SpeechRecognition error:', code);
+
+          const errorGuides = {
+            'not-allowed': 'MIC ERROR: not-allowed — Allow microphone in browser address bar or exit sandboxed iframe.',
+            'service-not-allowed': 'MIC ERROR: service-not-allowed — Speech service blocked in this iframe/browser.',
+            'no-speech': 'MIC ERROR: no-speech — No voice detected; check mic input volume or speak closer.',
+            'audio-capture': 'MIC ERROR: audio-capture — No working microphone hardware found.',
+            'network': 'MIC ERROR: network — Browser speech server unreachable; check internet or type below.',
+            'aborted': 'Speech capture stopped.'
+          };
+
+          if (code === 'no-speech' && appState.intentionalListening) {
+            updateDiagnosticBar('NO SPEECH YET', errorGuides['no-speech'], 'warn');
+            return;
+          }
+
+          appState.intentionalListening = false;
           appState.isRecording = false;
           updateMicButtonUI(false);
-          stopMicAnalyser();
-          if (event.error === 'not-allowed') {
-            showToast('Microphone access blocked. You can type your response below.');
+
+          const msg = errorGuides[code] || `MIC ERROR: ${code}`;
+          updateDiagnosticBar(`ERROR: ${code.toUpperCase()}`, msg, 'error');
+          document.getElementById('mic-status-label').textContent = msg;
+          if (code !== 'aborted') {
+            showToast(msg);
           }
           if (appState.mode === 'listening') setAppMode('idle');
-          document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
         };
 
         recognition.onend = () => {
           appState.isRecording = false;
+
+          // If user hasn't clicked Stop/Send yet (e.g. Chrome ~60s timeout or brief pause), restart cleanly
+          if (appState.intentionalListening) {
+            try {
+              recognition.start();
+              return;
+            } catch (e) {
+              appState.intentionalListening = false;
+            }
+          }
+
           updateMicButtonUI(false);
-          stopMicAnalyser();
-          const spoken = (finalTranscriptBuffer || document.getElementById('manual-text-input').value).trim();
+          const spoken = `${finalTranscriptBuffer} ${latestInterimBuffer}`.replace(/\s+/g, ' ').trim()
+            || document.getElementById('manual-text-input').value.trim();
+
           if (spoken && spoken !== '...') {
+            updateDiagnosticBar('CAPTURED', `Captured ${spoken.split(/\s+/).length} word(s) — evaluating...`, 'captured');
+            finalTranscriptBuffer = '';
+            latestInterimBuffer = '';
             handleUserInputSubmission(spoken);
           } else {
+            updateDiagnosticBar('READY', 'No words captured — tap mic to try again or type below', 'ready');
             if (appState.mode === 'listening') setAppMode('idle');
             document.getElementById('mic-status-label').textContent = 'Ready — Tap Mic to Speak or Type Below';
           }
         };
       }
 
+      function stopAndSubmitSpeech() {
+        appState.intentionalListening = false;
+        if (recognition && appState.isRecording) {
+          try {
+            recognition.stop();
+          } catch (e) {
+            // Ignore
+          }
+        }
+      }
+
       function toggleRecording() {
         if (!recognition) {
+          updateDiagnosticBar('UNSUPPORTED', 'Web Speech API unavailable in this browser — type below', 'error');
           showToast('Speech-to-Text unavailable in this browser. Type your response below!');
           document.getElementById('manual-text-input').focus();
           return;
         }
-        if (appState.isRecording) {
-          recognition.stop();
+        if (appState.intentionalListening || appState.isRecording) {
+          stopAndSubmitSpeech();
         } else {
           window.speechSynthesis?.cancel();
-          startMicAnalyser();
+          finalTranscriptBuffer = '';
+          latestInterimBuffer = '';
+          document.getElementById('manual-text-input').value = '';
+          appState.intentionalListening = true;
           try {
             recognition.start();
           } catch (e) {
-            // Already started
+            appState.intentionalListening = false;
+            updateDiagnosticBar('START FAILED', `Could not start mic: ${e.message}`, 'error');
           }
         }
       }
@@ -1071,12 +1245,14 @@ Previously awakened words (avoid repeating these if possible): [${awakenedList |
 
 Analyze the user's spoken response to the discussion question. Return ONLY valid JSON with this exact schema:
 {
-  "sentenceScore": number (0-100, evaluating grammar, natural flow, and clarity),
-  "vocabScore": number (0-100, evaluating lexical richness and precision),
+  "grammarScore": number (0-100, evaluating grammar, natural flow, and clarity),
+  "vocabularyScore": number (0-100, evaluating lexical richness and precision),
+  "overallScore": number (0-100, holistic communication effectiveness),
   "correctedSentence": string (a natural, idiomatic, polished version of their sentence incorporating the targetUpgradeWord),
   "grammarNotes": string (1-2 concise sentences explaining any grammar fixes or why the upgraded phrasing is stronger),
   "basicWordUsed": string (a simple/common word or phrase from their answer, or a basic concept they expressed),
   "targetUpgradeWord": string (a single rich, expressive English word—not overly archaic—that upgrades their basic word/idea),
+  "targetIpa": string (IPA phonetic transcription of targetUpgradeWord, e.g. "/dɪˈpliːtɪd/"),
   "targetDefinition": string (concise, crystal-clear definition),
   "exampleUsage": string (a vivid example sentence using targetUpgradeWord),
   "tutorReply": string (warm, intellectually engaging 1-sentence reaction to their point),
@@ -1095,8 +1271,9 @@ User's spoken answer: "${cleaned}"`;
         }
 
         // Record Scores & Base XP
-        const sScore = Math.max(20, Math.min(100, Number(result.sentenceScore) || 78));
-        const vScore = Math.max(20, Math.min(100, Number(result.vocabScore) || 70));
+        const sScore = Math.max(20, Math.min(100, Number(result.grammarScore ?? result.sentenceScore) || 78));
+        const vScore = Math.max(20, Math.min(100, Number(result.vocabularyScore ?? result.vocabScore) || 70));
+        const oScore = Math.max(20, Math.min(100, Number(result.overallScore) || Math.round((sScore + vScore) / 2)));
         const earnedXp = Math.round((sScore * 0.25) + (vScore * 0.35));
 
         userProgress.sentenceScores.push(sScore);
@@ -1108,6 +1285,7 @@ User's spoken answer: "${cleaned}"`;
         // Populate Evaluation & Repetition Drill Card
         document.getElementById('eval-sentence-score').textContent = `${sScore}/100`;
         document.getElementById('eval-vocab-score').textContent = `${vScore}/100`;
+        document.getElementById('eval-overall-score').textContent = `${oScore}/100`;
         document.getElementById('eval-xp-earned').textContent = `+${earnedXp} XP`;
         document.getElementById('eval-user-said').textContent = `"${cleaned}"`;
         document.getElementById('eval-corrected-sentence').textContent = `"${result.correctedSentence}"`;
@@ -1115,6 +1293,7 @@ User's spoken answer: "${cleaned}"`;
 
         document.getElementById('eval-basic-word').textContent = result.basicWordUsed;
         document.getElementById('eval-target-word').textContent = result.targetUpgradeWord;
+        document.getElementById('eval-target-ipa').textContent = result.targetIpa || '';
         document.getElementById('eval-target-def').textContent = result.targetDefinition;
         document.getElementById('eval-target-example').textContent = `"${result.exampleUsage}"`;
         document.getElementById('drill-word-inline').textContent = result.targetUpgradeWord;
@@ -1150,32 +1329,36 @@ User's spoken answer: "${cleaned}"`;
 
         // Heuristic mapping if user used common basic words
         const heuristics = [
-          { match: /\b(very good|really good|great|nice)\b/i, basic: 'good / nice', target: 'compelling', def: 'Evoking strong interest, admiration, or attention.', ex: 'You shared a truly compelling perspective on that experience.' },
-          { match: /\b(very tired|exhausted|sleepy)\b/i, basic: 'very tired', target: 'depleted', def: 'Drained of physical or mental energy reserves.', ex: 'Even when my energy felt completely depleted, the milestone kept me going.' },
-          { match: /\b(big problem|hard|difficult)\b/i, basic: 'hard problem', target: 'predicament', def: 'A difficult, perplexing situation requiring careful judgment.', ex: 'Navigating that predicament taught me how to prioritize under pressure.' },
-          { match: /\b(think about|thinking)\b/i, basic: 'think about', target: 'contemplate', def: 'To examine or reflect upon an idea thoughtfully.', ex: 'I often contemplate how small habits compound over time.' },
-          { match: /\b(very important|big deal)\b/i, basic: 'very important', target: 'pivotal', def: 'Of crucial importance in relation to the development of something.', ex: 'That decision turned out to be a pivotal moment in my growth.' }
+          { match: /\b(very good|really good|great|nice)\b/i, basic: 'good / nice', target: 'compelling', ipa: '/kəmˈpelɪŋ/', def: 'Evoking strong interest, admiration, or attention.', ex: 'You shared a truly compelling perspective on that experience.' },
+          { match: /\b(very tired|exhausted|sleepy)\b/i, basic: 'very tired', target: 'depleted', ipa: '/dɪˈpliːtɪd/', def: 'Drained of physical or mental energy reserves.', ex: 'Even when my energy felt completely depleted, the milestone kept me going.' },
+          { match: /\b(big problem|hard|difficult)\b/i, basic: 'hard problem', target: 'predicament', ipa: '/prɪˈdɪkəmənt/', def: 'A difficult, perplexing situation requiring careful judgment.', ex: 'Navigating that predicament taught me how to prioritize under pressure.' },
+          { match: /\b(think about|thinking)\b/i, basic: 'think about', target: 'contemplate', ipa: '/ˈkɒntəmpleɪt/', def: 'To examine or reflect upon an idea thoughtfully.', ex: 'I often contemplate how small habits compound over time.' },
+          { match: /\b(very important|big deal)\b/i, basic: 'very important', target: 'pivotal', ipa: '/ˈpɪvətl/', def: 'Of crucial importance in relation to the development of something.', ex: 'That decision turned out to be a pivotal moment in my growth.' }
         ];
 
         const hit = heuristics.find(h => h.match.test(lower));
         const targetWord = hit ? hit.target : currentFallback.targetUpgradeWord;
+        const targetIpa = hit ? hit.ipa : (currentFallback.targetIpa || '');
         const basicWord = hit ? hit.basic : currentFallback.basicWordUsed;
         const def = hit ? hit.def : currentFallback.targetDefinition;
         const example = hit ? hit.ex : currentFallback.exampleUsage;
 
         const sentenceScore = Math.min(96, Math.max(62, 65 + wordCount * 2));
         const vocabScore = Math.min(92, Math.max(58, 60 + (userText.length > 50 ? 18 : 8)));
+        const overallScore = Math.round((sentenceScore + vocabScore) / 2);
 
         const capitalized = userText.charAt(0).toUpperCase() + userText.slice(1).replace(/[.!?]*$/, '.');
         const nextIdx = (appState.currentPromptIndex + 1) % OFFLINE_PROMPTS.length;
 
         return {
-          sentenceScore,
-          vocabScore,
+          grammarScore: sentenceScore,
+          vocabularyScore: vocabScore,
+          overallScore,
           correctedSentence: `${capitalized} (Upgraded with "${targetWord}": ${example})`,
           grammarNotes: hit ? currentFallback.grammarNotes : 'Good conversational rhythm! Introducing precise descriptive verbs and adjectives will elevate your spoken presence.',
           basicWordUsed: basicWord,
           targetUpgradeWord: targetWord,
+          targetIpa,
           targetDefinition: def,
           exampleUsage: example,
           tutorReply: 'Thoughtful response!',
@@ -1385,9 +1568,15 @@ User's spoken answer: "${cleaned}"`;
       document.getElementById('btn-mic-toggle').addEventListener('click', toggleRecording);
       document.getElementById('btn-drill-mic').addEventListener('click', toggleRecording);
       document.getElementById('btn-skip-drill').addEventListener('click', advanceToNextQuestion);
+      document.getElementById('btn-test-speech').addEventListener('click', () => runEnvironmentMicDiagnostics(true));
 
       document.getElementById('text-submit-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        // If actively recording, stop speech recognition cleanly and submit captured text
+        if (appState.intentionalListening || appState.isRecording) {
+          stopAndSubmitSpeech();
+          return;
+        }
         const input = document.getElementById('manual-text-input');
         if (input.value.trim()) {
           handleUserInputSubmission(input.value);
@@ -1821,14 +2010,12 @@ User's spoken answer: "${cleaned}"`;
       function renderLoop(nowMs) {
         const t = nowMs * 0.001;
 
-        // Sample real microphone amplitude or procedural fallback
-        if (analyserNode && freqDataArray && appState.isRecording) {
-          analyserNode.getByteFrequencyData(freqDataArray);
-          let sum = 0;
-          for (let i = 0; i < freqDataArray.length; i++) sum += freqDataArray[i];
-          appState.targetAudioLevel = Math.min(1.0, (sum / freqDataArray.length) / 110.0);
-        } else if (appState.isRecording) {
-          appState.targetAudioLevel = 0.35 + 0.35 * Math.sin(t * 9.0) * Math.cos(t * 5.3);
+        // Smoothly drive audio reactivity from Web Speech API vocal cadence events (zero getUserMedia contention)
+        const sinceBurst = t - appState.lastSpeechBurstTime;
+        if (appState.isRecording) {
+          const burstDecay = sinceBurst < 0.85 ? Math.exp(-sinceBurst * 2.4) * 0.72 : 0.0;
+          const vocalSyllableWave = (0.28 + burstDecay) * (0.65 + 0.35 * Math.sin(t * 11.5) * Math.cos(t * 6.7));
+          appState.targetAudioLevel = Math.min(1.0, vocalSyllableWave);
         } else {
           appState.targetAudioLevel = 0.05 + 0.04 * Math.sin(t * 1.8);
         }
@@ -1873,6 +2060,7 @@ User's spoken answer: "${cleaned}"`;
         initWebGL();
         resizeCanvas();
         refreshAllStatsUI();
+        runEnvironmentMicDiagnostics(false);
 
         if (appState.apiKey) {
           await discoverModelsWaterfall(appState.apiKey);
