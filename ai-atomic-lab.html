@@ -73,6 +73,7 @@
     </div>
     <div class="controls-row">
       <button id="btn-ptable" class="active">Periodic Table (118)</button>
+      <button id="btn-api-modal">Gemini AI: OFF</button>
       <button id="btn-burner">Burner: ON</button>
       <button id="btn-4k">4K UHD: OFF</button>
       <button id="btn-audio">Audio: OFF</button>
@@ -126,6 +127,30 @@
       <div class="feedback-box" id="lab-log">
         Add any atoms from Quick Elements or open <strong>Periodic Table (118)</strong> to mix any element in the universe!
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="api-modal" style="position:fixed;inset:0;background:rgba(3,7,16,0.84);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:45;padding:16px;">
+  <div class="ptable-card" style="max-width:440px;">
+    <div class="ptable-header">
+      <strong style="font-size:15px;color:#7dd3fc;">Dynamic Gemini AI Chemistry Engine</strong>
+      <button id="btn-close-api">Close</button>
+    </div>
+    <p style="font-size:12px;color:#cbd5e1;line-height:1.45;">
+      Paste your own Gemini API key to dynamically analyze any 118-element combination with Gemini 2.5 Flash and drive the 3D flask shaders in real time. Stored locally in your browser only.
+    </p>
+    <input id="api-key-input" type="password" class="ptable-search" placeholder="AIzaSy...">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <select id="model-select" class="ptable-search" style="flex:1;">
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Default)</option>
+      </select>
+      <button id="btn-fetch-models">List Models</button>
+    </div>
+    <div id="model-status" style="font-size:11px;color:#94a3b8;">Click List Models after entering your key to load available models.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button id="btn-clear-api">Clear Key</button>
+      <button id="btn-save-api" class="active">Save &amp; Enable AI</button>
     </div>
   </div>
 </div>
@@ -478,7 +503,88 @@ window.addEventListener('DOMContentLoaded', () => {
     { id: 'C6H12O6', req: { C: 6, H: 12, O: 6 }, name: 'Glucose Sugar (C₆H₁₂O₆)', col: 0xfef3c7, liq: 0.65, bub: 0.15, desc: '6 Carbon + 12 Hydrogen + 6 Oxygen formed sweet Glucose!' }
   ];
 
-  document.getElementById('btn-mix').addEventListener('click', () => {
+  let geminiApiKey = '';
+  let selectedModel = 'gemini-2.5-flash';
+  try {
+    geminiApiKey = localStorage.getItem('atomic_lab_gemini_key') || '';
+    selectedModel = localStorage.getItem('atomic_lab_gemini_model') || 'gemini-2.5-flash';
+  } catch (e) {}
+  const btnApiModal = document.getElementById('btn-api-modal');
+  const apiModal = document.getElementById('api-modal');
+  const apiInput = document.getElementById('api-key-input');
+  const modelSelect = document.getElementById('model-select');
+  const modelStatus = document.getElementById('model-status');
+
+  document.getElementById('btn-fetch-models').addEventListener('click', async () => {
+    const key = apiInput.value.trim();
+    if (!key) { modelStatus.textContent = 'Enter a Gemini API key first.'; return; }
+    modelStatus.textContent = 'Fetching models from Google AI API...';
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const models = (data.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'));
+      if (models.length === 0) throw new Error('No generateContent models found');
+      modelSelect.innerHTML = '';
+      models.forEach((m) => {
+        const id = m.name.replace('models/', '');
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = m.displayName ? `${m.displayName} (${id})` : id;
+        if (id === selectedModel) opt.selected = true;
+        modelSelect.appendChild(opt);
+      });
+      selectedModel = modelSelect.value;
+      modelStatus.textContent = `Loaded ${models.length} models!`;
+    } catch (err) {
+      modelStatus.textContent = 'Failed to list models: ' + err.message;
+    }
+  });
+  modelSelect.addEventListener('change', () => { selectedModel = modelSelect.value; });
+  function syncApiBtn() {
+    btnApiModal.textContent = geminiApiKey ? 'Gemini AI: ON' : 'Gemini AI: OFF';
+    btnApiModal.classList.toggle('active', Boolean(geminiApiKey));
+  }
+  syncApiBtn();
+  btnApiModal.addEventListener('click', () => { apiInput.value = geminiApiKey; apiModal.classList.add('visible'); apiModal.style.display = 'flex'; });
+  document.getElementById('btn-close-api').addEventListener('click', () => { apiModal.style.display = 'none'; });
+  document.getElementById('btn-save-api').addEventListener('click', () => {
+    geminiApiKey = apiInput.value.trim();
+    selectedModel = modelSelect.value || 'gemini-2.5-flash';
+    try {
+      localStorage.setItem('atomic_lab_gemini_key', geminiApiKey);
+      localStorage.setItem('atomic_lab_gemini_model', selectedModel);
+    } catch (e) {}
+    syncApiBtn();
+    apiModal.style.display = 'none';
+    document.getElementById('lab-log').textContent = geminiApiKey ? 'Gemini 2.5 Flash AI Chemistry Engine enabled!' : 'Using local 118-element chemistry engine.';
+  });
+  document.getElementById('btn-clear-api').addEventListener('click', () => {
+    geminiApiKey = ''; apiInput.value = '';
+    try { localStorage.removeItem('atomic_lab_gemini_key'); } catch (e) {}
+    syncApiBtn();
+    apiModal.style.display = 'none';
+  });
+
+  async function queryGeminiMix(activeEntries, totalMass) {
+    const desc = activeEntries.map(([s, n]) => `${n} ${EL_MAP[s].name} (${s})`).join(', ');
+    const prompt = `You are a safe educational chemistry simulator for all ages. The user placed these atoms in a glass flask: ${desc} (total mass ${totalMass} u). Return ONLY valid JSON with keys: "name" (string, e.g. "Water (H2O)" or "Iron-Carbon Alloy"), "state" (one of "liquid","gas","crystal","alloy","plasma"), "colorHex" (6-digit hex color like "#38bdf8"), and "explanation" (1-2 clear, educational sentences about what happens when these elements combine or why they stay unreactive).`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=` + encodeURIComponent(geminiApiKey);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    });
+    if (!res.ok) throw new Error('API status ' + res.status);
+    const data = await res.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    return JSON.parse(raw);
+  }
+
+  document.getElementById('btn-mix').addEventListener('click', async () => {
     initAudio();
     const activeEntries = Object.entries(counts).filter(([, v]) => v > 0);
     if (activeEntries.length === 0) {
@@ -486,6 +592,27 @@ window.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const totalMass = activeEntries.reduce((sum, [s, n]) => sum + EL_MAP[s].mass * n, 0).toFixed(2);
+    if (geminiApiKey) {
+      document.getElementById('lab-log').textContent = 'Analyzing reaction with Gemini 2.5 Flash...';
+      try {
+        const ai = await queryGeminiMix(activeEntries, totalMass);
+        const colInt = parseInt(String(ai.colorHex || '#38bdf8').replace('#', ''), 16) || 0x38bdf8;
+        const st = String(ai.state || 'liquid').toLowerCase();
+        liquidMat.uniforms.uColor.value.setHex(colInt);
+        liquidMat.uniforms.uAlpha.value = st === 'gas' || st === 'plasma' ? 0.15 : 0.78;
+        bubbleMat.color.setHex(colInt);
+        bubbleMat.opacity = st === 'gas' || st === 'plasma' ? 0.9 : (st === 'liquid' ? 0.35 : 0.05);
+        flaskLight.color.setHex(colInt);
+        Object.keys(counts).forEach((k) => { delete counts[k]; });
+        while (atomGroup.children.length) atomGroup.remove(atomGroup.children[0]);
+        document.getElementById('flask-formula').textContent = 'Result: ' + (ai.name || 'New Material');
+        document.getElementById('lab-log').innerHTML = `<strong>${ai.name || 'Reaction Result'}</strong> (${totalMass} u • ${selectedModel})<br>${ai.explanation || ''}`;
+        playSFX(660);
+        return;
+      } catch (err) {
+        document.getElementById('lab-log').textContent = 'Gemini API error (' + err.message + ') — falling back to local engine.';
+      }
+    }
     const exact = EXACT_RECIPES.find((r) => {
       const keys = new Set([...Object.keys(r.req), ...activeEntries.map(([s]) => s)]);
       return [...keys].every((k) => (counts[k] || 0) === (r.req[k] || 0));
@@ -497,6 +624,9 @@ window.addEventListener('DOMContentLoaded', () => {
       liquidMat.uniforms.uAlpha.value = exact.liq;
       bubbleMat.color.setHex(exact.col); bubbleMat.opacity = exact.bub;
       flaskLight.color.setHex(exact.col);
+      Object.keys(counts).forEach((k) => { delete counts[k]; });
+      while (atomGroup.children.length) atomGroup.remove(atomGroup.children[0]);
+      document.getElementById('flask-formula').textContent = 'Result: ' + exact.name;
       document.getElementById('mol-count').textContent = discovered.size;
       document.getElementById('lab-log').innerHTML = `<strong>${exact.name}</strong> (${totalMass} u)<br>${exact.desc}`;
       const chip = document.querySelector(`.mol-chip[data-mol="${exact.id}"]`);
