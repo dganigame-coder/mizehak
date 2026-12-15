@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic Mixing Lab (All 118 Elements) — 4K Photorealistic WebGL</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #04060b; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #e8f5ff; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; transition: opacity 0.3s ease; z-index: 10; }
+  #hud.hidden { opacity: 0; pointer-events: none; }
+  .panel { pointer-events: auto; background: rgba(8, 14, 26, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 14px; padding: 11px 15px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7); }
+
+  .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .title-block h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; color: #7dd3fc; }
+  .title-block p { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+  .controls-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  button { background: rgba(18, 34, 58, 0.88); color: #e2f2ff; border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 9px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+  button:hover { background: rgba(32, 58, 98, 0.95); border-color: #7dd3fc; }
+  button.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #041322; border-color: #bae6fd; }
+
+  .main-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .side-panel { width: 370px; max-width: calc(100vw - 28px); display: flex; flex-direction: column; gap: 9px; }
+
+  .atom-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .atom-btn { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; }
+  .atom-btn strong { font-size: 14px; }
+  .atom-btn small { font-size: 9px; opacity: 0.8; }
+
+  .flask-contents { font-family: 'Courier New', monospace; font-size: 13px; font-weight: 700; color: #38bdf8; background: rgba(10, 22, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 8px 10px; text-align: center; word-break: break-word; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; max-height: 92px; overflow-y: auto; }
+  .mol-chip { font-size: 10px; padding: 3px 7px; border-radius: 999px; background: rgba(16, 30, 54, 0.8); border: 1px solid rgba(56, 189, 248, 0.22); color: #8da9c4; }
+  .mol-chip.found { background: rgba(56, 189, 248, 0.26); border-color: #38bdf8; color: #fff; }
+
+  .feedback-box { font-size: 12px; line-height: 1.45; color: #d8f0ff; background: rgba(8, 20, 38, 0.86); border-left: 3px solid #38bdf8; padding: 8px 10px; border-radius: 6px; min-height: 52px; }
+
+  #ptable-modal { position: fixed; inset: 0; background: rgba(3, 7, 16, 0.84); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+  #ptable-modal.visible { display: flex; }
+  .ptable-card { background: rgba(10, 20, 38, 0.96); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 16px; padding: 16px; width: 100%; max-width: 900px; max-height: 86vh; display: flex; flex-direction: column; gap: 10px; }
+  .ptable-header { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .ptable-search { flex: 1; min-width: 180px; background: rgba(18, 34, 58, 0.9); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 7px 11px; color: #fff; font-size: 13px; }
+  .ptable-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; overflow-y: auto; padding-right: 4px; }
+  .el-tile { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 8px; background: rgba(20, 38, 66, 0.85); border: 1px solid rgba(56, 189, 248, 0.25); cursor: pointer; }
+  .el-tile:hover { border-color: #7dd3fc; background: rgba(34, 66, 114, 0.95); }
+  .el-num { font-size: 9px; color: #94a3b8; align-self: flex-start; }
+  .el-sym { font-size: 16px; font-weight: 800; color: #7dd3fc; }
+  .el-name { font-size: 9px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  #hud-restore { position: fixed; top: 12px; right: 12px; z-index: 25; display: none; }
+  #hud-restore.visible { display: block; }
+
+  @media (max-width: 720px) {
+    .side-panel { width: 100%; }
+    .main-grid { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl-canvas"></canvas>
+<button id="hud-restore">Show HUD (H)</button>
+
+<div id="hud">
+  <div class="top-bar panel">
+    <div class="title-block">
+      <h1>ATOMIC MIXING LAB — 4K PHOTOREALISTIC</h1>
+      <p>Borosilicate Erlenmeyer Lab • All 118 Elements • Schlick Fresnel Glass &amp; GLSL Flame</p>
+    </div>
+    <div class="controls-row">
+      <button id="btn-ptable" class="active">Periodic Table (118)</button>
+      <button id="btn-burner">Burner: ON</button>
+      <button id="btn-4k">4K UHD: OFF</button>
+      <button id="btn-audio">Audio: OFF</button>
+      <button id="btn-hide-hud">Hide HUD (H)</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="panel side-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong style="font-size:13px;color:#7dd3fc;">Quick Elements (12 of 118)</strong>
+        <div style="display:flex;gap:5px;">
+          <button id="btn-all-118" class="active" style="padding:4px 9px;font-size:11px;">All 118</button>
+          <button id="btn-clear" style="padding:4px 9px;font-size:11px;">Empty</button>
+        </div>
+      </div>
+
+      <div class="atom-grid">
+        <button class="atom-btn" data-el="H"><strong>+ H</strong><small>Hydrogen</small></button>
+        <button class="atom-btn" data-el="O"><strong>+ O</strong><small>Oxygen</small></button>
+        <button class="atom-btn" data-el="C"><strong>+ C</strong><small>Carbon</small></button>
+        <button class="atom-btn" data-el="N"><strong>+ N</strong><small>Nitrogen</small></button>
+        <button class="atom-btn" data-el="Na"><strong>+ Na</strong><small>Sodium</small></button>
+        <button class="atom-btn" data-el="Cl"><strong>+ Cl</strong><small>Chlorine</small></button>
+        <button class="atom-btn" data-el="Fe"><strong>+ Fe</strong><small>Iron</small></button>
+        <button class="atom-btn" data-el="Cu"><strong>+ Cu</strong><small>Copper</small></button>
+        <button class="atom-btn" data-el="Sn"><strong>+ Sn</strong><small>Tin</small></button>
+        <button class="atom-btn" data-el="S"><strong>+ S</strong><small>Sulfur</small></button>
+        <button class="atom-btn" data-el="Si"><strong>+ Si</strong><small>Silicon</small></button>
+        <button class="atom-btn" data-el="Au"><strong>+ Au</strong><small>Gold</small></button>
+      </div>
+
+      <div class="flask-contents" id="flask-formula">Flask: Empty</div>
+      <button id="btn-mix" class="active" style="padding:10px 14px;font-size:13px;">Combine &amp; React!</button>
+    </div>
+
+    <div class="panel side-panel">
+      <strong style="font-size:13px;color:#7dd3fc;">Discovered Compounds (<span id="mol-count">0</span>)</strong>
+      <div class="chip-row" id="mol-chips">
+        <span class="mol-chip" data-mol="H2O">Water (2H+O)</span>
+        <span class="mol-chip" data-mol="CO2">CO₂ (C+2O)</span>
+        <span class="mol-chip" data-mol="NaCl">Salt (Na+Cl)</span>
+        <span class="mol-chip" data-mol="SiO2">Quartz (Si+2O)</span>
+        <span class="mol-chip" data-mol="Fe2O3">Rust (2Fe+3O)</span>
+        <span class="mol-chip" data-mol="FeS2">Pyrite (Fe+2S)</span>
+        <span class="mol-chip" data-mol="Bronze">Bronze (Cu+Sn)</span>
+        <span class="mol-chip" data-mol="Brass">Brass (Cu+Zn)</span>
+        <span class="mol-chip" data-mol="Steel">Steel (Fe+C)</span>
+        <span class="mol-chip" data-mol="C6H12O6">Glucose</span>
+      </div>
+      <div class="feedback-box" id="lab-log">
+        Add any atoms from Quick Elements or open <strong>Periodic Table (118)</strong> to mix any element in the universe!
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="ptable-modal">
+  <div class="ptable-card">
+    <div class="ptable-header">
+      <strong style="font-size:15px;color:#7dd3fc;">Periodic Table — Click Any Element to Add</strong>
+      <input id="ptable-search" class="ptable-search" type="text" placeholder="Search by symbol, name, or number (e.g. Ne, Gold, 79)...">
+      <button id="btn-close-ptable">Close</button>
+    </div>
+    <div class="ptable-grid" id="ptable-grid"></div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const RAW_ELEMENTS = [
+    [1,'H','Hydrogen',1.008,'nm'],[2,'He','Helium',4.003,'ng'],
+    [3,'Li','Lithium',6.94,'am'],[4,'Be','Beryllium',9.012,'ae'],[5,'B','Boron',10.81,'mt'],[6,'C','Carbon',12.01,'nm'],[7,'N','Nitrogen',14.01,'nm'],[8,'O','Oxygen',16.00,'nm'],[9,'F','Fluorine',19.00,'hal'],[10,'Ne','Neon',20.18,'ng'],
+    [11,'Na','Sodium',22.99,'am'],[12,'Mg','Magnesium',24.31,'ae'],[13,'Al','Aluminum',26.98,'tm'],[14,'Si','Silicon',28.09,'mt'],[15,'P','Phosphorus',30.97,'nm'],[16,'S','Sulfur',32.06,'nm'],[17,'Cl','Chlorine',35.45,'hal'],[18,'Ar','Argon',39.95,'ng'],
+    [19,'K','Potassium',39.10,'am'],[20,'Ca','Calcium',40.08,'ae'],[21,'Sc','Scandium',44.96,'tm'],[22,'Ti','Titanium',47.87,'tm'],[23,'V','Vanadium',50.94,'tm'],[24,'Cr','Chromium',52.00,'tm'],[25,'Mn','Manganese',54.94,'tm'],[26,'Fe','Iron',55.85,'tm'],[27,'Co','Cobalt',58.93,'tm'],[28,'Ni','Nickel',58.69,'tm'],[29,'Cu','Copper',63.55,'tm'],[30,'Zn','Zinc',65.38,'tm'],[31,'Ga','Gallium',69.72,'tm'],[32,'Ge','Germanium',72.63,'mt'],[33,'As','Arsenic',74.92,'mt'],[34,'Se','Selenium',78.97,'nm'],[35,'Br','Bromine',79.90,'hal'],[36,'Kr','Krypton',83.80,'ng'],
+    [37,'Rb','Rubidium',85.47,'am'],[38,'Sr','Strontium',87.62,'ae'],[39,'Y','Yttrium',88.91,'tm'],[40,'Zr','Zirconium',91.22,'tm'],[41,'Nb','Niobium',92.91,'tm'],[42,'Mo','Molybdenum',95.95,'tm'],[43,'Tc','Technetium',98.0,'tm'],[44,'Ru','Ruthenium',101.1,'tm'],[45,'Rh','Rhodium',102.9,'tm'],[46,'Pd','Palladium',106.4,'tm'],[47,'Ag','Silver',107.9,'tm'],[48,'Cd','Cadmium',112.4,'tm'],[49,'In','Indium',114.8,'tm'],[50,'Sn','Tin',118.7,'tm'],[51,'Sb','Antimony',121.8,'mt'],[52,'Te','Tellurium',127.6,'mt'],[53,'I','Iodine',126.9,'hal'],[54,'Xe','Xenon',131.3,'ng'],
+    [55,'Cs','Cesium',132.9,'am'],[56,'Ba','Barium',137.3,'ae'],[57,'La','Lanthanum',138.9,'tm'],[58,'Ce','Cerium',140.1,'tm'],[59,'Pr','Praseodymium',140.9,'tm'],[60,'Nd','Neodymium',144.2,'tm'],[61,'Pm','Promethium',145.0,'tm'],[62,'Sm','Samarium',150.4,'tm'],[63,'Eu','Europium',152.0,'tm'],[64,'Gd','Gadolinium',157.3,'tm'],[65,'Tb','Terbium',158.9,'tm'],[66,'Dy','Dysprosium',162.5,'tm'],[67,'Ho','Holmium',164.9,'tm'],[68,'Er','Erbium',167.3,'tm'],[69,'Tm','Thulium',168.9,'tm'],[70,'Yb','Ytterbium',173.0,'tm'],[71,'Lu','Lutetium',175.0,'tm'],[72,'Hf','Hafnium',178.5,'tm'],[73,'Ta','Tantalum',180.9,'tm'],[74,'W','Tungsten',183.8,'tm'],[75,'Re','Rhenium',186.2,'tm'],[76,'Os','Osmium',190.2,'tm'],[77,'Ir','Iridium',192.2,'tm'],[78,'Pt','Platinum',195.1,'tm'],[79,'Au','Gold',197.0,'tm'],[80,'Hg','Mercury',200.6,'tm'],[81,'Tl','Thallium',204.4,'tm'],[82,'Pb','Lead',207.2,'tm'],[83,'Bi','Bismuth',209.0,'tm'],[84,'Po','Polonium',209.0,'mt'],[85,'At','Astatine',210.0,'hal'],[86,'Rn','Radon',222.0,'ng'],
+    [87,'Fr','Francium',223.0,'am'],[88,'Ra','Radium',226.0,'ae'],[89,'Ac','Actinium',227.0,'tm'],[90,'Th','Thorium',232.0,'tm'],[91,'Pa','Protactinium',231.0,'tm'],[92,'U','Uranium',238.0,'tm'],[93,'Np','Neptunium',237.0,'tm'],[94,'Pu','Plutonium',244.0,'tm'],[95,'Am','Americium',243.0,'tm'],[96,'Cm','Curium',247.0,'tm'],[97,'Bk','Berkelium',247.0,'tm'],[98,'Cf','Californium',251.0,'tm'],[99,'Es','Einsteinium',252.0,'tm'],[100,'Fm','Fermium',257.0,'tm'],[101,'Md','Mendelevium',258.0,'tm'],[102,'No','Nobelium',259.0,'tm'],[103,'Lr','Lawrencium',266.0,'tm'],[104,'Rf','Rutherfordium',267.0,'tm'],[105,'Db','Dubnium',268.0,'tm'],[106,'Sg','Seaborgium',269.0,'tm'],[107,'Bh','Bohrium',270.0,'tm'],[108,'Hs','Hassium',277.0,'tm'],[109,'Mt','Meitnerium',278.0,'tm'],[110,'Ds','Darmstadtium',281.0,'tm'],[111,'Rg','Roentgenium',282.0,'tm'],[112,'Cn','Copernicium',285.0,'tm'],[113,'Nh','Nihonium',286.0,'tm'],[114,'Fl','Flerovium',289.0,'tm'],[115,'Mc','Moscovium',290.0,'tm'],[116,'Lv','Livermorium',293.0,'tm'],[117,'Ts','Tennessine',294.0,'hal'],[118,'Og','Oganesson',294.0,'ng']
+  ];
+  const EL_MAP = {};
+  const CAT_COLORS = { nm: 0x38bdf8, ng: 0xc084fc, am: 0xf43f5e, ae: 0xfb923c, tm: 0xfacc15, mt: 0x2dd4bf, hal: 0x4ade80 };
+  RAW_ELEMENTS.forEach(([num, sym, name, mass, cat]) => {
+    EL_MAP[sym] = { num, sym, name, mass, cat, color: CAT_COLORS[cat] || 0xe2e8f0 };
+  });
+
+  const canvas = document.getElementById('gl-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04060b);
+  scene.fog = new THREE.FogExp2(0x04060b, 0.025);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 150);
+  let camTheta = 0.55, camPhi = 1.12, camDist = 11.2;
+  let targetTheta = 0.55, targetPhi = 1.12, targetDist = 11.2;
+
+  let is4K = false;
+  function updateRendererSize() {
+    if (is4K) { renderer.setPixelRatio(1); renderer.setSize(3840, 2160, false); }
+    else { renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setSize(window.innerWidth, window.innerHeight, false); }
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  updateRendererSize();
+  window.addEventListener('resize', updateRendererSize);
+
+  let dragging = false, prevX = 0, prevY = 0;
+  canvas.addEventListener('pointerdown', (e) => { dragging = true; prevX = e.clientX; prevY = e.clientY; initAudio(); });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    targetTheta -= (e.clientX - prevX) * 0.006;
+    targetPhi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, targetPhi - (e.clientY - prevY) * 0.006));
+    prevX = e.clientX; prevY = e.clientY;
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    targetDist = Math.max(5.5, Math.min(22, targetDist + e.deltaY * 0.015));
+  }, { passive: false });
+
+  // Studio HDR-style Environment Map for Photorealistic Glass & Metal Reflections
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x09101f);
+  const softbox1 = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ color: 0xfff8eb }));
+  softbox1.position.set(0, 12, -2); softbox1.rotation.x = Math.PI / 2;
+  const softbox2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  softbox2.position.set(-10, 5, 4); softbox2.lookAt(0, 0, 0);
+  const softbox3 = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+  softbox3.position.set(10, 5, -4); softbox3.lookAt(0, 0, 0);
+  envScene.add(softbox1, softbox2, softbox3);
+  scene.environment = pmrem.fromScene(envScene, 0.035).texture;
+  pmrem.dispose();
+
+  // Web Audio
+  let audioCtx = null, audioEnabled = false;
+  function initAudio() { if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); } }
+  function playSFX(freq) {
+    if (!audioEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + 0.28);
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.28);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.28);
+  }
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0x1f2e47, 0.7));
+  const keySpot = new THREE.SpotLight(0xfff5e4, 2.4, 40, Math.PI / 3.2, 0.45, 1.2);
+  keySpot.position.set(6, 13, 7);
+  keySpot.castShadow = true;
+  keySpot.shadow.mapSize.set(2048, 2048);
+  scene.add(keySpot);
+
+  const rimCyan = new THREE.PointLight(0x38bdf8, 1.8, 20);
+  rimCyan.position.set(-5, 3, -3);
+  scene.add(rimCyan);
+
+  const flaskLight = new THREE.PointLight(0x38bdf8, 2.4, 16);
+  flaskLight.position.set(0, 0.8, 0);
+  scene.add(flaskLight);
+
+  // Procedural Dark-Granite Lab Workbench Texture
+  const benchCanvas = document.createElement('canvas');
+  benchCanvas.width = 512; benchCanvas.height = 512;
+  const bctx = benchCanvas.getContext('2d');
+  bctx.fillStyle = '#0c111a';
+  bctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 6000; i++) {
+    const shade = 12 + Math.floor(Math.random() * 28);
+    bctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 10})`;
+    bctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  const benchTex = new THREE.CanvasTexture(benchCanvas);
+  benchTex.wrapS = benchTex.wrapT = THREE.RepeatWrapping;
+  benchTex.repeat.set(6, 6);
+
+  const workbench = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardMaterial({ map: benchTex, roughness: 0.35, metalness: 0.25 })
+  );
+  workbench.rotation.x = -Math.PI / 2;
+  workbench.position.y = -3.1;
+  workbench.receiveShadow = true;
+  scene.add(workbench);
+
+  // Brass Tripod Ring & Bunsen Burner Base
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.94, roughness: 0.18 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.96, roughness: 0.14 });
+  const burnerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 0.35, 32), brassMat);
+  burnerBase.position.y = -2.92; burnerBase.castShadow = true;
+  const burnerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.9, 20), steelMat);
+  burnerTube.position.y = -2.4;
+  const tripodRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.08, 16, 48), steelMat);
+  tripodRing.rotation.x = Math.PI / 2; tripodRing.position.y = -1.65;
+  scene.add(burnerBase, burnerTube, tripodRing);
+
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 12), steelMat);
+    leg.position.set(Math.cos(a) * 2.05, -2.35, Math.sin(a) * 2.05);
+    leg.castShadow = true;
+    scene.add(leg);
+  }
+
+  // Animated GLSL Bunsen Flame
+  const flameMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uOn: { value: 1.0 } },
+    vertexShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        p.x += sin(uTime * 12.0 + p.y * 6.0) * 0.04 * uv.y;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOn;
+      varying vec2 vUv;
+      void main() {
+        float fade = smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+        vec3 col = mix(vec3(0.1, 0.55, 1.0), vec3(1.0, 0.72, 0.2), vUv.y * 0.65);
+        gl_FragColor = vec4(col, fade * uOn * 0.85);
+      }
+    `
+  });
+  const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.75, 20, 8, true), flameMat);
+  flameMesh.position.y = -1.62;
+  scene.add(flameMesh);
+
+  // Contoured Borosilicate Erlenmeyer Flask via LatheGeometry + Custom GLSL Schlick Fresnel Glass
+  const pts = [
+    new THREE.Vector2(0.01, -1.6),
+    new THREE.Vector2(1.95, -1.6),
+    new THREE.Vector2(2.25, -1.45),
+    new THREE.Vector2(2.25, -1.1),
+    new THREE.Vector2(0.82, 1.45),
+    new THREE.Vector2(0.82, 2.55),
+    new THREE.Vector2(0.98, 2.7)
+  ];
+  const flaskGeo = new THREE.LatheGeometry(pts, 64);
+  const flaskGlassMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uTint: { value: new THREE.Color(0xbae6fd) } },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTint;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.6);
+        vec3 spec = vec3(1.0) * pow(max(0.0, dot(reflect(-vView, vNormal), normalize(vec3(0.4, 0.8, 0.4)))), 28.0);
+        vec3 col = uTint * (0.25 + fres * 1.1) + spec * 0.9;
+        gl_FragColor = vec4(col, clamp(0.08 + fres * 0.72 + spec.r * 0.5, 0.0, 0.92));
+      }
+    `
+  });
+  const flaskMesh = new THREE.Mesh(flaskGeo, flaskGlassMat);
+  flaskMesh.castShadow = true;
+  scene.add(flaskMesh);
+
+  // GLSL Rippled Liquid Shader inside Conical Flask
+  const liquidMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x38bdf8) }, uAlpha: { value: 0.0 } },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        if (p.y > 0.35) p.y += sin(p.x * 4.5 + uTime * 3.0) * cos(p.z * 4.5 - uTime * 2.5) * 0.04;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uAlpha;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.0);
+        vec3 col = uColor * (0.75 + fres * 0.65);
+        gl_FragColor = vec4(col, uAlpha * (0.65 + fres * 0.35));
+      }
+    `
+  });
+  const liquidMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 2.18, 1.35, 48, 8), liquidMat);
+  liquidMesh.position.y = -0.88;
+  scene.add(liquidMesh);
+
+  // Bubbles
+  const bubbleGeo = new THREE.BufferGeometry();
+  const bubblePos = new Float32Array(140 * 3);
+  for (let i = 0; i < 140; i++) {
+    bubblePos[i * 3] = (Math.random() - 0.5) * 2.0;
+    bubblePos[i * 3 + 1] = Math.random() * 3.6 - 1.4;
+    bubblePos[i * 3 + 2] = (Math.random() - 0.5) * 2.0;
+  }
+  bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePos, 3));
+  const bubbleMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.1, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending });
+  const bubbles = new THREE.Points(bubbleGeo, bubbleMat);
+  scene.add(bubbles);
+
+  const atomGroup = new THREE.Group();
+  scene.add(atomGroup);
+
+  const counts = {};
+  const discovered = new Set();
+
+  function renderAtomsInFlask() {
+    while (atomGroup.children.length) atomGroup.remove(atomGroup.children[0]);
+    const list = [];
+    Object.entries(counts).forEach(([sym, n]) => { for (let i = 0; i < n; i++) list.push(sym); });
+    list.slice(0, 36).forEach((sym, idx) => {
+      const info = EL_MAP[sym];
+      const r = Math.min(0.42, 0.2 + (info.num / 118) * 0.22);
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(r, 28, 24),
+        new THREE.MeshPhysicalMaterial({ color: info.color, roughness: 0.12, metalness: info.cat === 'tm' ? 0.88 : 0.18, clearcoat: 1.0 })
+      );
+      const a = idx * 1.35;
+      const rad = list.length === 1 ? 0 : 0.55 + (idx % 3) * 0.32;
+      m.position.set(Math.cos(a) * rad, -0.55 + (idx % 4) * 0.34, Math.sin(a) * rad);
+      atomGroup.add(m);
+    });
+    const parts = Object.entries(counts).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${k}`);
+    document.getElementById('flask-formula').textContent = parts.length ? 'Flask: ' + parts.join(' + ') : 'Flask: Empty';
+  }
+
+  function addAtom(sym) {
+    initAudio();
+    counts[sym] = (counts[sym] || 0) + 1;
+    liquidMat.uniforms.uAlpha.value = 0; bubbleMat.opacity = 0;
+    renderAtomsInFlask();
+    playSFX(380 + (EL_MAP[sym].num * 3));
+  }
+
+  document.querySelectorAll('.atom-btn').forEach((btn) => { btn.addEventListener('click', () => addAtom(btn.dataset.el)); });
+  function clearFlask() {
+    Object.keys(counts).forEach((k) => { delete counts[k]; });
+    liquidMat.uniforms.uAlpha.value = 0; bubbleMat.opacity = 0;
+    renderAtomsInFlask();
+  }
+  document.getElementById('btn-clear').addEventListener('click', clearFlask);
+
+  // Periodic Table Modal
+  const pModal = document.getElementById('ptable-modal');
+  const pGrid = document.getElementById('ptable-grid');
+  const pSearch = document.getElementById('ptable-search');
+  function renderPTable(filter = '') {
+    pGrid.innerHTML = '';
+    const q = filter.trim().toLowerCase();
+    RAW_ELEMENTS.filter(([num, sym, name]) =>
+      !q || sym.toLowerCase().includes(q) || name.toLowerCase().includes(q) || String(num) === q
+    ).forEach(([num, sym, name]) => {
+      const tile = document.createElement('div');
+      tile.className = 'el-tile';
+      tile.innerHTML = `<span class="el-num">${num}</span><span class="el-sym">${sym}</span><span class="el-name">${name}</span>`;
+      tile.addEventListener('click', () => { addAtom(sym); pModal.classList.remove('visible'); });
+      pGrid.appendChild(tile);
+    });
+  }
+  renderPTable();
+  pSearch.addEventListener('input', () => renderPTable(pSearch.value));
+  document.getElementById('btn-ptable').addEventListener('click', () => { pModal.classList.add('visible'); pSearch.focus(); });
+  document.getElementById('btn-all-118').addEventListener('click', () => { pModal.classList.add('visible'); pSearch.focus(); });
+  document.getElementById('btn-close-ptable').addEventListener('click', () => pModal.classList.remove('visible'));
+
+  const EXACT_RECIPES = [
+    { id: 'H2O', req: { H: 2, O: 1 }, name: 'Water (H₂O)', col: 0x38bdf8, liq: 0.78, bub: 0.25, desc: '2 Hydrogen + 1 Oxygen bonded into Liquid Water (H₂O)!' },
+    { id: 'CO2', req: { C: 1, O: 2 }, name: 'Carbon Dioxide (CO₂)', col: 0xe2e8f0, liq: 0.25, bub: 0.9, desc: '1 Carbon + 2 Oxygen formed fizzy Carbon Dioxide (CO₂) gas!' },
+    { id: 'NaCl', req: { Na: 1, Cl: 1 }, name: 'Table Salt (NaCl)', col: 0xf8fafc, liq: 0.2, bub: 0.1, desc: 'Sodium + Chlorine snapped into cubic Table Salt (NaCl) crystals!' },
+    { id: 'SiO2', req: { Si: 1, O: 2 }, name: 'Quartz / Silica (SiO₂)', col: 0xf1f5f9, liq: 0.45, bub: 0.05, desc: '1 Silicon + 2 Oxygen formed crystalline Quartz (SiO₂)!' },
+    { id: 'Fe2O3', req: { Fe: 2, O: 3 }, name: 'Iron Oxide / Rust (Fe₂O₃)', col: 0xb45309, liq: 0.55, bub: 0.05, desc: '2 Iron + 3 Oxygen oxidized into reddish-brown Hematite / Rust (Fe₂O₃)!' },
+    { id: 'FeS2', req: { Fe: 1, S: 2 }, name: 'Pyrite / Fool’s Gold (FeS₂)', col: 0xfacc15, liq: 0.45, bub: 0.05, desc: '1 Iron + 2 Sulfur crystallized into shimmering golden Pyrite (FeS₂)!' },
+    { id: 'Bronze', req: { Cu: 1, Sn: 1 }, name: 'Bronze Alloy (Cu + Sn)', col: 0xd97706, liq: 0.85, bub: 0.0, desc: 'Copper + Tin melted together into durable Bronze!' },
+    { id: 'Brass', req: { Cu: 1, Zn: 1 }, name: 'Brass Alloy (Cu + Zn)', col: 0xfde047, liq: 0.85, bub: 0.0, desc: 'Copper + Zinc blended into bright golden Brass!' },
+    { id: 'Steel', req: { Fe: 1, C: 1 }, name: 'Carbon Steel (Fe + C)', col: 0x94a3b8, liq: 0.85, bub: 0.0, desc: 'Iron infused with Carbon forged high-strength Steel!' },
+    { id: 'C6H12O6', req: { C: 6, H: 12, O: 6 }, name: 'Glucose Sugar (C₆H₁₂O₆)', col: 0xfef3c7, liq: 0.65, bub: 0.15, desc: '6 Carbon + 12 Hydrogen + 6 Oxygen formed sweet Glucose!' }
+  ];
+
+  document.getElementById('btn-mix').addEventListener('click', () => {
+    initAudio();
+    const activeEntries = Object.entries(counts).filter(([, v]) => v > 0);
+    if (activeEntries.length === 0) {
+      document.getElementById('lab-log').textContent = 'The flask is empty! Add atoms first.';
+      return;
+    }
+    const totalMass = activeEntries.reduce((sum, [s, n]) => sum + EL_MAP[s].mass * n, 0).toFixed(2);
+    const exact = EXACT_RECIPES.find((r) => {
+      const keys = new Set([...Object.keys(r.req), ...activeEntries.map(([s]) => s)]);
+      return [...keys].every((k) => (counts[k] || 0) === (r.req[k] || 0));
+    });
+
+    if (exact) {
+      discovered.add(exact.id);
+      liquidMat.uniforms.uColor.value.setHex(exact.col);
+      liquidMat.uniforms.uAlpha.value = exact.liq;
+      bubbleMat.color.setHex(exact.col); bubbleMat.opacity = exact.bub;
+      flaskLight.color.setHex(exact.col);
+      document.getElementById('mol-count').textContent = discovered.size;
+      document.getElementById('lab-log').innerHTML = `<strong>${exact.name}</strong> (${totalMass} u)<br>${exact.desc}`;
+      const chip = document.querySelector(`.mol-chip[data-mol="${exact.id}"]`);
+      if (chip) chip.classList.add('found');
+      playSFX(660);
+      return;
+    }
+
+    const syms = activeEntries.map(([s]) => s);
+    const cats = syms.map((s) => EL_MAP[s].cat);
+    const formula = activeEntries.map(([s, n]) => n > 1 ? `${s}${n}` : s).join('');
+
+    if (syms.length === 1 && cats[0] === 'ng') {
+      const col = EL_MAP[syms[0]].color;
+      liquidMat.uniforms.uAlpha.value = 0; bubbleMat.color.setHex(col); bubbleMat.opacity = 0.9; flaskLight.color.setHex(col);
+      document.getElementById('lab-log').innerHTML = `<strong>${EL_MAP[syms[0]].name} Plasma Glow!</strong> (${totalMass} u)<br>Noble gases have full outer electron shells and glow vividly when energized!`;
+    } else if (cats.every((c) => c === 'tm' || c === 'am' || c === 'ae') && syms.length >= 2) {
+      liquidMat.uniforms.uColor.value.setHex(0xd4a34a); liquidMat.uniforms.uAlpha.value = 0.82;
+      bubbleMat.opacity = 0; flaskLight.color.setHex(0xfde047);
+      document.getElementById('lab-log').innerHTML = `<strong>Custom Metallic Alloy (${formula})</strong> (${totalMass} u)<br>Blending ${syms.map(s => EL_MAP[s].name).join(' + ')} creates a metallic crystal lattice!`;
+    } else if (syms.includes('O') && syms.length === 2) {
+      const other = syms.find((s) => s !== 'O');
+      const col = EL_MAP[other].color;
+      liquidMat.uniforms.uColor.value.setHex(col); liquidMat.uniforms.uAlpha.value = 0.55;
+      bubbleMat.opacity = 0.2; flaskLight.color.setHex(col);
+      document.getElementById('lab-log').innerHTML = `<strong>${EL_MAP[other].name} Oxide (${formula})</strong> (${totalMass} u)<br>Oxygen readily bonds with ${EL_MAP[other].name} to form an oxide compound!`;
+    } else {
+      const col = EL_MAP[syms[0]].color;
+      liquidMat.uniforms.uColor.value.setHex(col); liquidMat.uniforms.uAlpha.value = 0.4; bubbleMat.color.setHex(col); bubbleMat.opacity = 0.5;
+      document.getElementById('lab-log').innerHTML = `<strong>Custom Mixture: ${formula}</strong> (${totalMass} u)<br>Contains ${activeEntries.map(([s, n]) => `${n} ${EL_MAP[s].name}`).join(', ')}.`;
+    }
+    playSFX(520);
+  });
+
+  let burnerOn = true;
+  const btnBurner = document.getElementById('btn-burner');
+  btnBurner.addEventListener('click', () => {
+    burnerOn = !burnerOn;
+    flameMat.uniforms.uOn.value = burnerOn ? 1.0 : 0.0;
+    btnBurner.textContent = burnerOn ? 'Burner: ON' : 'Burner: OFF';
+    btnBurner.classList.toggle('active', burnerOn);
+  });
+  btnBurner.classList.add('active');
+
+  const btn4k = document.getElementById('btn-4k');
+  btn4k.addEventListener('click', () => {
+    is4K = !is4K; btn4k.textContent = is4K ? '4K UHD: ON' : '4K UHD: OFF';
+    btn4k.classList.toggle('active', is4K); updateRendererSize();
+  });
+  const btnAudio = document.getElementById('btn-audio');
+  btnAudio.addEventListener('click', () => {
+    initAudio(); audioEnabled = !audioEnabled;
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    btnAudio.textContent = audioEnabled ? 'Audio: ON' : 'Audio: OFF';
+    btnAudio.classList.toggle('active', audioEnabled);
+  });
+
+  const hud = document.getElementById('hud'), hudRestore = document.getElementById('hud-restore');
+  function toggleHud(hide) { hud.classList.toggle('hidden', hide); hudRestore.classList.toggle('visible', hide); }
+  document.getElementById('btn-hide-hud').addEventListener('click', () => toggleHud(true));
+  hudRestore.addEventListener('click', () => toggleHud(false));
+  window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'h') toggleHud(!hud.classList.contains('hidden')); });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    camTheta += (targetTheta - camTheta) * 0.08;
+    camPhi += (targetPhi - camPhi) * 0.08;
+    camDist += (targetDist - camDist) * 0.08;
+    camera.position.set(
+      camDist * Math.sin(camPhi) * Math.cos(camTheta),
+      camDist * Math.cos(camPhi),
+      camDist * Math.sin(camPhi) * Math.sin(camTheta)
+    );
+    camera.lookAt(0, -0.3, 0);
+
+    flameMat.uniforms.uTime.value = t;
+    liquidMat.uniforms.uTime.value = t;
+    atomGroup.rotation.y = t * 0.5;
+    if (bubbleMat.opacity > 0.05) {
+      const pos = bubbleGeo.attributes.position;
+      for (let i = 0; i < 140; i++) {
+        let y = pos.getY(i) + 0.03;
+        if (y > 2.2) y = -1.5;
+        pos.setY(i, y);
+      }
+      pos.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+});
+</script>
+</body>
+</html>
