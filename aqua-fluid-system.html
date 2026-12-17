@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AQUA-AI | Fluid Dynamics Engine</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; color: #0af; font-family: monospace; }
+        canvas { display: block; }
+        #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">AQUA-AI ENGINE | STATUS: ACTIVE</div>
+    <canvas id="aquaCanvas"></canvas>
+    <script src="js/aqua-engine.js"></script>
+    <script>
+        const canvas = document.getElementById('aquaCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Initialize AquaEngine integration
+        const engine = new AquaEngine(canvas);
+        engine.init();
+        
+        function animate() {
+            engine.update();
+            engine.render(ctx);
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
