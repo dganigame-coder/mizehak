@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ASTRALIS — Zodiac Celestial Orrery & Astro-Alignment</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Luxury Serif & Clean Sans Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --gold: #e5c478;
+      --gold-dim: rgba(229, 196, 120, 0.35);
+      --gold-glow: rgba(229, 196, 120, 0.65);
+      --obsidian: rgba(8, 10, 18, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03040a;
+      color: #f4efe6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .font-cinzel {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Luxury obsidian frosted glass */
+    .glass-panel {
+      background: var(--obsidian);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(229, 196, 120, 0.24);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+    }
+
+    .glass-btn {
+      background: rgba(14, 17, 29, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(229, 196, 120, 0.25);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-btn:hover {
+      border-color: rgba(229, 196, 120, 0.7);
+      background: rgba(28, 30, 48, 0.82);
+      box-shadow: 0 0 18px rgba(229, 196, 120, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn.active {
+      background: linear-gradient(135deg, rgba(229, 196, 120, 0.26), rgba(164, 126, 56, 0.18));
+      border-color: var(--gold);
+      color: #fff6dc;
+      box-shadow: 0 0 22px rgba(229, 196, 120, 0.3);
+    }
+
+    /* Custom sleek range slider for Game Mode ring control */
+    input[type="range"].celestial-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(229, 196, 120, 0.18), rgba(229, 196, 120, 0.55), rgba(229, 196, 120, 0.18));
+      outline: none;
+    }
+
+    input[type="range"].celestial-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5d6, #d4a84f 70%, #8c6620);
+      border: 2px solid #fff8e4;
+      box-shadow: 0 0 14px rgba(229, 196, 120, 0.75);
+      cursor: pointer;
+    }
+
+    input[type="range"].celestial-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5d6, #d4a84f 70%, #8c6620);
+      border: 2px solid #fff8e4;
+      box-shadow: 0 0 14px rgba(229, 196, 120, 0.75);
+      cursor: pointer;
+    }
+
+    /* Subtle scrollbar hiding for mobile glyph strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-float-in {
+      animation: floatIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 16px rgba(229, 196, 120, 0.25); }
+      50% { box-shadow: 0 0 32px rgba(229, 196, 120, 0.65); }
+    }
+    .pulse-gold {
+      animation: pulseGold 2.4s ease-in-out infinite;
+    }
+
+    /* Initial loading curtain */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #0e1226 0%, #03040a 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="w-16 h-16 rounded-full border border-[#e5c478]/30 border-t-[#e5c478] animate-spin mb-5"></div>
+    <h1 class="font-cinzel text-2xl sm:text-3xl tracking-[0.28em] text-[#e5c478]">ASTRALIS</h1>
+    <p class="text-xs tracking-[0.2em] uppercase text-[#e5c478]/60 mt-2">Igniting the Celestial Orrery…</p>
+  </div>
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tooltip" class="fixed pointer-events-none z-20 hidden px-3 py-1.5 rounded-full glass-panel text-xs tracking-wider text-[#f7e7be] font-cinzel flex items-center gap-2">
+    <span id="tooltip-glyph" class="text-sm text-[#e5c478]"></span>
+    <span id="tooltip-name"></span>
+  </div>
+
+  <!-- HUD Overlay Layer -->
+  <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- Top Header Bar -->
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <!-- Brand Mark -->
+      <div class="pointer-events-auto glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full border border-[#e5c478]/50 flex items-center justify-center text-[#e5c478] text-base bg-[#e5c478]/10">
+          ✦
+        </div>
+        <div>
+          <h1 class="font-cinzel text-sm sm:text-base font-semibold tracking-[0.22em] text-[#f6e4b6] leading-tight">ASTRALIS</h1>
+          <p class="text-[10px] tracking-[0.18em] uppercase text-[#e5c478]/65">Zodiac Celestial Orrery</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Utility Controls -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+        <!-- Explore / Align Game Toggle -->
+        <div class="glass-panel rounded-full p-1 flex items-center gap-1">
+          <button id="btn-mode-explore" class="glass-btn active rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-medium tracking-wider uppercase">
+            Explore
+          </button>
+          <button id="btn-mode-game" class="glass-btn rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-medium tracking-wider uppercase">
+            Align Game
+          </button>
+        </div>
+
+        <!-- Utility Icon Buttons -->
+        <button id="btn-orbit" title="Toggle Auto-Orbit" class="glass-btn active rounded-full w-9 h-9 flex items-center justify-center text-sm text-[#e5c478]">
+          ↻
+        </button>
+        <button id="btn-sound" title="Toggle Harmonic Audio" class="glass-btn active rounded-full w-9 h-9 flex items-center justify-center text-sm text-[#e5c478]">
+          ♪
+        </button>
+        <button id="btn-reset" title="Reset Camera View" class="glass-btn rounded-full w-9 h-9 flex items-center justify-center text-sm text-[#e5c478]">
+          ◎
+        </button>
+      </div>
+    </div>
+
+    <!-- Middle Area: Constellation Info Card (Explore) OR Target Banner (Game) -->
+    <div class="flex items-center justify-between w-full my-auto">
+      <!-- Left / Explore Mode Info Card -->
+      <div id="info-card" class="pointer-events-auto hidden glass-panel rounded-2xl p-5 w-full max-w-[320px] sm:max-w-[350px] animate-float-in">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex items-center gap-3">
+            <div id="card-glyph" class="w-11 h-11 rounded-xl border border-[#e5c478]/45 bg-[#e5c478]/10 flex items-center justify-center text-2xl text-[#f5dc99]">♈</div>
+            <div>
+              <h2 id="card-name" class="font-cinzel text-xl tracking-[0.14em] text-[#fff4d4]">Aries</h2>
+              <p id="card-dates" class="text-[11px] tracking-[0.12em] uppercase text-[#e5c478]/80">Mar 21 – Apr 19</p>
+            </div>
+          </div>
+          <button id="btn-close-card" class="text-[#e5c478]/60 hover:text-[#fff4d4] text-lg leading-none p-1">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="rounded-xl bg-white/[0.04] border border-[#e5c478]/15 px-3 py-2">
+            <div class="text-[9px] uppercase tracking-[0.16em] text-[#e5c478]/60">Element</div>
+            <div id="card-element" class="text-xs font-medium text-[#f4efe6] mt-0.5">Fire</div>
+          </div>
+          <div class="rounded-xl bg-white/[0.04] border border-[#e5c478]/15 px-3 py-2">
+            <div class="text-[9px] uppercase tracking-[0.16em] text-[#e5c478]/60">Ruling Planet</div>
+            <div id="card-planet" class="text-xs font-medium text-[#f4efe6] mt-0.5">Mars</div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="text-[9px] uppercase tracking-[0.16em] text-[#e5c478]/60 mb-1">Core Traits</div>
+          <div id="card-traits" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="rounded-xl bg-gradient-to-br from-[#e5c478]/10 to-transparent border border-[#e5c478]/20 p-3">
+          <div class="text-[9px] uppercase tracking-[0.16em] text-[#e5c478]/75 mb-1">Mythological Spark</div>
+          <p id="card-myth" class="text-xs leading-relaxed text-[#e8e2d5]/90"></p>
+        </div>
+      </div>
+
+      <!-- Alignment Game Status Card (shown only in Game Mode) -->
+      <div id="game-hud" class="pointer-events-auto hidden glass-panel rounded-2xl p-4 w-full max-w-[290px] animate-float-in">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] tracking-[0.2em] uppercase text-[#e5c478]/75 font-semibold">Astro-Alignment</span>
+          <span id="game-streak-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-[#e5c478]/20 border border-[#e5c478]/40 text-[#f8e7b8]">×1 Streak</span>
+        </div>
+
+        <div class="flex items-center gap-3 my-2.5">
+          <div id="game-target-glyph" class="w-12 h-12 rounded-xl border border-[#e5c478]/60 bg-[#e5c478]/15 flex items-center justify-center text-3xl text-[#fff2c6] pulse-gold">
+            ♈
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-[0.15em] text-white/55">Align with Solstice Beam</div>
+            <div id="game-target-name" class="font-cinzel text-lg tracking-[0.12em] text-[#fff4d4]">Aries</div>
+            <div id="game-angle-readout" class="text-[11px] font-mono text-[#e5c478]/85">Δ 42.0°</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
+          <div>
+            <div class="text-[9px] uppercase tracking-[0.16em] text-white/50">Score</div>
+            <div id="game-score" class="font-cinzel text-lg text-[#f5dc99]">0</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[9px] uppercase tracking-[0.16em] text-white/50">Aligned</div>
+            <div id="game-count" class="font-cinzel text-lg text-[#f5dc99]">0 / 12</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Dock -->
+    <div class="flex flex-col items-center gap-2.5 w-full">
+      <!-- Feedback Toast (non-blocking alternative to alert) -->
+      <div id="toast" class="hidden glass-panel rounded-full px-4 py-1.5 text-xs tracking-[0.16em] uppercase text-[#fff2c6] border-[#e5c478]/60 animate-float-in"></div>
+
+      <!-- Explore Mode: 12 Zodiac Glyph Quick-Select Bar -->
+      <div id="explore-dock" class="pointer-events-auto glass-panel rounded-2xl p-1.5 max-w-full overflow-x-auto no-scrollbar">
+        <div id="glyph-strip" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- Game Mode: Armillary Ring Rotation Controls -->
+      <div id="game-dock" class="pointer-events-auto hidden glass-panel rounded-2xl px-4 py-3 w-full max-w-lg animate-float-in">
+        <div class="flex items-center justify-between text-[10px] tracking-[0.18em] uppercase text-[#e5c478]/80 mb-2">
+          <span>Ecliptic Wheel Rotation</span>
+          <span class="text-white/55 hidden sm:inline">Drag slider or use ← / → keys</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="btn-nudge-left" class="glass-btn rounded-xl px-3 py-1.5 text-sm text-[#e5c478]">◀</button>
+          <input id="ring-slider" type="range" min="0" max="360" step="0.2" value="0" class="celestial-slider flex-1" />
+          <button id="btn-nudge-right" class="glass-btn rounded-xl px-3 py-1.5 text-sm text-[#e5c478]">▶</button>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[10px] text-white/55">
+          <span>Match the golden tick to the blazing Solstice Beam</span>
+          <button id="btn-lock-align" class="glass-btn active rounded-full px-3.5 py-1 text-[10px] tracking-[0.16em] uppercase font-semibold">Lock Alignment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       ASTRALIS — 12 Zodiac Constellations Data
+       Accurate 360° ecliptic ordering with stylized real-sky star coordinates
+       ========================================================================= */
+    const ZODIAC_DATA = [
+      {
+        id: 'aries', name: 'Aries', glyph: '♈', dates: 'Mar 21 – Apr 19',
+        element: 'Fire', planet: 'Mars',
+        traits: ['Courageous', 'Initiating', 'Dynamic', 'Resolute'],
+        myth: 'The golden-fleeced winged ram sent by Hermes to carry Phrixus and Helle to safety, immortalized among the vernal stars.',
+        color: '#ffb46e',
+        stars: [
+          { x: -1.4, y: 0.55, z: 0.1, m: 1.0, c: '#ffe0b2' },
+          { x: -0.4, y: 0.45, z: -0.15, m: 1.35, c: '#ffd089' }, // Hamal
+          { x: 0.75, y: 0.05, z: 0.2, m: 0.85, c: '#cfe2ff' },
+          { x: 1.45, y: -0.45, z: -0.05, m: 0.7, c: '#ffffff' }
+        ],
+        lines: [[0,1],[1,2],[2,3]]
+      },
+      {
+        id: 'taurus', name: 'Taurus', glyph: '♉', dates: 'Apr 20 – May 20',
+        element: 'Earth', planet: 'Venus',
+        traits: ['Steadfast', 'Sensual', 'Patient', 'Enduring'],
+        myth: 'The regal celestial bull guarding the Pleiades, crowned by the fiery red giant Aldebaran at the heart of the Hyades.',
+        color: '#ff9e75',
+        stars: [
+          { x: -1.5, y: 1.1, z: 0.1, m: 0.9, c: '#cfe2ff' },
+          { x: -0.5, y: 0.2, z: 0.0, m: 0.75, c: '#fff5e6' },
+          { x: 0.0, y: 0.0, z: 0.15, m: 1.5, c: '#ff9b54' }, // Aldebaran
+          { x: 0.65, y: -0.25, z: -0.1, m: 0.8, c: '#ffe8cc' },
+          { x: 1.45, y: 0.85, z: -0.2, m: 1.05, c: '#b8d8ff' }, // Elnath
+          { x: 1.3, y: -0.95, z: 0.1, m: 0.75, c: '#d8e8ff' }
+        ],
+        lines: [[0,1],[1,2],[2,3],[2,4],[3,5]]
+      },
+      {
+        id: 'gemini', name: 'Gemini', glyph: '♊', dates: 'May 21 – Jun 20',
+        element: 'Air', planet: 'Mercury',
+        traits: ['Curious', 'Eloquent', 'Adaptable', 'Luminous'],
+        myth: 'The inseparable twin stars Castor and Pollux, bound forever in silver light as patrons of voyagers and scholars.',
+        color: '#b8d8ff',
+        stars: [
+          { x: -0.75, y: 1.3, z: 0.1, m: 1.35, c: '#cbe4ff' }, // Castor
+          { x: 0.75, y: 1.15, z: -0.1, m: 1.4, c: '#ffd99e' }, // Pollux
+          { x: -0.65, y: 0.25, z: 0.15, m: 0.85, c: '#fff8ea' },
+          { x: 0.65, y: 0.1, z: -0.15, m: 0.85, c: '#ffe9c6' },
+          { x: -0.9, y: -1.1, z: 0.0, m: 1.0, c: '#d7e8ff' },
+          { x: 0.85, y: -1.15, z: 0.1, m: 0.9, c: '#ffffff' }
+        ],
+        lines: [[0,1],[0,2],[1,3],[2,3],[2,4],[3,5]]
+      },
+      {
+        id: 'cancer', name: 'Cancer', glyph: '♋', dates: 'Jun 21 – Jul 22',
+        element: 'Water', planet: 'Moon',
+        traits: ['Intuitive', 'Protective', 'Empathetic', 'Deep'],
+        myth: 'A quiet silver sentinel housing the shimmering Beehive Cluster, where ancient astronomers placed the Gate of Souls.',
+        color: '#9ecbff',
+        stars: [
+          { x: 0.0, y: 0.1, z: 0.1, m: 1.1, c: '#e8f1ff' }, // Praesepe region
+          { x: 0.0, y: 1.2, z: -0.1, m: 0.8, c: '#cbe4ff' },
+          { x: -1.1, y: -0.95, z: 0.15, m: 0.85, c: '#ffe3b3' },
+          { x: 1.05, y: -0.85, z: -0.1, m: 0.9, c: '#ffffff' }
+        ],
+        lines: [[1,0],[0,2],[0,3]]
+      },
+      {
+        id: 'leo', name: 'Leo', glyph: '♌', dates: 'Jul 23 – Aug 22',
+        element: 'Fire', planet: 'Sun',
+        traits: ['Sovereign', 'Radiant', 'Magnanimous', 'Bold'],
+        myth: 'The invulnerable Nemean Lion whose heart shines as Regulus, one of the four royal stars governing the summer sky.',
+        color: '#ffd27a',
+        stars: [
+          { x: -1.2, y: 0.85, z: 0.1, m: 0.85, c: '#ffe4b5' },
+          { x: -0.55, y: 1.15, z: -0.1, m: 0.9, c: '#fff5e0' },
+          { x: -0.35, y: 0.35, z: 0.1, m: 1.1, c: '#ffd98a' },
+          { x: -0.95, y: -0.5, z: 0.2, m: 1.5, c: '#b8dcff' }, // Regulus
+          { x: 0.55, y: -0.3, z: -0.15, m: 0.95, c: '#fff0cc' },
+          { x: 1.45, y: -0.45, z: 0.0, m: 1.2, c: '#dceeff' } // Denebola
+        ],
+        lines: [[0,1],[1,2],[2,3],[3,4],[2,4],[4,5]]
+      },
+      {
+        id: 'virgo', name: 'Virgo', glyph: '♍', dates: 'Aug 23 – Sep 22',
+        element: 'Earth', planet: 'Mercury',
+        traits: ['Discerning', 'Luminous', 'Graceful', 'Analytical'],
+        myth: 'Astraea, the star-maiden bearing sheaves of golden wheat crowned by the brilliant blue-white beacon Spica.',
+        color: '#d8e8ff',
+        stars: [
+          { x: -1.35, y: 0.95, z: 0.05, m: 0.85, c: '#ffe6c2' },
+          { x: -0.45, y: 0.45, z: -0.1, m: 1.0, c: '#fff8ea' },
+          { x: 0.4, y: 0.75, z: 0.15, m: 0.85, c: '#dceeff' },
+          { x: 0.15, y: -0.3, z: -0.1, m: 0.95, c: '#ffe8bf' },
+          { x: 1.15, y: -0.95, z: 0.1, m: 1.5, c: '#9fcaff' }, // Spica
+          { x: -1.0, y: -0.75, z: 0.0, m: 0.75, c: '#ffffff' }
+        ],
+        lines: [[0,1],[1,2],[1,3],[3,4],[1,5]]
+      },
+      {
+        id: 'libra', name: 'Libra', glyph: '♎', dates: 'Sep 23 – Oct 22',
+        element: 'Air', planet: 'Venus',
+        traits: ['Harmonious', 'Just', 'Refined', 'Balanced'],
+        myth: 'The celestial golden scales of Themis, weighing day against night at the autumn equinox with crystalline equilibrium.',
+        color: '#c9e4ff',
+        stars: [
+          { x: 0.0, y: 1.05, z: 0.1, m: 1.2, c: '#cbe4ff' }, // Zubeneschamali
+          { x: -1.1, y: 0.05, z: -0.1, m: 1.15, c: '#ffe8c2' }, // Zubenelgenubi
+          { x: 1.15, y: 0.0, z: 0.15, m: 0.9, c: '#fff5e0' },
+          { x: -0.65, y: -1.05, z: 0.0, m: 0.75, c: '#d8e8ff' },
+          { x: 0.7, y: -1.0, z: -0.1, m: 0.75, c: '#ffffff' }
+        ],
+        lines: [[0,1],[0,2],[1,2],[1,3],[2,4]]
+      },
+      {
+        id: 'scorpio', name: 'Scorpius', glyph: '♏', dates: 'Oct 23 – Nov 21',
+        element: 'Water', planet: 'Pluto',
+        traits: ['Magnetic', 'Alchemical', 'Fierce', 'Perceptive'],
+        myth: 'The great obsidian scorpion spanning the Milky Way core, blazing with the crimson supergiant Antares.',
+        color: '#ff7d6b',
+        stars: [
+          { x: -1.35, y: 0.9, z: 0.1, m: 0.95, c: '#cbe4ff' },
+          { x: -1.1, y: 0.35, z: -0.05, m: 0.9, c: '#d8e8ff' },
+          { x: -0.4, y: 0.2, z: 0.15, m: 1.55, c: '#ff6f4d' }, // Antares
+          { x: 0.25, y: -0.35, z: -0.1, m: 0.9, c: '#ffd9b3' },
+          { x: 0.65, y: -1.0, z: 0.1, m: 0.95, c: '#d8e8ff' },
+          { x: 1.35, y: -0.85, z: -0.05, m: 1.15, c: '#b8dcff' } // Shaula
+        ],
+        lines: [[0,1],[1,2],[2,3],[3,4],[4,5]]
+      },
+      {
+        id: 'sagittarius', name: 'Sagittarius', glyph: '♐', dates: 'Nov 22 – Dec 21',
+        element: 'Fire', planet: 'Jupiter',
+        traits: ['Visionary', 'Expansive', 'Adventurous', 'Philosophical'],
+        myth: 'The star-archer aiming a golden arrow toward the luminous galactic heart, guiding seekers beyond known horizons.',
+        color: '#f2c16b',
+        stars: [
+          { x: -1.1, y: -0.6, z: 0.1, m: 1.0, c: '#d8e8ff' },
+          { x: -0.35, y: -0.95, z: -0.1, m: 1.15, c: '#a8d1ff' }, // Kaus Australis
+          { x: 0.65, y: -0.55, z: 0.15, m: 0.95, c: '#ffe6bd' },
+          { x: 0.15, y: 0.35, z: -0.1, m: 1.05, c: '#fff0d1' },
+          { x: -0.75, y: 0.25, z: 0.1, m: 0.9, c: '#cfe4ff' },
+          { x: 1.25, y: 0.85, z: 0.0, m: 1.1, c: '#b8dcff' } // Nunki
+        ],
+        lines: [[0,1],[1,2],[2,3],[3,4],[4,0],[3,5]]
+      },
+      {
+        id: 'capricorn', name: 'Capricorn', glyph: '♑', dates: 'Dec 22 – Jan 19',
+        element: 'Earth', planet: 'Saturn',
+        traits: ['Disciplined', 'Strategic', 'Timeless', 'Aspiring'],
+        myth: 'The primordial sea-goat ascending from winter depths to the highest solstice peaks with patient mastery.',
+        color: '#c8d6e8',
+        stars: [
+          { x: -1.35, y: 0.65, z: 0.1, m: 0.95, c: '#ffe2b0' },
+          { x: -0.3, y: -0.35, z: -0.1, m: 0.85, c: '#fff5e6' },
+          { x: 0.55, y: -0.75, z: 0.15, m: 0.9, c: '#dceeff' },
+          { x: 1.35, y: 0.55, z: -0.05, m: 1.15, c: '#cbe4ff' }, // Deneb Algedi
+          { x: 0.1, y: 0.35, z: 0.0, m: 0.75, c: '#ffffff' }
+        ],
+        lines: [[0,1],[1,2],[2,3],[3,4],[4,0]]
+      },
+      {
+        id: 'aquarius', name: 'Aquarius', glyph: '♒', dates: 'Jan 20 – Feb 18',
+        element: 'Air', planet: 'Uranus',
+        traits: ['Inventive', 'Humanitarian', 'Electric', 'Free-spirited'],
+        myth: 'The celestial water-bearer pouring shimmering streams of starlight across the vault of heaven to renew the cosmos.',
+        color: '#7cd4ff',
+        stars: [
+          { x: -1.25, y: 0.75, z: 0.05, m: 1.0, c: '#ffe4b8' },
+          { x: -0.45, y: 1.05, z: -0.1, m: 1.05, c: '#fff2d6' },
+          { x: 0.3, y: 0.35, z: 0.15, m: 0.9, c: '#b8e4ff' },
+          { x: -0.2, y: -0.35, z: -0.1, m: 0.85, c: '#9cd8ff' },
+          { x: 0.75, y: -0.65, z: 0.1, m: 1.0, c: '#d8f0ff' },
+          { x: 1.35, y: -1.1, z: -0.05, m: 0.8, c: '#ffffff' }
+        ],
+        lines: [[0,1],[1,2],[2,3],[2,4],[4,5]]
+      },
+      {
+        id: 'pisces', name: 'Pisces', glyph: '♓', dates: 'Feb 19 – Mar 20',
+        element: 'Water', planet: 'Neptune',
+        traits: ['Dreamlike', 'Compassionate', 'Mystical', 'Fluid'],
+        myth: 'Two luminous koi bound by a silver ribbon of stars, swimming through the ethereal tide between endings and rebirth.',
+        color: '#9fb8ff',
+        stars: [
+          { x: -1.3, y: 0.95, z: 0.1, m: 0.9, c: '#cfe2ff' },
+          { x: -0.65, y: 0.15, z: -0.05, m: 0.8, c: '#e6f0ff' },
+          { x: 0.0, y: -0.85, z: 0.15, m: 1.05, c: '#a8c8ff' }, // Alrescha
+          { x: 0.8, y: -0.1, z: -0.1, m: 0.85, c: '#ffe8cc' },
+          { x: 1.35, y: 0.7, z: 0.05, m: 0.95, c: '#d8e8ff' }
+        ],
+        lines: [[0,1],[1,2],[2,3],[3,4]]
+      }
+    ];
+
+    /* =========================================================================
+       Web Audio API Celestial Harmonic Synthesizer
+       ========================================================================= */
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playChime(freq = 523.25, duration = 1.6, gainLevel = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        const overGain = audioCtx.createGain();
+        overGain.gain.setValueAtTime(0.22, now);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + duration + 0.05);
+        overtone.stop(now + duration + 0.05);
+      } catch (e) {}
+    }
+
+    function playAlignmentChord() {
+      const notes = [392.0, 493.88, 587.33, 783.99, 987.77]; // Gmaj9 ethereal arpeggio
+      notes.forEach((n, i) => {
+        setTimeout(() => playChime(n, 2.2, 0.07), i * 85);
+      });
+    }
+
+    /* =========================================================================
+       Custom GLSL Shaders
+       ========================================================================= */
+    const NOISE_GLSL = `
+      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+      vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+      float snoise(vec3 v) {
+        const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+        vec3 i  = floor(v + dot(v, C.yyy));
+        vec3 x0 = v - i + dot(i, C.xxx);
+        vec3 g = step(x0.yzx, x0.xyz);
+        vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy);
+        vec3 i2 = max(g.xyz, l.zxy);
+        vec3 x1 = x0 - i1 + C.xxx;
+        vec3 x2 = x0 - i2 + C.yyy;
+        vec3 x3 = x0 - D.yyy;
+        i = mod289(i);
+        vec4 p = permute(permute(permute(
+                  i.z + vec4(0.0, i1.z, i2.z, 1.0))
+                + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+                + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+        float n_ = 0.142857142857;
+        vec3 ns = n_ * D.wyz - D.xzx;
+        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+        vec4 x_ = floor(j * ns.z);
+        vec4 y_ = floor(j - 7.0 * x_);
+        vec4 x = x_ * ns.x + ns.yyyy;
+        vec4 y = y_ * ns.x + ns.yyyy;
+        vec4 h = 1.0 - abs(x) - abs(y);
+        vec4 b0 = vec4(x.xy, y.xy);
+        vec4 b1 = vec4(x.zw, y.zw);
+        vec4 s0 = floor(b0)*2.0 + 1.0;
+        vec4 s1 = floor(b1)*2.0 + 1.0;
+        vec4 sh = -step(h, vec4(0.0));
+        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+        vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+        vec3 p0 = vec3(a0.xy, h.x);
+        vec3 p1 = vec3(a0.zw, h.y);
+        vec3 p2 = vec3(a1.xy, h.z);
+        vec3 p3 = vec3(a1.zw, h.w);
+        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+        m = m * m;
+        return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+      }
+
+      float fbm(vec3 p) {
+        float value = 0.0;
+        float amp = 0.5;
+        float freq = 1.0;
+        for (int i = 0; i < 5; i++) {
+          value += amp * snoise(p * freq);
+          freq *= 2.04;
+          amp *= 0.5;
+        }
+        return value;
+      }
+    `;
+
+    // 1. Hyperrealistic Sun Surface Shader
+    const sunVertexShader = `
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      void main() {
+        vPos = position;
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const sunFragmentShader = `
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying vec3 vViewDir;
+      ${NOISE_GLSL}
+
+      void main() {
+        vec3 p = normalize(vPos) * 2.4;
+        float warp = fbm(p + vec3(uTime * 0.08, -uTime * 0.06, uTime * 0.05));
+        float gran = fbm(p * 2.2 + warp * 1.4 + uTime * 0.12);
+        float fine = snoise(p * 6.5 - uTime * 0.2);
+
+        float heat = clamp(0.55 + gran * 0.55 + fine * 0.15, 0.0, 1.0);
+
+        vec3 darkSpot  = vec3(0.45, 0.09, 0.01);
+        vec3 deepAmber = vec3(0.95, 0.34, 0.04);
+        vec3 gold      = vec3(1.0, 0.72, 0.18);
+        vec3 whiteHot  = vec3(1.0, 0.96, 0.82);
+
+        vec3 col = mix(darkSpot, deepAmber, smoothstep(0.08, 0.42, heat));
+        col = mix(col, gold, smoothstep(0.4, 0.72, heat));
+        col = mix(col, whiteHot, smoothstep(0.72, 0.98, heat));
+
+        // Physically-inspired limb darkening + glowing chromosphere edge
+        float ndv = clamp(dot(vNormal, vViewDir), 0.0, 1.0);
+        float limb = pow(ndv, 0.48);
+        float fresnel = pow(1.0 - ndv, 3.0);
+        col *= (0.65 + 0.55 * limb);
+        col += vec3(1.0, 0.55, 0.12) * fresnel * 1.15;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // 2. Volumetric Corona Halo Shader
+    const coronaVertexShader = `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      varying vec3 vPos;
+      void main() {
+        vPos = position;
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const coronaFragmentShader = `
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      varying vec3 vPos;
+      ${NOISE_GLSL}
+
+      void main() {
+        float intensity = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 2.8);
+        float n = fbm(normalize(vPos) * 3.5 + vec3(0.0, uTime * 0.14, uTime * 0.09));
+        float flares = 0.65 + 0.55 * n;
+        vec3 col = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.86, 0.52), intensity);
+        float alpha = clamp(intensity * flares * 0.95, 0.0, 1.0);
+        gl_FragColor = vec4(col * 1.3, alpha);
+      }
+    `;
+
+    // 3. Deep Space Milky Way Nebula Skybox Shader
+    const nebulaVertexShader = `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const nebulaFragmentShader = `
+      uniform float uTime;
+      varying vec3 vDir;
+      ${NOISE_GLSL}
+
+      void main() {
+        vec3 d = normalize(vDir);
+        // Tilted galactic band
+        float band = 1.0 - smoothstep(0.0, 0.52, abs(d.y * 0.85 + d.x * 0.42 - 0.08 * sin(d.z * 3.0)));
+
+        float n1 = fbm(d * 2.6 + vec3(0.0, uTime * 0.004, 0.0));
+        float n2 = fbm(d * 5.2 - vec3(uTime * 0.003, 0.0, 0.0));
+
+        vec3 voidCol    = vec3(0.012, 0.014, 0.032);
+        vec3 indigo     = vec3(0.055, 0.06, 0.16);
+        vec3 sapphire   = vec3(0.07, 0.14, 0.28);
+        vec3 violet     = vec3(0.15, 0.07, 0.24);
+        vec3 goldDust   = vec3(0.32, 0.22, 0.11);
+
+        vec3 col = voidCol;
+        col = mix(col, indigo, clamp(band * (0.5 + 0.5 * n1), 0.0, 1.0));
+        col += sapphire * smoothstep(0.1, 0.7, n2) * band * 0.45;
+        col += violet * smoothstep(0.0, 0.65, n1) * (0.25 + 0.55 * band) * 0.42;
+        col += goldDust * smoothstep(0.28, 0.78, n1 * 0.6 + n2 * 0.4) * band * 0.5;
+
+        // Subtle dust lane attenuation
+        float dust = smoothstep(0.1, 0.6, fbm(d * 4.5 + 1.7));
+        col *= mix(1.0, 0.62, dust * band * 0.55);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // 4. Twinkling Star Points Shader
+    const starVertexShader = `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute vec3 aColor;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vColor = aColor;
+        vTwinkle = 0.68 + 0.32 * sin(uTime * 2.2 + aPhase * 6.2831);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (180.0 / -mvPosition.z) * (0.85 + 0.25 * vTwinkle);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `;
+
+    const starFragmentShader = `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        float dist = length(gl_PointCoord - vec2(0.5));
+        if (dist > 0.5) discard;
+        float core = exp(-dist * dist * 26.0);
+        float halo = exp(-dist * 7.0) * 0.65;
+        float alpha = clamp((core + halo) * vTwinkle, 0.0, 1.0);
+        gl_FragColor = vec4(vColor * (1.1 + core * 0.6), alpha);
+      }
+    `;
+
+    /* =========================================================================
+       Procedural Textures (No external images)
+       ========================================================================= */
+    function createDegreeRingTexture() {
+      const size = 2048;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#181410';
+      ctx.fillRect(0, 0, size, 128);
+
+      // Brushed metallic band
+      const grad = ctx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#5a441e');
+      grad.addColorStop(0.5, '#d4af5f');
+      grad.addColorStop(1, '#4f3a18');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, 12);
+      ctx.fillRect(0, 116, size, 12);
+
+      // Engraved degree ticks
+      for (let i = 0; i < 360; i++) {
+        const x = (i / 360) * size;
+        const isMajor = i % 30 === 0;
+        const isMid = i % 10 === 0;
+        const isMinor = i % 5 === 0;
+        ctx.fillStyle = isMajor ? '#fff3cf' : '#c9a456';
+        const h = isMajor ? 46 : isMid ? 28 : isMinor ? 18 : 10;
+        ctx.fillRect(x - (isMajor ? 2 : 0.7), 64 - h / 2, isMajor ? 4 : 1.4, h);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createGlyphSpriteTexture(glyph, accentColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // Soft radial aura
+      const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 110);
+      grad.addColorStop(0, 'rgba(229, 196, 120, 0.32)');
+      grad.addColorStop(0.5, 'rgba(229, 196, 120, 0.08)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Thin luxury ring
+      ctx.beginPath();
+      ctx.arc(128, 128, 72, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(229, 196, 120, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Glyph
+      ctx.font = 'bold 84px "Cinzel", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = accentColor || '#fff2c6';
+      ctx.shadowColor = '#e5c478';
+      ctx.shadowBlur = 18;
+      ctx.fillText(glyph, 128, 134);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createRadialGlowTexture(innerColor, outerColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(256, 256, 10, 256, 256, 256);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.35, 'rgba(255, 165, 50, 0.32)');
+      g.addColorStop(0.7, 'rgba(255, 100, 15, 0.06)');
+      g.addColorStop(1, outerColor);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    /* =========================================================================
+       Three.js Scene Setup
+       ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 400);
+    camera.position.set(0, 16, 36);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false
+    });
+    const cappedDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    renderer.setPixelRatio(cappedDPR);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 8;
+    controls.maxDistance = 70;
+    controls.maxPolarAngle = Math.PI * 0.9;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.32;
+
+    // Synthetic Studio PMREM Environment Map for realistic metallic reflections
+    function buildProceduralEnvMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0b0e1c);
+
+      const goldLight = new THREE.Mesh(
+        new THREE.SphereGeometry(4, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffd58a })
+      );
+      goldLight.position.set(12, 10, 10);
+      envScene.add(goldLight);
+
+      const coolRim = new THREE.Mesh(
+        new THREE.SphereGeometry(6, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x6ea8ff })
+      );
+      coolRim.position.set(-14, -6, -10);
+      envScene.add(coolRim);
+
+      const warmFill = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 10, 2),
+        new THREE.MeshBasicMaterial({ color: 0xff9b45 })
+      );
+      warmFill.position.set(0, 12, -14);
+      envScene.add(warmFill);
+
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      pmrem.dispose();
+    }
+    buildProceduralEnvMap();
+
+    // Lighting
+    const sunPointLight = new THREE.PointLight(0xffb85c, 4.2, 110, 1.4);
+    scene.add(sunPointLight);
+    const ambientLight = new THREE.AmbientLight(0x2d3556, 0.55);
+    scene.add(ambientLight);
+    const rimDirLight = new THREE.DirectionalLight(0x88b4ff, 0.85);
+    rimDirLight.position.set(-18, 22, -20);
+    scene.add(rimDirLight);
+
+    /* =========================================================================
+       Deep Space Nebula Skybox & Parallax Starfield
+       ========================================================================= */
+    const nebulaUniforms = { uTime: { value: 0 } };
+    const skybox = new THREE.Mesh(
+      new THREE.SphereGeometry(180, 48, 48),
+      new THREE.ShaderMaterial({
+        vertexShader: nebulaVertexShader,
+        fragmentShader: nebulaFragmentShader,
+        uniforms: nebulaUniforms,
+        side: THREE.BackSide,
+        depthWrite: false
+      })
+    );
+    scene.add(skybox);
+
+    // 3200 Parallax Background Stars
+    const bgStarCount = 3200;
+    const bgPositions = new Float32Array(bgStarCount * 3);
+    const bgSizes = new Float32Array(bgStarCount);
+    const bgPhases = new Float32Array(bgStarCount);
+    const bgColors = new Float32Array(bgStarCount * 3);
+    const starPalette = [
+      new THREE.Color('#ffffff'),
+      new THREE.Color('#cfe4ff'),
+      new THREE.Color('#ffe2b0'),
+      new THREE.Color('#ffc49c'),
+      new THREE.Color('#a4c8ff')
+    ];
+
+    for (let i = 0; i < bgStarCount; i++) {
+      const r = 55 + Math.random() * 110;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      bgPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      bgPositions[i * 3 + 1] = r * Math.cos(phi);
+      bgPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      bgSizes[i] = 0.6 + Math.random() * 2.1;
+      bgPhases[i] = Math.random();
+      const c = starPalette[Math.floor(Math.random() * starPalette.length)];
+      bgColors[i * 3] = c.r;
+      bgColors[i * 3 + 1] = c.g;
+      bgColors[i * 3 + 2] = c.b;
+    }
+
+    const bgStarGeo = new THREE.BufferGeometry();
+    bgStarGeo.setAttribute('position', new THREE.BufferAttribute(bgPositions, 3));
+    bgStarGeo.setAttribute('aSize', new THREE.BufferAttribute(bgSizes, 1));
+    bgStarGeo.setAttribute('aPhase', new THREE.BufferAttribute(bgPhases, 1));
+    bgStarGeo.setAttribute('aColor', new THREE.BufferAttribute(bgColors, 3));
+
+    const starUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: cappedDPR }
+    };
+    const bgStars = new THREE.Points(
+      bgStarGeo,
+      new THREE.ShaderMaterial({
+        vertexShader: starVertexShader,
+        fragmentShader: starFragmentShader,
+        uniforms: starUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    scene.add(bgStars);
+
+    /* =========================================================================
+       Central Hyperrealistic Sun + Volumetric Corona
+       ========================================================================= */
+    const sunGroup = new THREE.Group();
+    scene.add(sunGroup);
+
+    const sunUniforms = { uTime: { value: 0 } };
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.8, 64, 64),
+      new THREE.ShaderMaterial({
+        vertexShader: sunVertexShader,
+        fragmentShader: sunFragmentShader,
+        uniforms: sunUniforms
+      })
+    );
+    sunGroup.add(sunMesh);
+
+    const coronaUniforms = { uTime: { value: 0 } };
+    const coronaShell = new THREE.Mesh(
+      new THREE.SphereGeometry(3.65, 48, 48),
+      new THREE.ShaderMaterial({
+        vertexShader: coronaVertexShader,
+        fragmentShader: coronaFragmentShader,
+        uniforms: coronaUniforms,
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    sunGroup.add(coronaShell);
+
+    const sunGlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createRadialGlowTexture('rgba(255, 240, 195, 0.95)', 'rgba(0,0,0,0)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    sunGlowSprite.scale.set(16.5, 16.5, 1);
+    sunGroup.add(sunGlowSprite);
+
+    /* =========================================================================
+       Brushed Gold & Obsidian-Brass Armillary Astrolabe
+       ========================================================================= */
+    const brushedGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xdcb45c,
+      metalness: 0.92,
+      roughness: 0.24
+    });
+
+    const obsidianBrassMat = new THREE.MeshStandardMaterial({
+      color: 0x201d19,
+      metalness: 0.85,
+      roughness: 0.36
+    });
+
+    const armillaryGroup = new THREE.Group();
+    scene.add(armillaryGroup);
+
+    // Outer meridian & tilted brass arches
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(19.2, 0.14, 24, 160), brushedGoldMat);
+    outerRing.rotation.x = Math.PI / 2;
+    armillaryGroup.add(outerRing);
+
+    const meridianRing = new THREE.Mesh(new THREE.TorusGeometry(19.5, 0.08, 16, 140), obsidianBrassMat);
+    armillaryGroup.add(meridianRing);
+
+    const tiltedRing1 = new THREE.Mesh(new THREE.TorusGeometry(10.5, 0.07, 16, 120), brushedGoldMat);
+    tiltedRing1.rotation.set(0.45, 0.2, 0.6);
+    armillaryGroup.add(tiltedRing1);
+
+    const tiltedRing2 = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.06, 16, 100), obsidianBrassMat);
+    tiltedRing2.rotation.set(-0.6, 0.8, 0.2);
+    armillaryGroup.add(tiltedRing2);
+
+    // Engraved Degree Ecliptic Dial
+    const degreeBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(14.0, 14.0, 0.55, 128, 1, true),
+      new THREE.MeshStandardMaterial({
+        map: createDegreeRingTexture(),
+        metalness: 0.88,
+        roughness: 0.32,
+        side: THREE.DoubleSide
+      })
+    );
+    armillaryGroup.add(degreeBand);
+
+    // Decorative gold edge rims around degree band
+    const bandTopRim = new THREE.Mesh(new THREE.TorusGeometry(14.0, 0.065, 16, 128), brushedGoldMat);
+    bandTopRim.rotation.x = Math.PI / 2;
+    bandTopRim.position.y = 0.28;
+    armillaryGroup.add(bandTopRim);
+
+    const bandBotRim = bandTopRim.clone();
+    bandBotRim.position.y = -0.28;
+    armillaryGroup.add(bandBotRim);
+
+    /* =========================================================================
+       Rotating Zodiac Ecliptic Wheel & 12 Constellations
+       ========================================================================= */
+    const zodiacWheel = new THREE.Group();
+    scene.add(zodiacWheel);
+
+    const CONSTELLATION_RADIUS = 16.0;
+    const constellationObjs = []; // Stores refs for raycasting, glow, and focus
+    const hitTargets = [];
+
+    ZODIAC_DATA.forEach((sign, idx) => {
+      const angle = (idx / 12) * Math.PI * 2;
+      const group = new THREE.Group();
+      group.position.set(
+        Math.cos(angle) * CONSTELLATION_RADIUS,
+        0.35 * Math.sin(idx * 1.3),
+        Math.sin(angle) * CONSTELLATION_RADIUS
+      );
+      // Face outward toward viewer
+      group.lookAt(
+        Math.cos(angle) * (CONSTELLATION_RADIUS + 10),
+        group.position.y,
+        Math.sin(angle) * (CONSTELLATION_RADIUS + 10)
+      );
+
+      // Build Constellation 3D Star Nodes
+      const positions = [];
+      const sizes = [];
+      const phases = [];
+      const colors = [];
+
+      sign.stars.forEach((st) => {
+        positions.push(st.x, st.y, st.z);
+        sizes.push(st.m * 3.2);
+        phases.push(Math.random());
+        const c = new THREE.Color(st.c);
+        colors.push(c.r, c.g, c.b);
+      });
+
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      starGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+      starGeo.setAttribute('aPhase', new THREE.Float32BufferAttribute(phases, 1));
+      starGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
+
+      const starPoints = new THREE.Points(
+        starGeo,
+        new THREE.ShaderMaterial({
+          vertexShader: starVertexShader,
+          fragmentShader: starFragmentShader,
+          uniforms: starUniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      group.add(starPoints);
+
+      // Connecting Ethereal Lines
+      const lineVerts = [];
+      sign.lines.forEach(([a, b]) => {
+        const sA = sign.stars[a];
+        const sB = sign.stars[b];
+        lineVerts.push(sA.x, sA.y, sA.z, sB.x, sB.y, sB.z);
+      });
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+      const lineMat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(sign.color),
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending
+      });
+      const lines = new THREE.LineSegments(lineGeo, lineMat);
+      group.add(lines);
+
+      // Floating CanvasTexture Zodiac Glyph Sprite
+      const glyphSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createGlyphSpriteTexture(sign.glyph, '#fff4d4'),
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false
+        })
+      );
+      glyphSprite.position.set(0, -1.95, 0);
+      glyphSprite.scale.set(1.85, 1.85, 1);
+      group.add(glyphSprite);
+
+      // Small golden tick notch on the ecliptic ring
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 0.42), brushedGoldMat);
+      tick.position.set(0, -2.55, -2.0);
+      group.add(tick);
+
+      // Invisible generous hit-sphere for easy clicking & hovering
+      const hitMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.4, 12, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.userData = { index: idx, sign };
+      group.add(hitMesh);
+      hitTargets.push(hitMesh);
+
+      zodiacWheel.add(group);
+      constellationObjs.push({ idx, sign, angle, group, lines, lineMat, glyphSprite, hitMesh });
+    });
+
+    /* =========================================================================
+       Solstice Alignment Beam (visible in Align Game Mode)
+       ========================================================================= */
+    const beamGroup = new THREE.Group();
+    beamGroup.visible = false;
+    scene.add(beamGroup);
+
+    // Beam extends along +Z axis (angle = PI/2 in wheel coordinates)
+    const beamCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.35, 18.5, 24, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xffdf8c,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    beamCore.rotation.x = Math.PI / 2;
+    beamCore.position.z = 11.5;
+    beamGroup.add(beamCore);
+
+    const beamMarker = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0xffe49e,
+        emissive: 0xffaa2b,
+        emissiveIntensity: 1.6,
+        metalness: 0.9,
+        roughness: 0.1
+      })
+    );
+    beamMarker.position.set(0, 0.2, 19.6);
+    beamGroup.add(beamMarker);
+
+    /* =========================================================================
+       Golden Harmonic Particle Burst System (for successful alignments)
+       ========================================================================= */
+    const burstCount = 260;
+    const burstGeo = new THREE.BufferGeometry();
+    const burstPos = new Float32Array(burstCount * 3);
+    const burstVel = [];
+    for (let i = 0; i < burstCount; i++) {
+      burstPos[i * 3] = 0;
+      burstPos[i * 3 + 1] = -999;
+      burstPos[i * 3 + 2] = 0;
+      burstVel.push(new THREE.Vector3());
+    }
+    burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+    const burstMat = new THREE.PointsMaterial({
+      color: 0xffe49e,
+      size: 0.48,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const burstParticles = new THREE.Points(burstGeo, burstMat);
+    scene.add(burstParticles);
+    let burstLife = 0;
+
+    function triggerBurstAt(worldPos) {
+      const arr = burstGeo.attributes.position.array;
+      for (let i = 0; i < burstCount; i++) {
+        arr[i * 3] = worldPos.x;
+        arr[i * 3 + 1] = worldPos.y;
+        arr[i * 3 + 2] = worldPos.z;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 2.5 + Math.random() * 8.5;
+        burstVel[i].set(
+          Math.sin(phi) * Math.cos(theta) * speed,
+          Math.cos(phi) * speed,
+          Math.sin(phi) * Math.sin(theta) * speed
+        );
+      }
+      burstGeo.attributes.position.needsUpdate = true;
+      burstLife = 1.6;
+      burstMat.opacity = 1;
+    }
+
+    /* =========================================================================
+       Interactive State, Raycasting & Smooth Camera Transitions
+       ========================================================================= */
+    let currentMode = 'explore'; // 'explore' | 'game'
+    let selectedIndex = -1;
+    let hoveredIndex = -1;
+
+    // Camera animation target
+    let camLerpActive = false;
+    const camTargetPos = new THREE.Vector3();
+    const camTargetLook = new THREE.Vector3();
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('hover-tooltip');
+    const tooltipGlyph = document.getElementById('tooltip-glyph');
+    const tooltipName = document.getElementById('tooltip-name');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function focusConstellation(idx) {
+      if (idx < 0 || idx >= constellationObjs.length) return;
+      selectedIndex = idx;
+      const obj = constellationObjs[idx];
+      const worldPos = new THREE.Vector3();
+      obj.group.getWorldPosition(worldPos);
+
+      const dir = worldPos.clone().normalize();
+      camTargetPos.copy(worldPos).addScaledVector(dir, 9.2).add(new THREE.Vector3(0, 1.5, 0));
+      camTargetLook.copy(worldPos);
+      camLerpActive = true;
+      controls.autoRotate = false;
+      document.getElementById('btn-orbit').classList.remove('active');
+
+      // Populate Explore Card
+      const s = obj.sign;
+      document.getElementById('card-glyph').textContent = s.glyph;
+      document.getElementById('card-name').textContent = s.name;
+      document.getElementById('card-dates').textContent = s.dates;
+      document.getElementById('card-element').textContent = s.element;
+      document.getElementById('card-planet').textContent = s.planet;
+      document.getElementById('card-myth').textContent = s.myth;
+
+      const traitsEl = document.getElementById('card-traits');
+      traitsEl.innerHTML = '';
+      s.traits.forEach((t) => {
+        const pill = document.createElement('span');
+        pill.className = 'text-[10px] px-2.5 py-0.5 rounded-full border border-[#e5c478]/35 bg-[#e5c478]/10 text-[#f5e3b5]';
+        pill.textContent = t;
+        traitsEl.appendChild(pill);
+      });
+
+      document.getElementById('info-card').classList.remove('hidden');
+      updateGlyphStripActive();
+      playChime(440 + idx * 38, 1.3, 0.06);
+    }
+
+    function resetCamera() {
+      camTargetPos.set(0, 16, 36);
+      camTargetLook.set(0, 0, 0);
+      camLerpActive = true;
+      selectedIndex = -1;
+      document.getElementById('info-card').classList.add('hidden');
+      updateGlyphStripActive();
+    }
+
+    // Build bottom 12-glyph strip
+    const glyphStrip = document.getElementById('glyph-strip');
+    ZODIAC_DATA.forEach((s, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'glass-btn rounded-xl w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-base sm:text-lg text-[#e5c478] shrink-0';
+      btn.title = s.name;
+      btn.textContent = s.glyph;
+      btn.addEventListener('click', () => {
+        if (currentMode === 'explore') focusConstellation(i);
+      });
+      glyphStrip.appendChild(btn);
+    });
+
+    function updateGlyphStripActive() {
+      Array.from(glyphStrip.children).forEach((el, i) => {
+        el.classList.toggle('active', i === selectedIndex);
+      });
+    }
+
+    // Pointer hover & click
+    let pointerDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hitTargets);
+      if (hits.length > 0 && currentMode === 'explore') {
+        const hit = hits[0].object.userData;
+        hoveredIndex = hit.index;
+        renderer.domElement.style.cursor = 'pointer';
+        tooltipGlyph.textContent = hit.sign.glyph;
+        tooltipName.textContent = hit.sign.name;
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top = (e.clientY - 12) + 'px';
+        tooltip.classList.remove('hidden');
+      } else {
+        hoveredIndex = -1;
+        renderer.domElement.style.cursor = 'grab';
+        tooltip.classList.add('hidden');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6 || currentMode !== 'explore') return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hitTargets);
+      if (hits.length > 0) {
+        focusConstellation(hits[0].object.userData.index);
+      }
+    });
+
+    controls.addEventListener('start', () => {
+      camLerpActive = false;
+    });
+
+    /* =========================================================================
+       Astro-Alignment Game Mode Logic
+       ========================================================================= */
+    let gameTargetIdx = 0;
+    let gameScore = 0;
+    let gameStreak = 1;
+    let gameAlignedCount = 0;
+    let wheelAngleDeg = 0;
+    const ringSlider = document.getElementById('ring-slider');
+
+    function getAngularDiffDeg() {
+      // Solstice Beam sits along +Z (angle = PI/2 rad => 90 deg in XZ plane)
+      const obj = constellationObjs[gameTargetIdx];
+      const worldPos = new THREE.Vector3();
+      obj.group.getWorldPosition(worldPos);
+      const currentDeg = (Math.atan2(worldPos.z, worldPos.x) * 180) / Math.PI;
+      let diff = ((currentDeg - 90 + 540) % 360) - 180;
+      return diff;
+    }
+
+    function updateGameReadout() {
+      if (currentMode !== 'game') return;
+      const diff = Math.abs(getAngularDiffDeg());
+      const readout = document.getElementById('game-angle-readout');
+      readout.textContent = `Δ ${diff.toFixed(1)}°`;
+      readout.style.color = diff <= 7 ? '#86efac' : diff <= 18 ? '#fde68a' : 'rgba(229,196,120,0.8)';
+    }
+
+    function setNextTarget(idx) {
+      gameTargetIdx = idx % 12;
+      const sign = ZODIAC_DATA[gameTargetIdx];
+      document.getElementById('game-target-glyph').textContent = sign.glyph;
+      document.getElementById('game-target-name').textContent = sign.name;
+      updateGameReadout();
+    }
+
+    function attemptLockAlignment() {
+      const diff = Math.abs(getAngularDiffDeg());
+      if (diff <= 8.5) {
+        const bonus = Math.round((100 - diff * 5) * gameStreak);
+        gameScore += Math.max(50, bonus);
+        gameAlignedCount += 1;
+        gameStreak = Math.min(8, gameStreak + 1);
+
+        const targetPos = new THREE.Vector3();
+        constellationObjs[gameTargetIdx].group.getWorldPosition(targetPos);
+        triggerBurstAt(targetPos);
+        playAlignmentChord();
+        showToast(`✦ Aligned ${ZODIAC_DATA[gameTargetIdx].name}! +${Math.max(50, bonus)}`);
+
+        document.getElementById('game-score').textContent = gameScore;
+        document.getElementById('game-count').textContent = `${gameAlignedCount} / 12`;
+        document.getElementById('game-streak-badge').textContent = `×${gameStreak} Streak`;
+
+        if (gameAlignedCount >= 12) {
+          showToast(`✧ Grand Celestial Harmony! Final Score: ${gameScore}`);
+          gameAlignedCount = 0;
+          gameStreak = 1;
+          document.getElementById('game-count').textContent = `0 / 12`;
+          document.getElementById('game-streak-badge').textContent = `×1 Streak`;
+        }
+        // Pick next sign offset by 3 or 5 for fun wheel rotation
+        setNextTarget((gameTargetIdx + 3 + Math.floor(Math.random() * 4)) % 12);
+      } else {
+        gameStreak = 1;
+        document.getElementById('game-streak-badge').textContent = `×1 Streak`;
+        playChime(196, 0.4, 0.05);
+        showToast(`Off by ${diff.toFixed(1)}° — Align closer to the beam`);
+      }
+    }
+
+    ringSlider.addEventListener('input', (e) => {
+      wheelAngleDeg = parseFloat(e.target.value);
+      zodiacWheel.rotation.y = (wheelAngleDeg * Math.PI) / 180;
+      updateGameReadout();
+    });
+
+    document.getElementById('btn-nudge-left').addEventListener('click', () => {
+      wheelAngleDeg = (wheelAngleDeg - 4 + 360) % 360;
+      ringSlider.value = wheelAngleDeg;
+      zodiacWheel.rotation.y = (wheelAngleDeg * Math.PI) / 180;
+      updateGameReadout();
+    });
+    document.getElementById('btn-nudge-right').addEventListener('click', () => {
+      wheelAngleDeg = (wheelAngleDeg + 4) % 360;
+      ringSlider.value = wheelAngleDeg;
+      zodiacWheel.rotation.y = (wheelAngleDeg * Math.PI) / 180;
+      updateGameReadout();
+    });
+    document.getElementById('btn-lock-align').addEventListener('click', attemptLockAlignment);
+
+    window.addEventListener('keydown', (e) => {
+      if (currentMode !== 'game') return;
+      if (e.key === 'ArrowLeft') {
+        wheelAngleDeg = (wheelAngleDeg - 2.5 + 360) % 360;
+        ringSlider.value = wheelAngleDeg;
+        zodiacWheel.rotation.y = (wheelAngleDeg * Math.PI) / 180;
+        updateGameReadout();
+      } else if (e.key === 'ArrowRight') {
+        wheelAngleDeg = (wheelAngleDeg + 2.5) % 360;
+        ringSlider.value = wheelAngleDeg;
+        zodiacWheel.rotation.y = (wheelAngleDeg * Math.PI) / 180;
+        updateGameReadout();
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        attemptLockAlignment();
+      }
+    });
+
+    /* =========================================================================
+       HUD Mode Toggles & Buttons
+       ========================================================================= */
+    function setMode(mode) {
+      currentMode = mode;
+      const isGame = mode === 'game';
+
+      document.getElementById('btn-mode-explore').classList.toggle('active', !isGame);
+      document.getElementById('btn-mode-game').classList.toggle('active', isGame);
+      document.getElementById('explore-dock').classList.toggle('hidden', isGame);
+      document.getElementById('game-dock').classList.toggle('hidden', !isGame);
+      document.getElementById('game-hud').classList.toggle('hidden', !isGame);
+      beamGroup.visible = isGame;
+
+      if (isGame) {
+        document.getElementById('info-card').classList.add('hidden');
+        tooltip.classList.add('hidden');
+        controls.autoRotate = false;
+        document.getElementById('btn-orbit').classList.remove('active');
+        camTargetPos.set(0, 19, 34);
+        camTargetLook.set(0, 0, 2);
+        camLerpActive = true;
+        setNextTarget(Math.floor(Math.random() * 12));
+        showToast('Rotate the wheel to align with the Solstice Beam');
+      } else {
+        resetCamera();
+      }
+    }
+
+    document.getElementById('btn-mode-explore').addEventListener('click', () => setMode('explore'));
+    document.getElementById('btn-mode-game').addEventListener('click', () => setMode('game'));
+    document.getElementById('btn-close-card').addEventListener('click', () => {
+      document.getElementById('info-card').classList.add('hidden');
+      selectedIndex = -1;
+      updateGlyphStripActive();
+    });
+
+    document.getElementById('btn-orbit').addEventListener('click', (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle('active', controls.autoRotate);
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.classList.toggle('active', soundEnabled);
+      e.currentTarget.textContent = soundEnabled ? '♪' : '✕';
+      if (soundEnabled) playChime(587.33, 0.8, 0.05);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', resetCamera);
+
+    /* =========================================================================
+       Resize & Main Animation Loop
+       ========================================================================= */
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      starUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2.5);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Update GLSL shader uniforms
+      sunUniforms.uTime.value = elapsed;
+      coronaUniforms.uTime.value = elapsed;
+      nebulaUniforms.uTime.value = elapsed;
+      starUniforms.uTime.value = elapsed;
+
+      // Gentle mechanical astrolabe drift
+      sunMesh.rotation.y += dt * 0.06;
+      tiltedRing1.rotation.z += dt * 0.08;
+      tiltedRing2.rotation.x -= dt * 0.11;
+      degreeBand.rotation.y -= dt * 0.015;
+      beamMarker.rotation.y += dt * 1.4;
+      beamCore.material.opacity = 0.42 + 0.18 * Math.sin(elapsed * 3.5);
+
+      // Constellation highlight pulsing
+      constellationObjs.forEach((obj) => {
+        const isHighlighted =
+          (currentMode === 'explore' && (obj.idx === selectedIndex || obj.idx === hoveredIndex)) ||
+          (currentMode === 'game' && obj.idx === gameTargetIdx);
+        const targetOpacity = isHighlighted ? 0.98 : 0.28;
+        obj.lineMat.opacity += (targetOpacity - obj.lineMat.opacity) * 0.1;
+
+        const targetScale = isHighlighted ? 2.35 : 1.75;
+        obj.glyphSprite.scale.x += (targetScale - obj.glyphSprite.scale.x) * 0.1;
+        obj.glyphSprite.scale.y += (targetScale - obj.glyphSprite.scale.y) * 0.1;
+      });
+
+      // Smooth camera transition
+      if (camLerpActive) {
+        camera.position.lerp(camTargetPos, 0.045);
+        controls.target.lerp(camTargetLook, 0.055);
+        if (camera.position.distanceTo(camTargetPos) < 0.08) {
+          camLerpActive = false;
+        }
+      }
+
+      // Particle burst update
+      if (burstLife > 0) {
+        burstLife -= dt;
+        const arr = burstGeo.attributes.position.array;
+        for (let i = 0; i < burstCount; i++) {
+          arr[i * 3] += burstVel[i].x * dt;
+          arr[i * 3 + 1] += burstVel[i].y * dt;
+          arr[i * 3 + 2] += burstVel[i].z * dt;
+          burstVel[i].multiplyScalar(0.96);
+        }
+        burstGeo.attributes.position.needsUpdate = true;
+        burstMat.opacity = Math.max(0, burstLife / 1.6);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      document.getElementById('loader').classList.add('hidden');
+      animate();
+    };
+  </script>
+</body>
+</html>
