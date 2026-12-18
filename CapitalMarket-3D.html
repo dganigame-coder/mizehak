@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAPITAL LAB — Interactive Market & Stock Exchange Academy</title>
+  <title>CAPITAL LAB — 5-Phase Gatekeeper Market Academy</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
@@ -18,64 +17,134 @@
     }
     canvas { display: block; width: 100%; height: 100%; }
     .glass-panel {
-      background: rgba(13, 20, 36, 0.86);
+      background: rgba(13, 20, 36, 0.90);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(148, 163, 184, 0.16);
     }
-    .tab-btn { transition: all 0.2s ease; white-space: nowrap; }
-    .tab-btn.active {
+    .phase-btn { transition: all 0.2s ease; white-space: nowrap; }
+    .phase-btn.active {
       background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      color: #fff;
+      color: #ffffff;
+      border-color: transparent;
       box-shadow: 0 0 18px rgba(14, 165, 233, 0.35);
-      border-color: transparent;
     }
-    .mode-btn.active {
-      background: linear-gradient(135deg, #10b981, #0ea5e9);
-      color: #04131c;
-      font-weight: 800;
-      box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
-      border-color: transparent;
+    .phase-btn.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
-    .cat-btn.active {
-      background: rgba(99, 102, 241, 0.28);
-      color: #e0e7ff;
-      border-color: rgba(129, 140, 248, 0.65);
+    .sub-btn { transition: all 0.18s ease; white-space: nowrap; }
+    .sub-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.65);
     }
     .step-pill.active {
       background: rgba(14, 165, 233, 0.22);
       color: #7dd3fc;
       border-color: rgba(56, 189, 248, 0.65);
     }
-    .ctrl-btn { transition: transform 0.12s ease, opacity 0.2s ease; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      border-color: transparent;
+    }
+    .ctrl-btn { transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.15s ease; }
     .ctrl-btn:active:not(:disabled) { transform: scale(0.96); }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     input[type="range"] { accent-color: #38bdf8; width: 100%; cursor: pointer; }
-    .math-line {
-      font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif;
-      letter-spacing: 0.015em;
+    .math-line { font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif; }
+    .modal-backdrop { background: rgba(3, 7, 18, 0.90); backdrop-filter: blur(10px); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .thin-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 99px; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 99px; }
+    .animate-fadeUp { animation: fadeUp 0.24s ease forwards; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- TOP NAVIGATION BAR -->
-  <header class="glass-panel sticky top-0 z-30 border-b border-slate-800/80 px-4 py-3">
+  <!-- ===================================================================== -->
+  <!-- ADAPTIVE LEVEL CHECK MODAL (LAUNCH GATE & RETAKE)                     -->
+  <!-- ===================================================================== -->
+  <div id="levelModal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-7 border border-slate-700/80 shadow-2xl animate-fadeUp my-auto">
+      <div class="flex items-start justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
+            <span class="font-extrabold text-white text-base">CL</span>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Adaptive Gatekeeper Placement</div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white leading-tight">Quick 3-Question Level Check</h2>
+            <p class="text-xs text-slate-400 mt-0.5">We place you at the right phase of the 5-Phase Syllabus—zero algebra required.</p>
+          </div>
+        </div>
+        <button id="skipDiagBtn" class="hidden ctrl-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 shrink-0">Close</button>
+      </div>
+
+      <div id="diagProgressWrap" class="mb-5">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400 mb-1.5">
+          <span id="diagStepText">Question 1 of 3</span>
+          <span id="diagProgressPct" class="text-sky-300">33%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+          <div id="diagProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-300" style="width: 33%"></div>
+        </div>
+      </div>
+
+      <div id="diagQuestionStage" class="flex flex-col gap-4">
+        <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+          <div id="diagTopic" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 mb-2">Market Survival</div>
+          <p id="diagPrompt" class="text-sm sm:text-base font-semibold text-white leading-relaxed"></p>
+        </div>
+        <div id="diagChoices" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <div id="diagResultStage" class="hidden flex-col gap-4">
+        <div id="diagTierCard" class="p-5 rounded-2xl border">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="diagTierBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">Tier 1</span>
+            <span id="diagScoreText" class="text-xs font-bold text-slate-300">Score: 0 / 3</span>
+          </div>
+          <h3 id="diagTierTitle" class="text-xl sm:text-2xl font-extrabold text-white mb-1">Rookie Visual</h3>
+          <p id="diagTierWhy" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Unlocked Starting Gate</div>
+            <div id="diagStartModule" class="text-sm font-bold text-sky-300"></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Shark Sidebar Depth</div>
+            <div id="diagSidebarDepth" class="text-sm font-bold text-emerald-300"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="diagRetakeBtn" class="ctrl-btn px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">Retake Questions</button>
+          <button id="diagLaunchBtn" class="ctrl-btn px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 text-slate-950 font-extrabold text-sm shadow-lg">Enter Academy →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER & 5-PHASE GATEKEEPER BAR                                   -->
+  <!-- ===================================================================== -->
+  <header class="glass-panel sticky top-0 z-30 border-b border-slate-800/80 px-3 sm:px-4 py-3">
     <div class="max-w-[1640px] mx-auto flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand + Live Shark Rank -->
         <div class="flex items-center gap-3 flex-wrap">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg">
             <span class="font-extrabold text-white text-sm">CL</span>
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">CAPITAL LAB</h1>
-            <p class="text-[11px] text-slate-400">Interactive Stock Exchange &amp; Capital Market Academy</p>
+            <p class="text-[11px] text-slate-400">5-Phase Gatekeeper Market Academy</p>
           </div>
-          <div class="ml-0 sm:ml-3 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
+          <div id="activeLevelPill" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold">Tier 1: Rookie</div>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
             <div>
               <div class="text-[10px] uppercase tracking-wider text-slate-400 leading-none">Shark Rank</div>
               <div id="sharkRankLabel" class="text-xs font-bold text-amber-300 leading-tight mt-0.5">Novice</div>
@@ -83,7 +152,7 @@
             <div class="w-20 sm:w-24">
               <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
                 <span id="sharkXpText">0 XP</span>
-                <span id="sharkSolvedText">0/14</span>
+                <span id="phasesClearedText">0/5 Gates</span>
               </div>
               <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                 <div id="sharkXpBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 4%"></div>
@@ -92,129 +161,101 @@
           </div>
         </div>
 
-        <!-- Mode Switcher & Utility Toggles -->
         <div class="flex flex-wrap items-center gap-2">
-          <div class="p-1 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-1">
-            <button id="modeGamesBtn" class="mode-btn active px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 transition">
-              8 Visual Market Games
-            </button>
-            <button id="modeAcademyBtn" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 transition">
-              Quant Formula Academy
-            </button>
-          </div>
+          <button id="overrideBtn" class="ctrl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            Instructor Override: Off
+          </button>
+          <button id="retakeLevelBtn" class="ctrl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">
+            Level Check
+          </button>
           <button id="toggleSound" class="ctrl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
             Sound: On
           </button>
           <button id="toggleShark" class="ctrl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40">
-            Shark Pitch Mode: On
+            Shark Pitch: On
           </button>
         </div>
       </div>
 
-      <!-- Dynamic Sub-Navigation (8 Game Tabs OR Quant Formula Category/Item Bar) -->
-      <nav id="gamesNav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></nav>
-      <div id="academyNav" class="hidden flex-col gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="catTop10Btn" class="cat-btn active px-3 py-1 rounded-lg text-xs font-bold border border-slate-700 text-slate-300">
-            Top 10 Hedge Fund Edges
-          </button>
-          <button id="catInstBtn" class="cat-btn px-3 py-1 rounded-lg text-xs font-bold border border-slate-700 text-slate-300">
-            Advanced Institutional (4)
-          </button>
-        </div>
-        <div id="formulaTabsRow" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
-      </div>
+      <!-- 5-Phase Gatekeeper Nav -->
+      <nav id="phaseNav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></nav>
+      <!-- Active Phase Module Nav -->
+      <nav id="moduleNav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></nav>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
   <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-    <!-- LEFT: ACTIVE STAGE (Games OR Quant Academy) -->
+    <!-- LEFT: ACTIVE STAGE -->
     <section id="mainColumn" class="lg:col-span-8 flex flex-col gap-3">
-
-      <!-- SECTION A: 8 VISUAL MARKET GAMES -->
-      <div id="gamesView" class="flex flex-col gap-3">
-        <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span id="modBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 mb-1">Live Market Depth</span>
-            <h2 id="modTitle" class="text-lg sm:text-xl font-bold text-white leading-tight">Order Book Canyon</h2>
-          </div>
-          <div id="kpiRow" class="flex flex-wrap items-center gap-2"></div>
+      <!-- Module Header & KPI Strip -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span id="modBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 mb-1">Phase 1</span>
+          <h2 id="modTitle" class="text-lg sm:text-xl font-bold text-white leading-tight">Order Book &amp; Market Depth</h2>
         </div>
+        <div id="kpiRow" class="flex flex-wrap items-center gap-2"></div>
+      </div>
 
+      <!-- A. VISUAL MARKET GAME VIEW -->
+      <div id="gameView" class="flex flex-col gap-3">
         <div class="glass-panel rounded-2xl overflow-hidden flex flex-col">
-          <div id="stageContainer" class="relative w-full h-[380px] sm:h-[460px]"></div>
+          <div id="stageContainer" class="relative w-full h-[360px] sm:h-[430px]"></div>
           <div class="px-4 py-2 text-xs text-slate-400 bg-slate-950/75 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
             <span>Interactive live market simulation</span>
             <span id="stageHintText" class="text-sky-300 font-medium"></span>
           </div>
         </div>
-
         <div id="controlsBar" class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center gap-3"></div>
       </div>
 
-      <!-- SECTION B: QUANT FORMULA ACADEMY (Step-by-Step) -->
-      <div id="academyView" class="hidden flex-col gap-3">
-        <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span id="fqBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 mb-1">Formula Lab #1</span>
-            <h2 id="fqTitle" class="text-lg sm:text-xl font-bold text-white leading-tight">Black-Scholes-Merton PDE &amp; Call Formula</h2>
-          </div>
-          <!-- Stepper Pills -->
+      <!-- B. 3-STEP INTERACTIVE FORMULA LAB VIEW -->
+      <div id="labView" class="hidden flex-col gap-3">
+        <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-slate-400">3-Step Interactive Formula Lab</div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button data-step="1" class="step-pill active px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700 text-slate-300">1. See It</button>
-            <button data-step="2" class="step-pill px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700 text-slate-300">2. Play Levers</button>
+            <button data-step="2" class="step-pill px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700 text-slate-300">2. Drag Levers</button>
             <button data-step="3" class="step-pill px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700 text-slate-300">3. Shark Challenge</button>
           </div>
         </div>
 
-        <!-- Step 1: See It -->
         <div id="fqStep1" class="glass-panel rounded-2xl p-5 flex flex-col gap-4">
           <div class="p-4 rounded-xl bg-gradient-to-r from-sky-500/15 to-indigo-500/10 border border-sky-500/30">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-1">Plain-English Visual Metaphor</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-1">Plain-English Metaphor</div>
             <p id="fqMetaphor" class="text-sm sm:text-base font-semibold text-white leading-snug"></p>
           </div>
           <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Core Equation</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Core Formula</div>
             <div id="fqEquation" class="text-sm sm:text-lg math-line font-semibold text-sky-300 whitespace-pre-line overflow-x-auto leading-relaxed"></div>
           </div>
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Color-Coded Variable Legend</div>
-            <div id="fqLegend" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          </div>
+          <div id="fqLegend" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           <div class="flex justify-end">
-            <button id="toStep2Btn" class="ctrl-btn px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm">
-              Next: Play the Levers →
-            </button>
+            <button id="toStep2Btn" class="ctrl-btn px-5 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Next: Drag the Levers →</button>
           </div>
         </div>
 
-        <!-- Step 2: Play the Levers -->
         <div id="fqStep2" class="hidden glass-panel rounded-2xl p-4 sm:p-5 flex-col gap-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Live Market Sandbox</div>
-              <p class="text-xs text-slate-400">Move the sliders to watch the math and live chart react immediately.</p>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Live Formula Sandbox</div>
+              <p class="text-xs text-slate-400">Adjust the levers to see the real relationship instantly.</p>
             </div>
             <div id="fqOutputs" class="flex flex-wrap items-center gap-2"></div>
           </div>
-
-          <div class="w-full h-[250px] sm:h-[280px] rounded-xl overflow-hidden bg-slate-950 border border-slate-800 relative">
+          <div class="w-full h-[240px] sm:h-[270px] rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
             <div id="fqChartWrap" class="w-full h-full"></div>
           </div>
-
           <div id="fqSliders" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-
           <div class="flex justify-between items-center pt-1">
-            <button id="backStep1Btn" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700">← Back</button>
-            <button id="toStep3Btn" class="ctrl-btn px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
-              Next: Shark Challenge (+25 XP) →
-            </button>
+            <button id="backStep1Btn" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">← Back</button>
+            <button id="toStep3Btn" class="ctrl-btn px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Next: Shark Challenge (+25 XP) →</button>
           </div>
         </div>
 
-        <!-- Step 3: Shark Challenge -->
         <div id="fqStep3" class="hidden glass-panel rounded-2xl p-5 flex-col gap-4">
           <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
             <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1">Real-World Desk Scenario</div>
@@ -222,51 +263,73 @@
           </div>
           <div id="fqChoices" class="flex flex-col gap-2.5"></div>
           <div id="fqFeedback" class="hidden p-4 rounded-xl border text-sm leading-relaxed"></div>
-          <div class="flex justify-between items-center pt-1">
-            <button id="backStep2Btn" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700">← Play Levers</button>
-            <button id="nextFormulaBtn" class="ctrl-btn px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm">
-              Next Formula →
-            </button>
+          <div class="flex justify-start pt-1">
+            <button id="backStep2Btn" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">← Drag Levers</button>
           </div>
         </div>
       </div>
 
+      <!-- C. GATEKEEPER MILESTONE / GRADUATION PROJECT VIEW -->
+      <div id="milestoneView" class="hidden glass-panel rounded-2xl p-4 sm:p-5 flex-col gap-4"></div>
     </section>
 
-    <!-- RIGHT: SHARK PITCH MODE SIDEBAR -->
+    <!-- RIGHT: ADAPTIVE SHARK PITCH SIDEBAR -->
     <aside id="sharkSidebar" class="lg:col-span-4 flex flex-col gap-3">
-      <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-sky-500/10 border border-emerald-500/30">
-        <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">👁️ 3-Second Visual Takeaway</div>
-        <p id="sideTakeaway" class="text-sm sm:text-base font-semibold text-white leading-snug"></p>
+      <div class="p-1 rounded-xl bg-slate-900/90 border border-slate-800 grid grid-cols-2 gap-1">
+        <button id="sideTabPlaybook" class="tab-btn active px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300">Shark Playbook</button>
+        <button id="sideTabVault" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300">Pro Quant Vault</button>
       </div>
 
-      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
-        <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">The Golden Rule</h3>
-          <p id="sideRule" class="text-sm font-medium text-rose-100 leading-relaxed"></p>
+      <div id="sidePlaybookPane" class="flex flex-col gap-3">
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-sky-500/10 border border-emerald-500/30">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">👁️ 3-Second Visual Takeaway</span>
+            <span id="sidebarDepthTag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/60 text-emerald-200 border border-emerald-400/25">Rookie Mode</span>
+          </div>
+          <p id="sideTakeaway" class="text-sm sm:text-base font-semibold text-white leading-snug"></p>
         </div>
-        <div class="h-px bg-slate-800"></div>
-        <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
-          <h3 class="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1">Simple Market Formula</h3>
-          <p id="sideFormula" class="text-xs sm:text-sm math-line font-semibold text-indigo-100 leading-snug whitespace-pre-line"></p>
-          <p id="sideFormulaNote" class="text-[11px] text-slate-300 mt-1 leading-snug"></p>
+
+        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">The Golden Rule</h3>
+            <p id="sideRule" class="text-sm font-medium text-rose-100 leading-relaxed"></p>
+          </div>
+          <div id="sideFormulaBlock" class="flex flex-col gap-3">
+            <div class="h-px bg-slate-800"></div>
+            <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1">Simple Market Formula</h3>
+              <p id="sideFormula" class="text-xs sm:text-sm math-line font-semibold text-indigo-100 leading-snug whitespace-pre-line"></p>
+              <p id="sideFormulaNote" class="text-[11px] text-slate-300 mt-1 leading-snug"></p>
+            </div>
+          </div>
+          <div id="sideCrashBlock" class="flex flex-col gap-3">
+            <div class="h-px bg-slate-800"></div>
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1">⚠️ Where It Breaks in a Crash</h3>
+              <p id="sideCrash" class="text-xs text-amber-100 leading-relaxed"></p>
+            </div>
+          </div>
+          <div id="sideRookieHint" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs text-sky-100 leading-relaxed">
+            <strong>Visual-First Tip:</strong> Master the movement first. Pass each Gatekeeper milestone to unlock the next phase—or toggle <strong>Instructor Override</strong> to preview everything.
+          </div>
         </div>
-        <div class="h-px bg-slate-800"></div>
-        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
-          <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1">⚠️ Where It Breaks in a Crash</h3>
-          <p id="sideCrash" class="text-xs text-amber-100 leading-relaxed"></p>
-        </div>
+      </div>
+
+      <div id="sideVaultPane" class="hidden glass-panel rounded-2xl p-4 flex-col gap-2.5 max-h-[560px] overflow-y-auto">
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Complete Pro Quant Vault</div>
+        <p class="text-[11px] text-slate-400">Reference guide for institutional pricing, risk, and crash realities.</p>
+        <div id="vaultList" class="flex flex-col gap-2.5"></div>
       </div>
     </aside>
-
   </main>
 
   <script>
     // =========================================================================
-    // 1. AUDIO ENGINE & SHARK XP PROGRESSION
+    // 1. SOUND & PROGRESSION STATE
     // =========================================================================
     let soundEnabled = true;
     let sharkVisible = true;
+    let overrideUnlockAll = false;
     let audioCtx = null;
 
     function playBeep(freq = 520, duration = 0.08, type = 'sine', gainVal = 0.05) {
@@ -287,777 +350,164 @@
     }
 
     let sharkXP = 0;
-    const solvedFormulas = new Set();
+    let currentTier = 1;
+    let hasCompletedDiag = false;
+    const unlockedPhases = new Set([1]);
+    const clearedMilestones = new Set();
+    const solvedLabs = new Set();
+
+    function isPhaseUnlocked(p) {
+      return overrideUnlockAll || unlockedPhases.has(p);
+    }
+
+    function unlockNextPhase(fromPhase) {
+      clearedMilestones.add(fromPhase);
+      if (fromPhase < 5) unlockedPhases.add(fromPhase + 1);
+      sharkXP += 50;
+      playBeep(780, 0.16, 'triangle');
+      updateRankUI();
+      renderPhaseNav();
+    }
 
     function updateRankUI() {
-      const rank = sharkXP >= 250 ? 'Market Shark' : sharkXP >= 150 ? 'Quant Apprentice' : sharkXP >= 50 ? 'Desk Analyst' : 'Novice';
+      const rank = sharkXP >= 350 ? 'Market Shark' : sharkXP >= 200 ? 'Desk Pro' : sharkXP >= 100 ? 'Active Trader' : 'Novice';
       document.getElementById('sharkRankLabel').textContent = rank;
       document.getElementById('sharkXpText').textContent = sharkXP + ' XP';
-      document.getElementById('sharkSolvedText').textContent = solvedFormulas.size + '/14';
-      const pct = Math.min(100, Math.max(4, (sharkXP / 350) * 100));
-      document.getElementById('sharkXpBar').style.width = pct + '%';
+      document.getElementById('phasesClearedText').textContent = clearedMilestones.size + '/5 Gates';
+      document.getElementById('sharkXpBar').style.width = Math.min(100, Math.max(4, (sharkXP / 450) * 100)) + '%';
     }
 
     // =========================================================================
-    // 2. DATA: 8 VISUAL MARKET GAMES
+    // 2. ADAPTIVE LEVEL CHECK (3 QUESTIONS)
     // =========================================================================
-    const GAMES = [
+    const DIAGNOSTIC_QUESTIONS = [
       {
-        id: 'orderbook', short: '1. Order Book', badge: 'Live Market Depth', title: 'Order Book Canyon',
-        takeaway: 'Big stacks of buy and sell orders act like walls. Buying too fast knocks down the nearest wall and pushes the price against you.',
-        rule: 'Big trades need deep water. Thin markets move prices against you fast.',
-        formula: 'Spread = Lowest Seller − Highest Buyer',
-        formulaNote: 'A smaller gap means lower cost to jump in and out of a stock.',
-        crash: 'In a panic, liquidity walls vanish instantly. A limit order book that looked deep 1 second ago turns hollow, causing extreme slippage.'
+        topic: 'Market Survival',
+        prompt: 'If a portfolio loses 50% of its value, what gain is required just to get back to breakeven?',
+        choices: ['+50% gain', '+75% gain', '+100% gain (a full double)'],
+        answer: 2
       },
       {
-        id: 'hft', short: '2. Latency Racer', badge: 'Speed & Arbitrage', title: 'Latency Arbitrage Racer',
-        takeaway: 'When the same stock sells for $100 in one place and $100.05 in another, the fastest trader pockets the difference.',
-        rule: 'In short-term trading, a tiny edge repeated millions of times beats one lucky bet.',
-        formula: 'Arbitrage Profit = High Price − Low Price − Fees',
-        formulaNote: 'If two venues disagree on price, speed locks in the gap.',
-        crash: 'During sudden news spikes, pricing feeds lag by milliseconds and “risk-free” arbitrage turns into unhedged directional losses.'
+        topic: 'Options & Volatility',
+        prompt: 'Before a major earnings report, panic pushes implied volatility sky-high. What usually happens to option prices?',
+        choices: ['Options get more expensive because expected swings are larger.', 'Options immediately become free.', 'Time decay stops completely.'],
+        answer: 0
       },
       {
-        id: 'macro', short: '3. Macro Ripple', badge: 'Interest Rates & Sectors', title: 'Macro Ripple Simulator',
-        takeaway: 'Raising interest rates acts like gravity: it pulls money out of fast-growing companies and pushes it into safer bonds.',
-        rule: 'Never fight the central bank—follow where the cost of money is flowing.',
-        formula: 'Present Value = Future Cash ÷ (1 + r)ⁿ',
-        formulaNote: 'When rates (r) rise, tomorrow’s promised profits are worth less today.',
-        crash: 'When stagflation hits (high inflation + slowing growth), both stocks and long-term bonds can drop together.'
-      },
-      {
-        id: 'candles', short: '4. Candle City', badge: 'Price Charts & Volume', title: 'Candlestick City',
-        takeaway: 'Green candles build floors upward; red candles pull floors down. Long wicks reveal a fierce tug-of-war.',
-        rule: 'Trends stay alive until heavy selling breaks the floor of previous buyers.',
-        formula: 'Candle Body = |Close Price − Open Price|',
-        formulaNote: 'Tall bodies show conviction; long wicks show rejection and volatility.',
-        crash: 'Support floors break violently during forced margin liquidations—never assume a past low will always hold.'
-      },
-      {
-        id: 'options', short: '5. Options Gravity', badge: 'Volatility & Time Decay', title: 'Options Gravity Sandbox',
-        takeaway: 'Market fear lifts option values like a storm. Every passing day pulls that value downward as expiration nears.',
-        rule: 'Time is an invisible bill you pay when buying options.',
-        formula: 'Option Value ≈ Intrinsic + Fear × √Days Left',
-        formulaNote: 'Bigger swings lift the price, while every passing day pulls it down.',
-        crash: 'During violent crashes, option prices jump far faster than linear models predict because panic feeds on itself.'
-      },
-      {
-        id: 'ipo', short: '6. IPO Factory', badge: 'Funding & Dilution', title: 'IPO & Valuation Factory',
-        takeaway: 'Raising capital grows the pie—every new investor takes a slice. Your % gets smaller, yet your dollar worth can multiply.',
-        rule: 'Own a smaller slice of a giant pie rather than all of a tiny crumb.',
-        formula: 'Founder Worth = Valuation × Ownership %',
-        formulaNote: 'A smaller slice of a much larger company creates lasting wealth.',
-        crash: 'If hype dries up before a startup reaches profit, late-stage funding stops and down-rounds dilute founders severely.'
-      },
-      {
-        id: 'portfolio', short: '7. Portfolio Juggler', badge: 'Diversification & Risk', title: 'Portfolio Risk Juggler',
-        takeaway: 'When everything you own moves together, one storm breaks you. Mixing calm assets with growth assets keeps you standing.',
-        rule: 'Never let a single bad day wipe out years of disciplined saving.',
-        formula: 'Sharpe Ratio = (Return − Safe Rate) ÷ Volatility',
-        formulaNote: 'A higher score means more reward for every bump along the road.',
-        crash: 'In a true liquidity crisis, correlations spike toward 1—assets that normally offset each other get sold together for cash.'
-      },
-      {
-        id: 'bubble', short: '8. Bubble Pop', badge: 'Crowd Psychology', title: 'Sentiment Bubble Pop',
-        takeaway: 'Hype inflates prices far faster than real profits. The louder the crowd screams “it only goes up,” the thinner the bubble gets.',
-        rule: 'Price is what you pay; real business value is what you keep.',
-        formula: 'P/E Ratio = Stock Price ÷ Yearly Profit per Share',
-        formulaNote: 'When price races far ahead of real profit, the bubble grows fragile.',
-        crash: 'Bubbles stay irrational longer than shorts can survive—then deflate faster than buyers can find the exit door.'
+        topic: 'Risk Sizing',
+        prompt: 'You have a winning trading edge, yet you bet 40% of your account on every trade—well past optimal sizing. What is the main danger?',
+        choices: ['You compound 4x faster with zero downside.', 'A normal losing streak can wipe out the account.', 'Volatility disappears automatically.'],
+        answer: 1
       }
     ];
 
+    const TIER_PROFILES = {
+      1: {
+        badge: 'Tier 1: Rookie Visual', pill: 'Tier 1: Rookie',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+        title: 'Rookie Visual',
+        why: 'We start you at Phase 1 (Market Plumbing & Survival). Phases 2–5 unlock step-by-step as you pass each Gatekeeper milestone.',
+        startLabel: 'Phase 1: Order Book & Survival',
+        depthLabel: 'Visual Takeaways & Analogies',
+        unlockUpTo: 1, launchPhase: 1
+      },
+      2: {
+        badge: 'Tier 2: Active Trader', pill: 'Tier 2: Trader',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border border-sky-500/40 bg-sky-500/10',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40',
+        title: 'Active Trader',
+        why: 'Solid instinct! Phases 1 & 2 are auto-cleared so you jump directly into Phase 3 (Price Action, Structure & Psychology).',
+        startLabel: 'Phase 3: Trader Stage (Phases 1–2 Cleared)',
+        depthLabel: 'Visual Takeaways + Simple Formulas',
+        unlockUpTo: 3, launchPhase: 3
+      },
+      3: {
+        badge: 'Tier 3: Quant Shark', pill: 'Tier 3: Quant Shark',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border border-amber-500/40 bg-amber-500/10',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40',
+        title: 'Quant Shark',
+        why: 'All 3 instincts nailed! All 5 phases are unlocked, jumping you directly to Phase 4 (Derivatives & Hedging) with full quant depth.',
+        startLabel: 'Phase 4–5: Pro & Shark Stages (All Unlocked)',
+        depthLabel: 'Full Formulas + Crash Realities',
+        unlockUpTo: 5, launchPhase: 4
+      }
+    };
+
+    let diagIndex = 0, diagScore = 0;
+
+    function openDiagnostic(allowClose) {
+      diagIndex = 0; diagScore = 0;
+      document.getElementById('skipDiagBtn').classList.toggle('hidden', !allowClose);
+      document.getElementById('diagProgressWrap').classList.remove('hidden');
+      document.getElementById('diagQuestionStage').classList.remove('hidden');
+      document.getElementById('diagResultStage').classList.add('hidden');
+      document.getElementById('diagResultStage').classList.remove('flex');
+      document.getElementById('levelModal').classList.remove('hidden');
+      renderDiagQuestion();
+    }
+
+    function renderDiagQuestion() {
+      const q = DIAGNOSTIC_QUESTIONS[diagIndex];
+      const pct = Math.round(((diagIndex + 1) / DIAGNOSTIC_QUESTIONS.length) * 100);
+      document.getElementById('diagStepText').textContent = `Question ${diagIndex + 1} of 3`;
+      document.getElementById('diagProgressPct').textContent = pct + '%';
+      document.getElementById('diagProgressBar').style.width = pct + '%';
+      document.getElementById('diagTopic').textContent = q.topic;
+      document.getElementById('diagPrompt').textContent = q.prompt;
+      const wrap = document.getElementById('diagChoices');
+      wrap.innerHTML = q.choices.map((c, i) => `<button data-i="${i}" class="ctrl-btn text-left p-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-sky-400/60 text-sm text-slate-200 font-medium">${c}</button>`).join('');
+      wrap.querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
+          if (+b.dataset.i === q.answer) { diagScore++; playBeep(660, 0.08, 'triangle'); } else playBeep(300, 0.08);
+          if (diagIndex < 2) { diagIndex++; renderDiagQuestion(); } else showDiagResult();
+        };
+      });
+    }
+
+    function showDiagResult() {
+      currentTier = diagScore === 3 ? 3 : diagScore >= 1 ? 2 : 1;
+      const p = TIER_PROFILES[currentTier];
+      document.getElementById('diagProgressWrap').classList.add('hidden');
+      document.getElementById('diagQuestionStage').classList.add('hidden');
+      const res = document.getElementById('diagResultStage');
+      res.classList.remove('hidden'); res.classList.add('flex');
+      document.getElementById('diagTierCard').className = p.cardClass;
+      document.getElementById('diagTierBadge').className = p.badgeClass;
+      document.getElementById('diagTierBadge').textContent = p.badge;
+      document.getElementById('diagScoreText').textContent = `Score: ${diagScore} / 3`;
+      document.getElementById('diagTierTitle').textContent = p.title;
+      document.getElementById('diagTierWhy').textContent = p.why;
+      document.getElementById('diagStartModule').textContent = p.startLabel;
+      document.getElementById('diagSidebarDepth').textContent = p.depthLabel;
+    }
+
+    function applyTierLaunch() {
+      hasCompletedDiag = true;
+      const p = TIER_PROFILES[currentTier];
+      for (let i = 1; i <= p.unlockUpTo; i++) unlockedPhases.add(i);
+      if (currentTier === 2) { clearedMilestones.add(1); clearedMilestones.add(2); }
+      if (currentTier === 3) { [1, 2, 3].forEach(x => clearedMilestones.add(x)); }
+      const pill = document.getElementById('activeLevelPill');
+      pill.textContent = p.pill;
+      pill.className = p.pillClass;
+      document.getElementById('levelModal').classList.add('hidden');
+      updateRankUI();
+      selectPhase(p.launchPhase);
+      playBeep(760, 0.12, 'triangle');
+    }
+
     // =========================================================================
-    // 3. DATA: 14 INTERACTIVE QUANT FORMULAS (Top 10 + 4 Institutional)
+    // 3. HELPER MATH & 2D RESIZE STAGE
     // =========================================================================
     function normCDF(x) {
       const t = 1 / (1 + 0.2316419 * Math.abs(x));
       const d = 0.3989423 * Math.exp(-x * x / 2);
       const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
       return x > 0 ? 1 - p : p;
-    }
-
-    const FORMULAS = [
-      {
-        id: 'bsm', cat: 'top10', short: '1. Black-Scholes', title: 'Black-Scholes-Merton PDE & Call Formula',
-        metaphor: 'Prices an option by balancing the upside payoff against the cost of buying time and insurance against stock swings.',
-        eq: 'C = S·N(d₁) − K·e^(−rT)·N(d₂)\nd₁ = [ln(S/K) + (r + σ²/2)T] / (σ√T),   d₂ = d₁ − σ√T',
-        legend: [
-          ['S', 'Current Stock Price', 'text-sky-300'], ['K', 'Strike Price (Target)', 'text-amber-300'],
-          ['σ', 'Volatility (Market Fear)', 'text-rose-300'], ['T', 'Days to Expiration', 'text-emerald-300']
-        ],
-        takeaway: 'Option desks trade implied fear (σ) more than stock direction.',
-        rule: 'When panic inflates implied volatility above actual moves, options get expensive.',
-        crash: 'Assumes smooth price moves and constant volatility. Real crashes jump overnight, leaving gaps that break delta-hedging.',
-        sliders: [
-          { key: 'S', label: 'Stock Price (S)', min: 60, max: 140, step: 1, val: 100 },
-          { key: 'K', label: 'Strike Price (K)', min: 60, max: 140, step: 1, val: 100 },
-          { key: 'vol', label: 'Volatility σ (%)', min: 10, max: 90, step: 1, val: 30 },
-          { key: 'days', label: 'Days Left (T)', min: 5, max: 180, step: 1, val: 45 }
-        ],
-        compute(v) {
-          const r = 0.04, T = v.days / 365, s = v.vol / 100;
-          const d1 = (Math.log(v.S / v.K) + (r + 0.5 * s * s) * T) / (s * Math.sqrt(T));
-          const d2 = d1 - s * Math.sqrt(T);
-          const call = v.S * normCDF(d1) - v.K * Math.exp(-r * T) * normCDF(d2);
-          return {
-            kpis: [['Call Price', '$' + call.toFixed(2), 'text-emerald-400'], ['Delta N(d₁)', normCDF(d1).toFixed(2), 'text-sky-300']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
-              ctx.beginPath(); ctx.moveTo(30, h - 30); ctx.lineTo(w - 20, h - 30); ctx.stroke();
-              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
-              for (let i = 0; i <= 40; i++) {
-                const px = 60 + (i / 40) * 80;
-                const d1p = (Math.log(px / v.K) + (r + 0.5 * s * s) * T) / (s * Math.sqrt(T));
-                const cp = px * normCDF(d1p) - v.K * Math.exp(-r * T) * normCDF(d1p - s * Math.sqrt(T));
-                const x = 30 + (i / 40) * (w - 50);
-                const y = h - 30 - Math.min(1, cp / 65) * (h - 60);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#10b981';
-              const dotX = 30 + ((v.S - 60) / 80) * (w - 50);
-              const dotY = h - 30 - Math.min(1, call / 65) * (h - 60);
-              ctx.beginPath(); ctx.arc(dotX, dotY, 6, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Option Value vs. Stock Price (S)', 34, 22);
-            }
-          };
-        },
-        scenario: 'Panic news sends a stock’s implied volatility (σ) soaring to 80%, while actual daily moves stay around 30%. What is the smart shark move?',
-        choices: [
-          'Buy expensive call options chasing the headline.',
-          'Sell overpriced options and hedge the stock direction.',
-          'Ignore volatility and double your share size.'
-        ],
-        answer: 1,
-        edge: 'When fear prices σ far above realized volatility, selling options (with a hedge) captures the volatility risk premium.'
-      },
-      {
-        id: 'ito', cat: 'top10', short: '2. Itô’s Lemma', title: 'Itô’s Lemma & Volatility Drag',
-        metaphor: 'Random up-and-down swings create a hidden drag (−½σ²) that quietly erodes compounding—even when average returns are positive.',
-        eq: 'df = (∂f/∂t + μS·∂f/∂S + ½σ²S²·∂²f/∂S²) dt + σS·∂f/∂S · dWₜ',
-        legend: [
-          ['μ', 'Expected Annual Return', 'text-emerald-300'], ['σ', 'Annual Volatility', 'text-rose-300'],
-          ['−½σ²', 'Hidden Volatility Drag', 'text-amber-300'], ['L', 'Leverage Multiplier', 'text-sky-300']
-        ],
-        takeaway: 'Volatility secretly taxes compounding. Leverage multiplies that tax by L².',
-        rule: 'A 50% drop requires a 100% gain just to get back to even.',
-        crash: '3x leveraged funds can drop steeply in choppy sideways crashes even if the index ends flat for the year.',
-        sliders: [
-          { key: 'mu', label: 'Expected Return μ (%)', min: 2, max: 25, step: 1, val: 10 },
-          { key: 'vol', label: 'Volatility σ (%)', min: 5, max: 60, step: 1, val: 25 },
-          { key: 'lev', label: 'Leverage (L)', min: 1, max: 4, step: 0.5, val: 2 }
-        ],
-        compute(v) {
-          const mu = v.mu / 100, s = v.vol / 100, L = v.lev;
-          const net = (L * mu - 0.5 * L * L * s * s) * 100;
-          const drag = (0.5 * L * L * s * s) * 100;
-          return {
-            kpis: [['Vol Drag', '−' + drag.toFixed(1) + '%/yr', 'text-rose-400'], ['Net Growth', net.toFixed(1) + '%/yr', net >= 0 ? 'text-emerald-400' : 'text-rose-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(30, h / 2); ctx.lineTo(w - 20, h / 2); ctx.stroke();
-              const drawPath = (rate, col) => {
-                ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
-                for (let yr = 0; yr <= 10; yr++) {
-                  const val = Math.exp((rate / 100) * yr);
-                  const x = 30 + (yr / 10) * (w - 50);
-                  const y = h - 28 - Math.min(1, val / 4) * (h - 56);
-                  yr === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-                }
-                ctx.stroke();
-              };
-              drawPath(v.mu * v.lev, '#475569');
-              drawPath(net, net >= 0 ? '#10b981' : '#f43f5e');
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('10-Yr Growth: Naive (gray) vs. After Volatility Drag (color)', 34, 22);
-            }
-          };
-        },
-        scenario: 'A market earns +10% average per year with 30% volatility. You hold a 3x leveraged ETF long-term in a choppy year. What happens?',
-        choices: [
-          'You reliably earn +30% per year.',
-          'The −½(L·σ)² volatility drag erodes your compounding heavily.',
-          'Leverage eliminates downside risk.'
-        ],
-        answer: 1,
-        edge: 'Because volatility drag scales with the square of leverage (L²), keeping leverage modest protects long-term compounding.'
-      },
-      {
-        id: 'heston', cat: 'top10', short: '3. Heston Vol', title: 'Heston Stochastic Volatility Model',
-        metaphor: 'Volatility isn’t frozen—it bounces like a rubber band tethered to a long-run average and spikes hardest when stocks fall.',
-        eq: 'dSₜ = μSₜ dt + √vₜ·Sₜ dW₁\ndvₜ = κ(θ − vₜ) dt + ξ√vₜ·dW₂   (Correlation = ρ)',
-        legend: [
-          ['vₜ', 'Current Variance', 'text-sky-300'], ['θ', 'Long-Run Avg Vol', 'text-emerald-300'],
-          ['ρ', 'Stock–Vol Correlation', 'text-rose-300'], ['κ', 'Snap-Back Speed', 'text-amber-300']
-        ],
-        takeaway: 'Crashes cause fear to explode because stocks and volatility move opposite (ρ < 0).',
-        rule: 'Calm markets breed complacency; spikes revert back toward θ over time.',
-        crash: 'During extreme crises, volatility can stay pinned high much longer than historical mean-reversion speeds suggest.',
-        sliders: [
-          { key: 'cur', label: 'Current Vol (%)', min: 10, max: 70, step: 1, val: 45 },
-          { key: 'theta', label: 'Long-Run Vol θ (%)', min: 10, max: 40, step: 1, val: 20 },
-          { key: 'rho', label: 'Correlation ρ', min: -0.9, max: 0.3, step: 0.1, val: -0.7 }
-        ],
-        compute(v) {
-          const skewLabel = v.rho < -0.4 ? 'Steep Crash Skew' : 'Mild Skew';
-          return {
-            kpis: [['Target θ', v.theta + '%', 'text-emerald-400'], ['Skew Profile', skewLabel, 'text-rose-300']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#10b981'; ctx.setLineDash([5, 5]); ctx.beginPath();
-              const ty = h - 30 - (v.theta / 80) * (h - 60);
-              ctx.moveTo(30, ty); ctx.lineTo(w - 20, ty); ctx.stroke(); ctx.setLineDash([]);
-              ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.5; ctx.beginPath();
-              let cv = v.cur;
-              for (let i = 0; i <= 40; i++) {
-                const x = 30 + (i / 40) * (w - 50);
-                const y = h - 30 - (Math.min(80, cv) / 80) * (h - 60);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-                cv += 0.12 * (v.theta - cv) + Math.sin(i * 0.9) * (Math.abs(v.rho) * 3.5);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Mean-Reverting Volatility Path toward θ', 34, 22);
-            }
-          };
-        },
-        scenario: 'Stocks drop 6% in two days and ρ is strongly negative (−0.75). How does implied volatility behave?',
-        choices: [
-          'Volatility falls toward zero.',
-          'Volatility explodes higher, making downside puts expensive.',
-          'Volatility stays completely constant.'
-        ],
-        answer: 1,
-        edge: 'Negative correlation (ρ) explains why equity downside puts carry a steep fear premium during selloffs.'
-      },
-      {
-        id: 'kelly', cat: 'top10', short: '4. Kelly Criterion', title: 'The Kelly Criterion (Optimal Leverage)',
-        metaphor: 'The sweet-spot bet size that grows wealth fastest—push past the peak and you risk blowing up even with a winning edge.',
-        eq: 'f* = (b·p − q) / b   (discrete, q = 1 − p)\nf* = (μ − r) / σ²   (continuous)',
-        legend: [
-          ['f*', 'Optimal Fraction to Bet', 'text-emerald-300'], ['p', 'Win Probability', 'text-sky-300'],
-          ['b', 'Win / Loss Payout Ratio', 'text-amber-300'], ['q', 'Loss Probability (1 − p)', 'text-rose-300']
-        ],
-        takeaway: 'Most traders lose not from bad picks—they bet too big past the Kelly peak.',
-        rule: 'Half-Kelly captures ~75% of the growth with a fraction of the stomach-churning drawdowns.',
-        crash: 'If you overestimate your win probability (p), full Kelly becomes over-betting and can destroy an account in a losing streak.',
-        sliders: [
-          { key: 'p', label: 'Win Rate p (%)', min: 30, max: 80, step: 1, val: 55 },
-          { key: 'b', label: 'Reward/Risk Ratio (b)', min: 0.5, max: 3.0, step: 0.1, val: 1.5 }
-        ],
-        compute(v) {
-          const p = v.p / 100, q = 1 - p;
-          const kelly = Math.max(0, (v.b * p - q) / v.b) * 100;
-          return {
-            kpis: [['Full Kelly f*', kelly.toFixed(1) + '%', kelly > 0 ? 'text-emerald-400' : 'text-rose-400'], ['Safe Half-Kelly', (kelly / 2).toFixed(1) + '%', 'text-sky-300']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(30, h - 30); ctx.lineTo(w - 20, h - 30); ctx.stroke();
-              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
-              for (let i = 0; i <= 50; i++) {
-                const f = (i / 50) * 0.9;
-                const g = p * Math.log(Math.max(0.01, 1 + v.b * f)) + q * Math.log(Math.max(0.01, 1 - f));
-                const x = 30 + (i / 50) * (w - 50);
-                const y = h - 30 - Math.max(-0.2, Math.min(0.4, g)) * ((h - 60) / 0.45);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              const kx = 30 + (Math.min(0.9, kelly / 100) / 0.9) * (w - 50);
-              ctx.strokeStyle = '#10b981'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(kx, 26); ctx.lineTo(kx, h - 30); ctx.stroke(); ctx.setLineDash([]);
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Long-Term Growth Rate vs. Bet Size (Peak = Optimal f*)', 34, 22);
-            }
-          };
-        },
-        scenario: 'Your edge has a 55% win rate with 1:1 payouts (Full Kelly = 10%). You feel confident and bet 40% per trade. What happens over time?',
-        choices: [
-          'You compound 4x faster than everyone else.',
-          'You overshoot the Kelly peak and risk severe ruin during normal losing streaks.',
-          'Your win rate automatically climbs.'
-        ],
-        answer: 1,
-        edge: 'Sizing below the Kelly peak (often Half-Kelly) protects you from ruin while capturing most of the compounding upside.'
-      },
-      {
-        id: 'bl', cat: 'top10', short: '5. Black-Litterman', title: 'Black-Litterman Expected Return',
-        metaphor: 'Blends the calm wisdom of the overall market (Π) with your own strong view (Q), weighted by how confident you are (Ω).',
-        eq: 'E[R] = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹ · [(τΣ)⁻¹Π + PᵀΩ⁻¹Q]',
-        legend: [
-          ['Π', 'Market Equilibrium Return', 'text-sky-300'], ['Q', 'Your Personal View', 'text-emerald-300'],
-          ['Ω', 'Uncertainty / Confidence', 'text-amber-300'], ['E[R]', 'Blended Allocation Target', 'text-indigo-300']
-        ],
-        takeaway: 'Never put 90% of a portfolio into one noisy forecast—blend views with market balance.',
-        rule: 'Low confidence keeps you close to the market index; high conviction tilts smoothly.',
-        crash: 'Still relies on historical covariance (Σ). When correlations jump in a crash, diversification benefits compress.',
-        sliders: [
-          { key: 'prior', label: 'Market Prior Π (%)', min: 4, max: 12, step: 0.5, val: 7 },
-          { key: 'view', label: 'Your View Q (%)', min: 0, max: 20, step: 0.5, val: 14 },
-          { key: 'conf', label: 'Your Confidence (%)', min: 5, max: 95, step: 5, val: 50 }
-        ],
-        compute(v) {
-          const w = v.conf / 100;
-          const blended = v.prior * (1 - w) + v.view * w;
-          return {
-            kpis: [['Blended E[R]', blended.toFixed(1) + '%', 'text-emerald-400'], ['Market Weight', Math.round((1 - w) * 100) + '%', 'text-sky-300']],
-            draw: (ctx, cw, ch) => {
-              const bars = [
-                { lbl: 'Market Prior Π', val: v.prior, col: '#38bdf8' },
-                { lbl: 'Blended E[R]', val: blended, col: '#10b981' },
-                { lbl: 'Your View Q', val: v.view, col: '#f59e0b' }
-              ];
-              bars.forEach((b, i) => {
-                const bw = (cw - 120) / 3;
-                const x = 40 + i * (bw + 20);
-                const bh = (b.val / 22) * (ch - 75);
-                ctx.fillStyle = b.col;
-                ctx.fillRect(x, ch - 38 - bh, bw, bh);
-                ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
-                ctx.fillText(b.val.toFixed(1) + '%', x + bw / 2, ch - 46 - bh);
-                ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-                ctx.fillText(b.lbl, x + bw / 2, ch - 18);
-              });
-              ctx.textAlign = 'left';
-            }
-          };
-        },
-        scenario: 'Your model says a sector will return +18%, yet your confidence in that forecast is only 20%. How should you allocate?',
-        choices: [
-          'Go all-in 100% into that sector.',
-          'Tilt modestly toward it while keeping most weight anchored to market equilibrium.',
-          'Short the entire market.'
-        ],
-        answer: 1,
-        edge: 'Black-Litterman prevents extreme, unstable bets by shrinking noisy forecasts back toward the market prior.'
-      },
-      {
-        id: 'ff5', cat: 'top10', short: '6. Fama-French 5', title: 'Fama-French Five-Factor Model',
-        metaphor: 'An X-ray machine for fund managers: separates genuine skill (α) from simply riding market, size, value, profit, or investment tilts.',
-        eq: 'Rᵢ − Rᶠ = αᵢ + β₁(Rₘ − Rᶠ) + β₂SMB + β₃HML + β₄RMW + β₅CMA + εᵢ',
-        legend: [
-          ['αᵢ', 'True Manager Skill (Alpha)', 'text-emerald-300'], ['SMB', 'Small vs. Big Stocks', 'text-sky-300'],
-          ['HML', 'Value vs. Growth', 'text-amber-300'], ['RMW/CMA', 'Quality & Investment', 'text-indigo-300']
-        ],
-        takeaway: 'Most “high-fee alpha” is just repackaged cheap factor exposure.',
-        rule: 'Never pay hedge-fund fees for plain Beta or Value tilts you can buy cheaply.',
-        crash: 'Individual factors can suffer multi-year droughts (e.g., Value lagging Growth for a decade).',
-        sliders: [
-          { key: 'beta', label: 'Market Beta', min: 0.4, max: 1.8, step: 0.1, val: 1.1 },
-          { key: 'smb', label: 'Size Tilt (SMB)', min: -2, max: 5, step: 0.5, val: 1.5 },
-          { key: 'hml', label: 'Value Tilt (HML)', min: -2, max: 5, step: 0.5, val: 2.0 },
-          { key: 'alpha', label: 'True Alpha α (%)', min: -3, max: 6, step: 0.5, val: 1.0 }
-        ],
-        compute(v) {
-          const total = v.beta * 7 + v.smb + v.hml + v.alpha;
-          return {
-            kpis: [['Total Return', total.toFixed(1) + '%', 'text-sky-300'], ['True Alpha α', (v.alpha >= 0 ? '+' : '') + v.alpha.toFixed(1) + '%', v.alpha > 0 ? 'text-emerald-400' : 'text-rose-400']],
-            draw: (ctx, w, h) => {
-              const parts = [
-                ['Market', v.beta * 7, '#38bdf8'], ['Size', v.smb, '#a78bfa'],
-                ['Value', v.hml, '#f59e0b'], ['Alpha α', v.alpha, v.alpha >= 0 ? '#10b981' : '#f43f5e']
-              ];
-              parts.forEach((p, i) => {
-                const bw = (w - 110) / 4;
-                const x = 35 + i * (bw + 15);
-                const bh = Math.min(1, Math.abs(p[1]) / 14) * (h - 85);
-                ctx.fillStyle = p[2];
-                ctx.fillRect(x, h - 38 - bh, bw, bh);
-                ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
-                ctx.fillText(p[1].toFixed(1) + '%', x + bw / 2, h - 44 - bh);
-                ctx.fillStyle = '#94a3b8'; ctx.fillText(p[0], x + bw / 2, h - 18);
-              });
-              ctx.textAlign = 'left';
-            }
-          };
-        },
-        scenario: 'A fund brags about +14% returns. Stripping out Beta, Size, and Value shows α = −0.5%. Should you pay a 2% management fee?',
-        choices: [
-          'Yes, +14% always proves skill.',
-          'No—you can replicate those factor tilts cheaply in index funds.',
-          'Yes, negative alpha means hidden safety.'
-        ],
-        answer: 1,
-        edge: 'Isolating α ensures you only pay high fees for genuine, repeatable outperformance.'
-      },
-      {
-        id: 'garch', cat: 'top10', short: '7. GARCH(1,1)', title: 'GARCH(1,1) Volatility Forecast',
-        metaphor: 'Volatility travels in storms: calm days cluster together, and yesterday’s big shock immediately raises tomorrow’s danger.',
-        eq: 'σₜ² = ω + α·εₜ₋₁² + β·σₜ₋₁²',
-        legend: [
-          ['εₜ₋₁²', 'Yesterday’s Shock', 'text-rose-300'], ['α', 'Shock Reaction Speed', 'text-amber-300'],
-          ['β', 'Storm Persistence', 'text-sky-300'], ['ω', 'Base Calm Variance', 'text-emerald-300']
-        ],
-        takeaway: 'When yesterday’s shock spikes, shrink leverage immediately—storms cluster.',
-        rule: 'Cut risk before the margin call arrives, not after.',
-        crash: 'Extreme black-swan shocks can exceed GARCH’s forecast on day one before the variance catches up on day two.',
-        sliders: [
-          { key: 'shock', label: 'Yesterday Shock ε²', min: 1, max: 10, step: 0.5, val: 6 },
-          { key: 'beta', label: 'Persistence β', min: 0.4, max: 0.92, step: 0.02, val: 0.8 },
-          { key: 'base', label: 'Base Calm ω', min: 0.5, max: 3, step: 0.25, val: 1 }
-        ],
-        compute(v) {
-          const nextVol = Math.sqrt(v.base + 0.15 * v.shock * v.shock + v.beta * 4) * 5;
-          return {
-            kpis: [['Tomorrow Vol', nextVol.toFixed(1) + '%', nextVol > 22 ? 'text-rose-400' : 'text-emerald-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.5; ctx.beginPath();
-              let s2 = v.base + v.shock * v.shock * 0.4;
-              for (let d = 0; d <= 20; d++) {
-                const x = 30 + (d / 20) * (w - 50);
-                const y = h - 30 - Math.min(1, s2 / 40) * (h - 60);
-                d === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-                s2 = v.base + v.beta * s2;
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Decay of Volatility Storm Over Next 20 Days', 34, 22);
-            }
-          };
-        },
-        scenario: 'Yesterday a stock index plunged −5%, spiking εₜ₋₁². Your GARCH forecast jumps sharply. What is the disciplined risk move?',
-        choices: [
-          'Double position size to win it back fast.',
-          'Trim position size immediately until the storm decays.',
-          'Turn off stop-losses.'
-        ],
-        answer: 1,
-        edge: 'Dynamic volatility targeting keeps your dollar risk steady during turbulent clusters.'
-      },
-      {
-        id: 'ac', cat: 'top10', short: '8. Almgren-Chriss', title: 'Almgren-Chriss Optimal Execution',
-        metaphor: 'Selling a giant block of shares too fast crushes the price against you; selling too slow exposes you to the market drifting away.',
-        eq: 'xⱼ = X · sinh(κ(T − tⱼ)) / sinh(κT)',
-        legend: [
-          ['X', 'Total Shares to Sell', 'text-sky-300'], ['λ', 'Urgency / Risk Aversion', 'text-rose-300'],
-          ['η', 'Market Impact Cost', 'text-amber-300'], ['xⱼ', 'Remaining Shares Path', 'text-emerald-300']
-        ],
-        takeaway: 'Institutions slice massive orders along a smooth decaying curve to hide their footprint.',
-        rule: 'Front-load only when price-drift risk outweighs the impact cost of rushing.',
-        crash: 'If everyone rushes to liquidate at once, impact cost (η) multiplies far beyond normal-day estimates.',
-        sliders: [
-          { key: 'X', label: 'Order Size (k shares)', min: 100, max: 1000, step: 50, val: 500 },
-          { key: 'urg', label: 'Urgency (λ)', min: 0.2, max: 4.0, step: 0.2, val: 1.4 },
-          { key: 'imp', label: 'Market Impact (η)', min: 0.5, max: 3.0, step: 0.2, val: 1.2 }
-        ],
-        compute(v) {
-          const kappa = Math.sqrt(v.urg / v.imp) * 1.4;
-          return {
-            kpis: [['Curve Speed κ', kappa.toFixed(2), 'text-sky-300'], ['Style', kappa > 1.8 ? 'Front-Loaded' : 'Patient TWAP', 'text-emerald-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.beginPath();
-              for (let i = 0; i <= 30; i++) {
-                const frac = i / 30;
-                const rem = Math.sinh(kappa * (1 - frac)) / Math.sinh(kappa);
-                const x = 30 + frac * (w - 50);
-                const y = h - 30 - rem * (h - 60);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Remaining Shares to Liquidate Over Trading Day', 34, 22);
-            }
-          };
-        },
-        scenario: 'You must sell 500,000 shares of a mid-cap stock with low urgency. What minimizes execution cost?',
-        choices: [
-          'Dump all 500,000 shares as a single market order.',
-          'Slice patiently along an optimal execution schedule.',
-          'Place one visible order above the market.'
-        ],
-        answer: 1,
-        edge: 'Patience prevents knocking down order-book walls and keeps your true trade size hidden.'
-      },
-      {
-        id: 'sabr', cat: 'top10', short: '9. SABR Smile', title: 'SABR Asymptotic Implied Volatility',
-        metaphor: 'Draws the curved “volatility smile” across strike prices, showing why crash insurance costs far more than flat models predict.',
-        eq: 'σ_B(K, F) ≈ α / (FK)^((1−β)/2) · (z / χ(z)) · [1 + (… )T]',
-        legend: [
-          ['F', 'Forward Price', 'text-sky-300'], ['K', 'Strike Price', 'text-amber-300'],
-          ['α', 'Vol-of-Vol', 'text-emerald-300'], ['ρ', 'Smile Skew', 'text-rose-300']
-        ],
-        takeaway: 'Out-of-the-money puts and calls often trade on a curved smile, not a flat line.',
-        rule: 'Retail traders routinely overpay for lottery-ticket options in the steep wings.',
-        crash: 'During extreme market dislocations, the wings of the smile can twist unpredictably beyond smooth expansions.',
-        sliders: [
-          { key: 'alpha', label: 'Vol-of-Vol (α)', min: 10, max: 60, step: 2, val: 30 },
-          { key: 'rho', label: 'Skew (ρ)', min: -0.8, max: 0.6, step: 0.1, val: -0.5 }
-        ],
-        compute(v) {
-          return {
-            kpis: [['ATM Vol', (v.alpha * 0.7).toFixed(1) + '%', 'text-sky-300'], ['Wing Tilt', v.rho < 0 ? 'Put Skew' : 'Call Skew', 'text-amber-300']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.5; ctx.beginPath();
-              for (let i = 0; i <= 40; i++) {
-                const m = (i / 40) * 2 - 1; // -1 to +1 moneyness
-                const iv = v.alpha * 0.7 + v.rho * m * 14 + m * m * 22;
-                const x = 30 + (i / 40) * (w - 50);
-                const y = h - 30 - Math.min(1, Math.max(0.05, iv / 80)) * (h - 60);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Implied Volatility Smile Across Strikes (K)', 34, 22);
-            }
-          };
-        },
-        scenario: 'Out-of-the-money puts trade at 65% implied volatility while at-the-money options trade at 25%. Why?',
-        choices: [
-          'It’s always a pricing glitch.',
-          'Institutional demand for crash insurance lifts the downside skew (ρ < 0).',
-          'Options expire faster at lower strikes.'
-        ],
-        answer: 1,
-        edge: 'Understanding the volatility smile stops you from overpaying for extreme wings.'
-      },
-      {
-        id: 'cvar', cat: 'top10', short: '10. CVaR Tail Risk', title: 'Conditional Value at Risk (CVaR / Expected Shortfall)',
-        metaphor: 'Standard VaR stops at the edge of the cliff. CVaR looks over the edge to tell you how deep the crater actually goes.',
-        eq: 'CVaR_α = E[ Loss | Loss ≥ VaR_α ]',
-        legend: [
-          ['VaR', 'Threshold of Worst Days', 'text-amber-300'], ['CVaR', 'Avg Loss Inside the Crash', 'text-rose-300'],
-          ['α', 'Confidence Level (%)', 'text-sky-300']
-        ],
-        takeaway: 'Never confuse “95% safe” with knowing how bad the worst 5% crash can get.',
-        rule: 'Size portfolios to survive CVaR, not just normal-day VaR.',
-        crash: 'Fat-tailed crashes routinely deliver losses 2–3x worse than Gaussian bell-curve models estimate.',
-        sliders: [
-          { key: 'conf', label: 'Confidence α (%)', min: 90, max: 99, step: 1, val: 95 },
-          { key: 'tail', label: 'Tail Volatility (%)', min: 10, max: 50, step: 2, val: 24 }
-        ],
-        compute(v) {
-          const z = v.conf >= 99 ? 2.33 : v.conf >= 95 ? 1.65 : 1.28;
-          const varVal = z * v.tail * 0.4;
-          const cvarVal = varVal * 1.42;
-          return {
-            kpis: [['Standard VaR', '−' + varVal.toFixed(1) + '%', 'text-amber-300'], ['CVaR Crater', '−' + cvarVal.toFixed(1) + '%', 'text-rose-400']],
-            draw: (ctx, w, h) => {
-              const barW = (w - 140) / 2;
-              const h1 = Math.min(1, varVal / 30) * (h - 70);
-              const h2 = Math.min(1, cvarVal / 30) * (h - 70);
-              ctx.fillStyle = '#f59e0b'; ctx.fillRect(50, h - 38 - h1, barW, h1);
-              ctx.fillStyle = '#f43f5e'; ctx.fillRect(85 + barW, h - 38 - h2, barW, h2);
-              ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
-              ctx.fillText('VaR: −' + varVal.toFixed(1) + '%', 50 + barW / 2, h - 46 - h1);
-              ctx.fillText('CVaR: −' + cvarVal.toFixed(1) + '%', 85 + barW * 1.5, h - 46 - h2);
-              ctx.textAlign = 'left';
-            }
-          };
-        },
-        scenario: 'Two strategies both show 95% VaR = −5%. Strategy A has a CVaR of −7%; Strategy B has a CVaR of −26%. Which survives a black swan?',
-        choices: [
-          'They carry identical tail risk.',
-          'Strategy A—Strategy B blows up when the floor breaks.',
-          'Strategy B because it has higher upside.'
-        ],
-        answer: 1,
-        edge: 'CVaR exposes hidden tail-risk bombs that standard VaR completely misses.'
-      },
-      {
-        id: 'merton', cat: 'inst', short: '11. Merton Jump', title: 'Merton Jump-Diffusion Model',
-        metaphor: 'Adds sudden surprise gap crashes (like earnings shocks or war headlines) on top of normal day-to-day market wiggle.',
-        eq: 'dSₜ / Sₜ = (μ − λk) dt + σ dWₜ + J dNₜ',
-        legend: [['λ', 'Jump Frequency', 'text-amber-300'], ['J', 'Avg Jump Size (%)', 'text-rose-300'], ['σ', 'Normal Wiggle', 'text-sky-300']],
-        takeaway: 'Real markets don’t always drift smoothly—they gap down overnight.',
-        rule: 'Stop-losses cannot protect you from overnight gap-downs.',
-        crash: 'Multiple jumps can cluster back-to-back during systemic crises.',
-        sliders: [
-          { key: 'lam', label: 'Jump Intensity (λ)', min: 0, max: 5, step: 0.5, val: 2 },
-          { key: 'jmp', label: 'Jump Size (%)', min: -25, max: -2, step: 1, val: -12 }
-        ],
-        compute(v) {
-          return {
-            kpis: [['Jump Frequency', v.lam.toFixed(1) + '/yr', 'text-amber-300'], ['Shock Drop', v.jmp + '%', 'text-rose-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
-              let p = 100;
-              for (let i = 0; i <= 40; i++) {
-                if (v.lam > 0 && (i === 14 || (v.lam >= 2.5 && i === 28))) p *= (1 + v.jmp / 100);
-                p += Math.sin(i * 1.1) * 1.8 + 0.4;
-                const x = 30 + (i / 40) * (w - 50);
-                const y = h - 30 - Math.max(0.05, Math.min(1, p / 130)) * (h - 60);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Simulated Price Path With Sudden Gap Jumps', 34, 22);
-            }
-          };
-        },
-        scenario: 'You hold a biotech stock into an FDA announcement with a tight stop-loss 2% below price. The ruling fails and stock opens −35%. What happens?',
-        choices: [
-          'Your stop fills cleanly at −2%.',
-          'The price gaps right past your stop and fills near −35%.',
-          'The exchange refunds the difference.'
-        ],
-        answer: 1,
-        edge: 'Use defined-risk options instead of stop-losses when holding through binary jump events.'
-      },
-      {
-        id: 'hjm', cat: 'inst', short: '12. HJM Rates', title: 'Heath-Jarrow-Morton (HJM) Forward Rate Framework',
-        metaphor: 'Tracks the entire interest-rate curve bending and twisting simultaneously without allowing free arbitrage.',
-        eq: 'df(t, T) = α(t, T) dt + σ(t, T) dWₜ',
-        legend: [['f(t,T)', 'Forward Rate Curve', 'text-sky-300'], ['α', 'No-Arbitrage Drift', 'text-emerald-300'], ['σ', 'Curve Twist Vol', 'text-amber-300']],
-        takeaway: 'Long-term and short-term rates move together like a flexible steel rod.',
-        rule: 'Watch curve inversion—when short rates exceed long rates, recession risk rises.',
-        crash: 'Rapid central-bank pivots whip both ends of the yield curve violently.',
-        sliders: [
-          { key: 'shock', label: 'Short Rate Shock (%)', min: -2, max: 3, step: 0.25, val: 1 },
-          { key: 'tilt', label: 'Curve Tilt', min: -2, max: 2, step: 0.25, val: -0.75 }
-        ],
-        compute(v) {
-          const inverted = (3.5 + v.shock) > (4.2 + v.tilt);
-          return {
-            kpis: [['Curve State', inverted ? 'Inverted!' : 'Normal', inverted ? 'text-rose-400' : 'text-emerald-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = inverted ? '#f43f5e' : '#10b981'; ctx.lineWidth = 2.5; ctx.beginPath();
-              const mats = ['3M', '1Y', '2Y', '5Y', '10Y', '30Y'];
-              mats.forEach((m, i) => {
-                const rate = 3.5 + v.shock * (1 - i / 5) + (i / 5) * (0.7 + v.tilt);
-                const x = 35 + (i / 5) * (w - 70);
-                const y = h - 35 - Math.max(0.05, Math.min(1, rate / 8)) * (h - 70);
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              });
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Yield Curve Shape (3M to 30Y)', 34, 22);
-            }
-          };
-        },
-        scenario: 'The 2-year yield jumps above the 10-year yield (inversion). What signal is the bond market sending?',
-        choices: [
-          'Guaranteed stock rally next week.',
-          'Tight money now and higher slowdown/rate-cut expectations later.',
-          'Inflation is permanently zero.'
-        ],
-        answer: 1,
-        edge: 'The curve tells you how the bond market prices growth long before equities react.'
-      },
-      {
-        id: 'bgm', cat: 'inst', short: '13. SOFR/BGM', title: 'LIBOR / SOFR Market Model (BGM)',
-        metaphor: 'Prices rate caps and swaptions by simulating forward borrowing rates directly and tracking how tightly they move together.',
-        eq: 'dFᵢ(t) / Fᵢ(t) = σᵢ(t) dWᵢ(t)',
-        legend: [['Fᵢ', 'Forward Borrowing Rate', 'text-sky-300'], ['ρᵢⱼ', 'Maturity Correlation', 'text-amber-300']],
-        takeaway: 'Institutions price multi-year loan hedges across correlated rate maturities.',
-        rule: 'Correlation between 2Y and 10Y rates drives swaption pricing.',
-        crash: 'During banking stress, interbank funding spreads widen abruptly.',
-        sliders: [
-          { key: 'corr', label: 'Rate Correlation', min: 0.1, max: 0.99, step: 0.05, val: 0.85 },
-          { key: 'hor', label: 'Maturity Horizon (Yrs)', min: 1, max: 15, step: 1, val: 5 }
-        ],
-        compute(v) {
-          return {
-            kpis: [['Correlation', v.corr.toFixed(2), 'text-sky-300'], ['Horizon', v.hor + 'Y', 'text-emerald-400']],
-            draw: (ctx, w, h) => {
-              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
-              for (let i = 0; i <= 24; i++) {
-                const x = 30 + (i / 24) * (w - 50);
-                const y = h / 2 - Math.sin(i * 0.45) * 45;
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.beginPath();
-              for (let i = 0; i <= 24; i++) {
-                const x = 30 + (i / 24) * (w - 50);
-                const phase = (1 - v.corr) * 2.2;
-                const y = h / 2 - Math.sin(i * 0.45 + phase) * 45;
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-              }
-              ctx.stroke();
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Co-Movement of Short vs. Long Forward Rates', 34, 22);
-            }
-          };
-        },
-        scenario: 'When correlation between short and long forward rates drops sharply, what happens to the value of spread options?',
-        choices: [
-          'They lose all value.',
-          'Spread options become more valuable because rates diverge more.',
-          'They stay unchanged.'
-        ],
-        answer: 1,
-        edge: 'Lower correlation widens the range of spreads, raising volatility on spread bets.'
-      },
-      {
-        id: 'copula', cat: 'inst', short: '14. Copulas', title: 'Multi-Dimensional Copulas (Tail Crash Dependence)',
-        metaphor: 'Measures the brutal reality that assets diversify fine on sunny days, yet slam down together in the extreme left tail during a crash.',
-        eq: 'F(x₁,…,xₙ) = C( F₁(x₁), …, Fₙ(xₙ) )',
-        legend: [['C()', 'Dependence Link Function', 'text-rose-300'], ['t-Copula', 'Heavy Crash Clustering', 'text-amber-300']],
-        takeaway: 'Gaussian copulas miss simultaneous crashes; Student-t copulas reveal tail dependence.',
-        rule: 'Always stress-test portfolios assuming correlations jump toward 1 in a crisis.',
-        crash: 'Misusing simple Gaussian copulas was a major culprit behind the 2008 mortgage crisis mispricing.',
-        sliders: [
-          { key: 'tail', label: 'Tail Crash Dependence (%)', min: 5, max: 95, step: 5, val: 65 }
-        ],
-        compute(v) {
-          return {
-            kpis: [['Joint Crash Risk', v.tail > 50 ? 'High!' : 'Moderate', v.tail > 50 ? 'text-rose-400' : 'text-emerald-400']],
-            draw: (ctx, w, h) => {
-              const cx = w / 2, cy = h / 2;
-              for (let i = 0; i < 65; i++) {
-                const a = (i * 2.3999) % (Math.PI * 2);
-                const r = (i / 65) * 68;
-                const tailPull = (v.tail / 100) * (i % 5 === 0 ? 1 : 0);
-                const px = tailPull ? 35 + Math.random() * 55 : cx + Math.cos(a) * r * 1.4;
-                const py = tailPull ? h - 25 - Math.random() * 45 : cy + Math.sin(a) * r;
-                ctx.fillStyle = tailPull ? '#f43f5e' : '#38bdf8';
-                ctx.beginPath(); ctx.arc(px, py, tailPull ? 4 : 3, 0, Math.PI * 2); ctx.fill();
-              }
-              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter';
-              ctx.fillText('Red Cluster = Assets Crashing Together in Extreme Tail', 34, 22);
-            }
-          };
-        },
-        scenario: 'Why did standard Gaussian copula models catastrophically underestimate losses in 2008?',
-        choices: [
-          'They assumed extreme defaults happen almost independently instead of clustering together.',
-          'They ignored interest rates completely.',
-          'They used too much cash.'
-        ],
-        answer: 0,
-        edge: 'Use fat-tailed dependence (Student-t / Clayton copulas) whenever modeling crisis contagion.'
-      }
-    ];
-
-    // =========================================================================
-    // 4. SHARED RENDER HELPERS (3D & 2D Responsive)
-    // =========================================================================
-    let appMode = 'games'; // 'games' | 'academy'
-    let activeGameId = 'orderbook';
-    let activeCat = 'top10';
-    let activeFormulaId = 'bsm';
-    let activeStep = 1;
-    let cleanupCurrent = null;
-    const sliderVals = {};
-
-    const stageContainer = document.getElementById('stageContainer');
-    const controlsBar = document.getElementById('controlsBar');
-    const kpiRow = document.getElementById('kpiRow');
-    const stageHintText = document.getElementById('stageHintText');
-
-    function setKPIs(items) {
-      kpiRow.innerHTML = items.map(([label, val, color = 'text-white']) => `
-        <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-right">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400">${label}</div>
-          <div class="text-sm font-bold ${color}">${val}</div>
-        </div>`).join('');
-    }
-    function setHint(text) { stageHintText.textContent = text; }
-
-    function createStageRenderer(onResizeCallback) {
-      stageContainer.innerHTML = '';
-      const w = Math.max(stageContainer.clientWidth, 300);
-      const h = Math.max(stageContainer.clientHeight, 360);
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h);
-      stageContainer.appendChild(renderer.domElement);
-      const handleResize = () => {
-        const nw = Math.max(stageContainer.clientWidth, 300);
-        const nh = Math.max(stageContainer.clientHeight, 360);
-        renderer.setSize(nw, nh);
-        if (onResizeCallback) onResizeCallback(nw, nh);
-      };
-      window.addEventListener('resize', handleResize);
-      return { renderer, width: w, height: h, removeResize: () => window.removeEventListener('resize', handleResize) };
     }
 
     function create2DStage(container) {
@@ -1068,284 +518,914 @@
       const resize = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = Math.max(container.clientWidth, 260);
-        const h = Math.max(container.clientHeight, 220);
+        const h = Math.max(container.clientHeight, 200);
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
       resize();
       window.addEventListener('resize', resize);
-      return { ctx, getSize: () => ({ w: Math.max(container.clientWidth, 260), h: Math.max(container.clientHeight, 220) }), removeResize: () => window.removeEventListener('resize', resize) };
+      return {
+        ctx,
+        getSize: () => ({ w: Math.max(container.clientWidth, 260), h: Math.max(container.clientHeight, 200) }),
+        removeResize: () => window.removeEventListener('resize', resize)
+      };
     }
 
     // =========================================================================
-    // 5. THE 8 VISUAL MARKET GAMES
+    // 4. ALL 10 INTERACTIVE QUANT FORMULA LABS (Mapped to Phases 3, 4, 5)
     // =========================================================================
-    function initOrderBook() {
-      let midPrice = 100.0, spread = 0.2, lastSlip = 0.0, animId = 0;
-      const scene = new THREE.Scene(); scene.background = new THREE.Color('#060a12'); scene.fog = new THREE.Fog('#060a12', 18, 42);
-      const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100); camera.position.set(0, 10.5, 19); camera.lookAt(0, 2, 0);
-      const stage = createStageRenderer((nw, nh) => { camera.aspect = nw / nh; camera.updateProjectionMatrix(); });
-      camera.aspect = stage.width / stage.height; camera.updateProjectionMatrix();
-      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-      const dir = new THREE.DirectionalLight(0x38bdf8, 1.1); dir.position.set(8, 16, 10); scene.add(dir);
-      scene.add(new THREE.GridHelper(32, 32, 0x1e293b, 0x0f172a));
-      const bids = [], asks = [], geo = new THREE.BoxGeometry(0.95, 1, 1.6);
-      for (let i = 0; i < 10; i++) {
-        const b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x064e3b, roughness: 0.25 }));
-        b.position.x = -1.2 - i * 1.25; b.userData = { depth: 2.5 + Math.random() * 5.5 }; scene.add(b); bids.push(b);
-        const a = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x4c0519, roughness: 0.25 }));
-        a.position.x = 1.2 + i * 1.25; a.userData = { depth: 2.5 + Math.random() * 5.5 }; scene.add(a); asks.push(a);
+    const LABS = {
+      kelly: {
+        id: 'kelly', title: 'Kelly Criterion (Optimal Bet Sizing)', badge: 'Phase 3 Formula Lab',
+        metaphor: 'The sweet-spot bet size that grows wealth fastest—push past the peak and you risk blowing up even with a winning edge.',
+        eq: 'f* = (b·p − q) / b   (q = 1 − p)',
+        legend: [['f*', 'Optimal Fraction to Bet', 'text-emerald-300'], ['p', 'Win Rate (%)', 'text-sky-300'], ['b', 'Reward-to-Risk Ratio', 'text-amber-300'], ['q', 'Loss Rate (1 − p)', 'text-rose-300']],
+        takeaway: 'Most traders blow up not from bad picks—they bet too big past the Kelly peak.',
+        rule: 'Half-Kelly captures ~75% of the growth with a fraction of the stress.',
+        formula: 'f* = (b·p − q) ÷ b', formulaNote: 'Always size below the peak to survive normal losing streaks.',
+        crash: 'If you overestimate your true win rate, Full Kelly becomes over-leveraged gambling.',
+        sliders: [
+          { key: 'p', label: 'Win Rate p (%)', min: 30, max: 80, step: 1, val: 55 },
+          { key: 'b', label: 'Reward / Risk (b)', min: 0.5, max: 3.0, step: 0.1, val: 1.5 }
+        ],
+        compute(v) {
+          const p = v.p / 100, q = 1 - p, k = Math.max(0, (v.b * p - q) / v.b) * 100;
+          return {
+            kpis: [['Full Kelly f*', k.toFixed(1) + '%', k > 0 ? 'text-emerald-400' : 'text-rose-400'], ['Safe Half-Kelly', (k / 2).toFixed(1) + '%', 'text-sky-300']],
+            draw: (ctx, w, h) => {
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+              for (let i = 0; i <= 50; i++) {
+                const f = (i / 50) * 0.9, g = p * Math.log(Math.max(0.01, 1 + v.b * f)) + q * Math.log(Math.max(0.01, 1 - f));
+                const x = 30 + (i / 50) * (w - 50), y = h - 30 - Math.max(-0.2, Math.min(0.4, g)) * ((h - 60) / 0.45);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+              const kx = 30 + (Math.min(0.9, k / 100) / 0.9) * (w - 50);
+              ctx.strokeStyle = '#10b981'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(kx, 26); ctx.lineTo(kx, h - 30); ctx.stroke(); ctx.setLineDash([]);
+              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Long-Term Growth vs. Bet Size (Green Line = Peak f*)', 32, 20);
+            }
+          };
+        },
+        scenario: 'Your strategy has a 55% win rate with 1:1 payouts (Full Kelly = 10%). You bet 40% per trade. What happens?',
+        choices: ['You compound 4x faster with zero extra risk.', 'You overshoot the peak and risk severe ruin during normal losing streaks.', 'Your win rate climbs automatically.'],
+        answer: 1, edge: 'Betting Half-Kelly protects you from ruin while capturing most of the upside.'
+      },
+      bsm: {
+        id: 'bsm', title: 'Black-Scholes-Merton Option Pricing', badge: 'Phase 4 Formula Lab',
+        metaphor: 'Prices an option by balancing upside payoff against the cost of time and insurance against stock swings.',
+        eq: 'C = S·N(d₁) − K·e^(−rT)·N(d₂)',
+        legend: [['S', 'Stock Price', 'text-sky-300'], ['K', 'Strike Price', 'text-amber-300'], ['σ', 'Implied Fear (Vol)', 'text-rose-300'], ['T', 'Days Remaining', 'text-emerald-300']],
+        takeaway: 'Option desks trade implied fear (σ) more than simple stock direction.',
+        rule: 'When panic inflates σ above realized moves, options become expensive.',
+        formula: 'Call ≈ Intrinsic + Time & Volatility Value', formulaNote: 'Higher volatility or more days left lifts option prices.',
+        crash: 'Assumes smooth price moves. Overnight gap crashes break simple hedges instantly.',
+        sliders: [
+          { key: 'S', label: 'Stock Price (S)', min: 60, max: 140, step: 1, val: 100 },
+          { key: 'K', label: 'Strike Price (K)', min: 60, max: 140, step: 1, val: 100 },
+          { key: 'vol', label: 'Volatility σ (%)', min: 10, max: 90, step: 1, val: 30 },
+          { key: 'days', label: 'Days Left (T)', min: 5, max: 180, step: 1, val: 45 }
+        ],
+        compute(v) {
+          const r = 0.04, T = v.days / 365, s = v.vol / 100;
+          const d1 = (Math.log(v.S / v.K) + (r + 0.5 * s * s) * T) / (s * Math.sqrt(T));
+          const call = v.S * normCDF(d1) - v.K * Math.exp(-r * T) * normCDF(d1 - s * Math.sqrt(T));
+          return {
+            kpis: [['Call Price', '$' + call.toFixed(2), 'text-emerald-400'], ['Delta', normCDF(d1).toFixed(2), 'text-sky-300']],
+            draw: (ctx, w, h) => {
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+              for (let i = 0; i <= 40; i++) {
+                const px = 60 + (i / 40) * 80, d1p = (Math.log(px / v.K) + (r + 0.5 * s * s) * T) / (s * Math.sqrt(T));
+                const cp = px * normCDF(d1p) - v.K * Math.exp(-r * T) * normCDF(d1p - s * Math.sqrt(T));
+                const x = 30 + (i / 40) * (w - 50), y = h - 30 - Math.min(1, cp / 65) * (h - 60);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+              ctx.fillStyle = '#10b981'; ctx.beginPath();
+              ctx.arc(30 + ((v.S - 60) / 80) * (w - 50), h - 30 - Math.min(1, call / 65) * (h - 60), 6, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Call Value vs. Stock Price (S)', 32, 20);
+            }
+          };
+        },
+        scenario: 'Panic news sends implied volatility (σ) to 80% while real daily swings stay near 30%. What is the smart move?',
+        choices: ['Chase expensive naked calls.', 'Sell overpriced volatility with defined-risk spreads and hedge.', 'Ignore volatility completely.'],
+        answer: 1, edge: 'Selling inflated implied fear captures the volatility risk premium.'
+      },
+      heston: {
+        id: 'heston', title: 'Heston Stochastic Volatility Model', badge: 'Phase 4 Formula Lab',
+        metaphor: 'Volatility bounces like a rubber band tethered to a long-run average—and spikes hardest when stocks fall.',
+        eq: 'dvₜ = κ(θ − vₜ) dt + ξ√vₜ·dW₂   (Correlation = ρ)',
+        legend: [['vₜ', 'Current Variance', 'text-sky-300'], ['θ', 'Long-Run Avg Vol', 'text-emerald-300'], ['ρ', 'Stock–Vol Correlation', 'text-rose-300']],
+        takeaway: 'Crashes make fear explode because stocks and volatility move opposite (ρ < 0).',
+        rule: 'Calm markets breed complacency; spikes tend to revert toward θ.',
+        formula: 'Vol Next ≈ Vol Now + Pull Toward Long-Run Avg', formulaNote: 'Negative ρ explains why downside puts cost extra.',
+        crash: 'Volatility can stay pinned far above θ longer than expected in a systemic panic.',
+        sliders: [
+          { key: 'cur', label: 'Current Vol (%)', min: 10, max: 70, step: 1, val: 45 },
+          { key: 'theta', label: 'Long-Run θ (%)', min: 10, max: 40, step: 1, val: 20 },
+          { key: 'rho', label: 'Correlation ρ', min: -0.9, max: 0.3, step: 0.1, val: -0.7 }
+        ],
+        compute(v) {
+          return {
+            kpis: [['Target θ', v.theta + '%', 'text-emerald-400'], ['Skew', v.rho < -0.4 ? 'Steep Crash Skew' : 'Mild', 'text-rose-300']],
+            draw: (ctx, w, h) => {
+              const ty = h - 30 - (v.theta / 80) * (h - 60);
+              ctx.strokeStyle = '#10b981'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(30, ty); ctx.lineTo(w - 20, ty); ctx.stroke(); ctx.setLineDash([]);
+              ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.5; ctx.beginPath(); let cv = v.cur;
+              for (let i = 0; i <= 40; i++) {
+                const x = 30 + (i / 40) * (w - 50), y = h - 30 - (Math.min(80, cv) / 80) * (h - 60);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                cv += 0.12 * (v.theta - cv) + Math.sin(i * 0.9) * (Math.abs(v.rho) * 3.5);
+              }
+              ctx.stroke(); ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Volatility Snap-Back Path Toward θ', 32, 20);
+            }
+          };
+        },
+        scenario: 'Stocks drop 6% in two days and ρ is strongly negative (−0.75). What happens to implied volatility?',
+        choices: ['It drops to zero.', 'It explodes upward, lifting put prices.', 'It never changes.'],
+        answer: 1, edge: 'Negative correlation explains the steep fear premium on downside puts.'
+      },
+      sabr: {
+        id: 'sabr', title: 'SABR Implied Volatility Smile', badge: 'Phase 4 Formula Lab',
+        metaphor: 'Draws the curved “volatility smile” across strikes, showing why crash insurance costs far more than flat models predict.',
+        eq: 'σ(K, F) ≈ α / (FK)^((1−β)/2) · (z / χ(z))',
+        legend: [['F', 'Forward Price', 'text-sky-300'], ['K', 'Strike Price', 'text-amber-300'], ['α', 'Vol-of-Vol', 'text-emerald-300'], ['ρ', 'Smile Skew', 'text-rose-300']],
+        takeaway: 'Out-of-the-money puts and calls trade on a curved smile, not a flat line.',
+        rule: 'Retail traders routinely overpay for lottery-ticket wings.',
+        formula: 'Implied Vol(K) = ATM Vol + Skew + Curvature', formulaNote: 'Negative ρ lifts the left (put) wing.',
+        crash: 'Wings twist unpredictably when liquidity dries up in severe dislocations.',
+        sliders: [
+          { key: 'alpha', label: 'Vol-of-Vol (α)', min: 10, max: 60, step: 2, val: 30 },
+          { key: 'rho', label: 'Skew (ρ)', min: -0.8, max: 0.6, step: 0.1, val: -0.5 }
+        ],
+        compute(v) {
+          return {
+            kpis: [['ATM Vol', (v.alpha * 0.7).toFixed(1) + '%', 'text-sky-300'], ['Tilt', v.rho < 0 ? 'Put Skew' : 'Call Skew', 'text-amber-300']],
+            draw: (ctx, w, h) => {
+              ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.5; ctx.beginPath();
+              for (let i = 0; i <= 40; i++) {
+                const m = (i / 40) * 2 - 1, iv = v.alpha * 0.7 + v.rho * m * 14 + m * m * 22;
+                const x = 30 + (i / 40) * (w - 50), y = h - 30 - Math.min(1, Math.max(0.05, iv / 80)) * (h - 60);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+              }
+              ctx.stroke(); ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Implied Volatility Smile Across Strikes (K)', 32, 20);
+            }
+          };
+        },
+        scenario: 'Deep out-of-the-money puts trade at 65% vol while at-the-money options trade at 25%. Why?',
+        choices: ['Guaranteed free money.', 'Institutional demand for crash insurance lifts downside skew.', 'Options expire faster at low strikes.'],
+        answer: 1, edge: 'Reading the smile prevents overpaying for extreme wings.'
+      },
+      ff5: {
+        id: 'ff5', title: 'Fama-French Five-Factor Model', badge: 'Phase 4 Formula Lab',
+        metaphor: 'An X-ray machine for fund managers: separates real skill (α) from simply riding market, size, or value tilts.',
+        eq: 'Rᵢ − Rᶠ = αᵢ + β₁(Rₘ−Rᶠ) + β₂SMB + β₃HML + β₄RMW + β₅CMA',
+        legend: [['αᵢ', 'True Manager Skill', 'text-emerald-300'], ['SMB', 'Small vs. Big', 'text-sky-300'], ['HML', 'Value vs. Growth', 'text-amber-300']],
+        takeaway: 'Most “high-fee alpha” is just repackaged cheap factor exposure.',
+        rule: 'Never pay hedge-fund fees for plain Beta or Value tilts.',
+        formula: 'Return = Factors + True Skill (α)', formulaNote: 'Only positive α justifies active fees.',
+        crash: 'Single factors can suffer multi-year droughts before mean-reverting.',
+        sliders: [
+          { key: 'beta', label: 'Market Beta', min: 0.4, max: 1.8, step: 0.1, val: 1.1 },
+          { key: 'smb', label: 'Size Tilt (SMB)', min: -2, max: 5, step: 0.5, val: 1.5 },
+          { key: 'hml', label: 'Value Tilt (HML)', min: -2, max: 5, step: 0.5, val: 2.0 },
+          { key: 'alpha', label: 'True Alpha α (%)', min: -3, max: 6, step: 0.5, val: 1.0 }
+        ],
+        compute(v) {
+          const total = v.beta * 7 + v.smb + v.hml + v.alpha;
+          return {
+            kpis: [['Total', total.toFixed(1) + '%', 'text-sky-300'], ['True α', (v.alpha >= 0 ? '+' : '') + v.alpha.toFixed(1) + '%', v.alpha > 0 ? 'text-emerald-400' : 'text-rose-400']],
+            draw: (ctx, w, h) => {
+              [['Market', v.beta * 7, '#38bdf8'], ['Size', v.smb, '#a78bfa'], ['Value', v.hml, '#f59e0b'], ['Alpha α', v.alpha, v.alpha >= 0 ? '#10b981' : '#f43f5e']].forEach((p, i) => {
+                const bw = (w - 110) / 4, x = 35 + i * (bw + 15), bh = Math.min(1, Math.abs(p[1]) / 14) * (h - 80);
+                ctx.fillStyle = p[2]; ctx.fillRect(x, h - 36 - bh, bw, bh);
+                ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+                ctx.fillText(p[1].toFixed(1) + '%', x + bw / 2, h - 42 - bh);
+                ctx.fillStyle = '#94a3b8'; ctx.fillText(p[0], x + bw / 2, h - 16);
+              }); ctx.textAlign = 'left';
+            }
+          };
+        },
+        scenario: 'A fund returns +14%, but factor decomposition reveals α = −0.5%. Should you pay a 2% annual fee?',
+        choices: ['Yes, +14% proves skill.', 'No—replicate those tilts cheaply in index funds.', 'Yes, negative α is safer.'],
+        answer: 1, edge: 'Isolating α ensures you only pay for genuine edge.'
+      },
+      ito: {
+        id: 'ito', title: 'Itô’s Lemma & Volatility Drag', badge: 'Phase 5 Formula Lab',
+        metaphor: 'Random swings create a hidden drag (−½σ²) that quietly erodes compounding—even when average returns are positive.',
+        eq: 'Compound Growth ≈ L·μ − ½(L·σ)²',
+        legend: [['μ', 'Avg Annual Return', 'text-emerald-300'], ['σ', 'Volatility', 'text-rose-300'], ['L', 'Leverage Multiplier', 'text-sky-300']],
+        takeaway: 'Leverage multiplies the hidden volatility tax by L².',
+        rule: 'Choppy markets quietly bleed highly leveraged funds.',
+        formula: 'Drag = ½ × (Leverage × Vol)²', formulaNote: 'Doubling leverage quadruples the drag.',
+        crash: '3x leveraged funds drop sharply in volatile sideways crashes.',
+        sliders: [
+          { key: 'mu', label: 'Expected Return μ (%)', min: 2, max: 25, step: 1, val: 10 },
+          { key: 'vol', label: 'Volatility σ (%)', min: 5, max: 60, step: 1, val: 25 },
+          { key: 'lev', label: 'Leverage (L)', min: 1, max: 4, step: 0.5, val: 2 }
+        ],
+        compute(v) {
+          const mu = v.mu / 100, s = v.vol / 100, L = v.lev;
+          const net = (L * mu - 0.5 * L * L * s * s) * 100, drag = (0.5 * L * L * s * s) * 100;
+          return {
+            kpis: [['Vol Drag', '−' + drag.toFixed(1) + '%/yr', 'text-rose-400'], ['Net Growth', net.toFixed(1) + '%/yr', net >= 0 ? 'text-emerald-400' : 'text-rose-400']],
+            draw: (ctx, w, h) => {
+              const path = (rate, col) => {
+                ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
+                for (let yr = 0; yr <= 10; yr++) {
+                  const val = Math.exp((rate / 100) * yr);
+                  const x = 30 + (yr / 10) * (w - 50), y = h - 28 - Math.min(1, val / 4) * (h - 56);
+                  yr === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+              };
+              path(v.mu * v.lev, '#475569'); path(net, net >= 0 ? '#10b981' : '#f43f5e');
+              ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('10-Yr Growth: Naive (gray) vs. After Drag', 32, 20);
+            }
+          };
+        },
+        scenario: 'A choppy market averages +10%/yr with 30% volatility. Holding a 3x leveraged ETF long-term results in:',
+        choices: ['Guaranteed +30%/yr.', 'Heavy erosion from the −½(L·σ)² volatility drag.', 'Zero downside risk.'],
+        answer: 1, edge: 'Respecting volatility drag stops you from holding high leverage in turbulent regimes.'
+      },
+      ac: {
+        id: 'ac', title: 'Almgren-Chriss Optimal Execution', badge: 'Phase 5 Formula Lab',
+        metaphor: 'Selling a giant block too fast crushes the price against you; selling too slow lets the market drift away.',
+        eq: 'xⱼ = X · sinh(κ(T − tⱼ)) / sinh(κT)',
+        legend: [['X', 'Order Size', 'text-sky-300'], ['λ', 'Urgency', 'text-rose-300'], ['η', 'Market Impact Cost', 'text-amber-300']],
+        takeaway: 'Institutions slice massive orders smoothly to hide their footprint.',
+        rule: 'Front-load only when drift risk exceeds market impact cost.',
+        formula: 'Urgency κ = √(Risk Aversion ÷ Impact Cost)', formulaNote: 'Higher urgency accelerates selling.',
+        crash: 'When everyone liquidates at once, impact cost spikes exponentially.',
+        sliders: [
+          { key: 'urg', label: 'Urgency (λ)', min: 0.2, max: 4.0, step: 0.2, val: 1.4 },
+          { key: 'imp', label: 'Market Impact (η)', min: 0.5, max: 3.0, step: 0.2, val: 1.2 }
+        ],
+        compute(v) {
+          const kappa = Math.sqrt(v.urg / v.imp) * 1.4;
+          return {
+            kpis: [['Speed κ', kappa.toFixed(2), 'text-sky-300'], ['Style', kappa > 1.8 ? 'Front-Loaded' : 'Patient', 'text-emerald-400']],
+            draw: (ctx, w, h) => {
+              ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.beginPath();
+              for (let i = 0; i <= 30; i++) {
+                const f = i / 30, rem = Math.sinh(kappa * (1 - f)) / Math.sinh(kappa);
+                const x = 30 + f * (w - 50), y = h - 30 - rem * (h - 60);
+                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+              }
+              ctx.stroke(); ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Remaining Shares to Execute Over Day', 32, 20);
+            }
+          };
+        },
+        scenario: 'You must liquidate 500,000 shares with low urgency. How do you minimize cost?',
+        choices: ['Dump all shares in one market order.', 'Slice patiently along an optimal decaying schedule.', 'Show the whole block publicly.'],
+        answer: 1, edge: 'Patient execution prevents knocking down thin liquidity walls.'
+      },
+      garch: {
+        id: 'garch', title: 'GARCH(1,1) Volatility Forecast', badge: 'Phase 5 Formula Lab',
+        metaphor: 'Volatility travels in storms: calm days cluster together, and yesterday’s shock raises tomorrow’s danger.',
+        eq: 'σₜ² = ω + α·εₜ₋₁² + β·σₜ₋₁²',
+        legend: [['εₜ₋₁²', 'Yesterday’s Shock', 'text-rose-300'], ['β', 'Storm Persistence', 'text-sky-300'], ['ω', 'Base Calm Level', 'text-emerald-300']],
+        takeaway: 'When yesterday’s shock spikes, cut leverage immediately—storms cluster.',
+        rule: 'Resize positions before the margin call arrives.',
+        formula: 'Next Variance = Calm + Shock + Past Variance', formulaNote: 'High β means storms linger.',
+        crash: 'Extreme black swans shock day one before variance catches up.',
+        sliders: [
+          { key: 'shock', label: 'Yesterday Shock ε²', min: 1, max: 10, step: 0.5, val: 6 },
+          { key: 'beta', label: 'Persistence β', min: 0.4, max: 0.92, step: 0.02, val: 0.8 },
+          { key: 'base', label: 'Base Calm ω', min: 0.5, max: 3, step: 0.25, val: 1 }
+        ],
+        compute(v) {
+          const nextVol = Math.sqrt(v.base + 0.15 * v.shock * v.shock + v.beta * 4) * 5;
+          return {
+            kpis: [['Tomorrow Vol', nextVol.toFixed(1) + '%', nextVol > 22 ? 'text-rose-400' : 'text-emerald-400']],
+            draw: (ctx, w, h) => {
+              ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.5; ctx.beginPath(); let s2 = v.base + v.shock * v.shock * 0.4;
+              for (let d = 0; d <= 20; d++) {
+                const x = 30 + (d / 20) * (w - 50), y = h - 30 - Math.min(1, s2 / 40) * (h - 60);
+                d === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); s2 = v.base + v.beta * s2;
+              }
+              ctx.stroke(); ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Volatility Storm Decay Over 20 Days', 32, 20);
+            }
+          };
+        },
+        scenario: 'Yesterday the index dropped −5% and your GARCH forecast spikes. What is the disciplined move?',
+        choices: ['Double size to win it back.', 'Trim position size until the storm cools.', 'Disable risk limits.'],
+        answer: 1, edge: 'Dynamic volatility targeting keeps dollar risk steady.'
+      },
+      cvar: {
+        id: 'cvar', title: 'Conditional Value at Risk (CVaR)', badge: 'Phase 5 Formula Lab',
+        metaphor: 'Standard VaR stops at the cliff edge. CVaR looks over the edge to measure how deep the crater actually goes.',
+        eq: 'CVaR_α = E[ Loss | Loss ≥ VaR_α ]',
+        legend: [['VaR', 'Worst-Day Threshold', 'text-amber-300'], ['CVaR', 'Avg Crash Loss', 'text-rose-300'], ['α', 'Confidence (%)', 'text-sky-300']],
+        takeaway: 'Never confuse “95% safe” with knowing how bad the worst 5% crash gets.',
+        rule: 'Size portfolios to survive CVaR, not normal-day VaR.',
+        formula: 'Expected Shortfall = Avg Loss Beyond VaR', formulaNote: 'Exposes hidden fat-tail bombs.',
+        crash: 'Real crashes routinely deliver 2–3x deeper losses than bell-curve estimates.',
+        sliders: [
+          { key: 'conf', label: 'Confidence α (%)', min: 90, max: 99, step: 1, val: 95 },
+          { key: 'tail', label: 'Tail Vol (%)', min: 10, max: 50, step: 2, val: 24 }
+        ],
+        compute(v) {
+          const z = v.conf >= 99 ? 2.33 : v.conf >= 95 ? 1.65 : 1.28;
+          const varVal = z * v.tail * 0.4, cvarVal = varVal * 1.42;
+          return {
+            kpis: [['VaR', '−' + varVal.toFixed(1) + '%', 'text-amber-300'], ['CVaR Crater', '−' + cvarVal.toFixed(1) + '%', 'text-rose-400']],
+            draw: (ctx, w, h) => {
+              const barW = (w - 140) / 2, h1 = Math.min(1, varVal / 30) * (h - 70), h2 = Math.min(1, cvarVal / 30) * (h - 70);
+              ctx.fillStyle = '#f59e0b'; ctx.fillRect(50, h - 38 - h1, barW, h1);
+              ctx.fillStyle = '#f43f5e'; ctx.fillRect(85 + barW, h - 38 - h2, barW, h2);
+              ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+              ctx.fillText('VaR: −' + varVal.toFixed(1) + '%', 50 + barW / 2, h - 46 - h1);
+              ctx.fillText('CVaR: −' + cvarVal.toFixed(1) + '%', 85 + barW * 1.5, h - 46 - h2); ctx.textAlign = 'left';
+            }
+          };
+        },
+        scenario: 'Both funds show 95% VaR = −5%. Fund A has CVaR = −7%; Fund B has CVaR = −26%. Which survives a black swan?',
+        choices: ['Both carry the same risk.', 'Fund A—Fund B implodes once the floor breaks.', 'Fund B always.'],
+        answer: 1, edge: 'CVaR reveals tail-risk disasters hidden behind calm VaR numbers.'
+      },
+      bl: {
+        id: 'bl', title: 'Black-Litterman Expected Return', badge: 'Phase 5 Formula Lab',
+        metaphor: 'Blends the calm wisdom of the market (Π) with your own view (Q), weighted by your confidence (Ω).',
+        eq: 'E[R] = Market Prior Π blended with View Q by Confidence',
+        legend: [['Π', 'Market Equilibrium', 'text-sky-300'], ['Q', 'Your View', 'text-emerald-300'], ['Ω', 'Uncertainty / Confidence', 'text-amber-300']],
+        takeaway: 'Never bet 90% of a portfolio on one noisy backtest—anchor to equilibrium.',
+        rule: 'Low confidence stays near the market; strong conviction tilts smoothly.',
+        formula: 'Blended Return = (1−w)·Prior + w·View', formulaNote: 'Prevents extreme unstable bets.',
+        crash: 'Historical correlations jump in crises, compressing diversification.',
+        sliders: [
+          { key: 'prior', label: 'Market Prior Π (%)', min: 4, max: 12, step: 0.5, val: 7 },
+          { key: 'view', label: 'Your View Q (%)', min: 0, max: 20, step: 0.5, val: 14 },
+          { key: 'conf', label: 'Confidence (%)', min: 5, max: 95, step: 5, val: 50 }
+        ],
+        compute(v) {
+          const w = v.conf / 100, blended = v.prior * (1 - w) + v.view * w;
+          return {
+            kpis: [['Blended E[R]', blended.toFixed(1) + '%', 'text-emerald-400'], ['Market Anchor', Math.round((1 - w) * 100) + '%', 'text-sky-300']],
+            draw: (ctx, cw, ch) => {
+              [{ lbl: 'Prior Π', val: v.prior, col: '#38bdf8' }, { lbl: 'Blended', val: blended, col: '#10b981' }, { lbl: 'View Q', val: v.view, col: '#f59e0b' }].forEach((b, i) => {
+                const bw = (cw - 120) / 3, x = 40 + i * (bw + 20), bh = (b.val / 22) * (ch - 75);
+                ctx.fillStyle = b.col; ctx.fillRect(x, ch - 38 - bh, bw, bh);
+                ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                ctx.fillText(b.val.toFixed(1) + '%', x + bw / 2, ch - 46 - bh);
+                ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText(b.lbl, x + bw / 2, ch - 18);
+              }); ctx.textAlign = 'left';
+            }
+          };
+        },
+        scenario: 'Your model predicts +18% for a sector, yet confidence is only 20%. How should you allocate?',
+        choices: ['Go 100% all-in.', 'Tilt modestly while anchoring to market equilibrium.', 'Short the whole market.'],
+        answer: 1, edge: 'Shrinking noisy views toward the prior creates resilient allocations.'
       }
-      const uKPI = () => setKPIs([['Mid Price', '$' + midPrice.toFixed(2), 'text-white'], ['Spread', '$' + spread.toFixed(2), 'text-sky-300'], ['Slippage', '$' + lastSlip.toFixed(2), lastSlip > 0.25 ? 'text-rose-400' : 'text-emerald-400']]);
-      uKPI(); setHint('Execute market orders or refill liquidity walls');
-      controlsBar.innerHTML = `<button id="obBuy" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Market Buy (+1)</button><button id="obBig" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold text-sm">Whale Buy (+5)</button><button id="obSell" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Market Sell (-1)</button><button id="obRefill" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Refill Wall</button>`;
-      const exec = (side, pwr) => {
+    };
+
+    const VAULT_EXTRA = [
+      { title: 'Merton Jump-Diffusion', eq: 'dSₜ/Sₜ = (μ−λk)dt + σdWₜ + JdNₜ', edge: 'Models sudden overnight gap crashes that stop-losses cannot catch.', crash: 'Jumps cluster back-to-back during crises.' },
+      { title: 'HJM Interest Rate Framework', eq: 'df(t,T) = α(t,T)dt + σ(t,T)dWₜ', edge: 'Tracks the entire yield curve twisting simultaneously to spot inversions early.', crash: 'Rapid policy pivots whip both ends of the curve.' },
+      { title: 'Multi-Dimensional Copulas', eq: 'F(x₁,…,xₙ) = C(F₁(x₁), …, Fₙ(xₙ))', edge: 'Reveals how seemingly unrelated assets crash together in extreme left tails.', crash: 'Gaussian copulas catastrophically underprice crisis contagion.' }
+    ];
+
+    // =========================================================================
+    // 5. ALL 8 INTERACTIVE VISUAL MARKET GAMES (Zero programming jargon)
+    // =========================================================================
+    const GAME_META = {
+      orderbook: { title: 'Order Book & Market Depth', badge: 'Phase 1 • Liquidity', takeaway: 'Stacks of buy and sell orders act like walls. Buying too fast knocks down nearby walls and causes slippage.', rule: 'Big trades need deep water. Thin markets move prices against you.', formula: 'Spread = Lowest Seller − Highest Buyer', formulaNote: 'Smaller gap = lower cost to enter and exit.', crash: 'In panics, liquidity walls vanish instantly—turning deep books hollow.' },
+      hft: { title: 'Latency & Arbitrage Racer', badge: 'Phase 1 • Microstructure', takeaway: 'When one venue quotes $100 and another $100.05, faster routing pockets the gap first.', rule: 'Small repeatable edges beat one lucky gamble.', formula: 'Arbitrage = High − Low − Fees', formulaNote: 'Speed locks in tiny pricing gaps across venues.', crash: 'During news spikes, feeds lag and “risk-free” spreads turn unhedged.' },
+      ipo: { title: 'IPO & Valuation Factory', badge: 'Phase 2 • Valuation', takeaway: 'Raising capital grows the pie. Your % slice shrinks, yet your dollar worth can multiply.', rule: 'Own a smaller slice of a giant pie rather than all of a tiny crumb.', formula: 'Founder Worth = Valuation × Ownership %', formulaNote: 'Compare price against real profits and cash flow.', crash: 'When hype cools before profit, down-rounds dilute early owners heavily.' },
+      macro: { title: 'Macro Ripple Simulator', badge: 'Phase 2 • Macro Cycles', takeaway: 'Higher interest rates act like gravity, pulling money from growth stocks into safer bonds.', rule: 'Never fight the central bank—follow where the cost of money flows.', formula: 'Present Value = Cash Flow ÷ (1 + r)ⁿ', formulaNote: 'Higher rates (r) reduce the value of distant profits.', crash: 'During stagflation, both stocks and long-term bonds can drop together.' },
+      candles: { title: 'Candlestick City', badge: 'Phase 3 • Price Action', takeaway: 'Green candles build floors upward; red candles pull down. Long wicks show fierce tug-of-war.', rule: 'Trends stay alive until heavy selling breaks prior buyer floors.', formula: 'Body = |Close − Open|', formulaNote: 'Tall bodies show conviction; long wicks show rejection.', crash: 'Support floors break violently during forced margin liquidations.' },
+      bubble: { title: 'Sentiment Bubble Pop', badge: 'Phase 3 • Psychology', takeaway: 'Hype inflates prices far faster than real profits. Loud crowds signal thin bubbles.', rule: 'Price is what you pay; real business value is what you keep.', formula: 'P/E = Share Price ÷ Yearly Profit', formulaNote: 'Extreme hype stretches valuations until they snap.', crash: 'Bubbles stay irrational longer than expected, then burst fast.' },
+      portfolio: { title: 'Portfolio Risk Juggler', badge: 'Phase 3 • Correlation', takeaway: 'Mixing calm assets with growth assets keeps your balance when storms hit.', rule: 'Never let one bad day wipe out years of saving.', formula: 'Sharpe = (Return − Safe Rate) ÷ Volatility', formulaNote: 'Higher score = more reward per unit of bumpiness.', crash: 'In liquidity crises, correlations spike toward 1 together.' },
+      options: { title: 'Options Greeks Gravity', badge: 'Phase 4 • Derivatives', takeaway: 'Market fear lifts option values like a storm. Every passing day pulls them downward.', rule: 'Time decay is an invisible bill you pay when buying options.', formula: 'Value ≈ Intrinsic + Fear × √Days Left', formulaNote: 'Volatility lifts value; expiration pulls it down.', crash: 'Crashes accelerate option pricing far beyond straight-line guesses.' }
+    };
+
+    const stageContainer = document.getElementById('stageContainer');
+    const controlsBar = document.getElementById('controlsBar');
+    const kpiRow = document.getElementById('kpiRow');
+    const stageHintText = document.getElementById('stageHintText');
+
+    function setKPIs(items) {
+      kpiRow.innerHTML = items.map(([k, v, c = 'text-white']) => `<div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-right"><div class="text-[10px] uppercase tracking-wider text-slate-400">${k}</div><div class="text-sm font-bold ${c}">${v}</div></div>`).join('');
+    }
+    function setHint(t) { stageHintText.textContent = t; }
+
+    function initOrderBook() {
+      let mid = 100.0, spread = 0.2, slip = 0;
+      const bids = Array.from({ length: 7 }, () => 3 + Math.random() * 5);
+      const asks = Array.from({ length: 7 }, () => 3 + Math.random() * 5);
+      const st = create2DStage(stageContainer); let animId = 0;
+      const uKPI = () => setKPIs([['Mid Price', '$' + mid.toFixed(2), 'text-white'], ['Spread', '$' + spread.toFixed(2), 'text-sky-300'], ['Slippage', '$' + slip.toFixed(2), slip > 0.25 ? 'text-rose-400' : 'text-emerald-400']]);
+      uKPI(); setHint('Execute Market Buy/Sell or Whale Buy to watch walls shrink and prices slip');
+      controlsBar.innerHTML = `<button id="obB" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Market Buy (+1)</button><button id="obW" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold text-sm">Whale Buy (+4)</button><button id="obS" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Market Sell (-1)</button><button id="obR" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Refill Walls</button>`;
+      const hit = (side, pwr) => {
         const list = side === 'buy' ? asks : bids; let sl = 0;
-        for (let i = 0; i < Math.min(pwr, list.length); i++) { list[i].userData.depth = Math.max(0.6, list[i].userData.depth - 1.6); sl += 0.08 * (i + 1); }
-        lastSlip = sl; midPrice += (side === 'buy' ? 1 : -1) * (0.12 * pwr + sl * 0.4); spread = Math.min(1.5, Math.max(0.1, 0.18 + sl * 0.25));
+        for (let i = 0; i < Math.min(pwr, list.length); i++) { list[i] = Math.max(0.7, list[i] - 1.8); sl += 0.08 * (i + 1); }
+        slip = sl; mid += (side === 'buy' ? 1 : -1) * (0.14 * pwr + sl * 0.45); spread = Math.min(1.4, 0.16 + sl * 0.25);
         playBeep(side === 'buy' ? 620 : 340, 0.09, 'triangle'); uKPI();
       };
-      document.getElementById('obBuy').onclick = () => exec('buy', 1);
-      document.getElementById('obBig').onclick = () => exec('buy', 4);
-      document.getElementById('obSell').onclick = () => exec('sell', 1);
-      document.getElementById('obRefill').onclick = () => { bids.forEach(b => b.userData.depth = 3 + Math.random() * 5); asks.forEach(a => a.userData.depth = 3 + Math.random() * 5); spread = 0.2; lastSlip = 0; uKPI(); };
+      document.getElementById('obB').onclick = () => hit('buy', 1);
+      document.getElementById('obW').onclick = () => hit('buy', 4);
+      document.getElementById('obS').onclick = () => hit('sell', 1);
+      document.getElementById('obR').onclick = () => { for (let i = 0; i < 7; i++) { bids[i] = 3.5 + Math.random() * 4.5; asks[i] = 3.5 + Math.random() * 4.5; } slip = 0; spread = 0.2; uKPI(); };
       let t = 0;
-      const animate = () => {
-        animId = requestAnimationFrame(animate); t += 0.015;
-        bids.forEach((b, i) => { b.scale.y += ((b.userData.depth + Math.sin(t + i) * 0.15) - b.scale.y) * 0.15; b.position.y = b.scale.y / 2; });
-        asks.forEach((a, i) => { a.scale.y += ((a.userData.depth + Math.cos(t + i) * 0.15) - a.scale.y) * 0.15; a.position.y = a.scale.y / 2; });
-        camera.position.x = Math.sin(t * 0.25) * 1.3; camera.lookAt(0, 2.2, 0);
-        stage.renderer.render(scene, camera);
-      }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
-    }
-
-    function initHFTRacer() {
-      let latencyMs = 12, captured = 0, missed = 0, animId = 0;
-      const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const uniforms = { uTime: { value: 0 }, uSpeed: { value: 1.5 }, uRes: { value: new THREE.Vector2(800, 450) } };
-      const stage = createStageRenderer((nw, nh) => uniforms.uRes.value.set(nw, nh));
-      uniforms.uRes.value.set(stage.width, stage.height);
-      const mat = new THREE.ShaderMaterial({
-        uniforms,
-        vertexShader: `void main(){ gl_Position = vec4(position, 1.0); }`,
-        fragmentShader: `uniform float uTime, uSpeed; uniform vec2 uRes; void main(){ vec2 uv=(gl_FragCoord.xy-0.5*uRes.xy)/uRes.y; float r=length(uv), a=atan(uv.y,uv.x), tun=0.28/max(r,0.04); float st=sin(tun*12.0-uTime*uSpeed*7.0)*0.5+0.5; float ry=smoothstep(0.65,1.0,cos(a*10.0+uTime*0.8)); vec3 c=mix(vec3(0.02,0.05,0.12),vec3(0.08,0.65,0.98),st*ry*smoothstep(0.02,0.45,r)); c+=vec3(0.25,0.95,0.72)*smoothstep(0.22,0.0,abs(r-0.14))*0.35; gl_FragColor=vec4(c,1.0); }`
-      });
-      scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-      const uKPI = () => setKPIs([['Latency', latencyMs + ' ms', latencyMs <= 4 ? 'text-emerald-400' : 'text-amber-300'], ['Captured', captured, 'text-sky-300'], ['Missed', missed, 'text-rose-400']]);
-      uKPI(); setHint('Lower delay = faster routing to capture tiny price gaps');
-      controlsBar.innerHTML = `<div class="flex-1 min-w-[200px]"><label class="text-xs text-slate-300 block mb-1">Order Routing Delay: <span id="latVal" class="text-sky-300 font-bold">12 ms</span></label><input id="latSlider" type="range" min="1" max="30" value="12"></div><button id="hftFire" class="ctrl-btn px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Capture Price Gap</button>`;
-      document.getElementById('latSlider').oninput = (e) => { latencyMs = +e.target.value; document.getElementById('latVal').textContent = latencyMs + ' ms'; uniforms.uSpeed.value = 3.2 - (latencyMs / 30) * 2.4; uKPI(); };
-      document.getElementById('hftFire').onclick = () => { if (Math.random() < Math.max(0.15, 1 - latencyMs / 32)) { captured++; playBeep(760, 0.08); } else { missed++; playBeep(260, 0.12, 'sawtooth'); } uKPI(); };
-      const animate = () => { animId = requestAnimationFrame(animate); uniforms.uTime.value += 0.016; stage.renderer.render(scene, camera); }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
-    }
-
-    function initMacroRipple() {
-      let rate = 4.0, inflation = 3.0, animId = 0;
-      const scene = new THREE.Scene(); scene.background = new THREE.Color('#060a12');
-      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100); camera.position.set(0, 8, 14.5); camera.lookAt(0, 0.8, 0);
-      const stage = createStageRenderer((nw, nh) => { camera.aspect = nw / nh; camera.updateProjectionMatrix(); });
-      camera.aspect = stage.width / stage.height; camera.updateProjectionMatrix();
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65)); const l = new THREE.PointLight(0x38bdf8, 1.5, 40); l.position.set(0, 9, 6); scene.add(l);
-      const defs = [{ c: 0x38bdf8, x: -4.8, z: -1.5 }, { c: 0xf59e0b, x: -2.4, z: 2 }, { c: 0xa78bfa, x: 0, z: -1.8 }, { c: 0xf43f5e, x: 2.4, z: 2 }, { c: 0x10b981, x: 4.8, z: -1.5 }];
-      const meshes = defs.map(s => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), new THREE.MeshStandardMaterial({ color: s.c, roughness: 0.25 })); m.position.set(s.x, 0.5, s.z); scene.add(m); return m; });
-      const uKPI = () => setKPIs([['Rate', rate.toFixed(2) + '%', 'text-amber-300'], ['Inflation', inflation.toFixed(1) + '%', inflation > 4 ? 'text-rose-400' : 'text-sky-300'], ['Bond Yield', (rate * 0.9 + inflation * 0.15).toFixed(2) + '%', 'text-emerald-400']]);
-      uKPI(); setHint('Adjust interest rates or shock inflation to watch capital rotate');
-      controlsBar.innerHTML = `<div class="flex-1 min-w-[180px]"><label class="text-xs text-slate-300 block mb-1">Central Bank Rate: <span id="rateVal" class="text-amber-300 font-bold">4.00%</span></label><input id="rateSlider" type="range" min="0" max="10" step="0.25" value="4"></div><button id="rCut" class="ctrl-btn px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">Rate Cut</button><button id="rHike" class="ctrl-btn px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold">Rate Hike</button><button id="iShock" class="ctrl-btn px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold">Inflation Shock</button>`;
-      const setR = v => { rate = Math.max(0, Math.min(10, v)); document.getElementById('rateSlider').value = rate; document.getElementById('rateVal').textContent = rate.toFixed(2) + '%'; uKPI(); };
-      document.getElementById('rateSlider').oninput = e => setR(+e.target.value);
-      document.getElementById('rCut').onclick = () => { setR(rate - 1.5); inflation = Math.max(1.5, inflation - 0.5); playBeep(580, 0.1); uKPI(); };
-      document.getElementById('rHike').onclick = () => { setR(rate + 1.5); playBeep(320, 0.12); };
-      document.getElementById('iShock').onclick = () => { inflation = Math.min(9, inflation + 2); playBeep(240, 0.15, 'sawtooth'); uKPI(); };
-      let t = 0;
-      const animate = () => {
-        animId = requestAnimationFrame(animate); t += 0.02;
-        const tg = [Math.max(0.6, 5.2 - rate * 0.38 - inflation * 0.2), Math.max(0.6, 1.8 + inflation * 0.45), Math.max(0.6, 2 + rate * 0.28), Math.max(0.6, 4.6 - rate * 0.38), Math.max(0.6, 1 + rate * 0.4)];
-        meshes.forEach((m, i) => { m.scale.y += (tg[i] + Math.sin(t + i) * 0.08 - m.scale.y) * 0.12; m.position.y = m.scale.y / 2; });
-        scene.rotation.y = Math.sin(t * 0.2) * 0.16; stage.renderer.render(scene, camera);
-      }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
-    }
-
-    function initCandlestickCity() {
-      const candles = []; let price = 100;
-      for (let i = 0; i < 16; i++) { const o = price, c = Math.max(40, o + (Math.random() - 0.48) * 10); candles.push({ open: o, close: c, high: Math.max(o, c) + Math.random() * 5, low: Math.min(o, c) - Math.random() * 5, vol: 20 + Math.random() * 80 }); price = c; }
-      const stage = create2DStage(stageContainer); let animId = 0;
-      const uKPI = () => { const l = candles[candles.length - 1], b = l.close >= l.open; setKPIs([['Last Price', '$' + l.close.toFixed(2), b ? 'text-emerald-400' : 'text-rose-400'], ['Volume', Math.round(l.vol) + 'M', 'text-sky-300'], ['Momentum', b ? 'Bullish ▲' : 'Bearish ▼', b ? 'text-emerald-400' : 'text-rose-400']]); };
-      uKPI(); setHint('Green candles build upward; red candles pull downward');
-      const add = bias => { const o = candles[candles.length - 1].close, c = Math.max(30, o + (Math.random() - 0.45 + bias) * 12); candles.push({ open: o, close: c, high: Math.max(o, c) + Math.random() * 6, low: Math.min(o, c) - Math.random() * 6, vol: Math.min(100, 25 + Math.abs(c - o) * 5 + Math.random() * 25) }); if (candles.length > 22) candles.shift(); playBeep(c >= o ? 600 : 300, 0.08, 'triangle'); uKPI(); };
-      controlsBar.innerHTML = `<button id="ccB" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Strong Earnings (+)</button><button id="ccS" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Miss Guidance (-)</button><button id="ccN" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Next Day</button>`;
-      document.getElementById('ccB').onclick = () => add(0.45); document.getElementById('ccS').onclick = () => add(-0.45); document.getElementById('ccN').onclick = () => add(0);
       const draw = () => {
-        animId = requestAnimationFrame(draw); const { w, h } = stage.getSize(), ctx = stage.ctx;
+        animId = requestAnimationFrame(draw); t += 0.03;
+        const { w, h } = st.getSize(), ctx = st.ctx;
         ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
-        const minP = Math.min(...candles.map(c => c.low)) - 8, maxP = Math.max(...candles.map(c => c.high)) + 8, rng = Math.max(maxP - minP, 10), toY = p => h - 68 - ((p - minP) / rng) * (h - 92), step = (w - 60) / candles.length;
-        candles.forEach((c, i) => {
-          const x = 30 + i * step + step * 0.5, bull = c.close >= c.open, col = bull ? '#10b981' : '#f43f5e';
-          ctx.fillStyle = bull ? 'rgba(16,185,129,0.32)' : 'rgba(244,63,94,0.32)'; ctx.fillRect(x - step * 0.28, h - 18 - (c.vol / 100) * 34, step * 0.56, (c.vol / 100) * 34);
-          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-          ctx.fillStyle = col; const top = toY(Math.max(c.open, c.close)), bot = toY(Math.min(c.open, c.close)); ctx.fillRect(x - step * 0.28, top, step * 0.56, Math.max(4, bot - top));
-        });
+        const cx = w / 2, bw = Math.min(36, (w / 2 - 42) / 7);
+        for (let i = 0; i < 7; i++) {
+          const bh = (bids[i] + Math.sin(t + i) * 0.15) * ((h - 90) / 9);
+          ctx.fillStyle = '#10b981'; ctx.fillRect(cx - 18 - (i + 1) * (bw + 4), h - 42 - bh, bw, bh);
+          const ah = (asks[i] + Math.cos(t + i) * 0.15) * ((h - 90) / 9);
+          ctx.fillStyle = '#f43f5e'; ctx.fillRect(cx + 18 + i * (bw + 4), h - 42 - ah, bw, ah);
+        }
+        ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx, h - 38); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('BUYERS (Bids)', cx - 105, h - 18); ctx.fillText('SELLERS (Asks)', cx + 105, h - 18); ctx.fillStyle = '#38bdf8'; ctx.fillText('$' + mid.toFixed(2), cx, 18); ctx.textAlign = 'left';
       }; draw();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); };
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
     }
 
-    function initOptionsGrid() {
-      let fear = 0.55, daysLeft = 30, strikeWeight = 1.0, animId = 0;
-      const scene = new THREE.Scene(); scene.background = new THREE.Color('#060a12');
-      const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100); camera.position.set(0, 7.5, 11.5); camera.lookAt(0, 0, 0);
-      const stage = createStageRenderer((nw, nh) => { camera.aspect = nw / nh; camera.updateProjectionMatrix(); });
-      camera.aspect = stage.width / stage.height; camera.updateProjectionMatrix();
-      const geo = new THREE.PlaneGeometry(14, 14, 34, 34); geo.rotateX(-Math.PI / 2);
-      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })); scene.add(mesh);
-      const uKPI = () => setKPIs([['Implied Vol', Math.round(fear * 100) + '%', fear > 0.65 ? 'text-rose-400' : 'text-sky-300'], ['Days Left', daysLeft + 'd', 'text-amber-300'], ['Option Value', '$' + (1.2 + fear * 8.2 * strikeWeight * Math.sqrt(daysLeft / 30)).toFixed(2), 'text-emerald-400']]);
-      uKPI(); setHint('Volatility lifts the pricing surface; time decay pulls it down');
-      controlsBar.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full"><label class="text-xs text-slate-300">Volatility (Vega)<input id="oF" type="range" min="10" max="100" value="55"></label><label class="text-xs text-slate-300">Days Left (Theta)<input id="oD" type="range" min="1" max="60" value="30"></label><label class="text-xs text-slate-300">Strike Weight<input id="oS" type="range" min="5" max="15" value="10"></label></div>`;
-      document.getElementById('oF').oninput = e => { fear = +e.target.value / 100; uKPI(); };
-      document.getElementById('oD').oninput = e => { daysLeft = +e.target.value; uKPI(); };
-      document.getElementById('oS').oninput = e => { strikeWeight = +e.target.value / 10; uKPI(); };
+    function initHFT() {
+      let latency = 12, won = 0, missed = 0, animId = 0, pulse = 0;
+      const st = create2DStage(stageContainer);
+      const uKPI = () => setKPIs([['Routing Delay', latency + ' ms', latency <= 4 ? 'text-emerald-400' : 'text-amber-300'], ['Captured', won, 'text-sky-300'], ['Missed', missed, 'text-rose-400']]);
+      uKPI(); setHint('Lower delay improves your chance to capture cross-venue price gaps');
+      controlsBar.innerHTML = `<div class="flex-1 min-w-[200px]"><label class="text-xs text-slate-300 block mb-1">Order Routing Delay: <span id="lv" class="text-sky-300 font-bold">12 ms</span></label><input id="ls" type="range" min="1" max="30" value="12"></div><button id="hf" class="ctrl-btn px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Route Arbitrage Order</button>`;
+      document.getElementById('ls').oninput = e => { latency = +e.target.value; document.getElementById('lv').textContent = latency + ' ms'; uKPI(); };
+      document.getElementById('hf').onclick = () => {
+        pulse = 1;
+        if (Math.random() < Math.max(0.15, 1 - latency / 32)) { won++; playBeep(760, 0.08, 'triangle'); } else { missed++; playBeep(260, 0.12, 'sawtooth'); }
+        uKPI();
+      };
       let t = 0;
-      const animate = () => {
-        animId = requestAnimationFrame(animate); t += 0.04;
-        const pos = geo.attributes.position, tf = Math.sqrt(daysLeft / 30);
-        for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), d = Math.sqrt(x * x + z * z); pos.setY(i, Math.exp(-d * 0.25) * (0.4 + fear * 3.6 * strikeWeight) * tf + Math.sin(d * 1.4 - t) * fear * 0.28 - 0.9); }
-        pos.needsUpdate = true; mesh.rotation.y += 0.002; stage.renderer.render(scene, camera);
-      }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
+      const draw = () => {
+        animId = requestAnimationFrame(draw); t += 0.06 * (3.2 - (latency / 30) * 2.2); pulse = Math.max(0, pulse - 0.04);
+        const { w, h } = st.getSize(), ctx = st.ctx;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        for (let r = 1; r <= 7; r++) {
+          const rad = ((r * 38 + t * 22) % (Math.min(w, h) * 0.65));
+          ctx.strokeStyle = `rgba(56,189,248,${Math.max(0.08, 1 - rad / (Math.min(w, h) * 0.65))})`;
+          ctx.lineWidth = 2 + pulse * 2;
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(cx, cy, 18 + pulse * 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+        ctx.fillText('MATCH', cx, cy + 4); ctx.fillText('Exchange A: $100.00  ⇄  Exchange B: $100.05', cx, 28); ctx.textAlign = 'left';
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
     }
 
-    function initIPOFactory() {
-      let round = 0; const st = [{ name: 'Bootstrapped', val: 1, own: 100, pe: 'Pre-Rev' }, { name: 'Seed', val: 5, own: 80, pe: '18x' }, { name: 'Series A', val: 20, own: 62, pe: '28x' }, { name: 'Series B', val: 80, own: 48, pe: '36x' }, { name: 'Public IPO', val: 250, own: 36, pe: '44x' }];
-      const stage = create2DStage(stageContainer); let animId = 0;
-      const uKPI = () => { const s = st[round]; setKPIs([['Stage', s.name, 'text-sky-300'], ['Your Slice', s.own + '%', 'text-amber-300'], ['Your Worth', '$' + ((s.val * s.own) / 100).toFixed(1) + 'M', 'text-emerald-400']]); };
-      uKPI(); setHint('Watch your % shrink while your dollar worth multiplies');
-      controlsBar.innerHTML = `<button id="iNext" class="ctrl-btn px-5 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Raise Next Round</button><button id="iRst" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Restart</button>`;
-      document.getElementById('iNext').onclick = () => { round = (round + 1) % st.length; playBeep(440 + round * 90, 0.1, 'triangle'); uKPI(); };
-      document.getElementById('iRst').onclick = () => { round = 0; uKPI(); };
+    function initIPO() {
+      let round = 0;
+      const stages = [{ name: 'Bootstrapped', val: 1, own: 100 }, { name: 'Seed Round', val: 5, own: 80 }, { name: 'Series A', val: 20, own: 62 }, { name: 'Series B', val: 80, own: 48 }, { name: 'Public IPO', val: 250, own: 36 }];
+      const st = create2DStage(stageContainer); let animId = 0;
+      const uKPI = () => { const s = stages[round]; setKPIs([['Stage', s.name, 'text-sky-300'], ['Your Slice', s.own + '%', 'text-amber-300'], ['Your Worth', '$' + ((s.val * s.own) / 100).toFixed(1) + 'M', 'text-emerald-400']]); };
+      uKPI(); setHint('Watch your % ownership shrink while your dollar worth multiplies');
+      controlsBar.innerHTML = `<button id="iN" class="ctrl-btn px-5 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Raise Next Round</button><button id="iR" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Restart</button>`;
+      document.getElementById('iN').onclick = () => { round = (round + 1) % stages.length; playBeep(440 + round * 85, 0.1, 'triangle'); uKPI(); };
+      document.getElementById('iR').onclick = () => { round = 0; uKPI(); };
       const draw = () => {
-        animId = requestAnimationFrame(draw); const { w, h } = stage.getSize(), ctx = stage.ctx, s = st[round];
+        animId = requestAnimationFrame(draw); const { w, h } = st.getSize(), ctx = st.ctx, s = stages[round];
         ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
-        const cx = w / 2, cy = h / 2, r = 38 + (round / 4) * (Math.min(w, h) * 0.35 - 38);
+        const cx = w / 2, cy = h / 2 + 12, r = 38 + (round / 4) * (Math.min(w, h) * 0.34 - 38);
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#38bdf8'; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (s.own / 100) * Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#10b981'; ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Inter'; ctx.textAlign = 'center'; ctx.fillText(s.name + ' — $' + s.val + 'M Company', cx, 36); ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Inter'; ctx.textAlign = 'center'; ctx.fillText(`${s.name} — $${s.val}M Company`, cx, 32); ctx.textAlign = 'left';
       }; draw();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); };
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
     }
 
-    function initPortfolioJuggler() {
-      let S = 50, B = 25, G = 15, C = 10, shock = 0, animId = 0;
-      const scene = new THREE.Scene(); scene.background = new THREE.Color('#060a12');
-      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100); camera.position.set(0, 5.5, 12); camera.lookAt(0, 0, 0);
-      const stage = createStageRenderer((nw, nh) => { camera.aspect = nw / nh; camera.updateProjectionMatrix(); });
-      camera.aspect = stage.width / stage.height; camera.updateProjectionMatrix();
-      scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const l = new THREE.PointLight(0x38bdf8, 1.4, 30); l.position.set(0, 8, 5); scene.add(l);
-      const group = new THREE.Group(); scene.add(group);
-      const orbs = [{ c: 0x38bdf8, p: [-2.6, 0, 0] }, { c: 0x10b981, p: [2.6, 0, 0] }, { c: 0xf59e0b, p: [0, 0, -2.6] }, { c: 0xa78bfa, p: [0, 0, 2.6] }].map(d => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 24), new THREE.MeshStandardMaterial({ color: d.c, roughness: 0.25 })); m.position.set(...d.p); group.add(m); return m; });
-      const uKPI = () => { const tot = Math.max(1, S + B + G + C), sp = S / tot, bp = B / tot, gp = G / tot; const sh = (((sp * 0.095 + bp * 0.04 + gp * 0.05) - 0.03) / Math.max(0.04, sp * 0.18 + gp * 0.08 + bp * 0.05)).toFixed(2); setKPIs([['Stocks', Math.round(sp * 100) + '%', sp > 0.75 ? 'text-rose-400' : 'text-sky-300'], ['Sharpe', sh, +sh > 0.5 ? 'text-emerald-400' : 'text-amber-300']]); };
-      uKPI(); setHint('Balance all 4 assets and test against a Black Swan shock');
-      controlsBar.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full"><label class="text-xs text-sky-300">Stocks<input id="pS" type="range" min="0" max="100" value="50"></label><label class="text-xs text-emerald-300">Bonds<input id="pB" type="range" min="0" max="100" value="25"></label><label class="text-xs text-amber-300">Gold<input id="pG" type="range" min="0" max="100" value="15"></label><label class="text-xs text-violet-300">Cash<input id="pC" type="range" min="0" max="100" value="10"></label></div><button id="pShock" class="ctrl-btn px-4 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold">Trigger Black Swan Shock</button>`;
-      const sync = () => { S = +document.getElementById('pS').value; B = +document.getElementById('pB').value; G = +document.getElementById('pG').value; C = +document.getElementById('pC').value; uKPI(); };
-      ['pS', 'pB', 'pG', 'pC'].forEach(id => document.getElementById(id).oninput = sync);
-      document.getElementById('pShock').onclick = () => { shock = 45; playBeep(180, 0.22, 'sawtooth', 0.07); };
-      let t = 0;
-      const animate = () => {
-        animId = requestAnimationFrame(animate); t += 0.015; const tot = Math.max(1, S + B + G + C), vals = [S, B, G, C], w = shock > 0 ? Math.sin(t * 28) * 0.45 * (shock / 45) : 0; if (shock > 0) shock--;
-        orbs.forEach((o, i) => { o.scale.setScalar(0.45 + (vals[i] / tot) * 1.45); o.position.y = Math.sin(t * 2 + i) * 0.3 + (i === 0 ? w * 1.8 : w * 0.4); });
-        group.rotation.y += 0.008; stage.renderer.render(scene, camera);
-      }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
+    function initMacro() {
+      let rate = 4.0, inf = 3.0, animId = 0;
+      const st = create2DStage(stageContainer);
+      const uKPI = () => setKPIs([['Policy Rate', rate.toFixed(2) + '%', 'text-amber-300'], ['Inflation', inf.toFixed(1) + '%', inf > 4 ? 'text-rose-400' : 'text-sky-300'], ['Bond Yield', (rate * 0.9 + inf * 0.15).toFixed(2) + '%', 'text-emerald-400']]);
+      uKPI(); setHint('Adjust rates or trigger an inflation shock to watch sector rotation');
+      controlsBar.innerHTML = `<div class="flex-1 min-w-[180px]"><label class="text-xs text-slate-300 block mb-1">Central Bank Rate: <span id="rv" class="text-amber-300 font-bold">4.00%</span></label><input id="rs" type="range" min="0" max="10" step="0.25" value="4"></div><button id="rc" class="ctrl-btn px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">Rate Cut</button><button id="rh" class="ctrl-btn px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold">Rate Hike</button><button id="is" class="ctrl-btn px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold">Inflation Shock</button>`;
+      const setR = v => { rate = Math.max(0, Math.min(10, v)); document.getElementById('rs').value = rate; document.getElementById('rv').textContent = rate.toFixed(2) + '%'; uKPI(); };
+      document.getElementById('rs').oninput = e => setR(+e.target.value);
+      document.getElementById('rc').onclick = () => { setR(rate - 1.5); inf = Math.max(1.5, inf - 0.5); playBeep(580, 0.1); uKPI(); };
+      document.getElementById('rh').onclick = () => { setR(rate + 1.5); playBeep(320, 0.12); };
+      document.getElementById('is').onclick = () => { inf = Math.min(9, inf + 2); playBeep(240, 0.14, 'sawtooth'); uKPI(); };
+      const draw = () => {
+        animId = requestAnimationFrame(draw); const { w, h } = st.getSize(), ctx = st.ctx;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const sectors = [
+          ['Tech', Math.max(0.15, 1 - rate * 0.08 - inf * 0.04), '#38bdf8'],
+          ['Energy', Math.max(0.15, 0.35 + inf * 0.08), '#f59e0b'],
+          ['Banking', Math.max(0.15, 0.35 + rate * 0.06), '#a78bfa'],
+          ['Real Estate', Math.max(0.15, 0.92 - rate * 0.075), '#f43f5e'],
+          ['Bonds', Math.max(0.15, 0.25 + rate * 0.075), '#10b981']
+        ];
+        const bw = (w - 120) / 5;
+        sectors.forEach(([lbl, v, col], i) => {
+          const x = 35 + i * (bw + 12), bh = Math.min(1, v) * (h - 90);
+          ctx.fillStyle = col; ctx.fillRect(x, h - 42 - bh, bw, bh);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+          ctx.fillText(lbl, x + bw / 2, h - 20);
+        }); ctx.textAlign = 'left';
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
     }
 
-    function initBubblePop() {
+    function initCandles() {
+      const candles = []; let p = 100;
+      for (let i = 0; i < 16; i++) { const o = p, c = Math.max(40, o + (Math.random() - 0.48) * 10); candles.push({ o, c, h: Math.max(o, c) + Math.random() * 5, l: Math.min(o, c) - Math.random() * 5, v: 25 + Math.random() * 75 }); p = c; }
+      const st = create2DStage(stageContainer); let animId = 0;
+      const uKPI = () => { const l = candles[candles.length - 1], b = l.c >= l.o; setKPIs([['Last', '$' + l.c.toFixed(2), b ? 'text-emerald-400' : 'text-rose-400'], ['Volume', Math.round(l.v) + 'M', 'text-sky-300'], ['Trend', b ? 'Bullish ▲' : 'Bearish ▼', b ? 'text-emerald-400' : 'text-rose-400']]); };
+      uKPI(); setHint('Green candles lift the price floor; red candles pull it down');
+      const add = bias => { const o = candles[candles.length - 1].c, c = Math.max(30, o + (Math.random() - 0.45 + bias) * 12); candles.push({ o, c, h: Math.max(o, c) + Math.random() * 6, l: Math.min(o, c) - Math.random() * 6, v: Math.min(100, 25 + Math.abs(c - o) * 5 + Math.random() * 25) }); if (candles.length > 22) candles.shift(); playBeep(c >= o ? 600 : 300, 0.08, 'triangle'); uKPI(); };
+      controlsBar.innerHTML = `<button id="cB" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Strong Earnings (+)</button><button id="cS" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Miss Guidance (-)</button><button id="cN" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">Next Day</button>`;
+      document.getElementById('cB').onclick = () => add(0.45); document.getElementById('cS').onclick = () => add(-0.45); document.getElementById('cN').onclick = () => add(0);
+      const draw = () => {
+        animId = requestAnimationFrame(draw); const { w, h } = st.getSize(), ctx = st.ctx;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const minP = Math.min(...candles.map(c => c.l)) - 8, maxP = Math.max(...candles.map(c => c.h)) + 8, rng = Math.max(maxP - minP, 10), toY = v => h - 66 - ((v - minP) / rng) * (h - 90), step = (w - 60) / candles.length;
+        candles.forEach((c, i) => {
+          const x = 30 + i * step + step * 0.5, bull = c.c >= c.o, col = bull ? '#10b981' : '#f43f5e';
+          ctx.fillStyle = bull ? 'rgba(16,185,129,0.3)' : 'rgba(244,63,94,0.3)'; ctx.fillRect(x - step * 0.28, h - 18 - (c.v / 100) * 32, step * 0.56, (c.v / 100) * 32);
+          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
+          ctx.fillStyle = col; const top = toY(Math.max(c.o, c.c)), bot = toY(Math.min(c.o, c.c)); ctx.fillRect(x - step * 0.28, top, step * 0.56, Math.max(4, bot - top));
+        });
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
+    }
+
+    function initBubble() {
       let greed = 30, popped = false, animId = 0;
-      const scene = new THREE.Scene(); scene.background = new THREE.Color('#060a12');
-      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100); camera.position.set(0, 0, 7.5);
-      const stage = createStageRenderer((nw, nh) => { camera.aspect = nw / nh; camera.updateProjectionMatrix(); });
-      camera.aspect = stage.width / stage.height; camera.updateProjectionMatrix();
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65)); const l = new THREE.PointLight(0xffffff, 1.6, 28); l.position.set(5, 5, 6); scene.add(l);
-      const mat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.78 });
-      const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.6, 48, 48), mat); scene.add(bubble);
+      const st = create2DStage(stageContainer);
       const uKPI = () => {
         setKPIs([['Crowd Greed', greed + '%', greed > 75 ? 'text-rose-400' : 'text-sky-300'], ['Status', popped ? 'POPPED!' : greed > 80 ? 'Fragile' : 'Healthy', popped ? 'text-rose-400' : 'text-emerald-400']]);
-        const h = document.getElementById('bbHype'), c = document.getElementById('bbCalm');
-        if (h && c) { h.disabled = popped; c.disabled = popped; h.classList.toggle('opacity-40', popped); c.classList.toggle('opacity-40', popped); h.classList.toggle('cursor-not-allowed', popped); c.classList.toggle('cursor-not-allowed', popped); }
+        const h = document.getElementById('bbH'), c = document.getElementById('bbC');
+        if (h && c) { h.disabled = popped; c.disabled = popped; }
       };
-      setHint('Every hype push inflates the bubble—take profits before it pops');
-      controlsBar.innerHTML = `<button id="bbHype" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Spread Hype (+15%)</button><button id="bbCalm" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Take Profits (-15%)</button><button id="bbReset" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">New Cycle</button>`;
+      setHint('Every hype push stretches the bubble—take profits before it pops');
+      controlsBar.innerHTML = `<button id="bbH" class="ctrl-btn px-4 py-2 rounded-xl bg-rose-500 text-white font-bold text-sm">Spread Hype (+15%)</button><button id="bbC" class="ctrl-btn px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Take Profits (-15%)</button><button id="bbR" class="ctrl-btn px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm border border-slate-700">New Cycle</button>`;
       uKPI();
-      document.getElementById('bbHype').onclick = () => { if (popped) return; greed = Math.min(100, greed + 15); if (greed >= 100 || (greed > 80 && Math.random() < 0.35)) { popped = true; playBeep(160, 0.25, 'sawtooth', 0.08); } else playBeep(420 + greed * 4, 0.08); uKPI(); };
-      document.getElementById('bbCalm').onclick = () => { if (popped) return; greed = Math.max(10, greed - 15); playBeep(520, 0.08, 'triangle'); uKPI(); };
-      document.getElementById('bbReset').onclick = () => { greed = 30; popped = false; bubble.visible = true; uKPI(); };
+      document.getElementById('bbH').onclick = () => { if (popped) return; greed = Math.min(100, greed + 15); if (greed >= 100 || (greed > 80 && Math.random() < 0.35)) { popped = true; playBeep(160, 0.25, 'sawtooth', 0.08); } else playBeep(420 + greed * 4, 0.08); uKPI(); };
+      document.getElementById('bbC').onclick = () => { if (popped) return; greed = Math.max(10, greed - 15); playBeep(520, 0.08, 'triangle'); uKPI(); };
+      document.getElementById('bbR').onclick = () => { greed = 30; popped = false; uKPI(); };
       let t = 0;
-      const animate = () => {
-        animId = requestAnimationFrame(animate); t += 0.04;
-        if (popped) bubble.visible = false;
-        else { bubble.visible = true; const sc = 0.75 + (greed / 100) * 1.1, w = Math.sin(t * 4) * (greed / 100) * 0.07; bubble.scale.set(sc + w, sc - w, sc); mat.color.setHSL(0.55 - (greed / 100) * 0.55, 0.85, 0.58); }
-        stage.renderer.render(scene, camera);
-      }; animate();
-      return () => { cancelAnimationFrame(animId); stage.removeResize(); stage.renderer.dispose(); };
+      const draw = () => {
+        animId = requestAnimationFrame(draw); t += 0.05;
+        const { w, h } = st.getSize(), ctx = st.ctx;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        if (popped) {
+          ctx.fillStyle = '#f43f5e'; ctx.font = 'extrabold 28px Inter'; ctx.textAlign = 'center';
+          ctx.fillText('BUBBLE POPPED!', cx, cy - 6);
+          ctx.fillStyle = '#94a3b8'; ctx.font = '13px Inter'; ctx.fillText('Click “New Cycle” to reset crowd sentiment', cx, cy + 22); ctx.textAlign = 'left';
+        } else {
+          const rad = 48 + (greed / 100) * (Math.min(w, h) * 0.34 - 48), wob = Math.sin(t * 2) * (greed / 100) * 8;
+          const hue = Math.round(205 - (greed / 100) * 200);
+          const grad = ctx.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, rad * 0.1, cx, cy, rad + wob);
+          grad.addColorStop(0, `hsla(${hue}, 90%, 80%, 0.9)`);
+          grad.addColorStop(0.7, `hsla(${hue}, 85%, 55%, 0.55)`);
+          grad.addColorStop(1, `hsla(${hue}, 85%, 45%, 0.85)`);
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(cx, cy, rad + wob, rad - wob * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Inter'; ctx.textAlign = 'center'; ctx.fillText(greed + '% Greed', cx, cy + 6); ctx.textAlign = 'left';
+        }
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
     }
 
-    const INITIALIZERS = { orderbook: initOrderBook, hft: initHFTRacer, macro: initMacroRipple, candles: initCandlestickCity, options: initOptionsGrid, ipo: initIPOFactory, portfolio: initPortfolioJuggler, bubble: initBubblePop };
+    function initPortfolio() {
+      let S = 50, B = 25, G = 15, C = 10, shock = 0, animId = 0;
+      const st = create2DStage(stageContainer);
+      const uKPI = () => {
+        const tot = Math.max(1, S + B + G + C), sp = S / tot, bp = B / tot, gp = G / tot;
+        const sh = (((sp * 0.095 + bp * 0.04 + gp * 0.05) - 0.03) / Math.max(0.04, sp * 0.18 + gp * 0.08 + bp * 0.05)).toFixed(2);
+        setKPIs([['Stocks', Math.round(sp * 100) + '%', sp > 0.75 ? 'text-rose-400' : 'text-sky-300'], ['Sharpe', sh, +sh > 0.5 ? 'text-emerald-400' : 'text-amber-300']]);
+      };
+      uKPI(); setHint('Balance Stocks, Bonds, Gold & Cash and test a Black Swan shock');
+      controlsBar.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full"><label class="text-xs text-sky-300">Stocks<input id="pS" type="range" min="0" max="100" value="50"></label><label class="text-xs text-emerald-300">Bonds<input id="pB" type="range" min="0" max="100" value="25"></label><label class="text-xs text-amber-300">Gold<input id="pG" type="range" min="0" max="100" value="15"></label><label class="text-xs text-violet-300">Cash<input id="pC" type="range" min="0" max="100" value="10"></label></div><button id="pSh" class="ctrl-btn px-4 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold">Trigger Black Swan Shock</button>`;
+      const sync = () => { S = +document.getElementById('pS').value; B = +document.getElementById('pB').value; G = +document.getElementById('pG').value; C = +document.getElementById('pC').value; uKPI(); };
+      ['pS', 'pB', 'pG', 'pC'].forEach(id => document.getElementById(id).oninput = sync);
+      document.getElementById('pSh').onclick = () => { shock = 40; playBeep(180, 0.2, 'sawtooth', 0.07); };
+      let t = 0;
+      const draw = () => {
+        animId = requestAnimationFrame(draw); t += 0.05;
+        const { w, h } = st.getSize(), ctx = st.ctx, tot = Math.max(1, S + B + G + C);
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const wobbled = shock > 0 ? Math.sin(t * 9) * 18 * (shock / 40) : 0; if (shock > 0) shock--;
+        [['Stocks', S, '#38bdf8'], ['Bonds', B, '#10b981'], ['Gold', G, '#f59e0b'], ['Cash', C, '#a78bfa']].forEach(([lbl, val, col], i) => {
+          const cx = (w / 5) * (i + 1), cy = h / 2 + (i === 0 ? wobbled * 1.4 : wobbled * 0.3), rad = 22 + (val / tot) * 62;
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#060a12'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center'; ctx.fillText(Math.round((val / tot) * 100) + '%', cx, cy + 4);
+          ctx.fillStyle = '#e2e8f0'; ctx.fillText(lbl, cx, h - 22);
+        }); ctx.textAlign = 'left';
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
+    }
+
+    function initOptions() {
+      let fear = 55, days = 30, strike = 100, animId = 0;
+      const st = create2DStage(stageContainer);
+      const uKPI = () => setKPIs([['Implied Vol', fear + '%', fear > 65 ? 'text-rose-400' : 'text-sky-300'], ['Days Left', days + 'd', 'text-amber-300'], ['Option Value', '$' + (1.2 + (fear / 100) * 8.2 * Math.sqrt(days / 30)).toFixed(2), 'text-emerald-400']]);
+      uKPI(); setHint('Volatility lifts the pricing surface; passing days pull it downward');
+      controlsBar.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full"><label class="text-xs text-slate-300">Volatility (Vega)<input id="oF" type="range" min="10" max="100" value="55"></label><label class="text-xs text-slate-300">Days Left (Theta)<input id="oD" type="range" min="1" max="60" value="30"></label><label class="text-xs text-slate-300">Strike Price<input id="oS" type="range" min="80" max="120" value="100"></label></div>`;
+      document.getElementById('oF').oninput = e => { fear = +e.target.value; uKPI(); };
+      document.getElementById('oD').oninput = e => { days = +e.target.value; uKPI(); };
+      document.getElementById('oS').oninput = e => { strike = +e.target.value; uKPI(); };
+      let t = 0;
+      const draw = () => {
+        animId = requestAnimationFrame(draw); t += 0.04;
+        const { w, h } = st.getSize(), ctx = st.ctx;
+        ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+        const rows = 10, cols = 22, tf = Math.sqrt(days / 30), amp = (0.4 + (fear / 100) * 2.2) * tf;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.4;
+        for (let r = 0; r < rows; r++) {
+          ctx.beginPath();
+          for (let c = 0; c <= cols; c++) {
+            const xNorm = (c / cols) * 2 - 1, zNorm = (r / rows) * 2 - 1;
+            const d = Math.hypot(xNorm - (strike - 100) / 80, zNorm);
+            const lift = Math.exp(-d * 1.9) * amp * 68 + Math.sin(d * 6 - t) * (fear / 100) * 8;
+            const px = w * 0.12 + (c / cols) * w * 0.76, py = h * 0.42 + (r / rows) * h * 0.42 - lift;
+            c === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#94a3b8'; ctx.font = '11px Inter'; ctx.fillText('Option Value Surface (Higher Peak = More Fear or More Days Left)', 28, 22);
+      }; draw();
+      return () => { cancelAnimationFrame(animId); st.removeResize(); };
+    }
+
+    const GAME_INITS = { orderbook: initOrderBook, hft: initHFT, ipo: initIPO, macro: initMacro, candles: initCandles, bubble: initBubble, portfolio: initPortfolio, options: initOptions };
 
     // =========================================================================
-    // 6. QUANT FORMULA ACADEMY ENGINE (3-Step Guided Labs)
+    // 6. GATEKEEPER MILESTONES (ALL 5 PHASES)
     // =========================================================================
-    let fqStage2D = null;
+    function renderMilestone(phaseId, wrap) {
+      if (phaseId === 1) {
+        let dd = 50, drillDone = false;
+        wrap.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Phase 1 Gatekeeper: Survival &amp; Order Types</div>
+            <p class="text-sm text-slate-200">See why losing 50% requires +100% just to break even, then pick the right order type to unlock Phase 2.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col gap-2">
+            <div class="flex justify-between text-xs"><span class="text-slate-300">Account Drawdown: <strong id="ddVal" class="text-rose-400">−50%</strong></span><span class="text-slate-300">Required Gain to Break Even: <strong id="reqVal" class="text-emerald-400">+100.0%</strong></span></div>
+            <input id="ddSlider" type="range" min="10" max="90" value="50" />
+            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800"><div id="ddBar" class="h-full bg-rose-500 transition-all" style="width: 50%"></div></div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col gap-2.5">
+            <div class="text-xs font-bold text-sky-300">Order-Type Drill: A stock trades at $100. You want to buy ONLY if sellers drop to $98.00 or lower. Which order do you place?</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button data-a="0" class="ord-btn ctrl-btn p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Market Buy</button>
+              <button data-a="1" class="ord-btn ctrl-btn p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Limit Buy at $98</button>
+              <button data-a="2" class="ord-btn ctrl-btn p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Stop-Loss Sell</button>
+            </div>
+            <div id="m1Msg" class="text-xs hidden"></div>
+          </div>`;
+        document.getElementById('ddSlider').oninput = e => {
+          dd = +e.target.value;
+          const req = (1 / (1 - dd / 100) - 1) * 100;
+          document.getElementById('ddVal').textContent = '−' + dd + '%';
+          document.getElementById('reqVal').textContent = '+' + req.toFixed(1) + '%';
+          document.getElementById('ddBar').style.width = (100 - dd) + '%';
+        };
+        wrap.querySelectorAll('.ord-btn').forEach(b => b.onclick = () => {
+          const msg = document.getElementById('m1Msg'); msg.classList.remove('hidden');
+          if (+b.dataset.a === 1) {
+            drillDone = true;
+            msg.className = 'text-xs font-semibold text-emerald-300';
+            msg.textContent = 'Correct! A Limit Buy guarantees your maximum price. Phase 2 Unlocked (+50 XP)!';
+            unlockNextPhase(1);
+          } else {
+            msg.className = 'text-xs font-semibold text-rose-300';
+            msg.textContent = 'Not quite—try the order that caps your maximum purchase price.';
+            playBeep(260, 0.12, 'sawtooth');
+          }
+        });
+        setKPIs([['Gate', clearedMilestones.has(1) ? 'Cleared ✓' : 'Locked', clearedMilestones.has(1) ? 'text-emerald-400' : 'text-amber-300']]);
+      } else if (phaseId === 2) {
+        const cos = [
+          { name: 'ApexCloud Software', rev: '+28%/yr', fcf: 'Positive ($4.2B)', debt: 'Low (0.4x)', pe: '26x', verdict: 'Buy' },
+          { name: 'LegacyMall REIT', rev: '−4%/yr', fcf: 'Shrinking', debt: 'High (4.8x)', pe: '38x', verdict: 'Pass' },
+          { name: 'SteadyGrid Utilities', rev: '+3%/yr', fcf: 'Stable', debt: 'Moderate', pe: '16x', verdict: 'Hold' }
+        ];
+        wrap.innerHTML = `
+          <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1">Phase 2 Gatekeeper: 1-Page Investment Thesis</div>
+            <p class="text-sm text-slate-200">Pick one company, inspect its fundamentals, and submit a Buy / Hold / Pass thesis to unlock Phase 3.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            ${cos.map((c, i) => `<div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col gap-1.5 text-xs">
+              <div class="font-bold text-white text-sm">${c.name}</div>
+              <div class="text-slate-400">Revenue: <span class="text-emerald-300">${c.rev}</span></div>
+              <div class="text-slate-400">Free Cash Flow: <span class="text-sky-300">${c.fcf}</span></div>
+              <div class="text-slate-400">Debt Load: <span class="text-amber-300">${c.debt}</span></div>
+              <div class="text-slate-400">P/E Multiple: <span class="text-white">${c.pe}</span></div>
+              <div class="flex gap-1.5 pt-1">
+                ${['Buy', 'Hold', 'Pass'].map(v => `<button data-i="${i}" data-v="${v}" class="th-btn ctrl-btn flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-600 text-white font-bold">${v}</button>`).join('')}
+              </div>
+            </div>`).join('')}
+          </div>
+          <div id="m2Msg" class="text-xs hidden"></div>`;
+        wrap.querySelectorAll('.th-btn').forEach(b => b.onclick = () => {
+          const c = cos[+b.dataset.i], msg = document.getElementById('m2Msg'); msg.classList.remove('hidden');
+          if (b.dataset.v === c.verdict) {
+            msg.className = 'text-xs font-semibold text-emerald-300';
+            msg.textContent = `Strong thesis on ${c.name} (${c.verdict})! Phase 3 Unlocked (+50 XP)!`;
+            unlockNextPhase(2);
+          } else {
+            msg.className = 'text-xs font-semibold text-rose-300';
+            msg.textContent = `Check ${c.name}'s cash flow, debt, and growth rate again—would you really rate it ${b.dataset.v}?`;
+            playBeep(260, 0.12, 'sawtooth');
+          }
+        });
+        setKPIs([['Gate', clearedMilestones.has(2) ? 'Cleared ✓' : 'Open', clearedMilestones.has(2) ? 'text-emerald-400' : 'text-amber-300']]);
+      } else if (phaseId === 3) {
+        let round = 1, wins = 0;
+        const drawGate = () => {
+          wrap.innerHTML = `
+            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Phase 3 Gatekeeper: 5-Round Risk &amp; Journal Gate</div>
+              <p class="text-sm text-slate-200">Keep risk strictly ≤ 2% per trade and log a brief reason to unlock Phase 4. (Round ${Math.min(5, round)} of 5)</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col gap-3">
+              <label class="text-xs text-slate-300">Position Risk This Trade: <strong id="rkV" class="text-emerald-400">1.5%</strong>
+                <input id="rkS" type="range" min="0.5" max="6" step="0.5" value="1.5" />
+              </label>
+              <input id="rkNote" type="text" placeholder="Journal note (e.g., Bounce off support with 1:2.5 R:R)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <button id="rkSub" class="ctrl-btn px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Log Trade (${wins}/5 Passed)</button>
+              <div id="m3Msg" class="text-xs hidden"></div>
+            </div>`;
+          document.getElementById('rkS').oninput = e => {
+            const v = +e.target.value, el = document.getElementById('rkV');
+            el.textContent = v.toFixed(1) + '%'; el.className = v <= 2 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+          };
+          document.getElementById('rkSub').onclick = () => {
+            const v = +document.getElementById('rkS').value, note = document.getElementById('rkNote').value.trim(), msg = document.getElementById('m3Msg');
+            msg.classList.remove('hidden');
+            if (v > 2) { msg.className = 'text-xs text-rose-300 font-semibold'; msg.textContent = 'Rule broken! Keep risk ≤ 2.0% per trade.'; playBeep(240, 0.12, 'sawtooth'); return; }
+            if (note.length < 4) { msg.className = 'text-xs text-amber-300 font-semibold'; msg.textContent = 'Write a quick journal rationale before entering.'; return; }
+            wins++; round++; playBeep(640, 0.08, 'triangle');
+            if (wins >= 5) {
+              unlockNextPhase(3);
+              wrap.innerHTML = `<div class="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-bold">5/5 Disciplined Trades Logged! Phase 4 Unlocked (+50 XP)!</div>`;
+            } else drawGate();
+          };
+        };
+        drawGate();
+        setKPIs([['Gate', clearedMilestones.has(3) ? 'Cleared ✓' : 'In Progress', clearedMilestones.has(3) ? 'text-emerald-400' : 'text-amber-300']]);
+      } else if (phaseId === 4) {
+        wrap.innerHTML = `
+          <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-1">Phase 4 Gatekeeper: Earnings &amp; Crash Hedging Challenge</div>
+            <p class="text-sm text-slate-200">You own 1,000 shares heading into earnings. Implied volatility is extremely high. Choose the smartest risk-defined hedge to unlock Phase 5.</p>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            <button data-ok="0" class="hdg-btn ctrl-btn text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200">A) Buy expensive naked lottery-ticket call options hoping for a miracle.</button>
+            <button data-ok="1" class="hdg-btn ctrl-btn text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200">B) Build a Protective Collar (buy a downside put, sell an upside call to offset cost).</button>
+            <button data-ok="0" class="hdg-btn ctrl-btn text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200">C) Double your share position on margin right before the bell.</button>
+          </div>
+          <div id="m4Msg" class="text-xs hidden"></div>`;
+        wrap.querySelectorAll('.hdg-btn').forEach(b => b.onclick = () => {
+          const msg = document.getElementById('m4Msg'); msg.classList.remove('hidden');
+          if (b.dataset.ok === '1') {
+            msg.className = 'text-xs font-semibold text-emerald-300';
+            msg.textContent = 'Exact shark move! A Protective Collar caps downside while financing the hedge. Phase 5 Unlocked (+50 XP)!';
+            unlockNextPhase(4);
+          } else {
+            msg.className = 'text-xs font-semibold text-rose-300';
+            msg.textContent = 'That increases crash exposure rather than hedging it. Try again!';
+            playBeep(260, 0.12, 'sawtooth');
+          }
+        });
+        setKPIs([['Gate', clearedMilestones.has(4) ? 'Cleared ✓' : 'Open', clearedMilestones.has(4) ? 'text-emerald-400' : 'text-amber-300']]);
+      } else {
+        wrap.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-500/15 border border-amber-500/40">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Graduation Project: Investment Policy Statement (IPS)</div>
+            <p class="text-sm text-slate-200">Lock in your personal institutional playbook to graduate as a Market Shark.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="text-slate-300">Primary Edge
+              <select id="ipsEdge" class="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                <option>Value + Quality Compounding</option>
+                <option>Trend Following &amp; Structure</option>
+                <option>Volatility Harvesting &amp; Hedging</option>
+              </select>
+            </label>
+            <label class="text-slate-300">Max Portfolio Drawdown Limit
+              <select id="ipsDD" class="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                <option>10% (Conservative)</option>
+                <option selected>15% (Institutional)</option>
+                <option>20% (Aggressive)</option>
+              </select>
+            </label>
+            <label class="text-slate-300">Core / Tactical Split
+              <input id="ipsSplit" type="text" value="70% Core Index / 30% Tactical" class="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+            </label>
+            <label class="text-slate-300">Review Cadence
+              <select id="ipsRev" class="mt-1 w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                <option>Monthly Rebalance &amp; Journal</option>
+                <option>Quarterly Formal Audit</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="ipsGen" class="ctrl-btn px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-extrabold text-sm">Finalize &amp; Graduate (+50 XP)</button>
+            <button id="ipsPrint" class="ctrl-btn px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">Print Summary</button>
+          </div>
+          <div id="ipsCard" class="hidden p-4 rounded-2xl bg-slate-950 border border-emerald-500/40 text-xs text-slate-200 leading-relaxed"></div>`;
+        document.getElementById('ipsGen').onclick = () => {
+          unlockNextPhase(5);
+          const card = document.getElementById('ipsCard'); card.classList.remove('hidden');
+          card.innerHTML = `<div class="text-emerald-300 font-bold text-sm mb-2">🎓 Certified Investment Policy Statement</div>
+            <div><strong>Edge:</strong> ${document.getElementById('ipsEdge').value}</div>
+            <div><strong>Max Drawdown Rule:</strong> ${document.getElementById('ipsDD').value}</div>
+            <div><strong>Allocation:</strong> ${document.getElementById('ipsSplit').value}</div>
+            <div><strong>Review Cadence:</strong> ${document.getElementById('ipsRev').value}</div>`;
+        };
+        document.getElementById('ipsPrint').onclick = () => window.print();
+        setKPIs([['Status', clearedMilestones.has(5) ? 'Graduated 🎓' : 'Final Gate', 'text-amber-300']]);
+      }
+    }
+
+    // =========================================================================
+    // 7. 5-PHASE SYLLABUS DEFINITION & NAVIGATION
+    // =========================================================================
+    const PHASES = [
+      { id: 1, short: 'Phase 1: Zero', items: [
+        { type: 'game', id: 'orderbook', label: 'Order Book' },
+        { type: 'game', id: 'hft', label: 'Latency Racer' },
+        { type: 'milestone', id: 'm1', label: 'Gate: Survival & Orders' }
+      ]},
+      { id: 2, short: 'Phase 2: Investor', items: [
+        { type: 'game', id: 'ipo', label: 'IPO Factory' },
+        { type: 'game', id: 'macro', label: 'Macro Ripple' },
+        { type: 'milestone', id: 'm2', label: 'Gate: 1-Page Thesis' }
+      ]},
+      { id: 3, short: 'Phase 3: Trader', items: [
+        { type: 'game', id: 'candles', label: 'Candle City' },
+        { type: 'game', id: 'bubble', label: 'Bubble Pop' },
+        { type: 'game', id: 'portfolio', label: 'Portfolio Juggler' },
+        { type: 'lab', id: 'kelly', label: 'Kelly Lab' },
+        { type: 'milestone', id: 'm3', label: 'Gate: 5-Round Risk' }
+      ]},
+      { id: 4, short: 'Phase 4: Pro', items: [
+        { type: 'game', id: 'options', label: 'Options Gravity' },
+        { type: 'lab', id: 'bsm', label: 'Black-Scholes' },
+        { type: 'lab', id: 'heston', label: 'Heston Vol' },
+        { type: 'lab', id: 'sabr', label: 'SABR Smile' },
+        { type: 'lab', id: 'ff5', label: 'Fama-French 5' },
+        { type: 'milestone', id: 'm4', label: 'Gate: Hedging' }
+      ]},
+      { id: 5, short: 'Phase 5: Shark', items: [
+        { type: 'lab', id: 'ito', label: 'Itô Drag' },
+        { type: 'lab', id: 'ac', label: 'Almgren-Chriss' },
+        { type: 'lab', id: 'garch', label: 'GARCH(1,1)' },
+        { type: 'lab', id: 'cvar', label: 'CVaR Tail Risk' },
+        { type: 'lab', id: 'bl', label: 'Black-Litterman' },
+        { type: 'milestone', id: 'm5', label: '🎓 IPS Graduation' }
+      ]}
+    ];
+
+    let activePhaseId = 1, activeItem = PHASES[0].items[0], cleanupCurrent = null, fqStage2D = null, activeStep = 1;
+    const sliderVals = {};
 
     function updateSidebar(obj) {
       document.getElementById('sideTakeaway').textContent = obj.takeaway;
       document.getElementById('sideRule').textContent = obj.rule;
       document.getElementById('sideFormula').textContent = obj.formula || obj.eq;
-      document.getElementById('sideFormulaNote').textContent = obj.formulaNote || 'Move the levers in Step 2 to feel this relationship visually.';
+      document.getElementById('sideFormulaNote').textContent = obj.formulaNote || 'Move the levers in Step 2 to feel this relationship.';
       document.getElementById('sideCrash').textContent = obj.crash;
+      document.getElementById('sidebarDepthTag').textContent = currentTier === 1 ? 'Rookie Mode' : currentTier === 2 ? 'Active Trader' : 'Quant Shark';
+      document.getElementById('sideFormulaBlock').classList.toggle('hidden', currentTier === 1);
+      document.getElementById('sideCrashBlock').classList.toggle('hidden', currentTier < 3);
+      document.getElementById('sideRookieHint').classList.toggle('hidden', currentTier !== 1);
     }
 
-    function renderGamesNav() {
-      const nav = document.getElementById('gamesNav');
-      nav.innerHTML = GAMES.map(m => `<button data-id="${m.id}" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-800 bg-slate-900/70 text-slate-300 hover:text-white ${m.id === activeGameId ? 'active' : ''}">${m.short}</button>`).join('');
-      nav.querySelectorAll('button').forEach(b => b.onclick = () => selectGame(b.dataset.id));
-    }
-
-    function selectGame(id) {
-      if (cleanupCurrent) { try { cleanupCurrent(); } catch (e) {} cleanupCurrent = null; }
-      activeGameId = id;
-      const g = GAMES.find(m => m.id === id);
-      document.getElementById('modBadge').textContent = g.badge;
-      document.getElementById('modTitle').textContent = g.title;
-      updateSidebar(g);
-      renderGamesNav();
-      cleanupCurrent = INITIALIZERS[id]();
-    }
-
-    function renderAcademyTabs() {
-      document.getElementById('catTop10Btn').classList.toggle('active', activeCat === 'top10');
-      document.getElementById('catInstBtn').classList.toggle('active', activeCat === 'inst');
-      const list = FORMULAS.filter(f => f.cat === activeCat);
-      const row = document.getElementById('formulaTabsRow');
-      row.innerHTML = list.map(f => {
-        const done = solvedFormulas.has(f.id) ? ' ✓' : '';
-        return `<button data-fid="${f.id}" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-800 bg-slate-900/70 text-slate-300 hover:text-white ${f.id === activeFormulaId ? 'active' : ''}">${f.short}${done}</button>`;
+    function renderPhaseNav() {
+      const nav = document.getElementById('phaseNav');
+      nav.innerHTML = PHASES.map(p => {
+        const un = isPhaseUnlocked(p.id), done = clearedMilestones.has(p.id) ? ' ✓' : un ? '' : ' 🔒';
+        return `<button data-pid="${p.id}" class="phase-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-800 bg-slate-900/80 text-slate-300 ${p.id === activePhaseId ? 'active' : ''} ${un ? '' : 'locked'}">${p.short}${done}</button>`;
       }).join('');
-      row.querySelectorAll('button').forEach(b => b.onclick = () => selectFormula(b.dataset.fid));
+      nav.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const pid = +b.dataset.pid;
+        if (!isPhaseUnlocked(pid)) { playBeep(220, 0.12, 'sawtooth'); return; }
+        selectPhase(pid);
+      });
     }
 
-    function drawFormulaChart(f) {
-      if (!fqStage2D) return;
-      const vals = sliderVals[f.id] || {};
-      const out = f.compute(vals);
-      document.getElementById('fqOutputs').innerHTML = out.kpis.map(([k, v, c]) => `<div class="px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-right"><div class="text-[10px] text-slate-400 uppercase">${k}</div><div class="text-sm font-bold ${c}">${v}</div></div>`).join('');
-      const { w, h } = fqStage2D.getSize();
-      const ctx = fqStage2D.ctx;
-      ctx.fillStyle = '#060a12';
-      ctx.fillRect(0, 0, w, h);
-      out.draw(ctx, w, h);
+    function renderModuleNav() {
+      const p = PHASES.find(x => x.id === activePhaseId);
+      const nav = document.getElementById('moduleNav');
+      nav.innerHTML = p.items.map((it, idx) => `<button data-idx="${idx}" class="sub-btn px-3 py-1 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-950/70 text-slate-300 ${activeItem.id === it.id ? 'active' : ''}">${it.label}</button>`).join('');
+      nav.querySelectorAll('button').forEach(b => b.onclick = () => selectItem(p.items[+b.dataset.idx]));
     }
 
-    function setStep(step) {
+    function selectPhase(pid) {
+      activePhaseId = pid;
+      renderPhaseNav();
+      selectItem(PHASES.find(x => x.id === pid).items[0]);
+    }
+
+    function setLabStep(step) {
       activeStep = step;
       document.querySelectorAll('.step-pill').forEach(p => p.classList.toggle('active', +p.dataset.step === step));
       document.getElementById('fqStep1').classList.toggle('hidden', step !== 1);
@@ -1353,133 +1433,137 @@
       document.getElementById('fqStep2').classList.toggle('flex', step === 2);
       document.getElementById('fqStep3').classList.toggle('hidden', step !== 3);
       document.getElementById('fqStep3').classList.toggle('flex', step === 3);
-      if (step === 2) {
-        const f = FORMULAS.find(x => x.id === activeFormulaId);
+      if (step === 2 && activeItem.type === 'lab') {
+        const f = LABS[activeItem.id];
         if (fqStage2D) fqStage2D.removeResize();
         fqStage2D = create2DStage(document.getElementById('fqChartWrap'));
-        drawFormulaChart(f);
+        drawLabChart(f);
       }
     }
 
-    function selectFormula(fid) {
-      activeFormulaId = fid;
-      const f = FORMULAS.find(x => x.id === fid);
-      if (!sliderVals[fid]) {
-        sliderVals[fid] = {};
-        f.sliders.forEach(s => sliderVals[fid][s.key] = s.val);
-      }
-      document.getElementById('fqBadge').textContent = f.cat === 'top10' ? 'Top 10 Hedge Fund Edge' : 'Advanced Institutional Lab';
-      document.getElementById('fqTitle').textContent = f.title;
-      document.getElementById('fqMetaphor').textContent = f.metaphor;
-      document.getElementById('fqEquation').textContent = f.eq;
-      document.getElementById('fqLegend').innerHTML = f.legend.map(([sym, desc, col]) => `<div class="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2"><span class="font-bold math-line text-sm ${col}">${sym}</span><span class="text-xs text-slate-300">${desc}</span></div>`).join('');
-
-      document.getElementById('fqSliders').innerHTML = f.sliders.map(s => `
-        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
-          <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${s.label}</span><span id="sv_${s.key}" class="font-bold text-sky-300">${sliderVals[fid][s.key]}</span></div>
-          <input data-key="${s.key}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${sliderVals[fid][s.key]}" />
-        </div>`).join('');
-      document.getElementById('fqSliders').querySelectorAll('input').forEach(inp => {
-        inp.oninput = e => {
-          sliderVals[fid][e.target.dataset.key] = +e.target.value;
-          document.getElementById('sv_' + e.target.dataset.key).textContent = e.target.value;
-          drawFormulaChart(f);
-        };
-      });
-
-      // Step 3 Challenge
-      document.getElementById('fqScenario').textContent = f.scenario;
-      const fb = document.getElementById('fqFeedback');
-      fb.classList.add('hidden');
-      document.getElementById('fqChoices').innerHTML = f.choices.map((ch, idx) => `<button data-idx="${idx}" class="ctrl-btn text-left p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200 font-medium">${ch}</button>`).join('');
-      document.getElementById('fqChoices').querySelectorAll('button').forEach(btn => {
-        btn.onclick = () => {
-          const ok = +btn.dataset.idx === f.answer;
-          fb.classList.remove('hidden');
-          if (ok) {
-            if (!solvedFormulas.has(f.id)) {
-              solvedFormulas.add(f.id);
-              sharkXP += 25;
-              updateRankUI();
-              renderAcademyTabs();
-            }
-            playBeep(740, 0.14, 'triangle');
-            fb.className = 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-100 text-sm leading-relaxed';
-            fb.innerHTML = `<div class="font-bold text-emerald-300 mb-1">Spot on! +25 Shark XP</div><div><strong>The Edge:</strong> ${f.edge}</div><div class="mt-1 text-amber-200 text-xs"><strong>Crash Watch:</strong> ${f.crash}</div>`;
-          } else {
-            playBeep(260, 0.16, 'sawtooth');
-            fb.className = 'p-4 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-100 text-sm leading-relaxed';
-            fb.innerHTML = `<div class="font-bold text-rose-300 mb-1">Not quite—try another desk move.</div><div class="text-xs text-slate-200">Hint: ${f.takeaway}</div>`;
-          }
-        };
-      });
-
-      updateSidebar(f);
-      renderAcademyTabs();
-      setStep(1);
+    function drawLabChart(f) {
+      if (!fqStage2D) return;
+      const out = f.compute(sliderVals[f.id]);
+      document.getElementById('fqOutputs').innerHTML = out.kpis.map(([k, v, c]) => `<div class="px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-right"><div class="text-[10px] text-slate-400 uppercase">${k}</div><div class="text-sm font-bold ${c}">${v}</div></div>`).join('');
+      const { w, h } = fqStage2D.getSize(), ctx = fqStage2D.ctx;
+      ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, w, h);
+      out.draw(ctx, w, h);
     }
 
-    // Mode Switching
-    document.getElementById('modeGamesBtn').onclick = () => {
-      appMode = 'games';
-      document.getElementById('modeGamesBtn').classList.add('active');
-      document.getElementById('modeAcademyBtn').classList.remove('active');
-      document.getElementById('gamesNav').classList.remove('hidden');
-      document.getElementById('academyNav').classList.add('hidden');
-      document.getElementById('academyNav').classList.remove('flex');
-      document.getElementById('gamesView').classList.remove('hidden');
-      document.getElementById('academyView').classList.add('hidden');
-      document.getElementById('academyView').classList.remove('flex');
-      selectGame(activeGameId);
-    };
-
-    document.getElementById('modeAcademyBtn').onclick = () => {
-      appMode = 'academy';
+    function selectItem(it) {
       if (cleanupCurrent) { try { cleanupCurrent(); } catch (e) {} cleanupCurrent = null; }
-      document.getElementById('modeAcademyBtn').classList.add('active');
-      document.getElementById('modeGamesBtn').classList.remove('active');
-      document.getElementById('gamesNav').classList.add('hidden');
-      document.getElementById('academyNav').classList.remove('hidden');
-      document.getElementById('academyNav').classList.add('flex');
-      document.getElementById('gamesView').classList.add('hidden');
-      document.getElementById('academyView').classList.remove('hidden');
-      document.getElementById('academyView').classList.add('flex');
-      selectFormula(activeFormulaId);
-    };
+      activeItem = it;
+      renderModuleNav();
+      document.getElementById('gameView').classList.toggle('hidden', it.type !== 'game');
+      document.getElementById('labView').classList.toggle('hidden', it.type !== 'lab');
+      document.getElementById('labView').classList.toggle('flex', it.type === 'lab');
+      document.getElementById('milestoneView').classList.toggle('hidden', it.type !== 'milestone');
+      document.getElementById('milestoneView').classList.toggle('flex', it.type === 'milestone');
 
-    document.getElementById('catTop10Btn').onclick = () => { activeCat = 'top10'; selectFormula(FORMULAS.find(f => f.cat === 'top10').id); };
-    document.getElementById('catInstBtn').onclick = () => { activeCat = 'inst'; selectFormula(FORMULAS.find(f => f.cat === 'inst').id); };
-    document.querySelectorAll('.step-pill').forEach(p => p.onclick = () => setStep(+p.dataset.step));
-    document.getElementById('toStep2Btn').onclick = () => setStep(2);
-    document.getElementById('backStep1Btn').onclick = () => setStep(1);
-    document.getElementById('toStep3Btn').onclick = () => setStep(3);
-    document.getElementById('backStep2Btn').onclick = () => setStep(2);
-    document.getElementById('nextFormulaBtn').onclick = () => {
-      const idx = FORMULAS.findIndex(f => f.id === activeFormulaId);
-      const next = FORMULAS[(idx + 1) % FORMULAS.length];
-      activeCat = next.cat;
-      selectFormula(next.id);
-    };
+      if (it.type === 'game') {
+        const m = GAME_META[it.id];
+        document.getElementById('modBadge').textContent = m.badge;
+        document.getElementById('modTitle').textContent = m.title;
+        updateSidebar(m);
+        cleanupCurrent = GAME_INITS[it.id]();
+      } else if (it.type === 'lab') {
+        const f = LABS[it.id];
+        if (!sliderVals[f.id]) { sliderVals[f.id] = {}; f.sliders.forEach(s => sliderVals[f.id][s.key] = s.val); }
+        document.getElementById('modBadge').textContent = f.badge;
+        document.getElementById('modTitle').textContent = f.title;
+        setKPIs([['Lab Status', solvedLabs.has(f.id) ? 'Solved ✓' : 'Interactive', solvedLabs.has(f.id) ? 'text-emerald-400' : 'text-sky-300']]);
+        document.getElementById('fqMetaphor').textContent = f.metaphor;
+        document.getElementById('fqEquation').textContent = f.eq;
+        document.getElementById('fqLegend').innerHTML = f.legend.map(([s, d, c]) => `<div class="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2"><span class="font-bold math-line text-sm ${c}">${s}</span><span class="text-xs text-slate-300">${d}</span></div>`).join('');
+        document.getElementById('fqSliders').innerHTML = f.sliders.map(s => `<div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800"><div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${s.label}</span><span id="sv_${s.key}" class="font-bold text-sky-300">${sliderVals[f.id][s.key]}</span></div><input data-k="${s.key}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${sliderVals[f.id][s.key]}"></div>`).join('');
+        document.getElementById('fqSliders').querySelectorAll('input').forEach(inp => inp.oninput = e => {
+          sliderVals[f.id][e.target.dataset.k] = +e.target.value;
+          document.getElementById('sv_' + e.target.dataset.k).textContent = e.target.value;
+          drawLabChart(f);
+        });
+        document.getElementById('fqScenario').textContent = f.scenario;
+        const fb = document.getElementById('fqFeedback'); fb.classList.add('hidden');
+        document.getElementById('fqChoices').innerHTML = f.choices.map((c, i) => `<button data-i="${i}" class="ctrl-btn text-left p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200">${c}</button>`).join('');
+        document.getElementById('fqChoices').querySelectorAll('button').forEach(b => b.onclick = () => {
+          fb.classList.remove('hidden');
+          if (+b.dataset.i === f.answer) {
+            if (!solvedLabs.has(f.id)) { solvedLabs.add(f.id); sharkXP += 25; updateRankUI(); }
+            playBeep(740, 0.14, 'triangle');
+            fb.className = 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-100 text-sm';
+            fb.innerHTML = `<div class="font-bold text-emerald-300 mb-1">Spot on! +25 Shark XP</div><div><strong>Edge:</strong> ${f.edge}</div>`;
+          } else {
+            playBeep(260, 0.14, 'sawtooth');
+            fb.className = 'p-4 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-100 text-sm';
+            fb.textContent = 'Not quite—review the takeaway in the sidebar and try again.';
+          }
+        });
+        updateSidebar(f);
+        setLabStep(1);
+      } else {
+        document.getElementById('modBadge').textContent = `Phase ${activePhaseId} Gatekeeper`;
+        document.getElementById('modTitle').textContent = it.label;
+        updateSidebar({ takeaway: 'Pass this practical milestone to prove readiness before unlocking the next stage.', rule: 'Process and survival always come before leverage.', formula: 'Survival → Value → Timing → Hedges → Institutional Edge', formulaNote: 'Follow the 5-Phase order.', crash: 'Skipping foundational gates is the #1 reason new traders blow up.' });
+        renderMilestone(activePhaseId, document.getElementById('milestoneView'));
+      }
+    }
 
+    function renderVault() {
+      const wrap = document.getElementById('vaultList');
+      const items = [...Object.values(LABS), ...VAULT_EXTRA];
+      wrap.innerHTML = items.map(x => `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800"><div class="text-xs font-bold text-indigo-200">${x.title}</div><div class="text-[11px] math-line text-sky-300 my-1">${x.eq}</div><div class="text-[11px] text-slate-300"><strong>Edge:</strong> ${x.edge || x.takeaway}</div><div class="text-[10px] text-amber-200/90 mt-0.5"><strong>Crash Note:</strong> ${x.crash}</div></div>`).join('');
+    }
+
+    // Wire Global Controls
+    document.getElementById('sideTabPlaybook').onclick = () => {
+      document.getElementById('sideTabPlaybook').classList.add('active');
+      document.getElementById('sideTabVault').classList.remove('active');
+      document.getElementById('sidePlaybookPane').classList.remove('hidden');
+      document.getElementById('sideVaultPane').classList.add('hidden');
+      document.getElementById('sideVaultPane').classList.remove('flex');
+    };
+    document.getElementById('sideTabVault').onclick = () => {
+      document.getElementById('sideTabVault').classList.add('active');
+      document.getElementById('sideTabPlaybook').classList.remove('active');
+      document.getElementById('sidePlaybookPane').classList.add('hidden');
+      document.getElementById('sideVaultPane').classList.remove('hidden');
+      document.getElementById('sideVaultPane').classList.add('flex');
+    };
+    document.getElementById('overrideBtn').onclick = e => {
+      overrideUnlockAll = !overrideUnlockAll;
+      e.target.textContent = 'Instructor Override: ' + (overrideUnlockAll ? 'On' : 'Off');
+      e.target.classList.toggle('bg-emerald-500/20', overrideUnlockAll);
+      e.target.classList.toggle('text-emerald-300', overrideUnlockAll);
+      renderPhaseNav();
+    };
+    document.getElementById('retakeLevelBtn').onclick = () => openDiagnostic(hasCompletedDiag);
+    document.getElementById('skipDiagBtn').onclick = () => document.getElementById('levelModal').classList.add('hidden');
+    document.getElementById('diagRetakeBtn').onclick = () => openDiagnostic(hasCompletedDiag);
+    document.getElementById('diagLaunchBtn').onclick = applyTierLaunch;
+    document.querySelectorAll('.step-pill').forEach(p => p.onclick = () => setLabStep(+p.dataset.step));
+    document.getElementById('toStep2Btn').onclick = () => setLabStep(2);
+    document.getElementById('backStep1Btn').onclick = () => setLabStep(1);
+    document.getElementById('toStep3Btn').onclick = () => setLabStep(3);
+    document.getElementById('backStep2Btn').onclick = () => setLabStep(2);
     document.getElementById('toggleSound').onclick = e => { soundEnabled = !soundEnabled; e.target.textContent = 'Sound: ' + (soundEnabled ? 'On' : 'Off'); };
     document.getElementById('toggleShark').onclick = e => {
       sharkVisible = !sharkVisible;
       document.getElementById('sharkSidebar').classList.toggle('hidden', !sharkVisible);
       document.getElementById('mainColumn').classList.toggle('lg:col-span-8', sharkVisible);
       document.getElementById('mainColumn').classList.toggle('lg:col-span-12', !sharkVisible);
-      e.target.textContent = 'Shark Pitch Mode: ' + (sharkVisible ? 'On' : 'Off');
+      e.target.textContent = 'Shark Pitch: ' + (sharkVisible ? 'On' : 'Off');
       window.dispatchEvent(new Event('resize'));
     };
 
     window.addEventListener('resize', () => {
-      if (appMode === 'academy' && activeStep === 2) {
-        drawFormulaChart(FORMULAS.find(f => f.id === activeFormulaId));
-      }
+      if (activeItem && activeItem.type === 'lab' && activeStep === 2) drawLabChart(LABS[activeItem.id]);
     });
 
     window.onload = function () {
       updateRankUI();
-      selectGame('orderbook');
+      renderVault();
+      renderPhaseNav();
+      selectPhase(1);
+      openDiagnostic(false);
     };
   </script>
 </body>
