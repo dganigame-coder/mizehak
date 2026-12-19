@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Origins of Language — Semitic, Amazigh & Indo-European 3D Atlas</title>
+  <title>Origins of Language & Nations — 3D WebGL Atlas</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
   <style>
     * { box-sizing: border-box; }
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #04060b;
+      background: #03060f;
       color: #f1f5f9;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
@@ -33,14 +33,14 @@
 
     /* Glassmorphism panels */
     .glass {
-      background: rgba(8, 12, 24, 0.72);
+      background: rgba(7, 12, 26, 0.78);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    /* Floating 3D HTML labels */
+    /* Floating 3D projected labels */
     #labels-layer {
       position: fixed;
       inset: 0;
@@ -50,35 +50,57 @@
     }
     .node-label {
       position: absolute;
-      transform: translate(-50%, -135%);
+      transform: translate(-50%, -125%);
       pointer-events: auto;
       cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      user-select: none;
+      transition: opacity 0.25s ease, transform 0.08s linear;
+    }
+    .node-label .pill-main {
       white-space: nowrap;
       padding: 4px 10px;
       border-radius: 9999px;
       font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.03em;
-      color: rgba(248, 250, 252, 0.92);
-      background: rgba(6, 10, 20, 0.7);
-      border: 1px solid rgba(255,255,255,0.16);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(248, 250, 252, 0.95);
+      background: rgba(6, 11, 24, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       backdrop-filter: blur(6px);
-      transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.1s linear;
-      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     }
-    .node-label:hover, .node-label.active {
-      border-color: rgba(251, 191, 36, 0.85);
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+    .node-label .pill-nation {
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: #fde68a;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      backdrop-filter: blur(4px);
+    }
+    .node-label:hover .pill-main,
+    .node-label.active .pill-main {
+      border-color: rgba(251, 191, 36, 0.95);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
       color: #ffffff;
-      z-index: 20;
+    }
+    .node-label.active {
+      z-index: 30;
     }
     .node-label .dot {
-      display: inline-block;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      margin-right: 6px;
-      vertical-align: middle;
+      flex-shrink: 0;
     }
 
     /* Custom range slider */
@@ -88,7 +110,7 @@
       width: 100%;
       height: 4px;
       border-radius: 9999px;
-      background: linear-gradient(90deg, #f59e0b, #22d3ee, #a855f7);
+      background: linear-gradient(90deg, #14b8a6, #f59e0b, #22d3ee, #c084fc);
       outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
@@ -97,26 +119,31 @@
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: #fff;
+      background: #ffffff;
       border: 2px solid #f59e0b;
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.9);
       cursor: pointer;
     }
 
-    /* Scrollbar styling */
-    .thin-scroll::-webkit-scrollbar { width: 4px; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+    /* Thin scrollbar */
+    .thin-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
 
     /* Chip active state */
     .chip-btn.active {
-      background: rgba(245, 158, 11, 0.22);
-      border-color: rgba(251, 191, 36, 0.8);
-      color: #fde68a;
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.26);
+      border-color: rgba(251, 191, 36, 0.9);
+      color: #fef08a;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+    .toggle-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.8);
+      color: #a7f3d0;
     }
   </style>
 
-  <!-- Three.js & OrbitControls via CDN -->
+  <!-- Three.js r128 & OrbitControls -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
@@ -125,623 +152,703 @@
   <!-- 3D WebGL Canvas -->
   <div id="canvas-container"></div>
 
-  <!-- Projected 3D Labels Layer -->
+  <!-- Projected 3D Labels + Nation Flags Layer -->
   <div id="labels-layer"></div>
 
-  <!-- Top Header -->
-  <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-auto z-10 pointer-events-none max-w-md">
+  <!-- Top-Left Title & Legend -->
+  <header class="fixed top-3 left-3 z-10 pointer-events-none max-w-[calc(100vw-24px)] sm:max-w-md">
     <div class="glass rounded-2xl px-4 py-3 pointer-events-auto">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span class="text-[10px] uppercase tracking-[0.22em] text-amber-300/90 font-medium">3D Linguistic Atlas • GLSL</span>
+        <span class="text-[10px] uppercase tracking-[0.22em] text-amber-300 font-semibold">3D WebGL • GLSL Linguistic Atlas</span>
       </div>
       <h1 class="font-display text-base sm:text-lg font-bold text-white tracking-wide mt-0.5">
-        Roots of Darija, Semitic &amp; Persian
+        Semitic, Mesopotamian, Amazigh &amp; Persian
       </h1>
-      <p class="text-[11px] text-slate-300/80 mt-0.5 leading-snug">
-        Two separate root trunks: <span class="text-amber-300">Afroasiatic</span> (Semitic &amp; Amazigh) vs. <span class="text-violet-300">Indo-European</span> (Persian).
+      <p class="text-[11px] text-slate-300/85 mt-0.5 leading-snug">
+        Click any node or nation chip to fly there. Toggle <strong class="text-emerald-300">Show Nations</strong> or <strong class="text-amber-300">Compare Roots</strong>.
       </p>
+      <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[10px] text-slate-300">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Semitic</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Amazigh</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-400"></span>Sumerian (Isolate)</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>Indo-European</span>
+      </div>
     </div>
   </header>
 
-  <!-- Right Side Interactive Panel -->
-  <aside class="fixed top-28 right-3 bottom-24 sm:top-4 sm:right-4 sm:bottom-24 w-[calc(100vw-24px)] max-w-[330px] z-10 flex flex-col gap-3 pointer-events-none">
-    <!-- Controls & Chips -->
-    <div class="glass rounded-2xl p-3 pointer-events-auto">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-semibold">Explore Lineage</span>
-        <div class="flex gap-1.5">
-          <button id="btn-compare" class="text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
+  <!-- Right Interactive Panel -->
+  <aside class="fixed top-32 right-3 bottom-24 sm:top-3 sm:right-3 sm:bottom-24 w-[calc(100vw-24px)] max-w-[355px] z-10 flex flex-col gap-2.5 pointer-events-none">
+
+    <!-- Quick Controls & Nations Directory -->
+    <div class="glass rounded-2xl p-3 pointer-events-auto shrink-0">
+      <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+        <span class="text-[10px] uppercase tracking-[0.18em] text-slate-400 font-semibold">Nations &amp; Languages</span>
+        <div class="flex gap-1.5 flex-wrap">
+          <button id="btn-nations" type="button" class="toggle-btn active text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
+            Show Nations &amp; Flags
+          </button>
+          <button id="btn-figures" type="button" class="toggle-btn active text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
+            Show Cultural Figures
+          </button>
+          <button id="btn-compare" type="button" class="text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
             Compare Roots
           </button>
-          <button id="btn-reset" class="text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
+          <button id="btn-reset" type="button" class="text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition">
             Reset
           </button>
         </div>
       </div>
 
-      <div id="chip-container" class="flex flex-wrap gap-1.5">
-        <!-- Chips injected by JS -->
-      </div>
+      <!-- Nations / Language Chips Directory -->
+      <div id="chip-container" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto thin-scroll pr-1"></div>
     </div>
 
-    <!-- Selected Language Info Card -->
-    <div id="info-card" class="glass rounded-2xl p-4 pointer-events-auto overflow-y-auto thin-scroll max-h-[48vh] sm:max-h-full">
+    <!-- Selected Language Info Panel -->
+    <div id="info-card" class="glass rounded-2xl p-4 pointer-events-auto overflow-y-auto thin-scroll flex-1 min-h-0">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span id="info-badge" class="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-1.5">
+          <span id="info-badge" class="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35 mb-1">
             Afroasiatic • Semitic
           </span>
           <h2 id="info-title" class="font-display text-lg font-bold text-white leading-tight">
-            Click a node or chip
+            Moroccan Arabic (Darija)
           </h2>
         </div>
-        <span id="info-era" class="text-[10px] text-slate-400 whitespace-nowrap mt-1">10,000 BCE – Present</span>
+        <span id="info-era" class="text-[10px] text-slate-400 whitespace-nowrap mt-1">8th c. CE – Present</span>
       </div>
 
-      <p id="info-summary" class="text-xs text-slate-300 leading-relaxed mt-2">
-        Rotate, zoom, and click any glowing node in 3D space—or use the chips above—to trace how <strong class="text-amber-300">Moroccan Arabic (Darija)</strong>, <strong class="text-amber-200">Phoenician</strong>, <strong class="text-cyan-300">Aramaic</strong>, <strong class="text-emerald-300">Amazigh</strong>, and <strong class="text-violet-300">Persian (Farsi)</strong> actually relate.
-      </p>
+      <!-- Dedicated Prominent Nations & Regions Card -->
+      <div class="mt-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 p-3">
+        <div class="text-[9.5px] uppercase tracking-[0.18em] text-emerald-300 font-bold mb-1.5">
+          🌍 Nations &amp; Regions
+        </div>
+        <div class="space-y-1.5 text-[11px]">
+          <div>
+            <span class="text-slate-400 text-[10px] uppercase tracking-wider block">Historical Empires / Kingdoms</span>
+            <span id="info-historical-nations" class="text-white font-medium">Idrisid, Almoravid, Almohad, Saadi &amp; Alaouite Dynasties</span>
+          </div>
+          <div class="border-t border-white/10 pt-1.5">
+            <span class="text-slate-400 text-[10px] uppercase tracking-wider block">Modern Countries</span>
+            <span id="info-modern-countries" class="text-emerald-200 font-semibold">🇲🇦 Morocco (diaspora in 🇫🇷 🇪🇸 🇧🇪 🇳🇱)</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="info-summary" class="text-xs text-slate-200/90 leading-relaxed mt-3"></p>
 
       <div class="grid grid-cols-2 gap-2 mt-3 text-[11px]">
         <div class="rounded-xl bg-white/5 border border-white/10 p-2">
           <div class="text-[9px] uppercase tracking-wider text-slate-400">Family / Branch</div>
-          <div id="info-family" class="text-slate-100 font-medium mt-0.5">2 Distinct Trunks</div>
+          <div id="info-family" class="text-slate-100 font-medium mt-0.5"></div>
         </div>
         <div class="rounded-xl bg-white/5 border border-white/10 p-2">
           <div class="text-[9px] uppercase tracking-wider text-slate-400">Writing System</div>
-          <div id="info-script" class="text-slate-100 font-medium mt-0.5">Abjad / Alphabet / Tifinagh</div>
+          <div id="info-script" class="text-slate-100 font-medium mt-0.5"></div>
         </div>
       </div>
 
-      <div id="info-debate-box" class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/25 p-2.5">
-        <div class="text-[9px] uppercase tracking-wider text-amber-300 font-semibold">How this answers the debate</div>
-        <p id="info-debate" class="text-[11px] text-amber-100/90 leading-relaxed mt-1">
-          Phoenician, Aramaic, Arabic, and Moroccan Darija are all part of the <strong>Semitic</strong> family (under Afroasiatic). <strong>Persian (Farsi)</strong> is completely unrelated by origin—it is <strong>Indo-European</strong>, though it adopted the Arabic script and many loanwords after the 7th century CE.
-        </p>
+      <div class="mt-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/25 p-2.5">
+        <div class="text-[9px] uppercase tracking-wider text-fuchsia-300 font-semibold">🧍 Cultural Figure</div>
+        <div id="info-figure" class="text-[11px] text-fuchsia-100/95 leading-snug mt-0.5"></div>
+      </div>
+
+      <div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/25 p-2.5">
+        <div class="text-[9px] uppercase tracking-wider text-amber-300 font-semibold">Linguistic Verdict</div>
+        <p id="info-debate" class="text-[11px] text-amber-100/95 leading-relaxed mt-1"></p>
       </div>
 
       <!-- Sample Speech Box -->
-      <div id="info-speech-box" class="mt-3 rounded-xl bg-cyan-500/10 border border-cyan-400/25 p-2.5">
+      <div class="mt-3 rounded-xl bg-cyan-500/10 border border-cyan-400/25 p-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[9px] uppercase tracking-wider text-cyan-300 font-semibold">Sample Speech</span>
-          <button id="btn-speak" type="button" class="text-[10px] px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 transition flex items-center gap-1">
+          <button id="btn-speak" type="button" class="text-[10px] px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/45 text-cyan-200 transition flex items-center gap-1 cursor-pointer">
             <span>🔊</span> <span id="btn-speak-label">Hear Phrase</span>
           </button>
         </div>
-        <div id="info-phrase-native" class="text-sm font-semibold text-white mt-1.5" dir="auto">سلام، كي داير؟</div>
-        <div id="info-phrase-translit" class="text-[10px] text-cyan-200/90 italic">Sálām, kī dāyir?</div>
-        <div id="info-phrase-meaning" class="text-[10px] text-slate-300 mt-0.5">“Peace / Hello, how are you?” (Moroccan Darija)</div>
-        <div id="info-speech-note" class="text-[9px] text-slate-400 mt-1">Uses your device’s built-in Speech Synthesis voices.</div>
+        <div id="info-phrase-native" class="text-sm font-semibold text-white mt-1.5" dir="auto"></div>
+        <div id="info-phrase-translit" class="text-[10px] text-cyan-200/95 italic"></div>
+        <div id="info-phrase-meaning" class="text-[10px] text-slate-300 mt-0.5"></div>
+        <div id="info-speech-note" class="text-[9.5px] text-slate-400 mt-1">Uses built-in Speech Synthesis with automatic transliteration fallback.</div>
       </div>
     </div>
   </aside>
 
   <!-- Bottom Timeline Scrubber -->
-  <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-10 flex justify-center pointer-events-none">
+  <footer class="fixed bottom-3 left-3 right-3 z-10 flex justify-center pointer-events-none">
     <div class="glass rounded-2xl px-4 py-2.5 w-full max-w-2xl pointer-events-auto flex items-center gap-3">
-      <button id="btn-play" class="w-8 h-8 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 flex items-center justify-center shrink-0 transition" title="Play / Pause Timeline">
-        <span id="play-icon">❚❚</span>
+      <button id="btn-play" type="button" class="w-8 h-8 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 flex items-center justify-center shrink-0 transition cursor-pointer" title="Play / Pause Timeline">
+        <span id="play-icon">▶</span>
       </button>
 
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between text-[10px] mb-1">
-          <span class="uppercase tracking-[0.18em] text-slate-400">Evolution Timeline</span>
+          <span class="uppercase tracking-[0.18em] text-slate-400">Chronological Evolution</span>
           <span id="timeline-label" class="text-amber-300 font-semibold">Modern Era (2026 CE)</span>
         </div>
         <input id="timeline-slider" type="range" min="0" max="100" value="100" step="0.5" />
-        <div class="flex justify-between text-[9px] text-slate-500 mt-0.5">
-          <span>10,000 BCE</span>
-          <span>1000 BCE</span>
-          <span>7th c. CE</span>
-          <span>Modern</span>
+        <div class="flex justify-between text-[9px] text-slate-400 mt-0.5">
+          <span>4000 BCE</span>
+          <span>1800 BCE</span>
+          <span>600 BCE</span>
+          <span>700 CE</span>
+          <span>2026 CE</span>
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- Legend pill (bottom-left on desktop) -->
-  <div class="hidden lg:flex fixed bottom-4 left-4 z-10 glass rounded-xl px-3 py-2 flex-col gap-1 text-[10px] pointer-events-none">
-    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span>Semitic (Afroasiatic)</span></div>
-    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span>Berber / Amazigh</span></div>
-    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span><span>Indo-European (Persian)</span></div>
-    <div class="flex items-center gap-2"><span class="w-4 border-t border-dashed border-fuchsia-300"></span><span>Script / Loanword Bridge</span></div>
-  </div>
-
   <script>
     // =========================================================================
-    // 1. LINGUISTIC GRAPH DATA (Accurate trunks, eras, and debate explanations)
+    // 1. COMPLETE LINGUISTIC & NATIONS DATASET
     // =========================================================================
     const NODES_DATA = [
       // --- TRUNK 1: AFROASIATIC ---
       {
         id: 'afroasiatic',
         name: 'Proto-Afroasiatic',
-        family: 'Afroasiatic',
+        chip: 'Afroasiatic',
+        nationBadge: '🌍 Horn / NE Africa & Levant',
+        historicalNations: 'Prehistoric Nile Valley, Red Sea Hills & Levant communities',
+        modernCountries: '🇪🇬 Egypt, 🇸🇩 Sudan, 🇪🇹 Ethiopia, 🇲🇦 Morocco, 🇮🇱 Israel, 🇮🇶 Iraq, 🇸🇦 Saudi Arabia',
+        family: 'Afroasiatic (Parent Trunk)',
         branch: 'Parent Super-Family',
-        era: 'c. 10,000+ BCE',
+        era: 'c. 10,000 – 6,000 BCE',
+        year: -4000,
         script: 'Pre-literate',
-        time: 0.08,
+        time: 0.04,
         color: '#38bdf8',
-        pos: [-6.5, -6.5, -0.5],
-        comparePos: [-8.5, -6.8, 0],
+        trunk: 'afroasiatic',
+        pos: [-6.5, -7.2, -0.5],
+        comparePos: [-9.0, -7.2, 0.0],
         radius: 1.0,
-        summary: 'The ancient parent language family from which both Semitic (Arabic, Phoenician, Aramaic, Hebrew) and Berber (Amazigh) descend.',
-        debate: 'This is the deep shared ancestor that connects North African Amazigh and the Semitic languages of the Levant and Arabia—entirely separate from Indo-European (Persian).',
+        summary: 'The ancient parent super-family uniting Semitic (Arabic, Hebrew, Phoenician, Aramaic, Akkadian) with Amazigh (Berber), Ancient Egyptian, Cushitic, and Chadic.',
+        debate: 'This deep ancestral trunk connects North Africa (Amazigh) with the Levant and Mesopotamia (Semitic)—completely separate from Indo-European (Persian).',
         sample: {
-          native: '*(Reconstructed)*',
-          translit: 'Proto-Afroasiatic roots',
-          meaning: 'Unrecorded prehistoric parent language.',
-          speakText: 'Proto-Afroasiatic is a reconstructed ancient language family.',
-          lang: 'en-US',
-          note: 'Spoken explanation (no audio recording exists).'
+          native: '*(Reconstructed Proto-Afroasiatic)*',
+          translit: 'Parent family of Semitic & Amazigh',
+          meaning: 'Unrecorded prehistoric ancestor.',
+          speakText: 'Proto-Afroasiatic is the prehistoric parent family of both Semitic and Amazigh languages.',
+          lang: 'en-US'
         }
       },
       {
         id: 'amazigh',
-        name: 'Berber / Amazigh',
-        chip: 'Amazigh',
-        family: 'Afroasiatic',
+        name: 'Amazigh (Berber)',
+        chip: '🇲🇦 Amazigh',
+        nationBadge: '🇲🇦 🇩🇿 🇹🇳 North Africa',
+        historicalNations: 'Kingdom of Numidia, Mauretania, Garamantes, Almohad Empire',
+        modernCountries: '🇲🇦 Morocco, 🇩🇿 Algeria, 🇹🇳 Tunisia, 🇱🇾 Libya, 🇲🇱 Mali, 🇳🇪 Niger',
+        family: 'Afroasiatic • Berber',
         branch: 'Berber Branch',
         era: 'c. 3,000 BCE – Present',
+        year: -3000,
         script: 'Tifinagh (ⵣ)',
-        time: 0.25,
+        time: 0.16,
         color: '#10b981',
-        pos: [-11.5, -1.8, 2.2],
-        comparePos: [-13.5, -1.5, 2.5],
-        radius: 0.85,
-        summary: 'The indigenous language family of Morocco and North Africa, spoken for thousands of years before the arrival of Phoenician, Latin, or Arabic.',
-        debate: 'Amazigh is a sister branch to Semitic inside Afroasiatic. It heavily shaped Moroccan Darija’s sound system, rhythm, and everyday vocabulary.',
+        trunk: 'afroasiatic',
+        pos: [-12.0, -2.0, 3.0],
+        comparePos: [-15.0, -2.0, 3.5],
+        radius: 0.88,
+        summary: 'The indigenous language family of Morocco and North Africa, spoken for millennia before Phoenician, Roman, or Arab contact.',
+        debate: 'Amazigh is a sister branch to Semitic inside Afroasiatic. Its sounds, prefixes, and vocabulary deeply shaped Moroccan Darija.',
         sample: {
           native: 'ⴰⵣⵓⵍ ⴼⵍⵍⴰⵡⵏ (Azul fellawen)',
           translit: 'Azul fellawen',
           meaning: '“Hello / Peace be upon you” (Tamazight)',
           speakText: 'Azul fellawen',
-          lang: 'ar-MA',
-          note: 'Approximate phonetic playback using available browser voice.'
+          lang: 'ar-MA'
         }
       },
       {
-        id: 'semitic',
+        id: 'proto_semitic',
         name: 'Proto-Semitic',
-        chip: 'Semitic',
-        family: 'Afroasiatic',
+        chip: 'Semitic Root',
+        nationBadge: '🌍 Fertile Crescent & Arabia',
+        historicalNations: 'Early Bronze Age Levant, Syria & Arabian Peninsula tribes',
+        modernCountries: '🇸🇾 Syria, 🇮🇶 Iraq, 🇮🇱 Israel, 🇯🇴 Jordan, 🇱🇧 Lebanon, 🇸🇦 Saudi Arabia, 🇾🇪 Yemen',
+        family: 'Afroasiatic • Semitic',
         branch: 'Semitic Root',
         era: 'c. 3,800 BCE',
-        script: 'Pre-literate (Triconsonantal Roots)',
-        time: 0.22,
+        year: -3800,
+        script: 'Pre-literate (3-Consonant Roots)',
+        time: 0.14,
         color: '#f59e0b',
-        pos: [-4, -2.5, -1],
-        comparePos: [-6, -2.5, 0],
-        radius: 0.92,
-        summary: 'Famous for its 3-consonant root system (e.g., K-T-B for writing). It branched into East, Northwest, Central, and South Semitic.',
-        debate: 'Yes—Arabic, Phoenician, Aramaic, Hebrew, and Mesopotamian Akkadian (Babylonian & Assyrian) are all Semitic cousins sharing this exact root system and grammar.',
+        trunk: 'afroasiatic',
+        pos: [-4.2, -3.0, -1.0],
+        comparePos: [-6.5, -3.0, 0.0],
+        radius: 0.94,
+        summary: 'Origin of the famous triconsonantal root system (like K-T-B for writing and S-L-M for peace). It branched into East, Northwest, and Central Semitic.',
+        debate: 'Arabic, Moroccan Darija, Hebrew, Phoenician, Moabite, Edomite, Aramaic, Akkadian, Babylonian, and Assyrian are all true Semitic siblings.',
         sample: {
           native: '*šalām- (ש-ל-ם / س-ل-م)',
           translit: '*šalām- / *k-t-b',
           meaning: 'Shared Semitic roots for “peace” and “writing.”',
           speakText: 'Shalam. Kataba.',
-          lang: 'ar-SA',
-          note: 'Approximate reconstruction using Semitic voice.'
+          lang: 'ar-SA'
         }
       },
-      // --- MESOPOTAMIAN LANGUAGES (EAST SEMITIC & ISOLATE) ---
+      // --- MESOPOTAMIA: LANGUAGE ISOLATE ---
       {
         id: 'sumerian',
         name: 'Sumerian',
-        chip: 'Sumerian',
-        family: 'Language Isolate (Separate!)',
-        branch: 'Ancient Mesopotamian Isolate',
+        chip: '🇮🇶 Sumerian',
+        nationBadge: '🇮🇶 Sumer / Ur / Uruk',
+        historicalNations: 'Sumer, Ur, Uruk, Lagash, Eridu, Kish (Southern Mesopotamia)',
+        modernCountries: '🇮🇶 Southern Iraq',
+        family: 'Language Isolate (Unique!)',
+        branch: 'Mesopotamian Isolate',
         era: 'c. 3,100 – 2,000 BCE',
-        script: 'Cuneiform (World’s First)',
-        time: 0.24,
+        year: -3100,
+        script: 'Cuneiform (World’s First Script)',
+        time: 0.18,
         color: '#14b8a6',
-        pos: [2.2, -5.8, -6.5],
-        comparePos: [3.2, -6.2, -7.2],
-        radius: 0.85,
-        summary: 'The oldest recorded written language in human history, spoken in southern Mesopotamia (Iraq). It invented cuneiform script on clay tablets.',
-        debate: 'Sumerian is NOT Semitic and NOT Indo-European—it is a Language Isolate. It heavily influenced Akkadian and lent it the cuneiform writing system.',
+        trunk: 'isolate',
+        pos: [2.8, -6.2, -6.8],
+        comparePos: [3.8, -6.6, -7.8],
+        radius: 0.88,
+        summary: 'The world’s oldest recorded written language, born in southern Iraq. Sumerians invented cuneiform writing on clay tablets.',
+        debate: 'Sumerian is NOT Semitic and NOT Indo-European—it is a unique Language Isolate that passed cuneiform writing to Semitic Akkadian.',
         sample: {
           native: '𒅴𒂠 (eme-ĝir₁₅)',
-          translit: 'Silim-ma (Shilim)',
+          translit: 'Silim-ma (eme-gir)',
           meaning: '“Well-being / Peace” (Sumerian)',
-          speakText: 'Silim ma. Eme gir.',
-          lang: 'en-US',
-          note: 'Ancient isolate; approximate phonetic playback.'
+          speakText: 'Silim ma, eme gir.',
+          lang: 'en-US'
         }
       },
+      // --- MESOPOTAMIA: EAST SEMITIC ---
       {
         id: 'akkadian',
         name: 'Akkadian',
-        chip: 'Akkadian',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇮🇶 Akkadian',
+        nationBadge: '🇮🇶 Akkadian Empire',
+        historicalNations: 'Akkadian Empire (Sargon of Akkad), Old Mesopotamia',
+        modernCountries: '🇮🇶 Iraq, 🇸🇾 Eastern Syria',
+        family: 'Afroasiatic • East Semitic',
         branch: 'East Semitic',
         era: 'c. 2,500 – 1,900 BCE',
+        year: -2500,
         script: 'Cuneiform (from Sumerian)',
-        time: 0.31,
+        time: 0.25,
         color: '#eab308',
-        pos: [0.8, -1.2, -5.2],
-        comparePos: [1.5, -1.2, -5.8],
+        trunk: 'afroasiatic',
+        pos: [1.0, -1.6, -5.4],
+        comparePos: [1.2, -1.6, -6.2],
         radius: 0.84,
-        summary: 'The earliest attested Semitic language, spoken in ancient Mesopotamia. It adopted Sumerian cuneiform and became the diplomatic language of the Near East.',
-        debate: 'Akkadian IS Semitic (East Semitic branch)—a cousin to Arabic, Hebrew, Phoenician, and Aramaic. It later split into Babylonian and Assyrian.',
+        summary: 'The earliest written Semitic language. It adopted Sumerian cuneiform and served as the diplomatic language of the ancient Near East.',
+        debate: 'Akkadian IS Semitic—a direct East Semitic cousin to Hebrew, Phoenician, Aramaic, and Arabic.',
         sample: {
           native: '𒁲𒈠 (Šulmu)',
           translit: 'Šulmu ana kāša',
-          meaning: '“Peace / Well-being be upon you” (Akkadian)',
+          meaning: '“Peace be upon you” (Akkadian)',
           speakText: 'Shulmu ana kasha.',
-          lang: 'ar-SA',
-          note: 'Approximated using a closely related Semitic voice.'
+          lang: 'ar-SA'
         }
       },
       {
         id: 'babylonian',
         name: 'Babylonian',
-        chip: 'Babylonian',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇮🇶 Babylonian',
+        nationBadge: '🇮🇶 Iraq / Babylon',
+        historicalNations: 'Old Babylonian Empire (Hammurabi), Neo-Babylonian Empire (Nebuchadnezzar)',
+        modernCountries: '🇮🇶 Central & Southern Iraq',
+        family: 'Afroasiatic • East Semitic',
         branch: 'East Semitic (Southern)',
         era: 'c. 1,900 – 100 BCE',
+        year: -1900,
         script: 'Cuneiform',
-        time: 0.44,
+        time: 0.36,
         color: '#fbbf24',
-        pos: [2.8, 2.2, -6.4],
-        comparePos: [3.8, 2.4, -7.0],
-        radius: 0.72,
-        summary: 'The southern Mesopotamian dialect of Akkadian—the language of Hammurabi’s Code and the Epic of Gilgamesh. Gradually replaced by Aramaic.',
-        debate: 'Babylonian IS Semitic—it evolved directly from Akkadian and shares roots with Hebrew, Aramaic, and Arabic.',
+        trunk: 'afroasiatic',
+        pos: [3.2, 2.2, -6.8],
+        comparePos: [3.8, 2.4, -7.8],
+        radius: 0.74,
+        summary: 'Southern dialect of Akkadian—language of Hammurabi’s Code and the Epic of Gilgamesh. Gradually replaced in daily speech by Aramaic.',
+        debate: 'Babylonian IS Semitic, evolving directly from Akkadian in Mesopotamia.',
         sample: {
-          native: '𒁲𒈠 (Šulmu / Babylonia)',
+          native: '𒁲𒈠 (Šulmu)',
           translit: 'Šulmu, lū šalmāta',
           meaning: '“Greetings, may you be well” (Babylonian)',
           speakText: 'Shulmu, lu shalmata.',
-          lang: 'ar-SA',
-          note: 'Approximated using a closely related Semitic voice.'
+          lang: 'ar-SA'
         }
       },
       {
         id: 'assyrian',
         name: 'Assyrian',
-        chip: 'Assyrian',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇮🇶 Assyrian',
+        nationBadge: '🇮🇶 Nineveh & Assur',
+        historicalNations: 'Old, Middle & Neo-Assyrian Empire (Nineveh, Assur, Nimrud)',
+        modernCountries: '🇮🇶 Northern Iraq, 🇸🇾 NE Syria, 🇹🇷 SE Turkey',
+        family: 'Afroasiatic • East Semitic',
         branch: 'East Semitic (Northern)',
         era: 'c. 1,900 – 600 BCE',
+        year: -1900,
         script: 'Cuneiform',
-        time: 0.45,
+        time: 0.38,
         color: '#f59e0b',
-        pos: [-0.2, 2.6, -7.8],
-        comparePos: [0.4, 2.8, -8.4],
-        radius: 0.7,
-        summary: 'The northern Mesopotamian dialect of Akkadian spoken in the Neo-Assyrian Empire (Nineveh, Assur). Eventually shifted to Imperial Aramaic.',
-        debate: 'Assyrian IS Semitic (East Semitic). Note: Modern Neo-Assyrian speakers today actually speak a Neo-Aramaic (Northwest Semitic) language.',
+        trunk: 'afroasiatic',
+        pos: [-0.4, 2.8, -8.2],
+        comparePos: [-0.6, 3.0, -9.0],
+        radius: 0.72,
+        summary: 'Northern dialect of Akkadian spoken across the mighty Neo-Assyrian Empire before shifting to Imperial Aramaic.',
+        debate: 'Ancient Assyrian IS East Semitic. (Today’s Neo-Assyrian communities speak Neo-Aramaic, a Northwest Semitic sister language.)',
         sample: {
           native: '𒁲𒈠 (Šulmu)',
           translit: 'Šulmu, mīnu ṭēmu?',
           meaning: '“Peace, what is the news?” (Ancient Assyrian)',
           speakText: 'Shulmu, minu temu?',
-          lang: 'ar-SA',
-          note: 'Approximated using a closely related Semitic voice.'
+          lang: 'ar-SA'
         }
       },
+      // --- CANAANITE BRANCH ---
       {
         id: 'canaanite',
-        name: 'Proto-Sinaitic / Canaanite',
-        family: 'Afroasiatic',
+        name: 'Proto-Canaanite',
+        chip: 'Canaanite',
+        nationBadge: '🌍 Ancient Levant',
+        historicalNations: 'Bronze Age Canaanite city-states (Ugarit, Hazor, Megiddo)',
+        modernCountries: '🇮🇱 Israel, 🇱🇧 Lebanon, 🇯🇴 Jordan, 🇵🇸 Palestine, 🇸🇾 Western Syria',
+        family: 'Afroasiatic • NW Semitic',
         branch: 'Northwest Semitic',
         era: 'c. 1,800 – 1,200 BCE',
+        year: -1800,
         script: 'Proto-Sinaitic Abjad',
-        time: 0.36,
+        time: 0.32,
         color: '#fbbf24',
-        pos: [-7.5, 1.5, -3.5],
-        comparePos: [-9, 1.5, -3],
-        radius: 0.65,
-        summary: 'The ancestor of Phoenician, Hebrew, and other Levantine dialects—and the birthplace of the world’s first true alphabet.',
-        debate: 'Directly explains how the alphabet spread from the Levant to Phoenicia, Greece, Rome, and later into Arabic and modern European scripts.',
+        trunk: 'afroasiatic',
+        pos: [-7.8, 1.4, -3.5],
+        comparePos: [-10.2, 1.4, -3.5],
+        radius: 0.68,
+        summary: 'Direct ancestor of Phoenician, Hebrew, Moabite, and Edomite—and birthplace of the first true alphabet.',
+        debate: 'From Canaanite, the alphabet spread through Phoenicia to Greece, Rome, and later to Aramaic and Arabic.',
         sample: {
-          native: '𐤀 𐤁 𐤂 𐤃 (ʾĀlef, Bēt, Gīmel, Dālet)',
+          native: '𐤀 𐤁 𐤂 𐤃',
           translit: 'ʾĀlef, Bēt, Gīmel, Dālet',
-          meaning: 'First four letters of the Canaanite abjad.',
-          speakText: 'Alef, Bet, Gimel, Dalet',
-          lang: 'he-IL',
-          note: 'Approximate pronunciation via related Semitic voice.'
+          meaning: 'First letters of the Canaanite alphabet.',
+          speakText: 'Alef, Bet, Gimel, Dalet.',
+          lang: 'he-IL'
         }
       },
       {
         id: 'phoenician',
         name: 'Phoenician',
-        chip: 'Phoenician',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇱🇧 Phoenician',
+        nationBadge: '🇱🇧 Lebanon • 🇹🇳 Carthage',
+        historicalNations: 'Phoenicia (Tyre, Sidon, Byblos) & Carthaginian Empire (Punic)',
+        modernCountries: '🇱🇧 Lebanon, 🇹🇳 Tunisia, 🇸🇾 Coastal Syria, 🇲🇹 Malta, 🇲🇦 Coastal Morocco',
+        family: 'Afroasiatic • Canaanite',
         branch: 'Northwest Semitic (Canaanite)',
         era: 'c. 1,050 – 146 BCE',
+        year: -1050,
         script: 'Phoenician Alphabet (22 letters)',
         time: 0.48,
         color: '#fb923c',
-        pos: [-10.5, 5.2, -2],
-        comparePos: [-11.5, 5.2, -2],
-        radius: 0.78,
-        summary: 'Maritime Semitic language of the Phoenicians (modern Lebanon) who built Carthage and coastal trading posts in North Africa (including Morocco).',
-        debate: 'Phoenician IS Semitic—a close cousin to Hebrew and Arabic. Its alphabet is the ancestor of Greek, Latin, Aramaic, and Arabic scripts.',
+        trunk: 'afroasiatic',
+        pos: [-11.5, 5.4, -1.8],
+        comparePos: [-14.0, 5.4, -1.8],
+        radius: 0.8,
+        summary: 'Maritime Semitic language of Tyre, Sidon, Byblos, and Carthage. Phoenicians traded across the Mediterranean, including Morocco’s coast.',
+        debate: 'Phoenician IS Semitic—nearly mutually intelligible with Biblical Hebrew and Moabite.',
         sample: {
           native: '𐤔𐤋𐤌 (Š-L-M)',
           translit: 'Shalom / Shalum',
-          meaning: '“Peace / Greetings” (ancient Phoenician)',
+          meaning: '“Peace / Greetings” (Phoenician)',
           speakText: 'Shalom. Alef, Bet, Gimel.',
-          lang: 'he-IL',
-          note: 'Ancient language; approximated with closely related Hebrew voice.'
+          lang: 'he-IL'
         }
       },
       {
         id: 'hebrew',
         name: 'Hebrew',
-        chip: 'Hebrew',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇮🇱 Hebrew',
+        nationBadge: '🇮🇱 Israel & Judah',
+        historicalNations: 'Kingdoms of Israel & Judah, Hasmonean Kingdom',
+        modernCountries: '🇮🇱 Israel',
+        family: 'Afroasiatic • Canaanite',
         branch: 'Northwest Semitic (Canaanite)',
         era: 'c. 1,000 BCE – Present',
+        year: -1000,
         script: 'Paleo-Hebrew / Hebrew Square',
         time: 0.49,
         color: '#f59e0b',
-        pos: [-9.2, 6.2, -5.0],
-        comparePos: [-10.5, 6.4, -5.2],
-        radius: 0.82,
-        summary: 'The only Canaanite language spoken continuously into the modern era (revived in the 19th–20th c.). Closely related to Phoenician, Moabite, Edomite, Aramaic, and Arabic.',
-        debate: 'Hebrew IS Semitic—a direct sister language to Phoenician, Moabite, and Edomite under the Canaanite branch.',
+        trunk: 'afroasiatic',
+        pos: [-9.2, 6.8, -5.2],
+        comparePos: [-11.6, 6.8, -5.2],
+        radius: 0.86,
+        summary: 'The only Canaanite language spoken continuously into the modern era (revived in the 19th–20th c.) and official language of Israel.',
+        debate: 'Hebrew IS Semitic—direct sister to Phoenician, Moabite, and Edomite, and a close cousin to Aramaic and Arabic.',
         sample: {
           native: 'שָׁלוֹם, מַה שְׁלוֹמְךָ?',
           translit: 'Shalom, ma shlomcha?',
           meaning: '“Peace / Hello, how are you?” (Hebrew)',
           speakText: 'שלום, מה שלומך?',
-          lang: 'he-IL',
-          note: 'Native Hebrew (he-IL) Text-to-Speech (when supported).'
+          lang: 'he-IL'
         }
       },
       {
         id: 'moabite',
         name: 'Moabite',
-        chip: 'Moabite',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇯🇴 Moabite',
+        nationBadge: '🇯🇴 Kingdom of Moab',
+        historicalNations: 'Kingdom of Moab (east of the Dead Sea, Mesha Stele)',
+        modernCountries: '🇯🇴 Central-Western Jordan',
+        family: 'Afroasiatic • Canaanite',
         branch: 'Northwest Semitic (Canaanite)',
         era: 'c. 9th – 6th c. BCE',
-        script: 'Paleo-Hebrew / Moabite Abjad',
-        time: 0.50,
+        year: -900,
+        script: 'Moabite / Paleo-Hebrew Abjad',
+        time: 0.52,
         color: '#fdba74',
-        pos: [-6.8, 5.8, -6.2],
-        comparePos: [-8.0, 6.0, -6.5],
-        radius: 0.58,
-        summary: 'Ancient Canaanite language spoken east of the Dead Sea (modern Jordan), famously attested on the Mesha Stele (c. 840 BCE).',
-        debate: 'Moabite IS Semitic—nearly mutually intelligible with Biblical Hebrew and Phoenician.',
+        trunk: 'afroasiatic',
+        pos: [-6.4, 6.2, -6.8],
+        comparePos: [-8.6, 6.2, -6.8],
+        radius: 0.62,
+        summary: 'Ancient Canaanite language of Moab, famously preserved on the Mesha Stele (c. 840 BCE).',
+        debate: 'Moabite IS Semitic—very close to Biblical Hebrew and Phoenician.',
         sample: {
-          native: '𐤀𐤍𐤊 𐤌𐤔𐤏 (Mesha Stele)',
+          native: '𐤀𐤍𐤊 𐤌𐤔𐤏',
           translit: 'ʾAnokh Meshaʿ',
-          meaning: '“I am Mesha” (opening of the Mesha Stele)',
-          speakText: 'Anokh Mesha',
-          lang: 'he-IL',
-          note: 'Ancient language; approximated with closely related Hebrew voice.'
+          meaning: '“I am Mesha” (Mesha Stele)',
+          speakText: 'Anokh Mesha.',
+          lang: 'he-IL'
         }
       },
       {
         id: 'edomite',
         name: 'Edomite',
-        chip: 'Edomite',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇯🇴 Edomite',
+        nationBadge: '🇯🇴 Kingdom of Edom',
+        historicalNations: 'Kingdom of Edom (south of the Dead Sea & Negev border)',
+        modernCountries: '🇯🇴 Southern Jordan, 🇮🇱 Southern Israel (Negev)',
+        family: 'Afroasiatic • Canaanite',
         branch: 'Northwest Semitic (Canaanite)',
         era: 'c. 9th – 6th c. BCE',
+        year: -850,
         script: 'Paleo-Hebrew / Aramaic-influenced',
-        time: 0.51,
+        time: 0.54,
         color: '#fcd34d',
-        pos: [-5.2, 4.4, -6.6],
-        comparePos: [-6.2, 4.8, -6.8],
-        radius: 0.55,
-        summary: 'Ancient Canaanite language of Edom (south of Moab and the Dead Sea), known from inscriptions and seals before shifting to Aramaic.',
+        trunk: 'afroasiatic',
+        pos: [-4.4, 4.6, -7.2],
+        comparePos: [-6.4, 4.6, -7.2],
+        radius: 0.6,
+        summary: 'Ancient Canaanite language of Edom, attested on royal seals and ostraca before speakers shifted to Aramaic.',
         debate: 'Edomite IS Semitic—part of the same Canaanite cluster as Hebrew, Moabite, and Phoenician.',
         sample: {
           native: '𐤒𐤅𐤎 (Qōs)',
-          translit: 'Qōs / Barukh Qōs',
-          meaning: '“Blessed be Qos” (attested Edomite name element)',
-          speakText: 'Barukh Qos',
-          lang: 'he-IL',
-          note: 'Ancient language; approximated with closely related Hebrew voice.'
+          translit: 'Barukh Qōs',
+          meaning: '“Blessed be Qos” (attested Edomite element)',
+          speakText: 'Barukh Qos.',
+          lang: 'he-IL'
         }
       },
+      // --- ARAMAIC ---
       {
         id: 'aramaic',
         name: 'Aramaic',
-        chip: 'Aramaic',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇸🇾 Aramaic',
+        nationBadge: '🇸🇾 🇮🇶 Aram & Levant',
+        historicalNations: 'Aramean Kingdoms (Aram-Damascus), Neo-Assyrian, Neo-Babylonian & Achaemenid Empires',
+        modernCountries: '🇸🇾 Syria, 🇮🇶 Northern Iraq, 🇹🇷 SE Turkey, 🇱🇧 Lebanon',
+        family: 'Afroasiatic • NW Semitic',
         branch: 'Northwest Semitic',
         era: 'c. 900 BCE – Present',
-        script: 'Aramaic / Syriac / Hebrew',
-        time: 0.52,
+        year: -900,
+        script: 'Aramaic / Syriac / Square Hebrew',
+        time: 0.51,
         color: '#22d3ee',
-        pos: [-4.5, 4.8, -3.8],
-        comparePos: [-5.5, 5.2, -3.5],
-        radius: 0.76,
-        summary: 'The lingua franca of the Near East for over a millennium, used in the Neo-Assyrian and Persian empires and spoken in the Levant.',
-        debate: 'Aramaic IS Semitic—a sister to Canaanite and Arabic. Even the Arabic script evolved from the Nabataean dialect of Aramaic.',
+        trunk: 'afroasiatic',
+        pos: [-4.2, 4.8, -3.2],
+        comparePos: [-6.4, 4.8, -3.2],
+        radius: 0.8,
+        summary: 'The diplomatic lingua franca of the ancient Near East for over 1,000 years. It gradually replaced Babylonian and Assyrian in daily speech.',
+        debate: 'Aramaic IS Semitic. Both the Hebrew square script and the Arabic script descend from the Aramaic alphabet.',
         sample: {
-          native: 'ܫܠܡܐ ܥܠܝܟ (Shlomo / Shlama)',
+          native: 'ܫܠܡܐ ܥܠܝܟ',
           translit: 'Shlāma ʿlaykh',
           meaning: '“Peace be upon you” (Aramaic)',
-          speakText: 'Shlama alaykh',
-          lang: 'ar-SA',
-          note: 'Approximated using a closely related Semitic voice.'
+          speakText: 'Shlama alaykh.',
+          lang: 'ar-SA'
         }
       },
+      // --- ARABIC & DARIJA ---
       {
         id: 'arabic',
         name: 'Standard Arabic',
-        chip: 'Arabic',
-        family: 'Afroasiatic • Semitic',
+        chip: '🇸🇦 Arabic',
+        nationBadge: '🇸🇦 🇪🇬 +20 Arab Nations',
+        historicalNations: 'Rashidun, Umayyad, Abbasid & Fatimid Caliphates',
+        modernCountries: '🇸🇦 Saudi Arabia, 🇪🇬 Egypt, 🇮🇶 Iraq, 🇸🇾 Syria, 🇯🇴 Jordan, 🇱🇧 Lebanon, 🇲🇦 Morocco, 🇩🇿 Algeria, 🇹🇳 Tunisia (+13 more)',
+        family: 'Afroasiatic • Central Semitic',
         branch: 'Central Semitic',
         era: '7th c. CE – Present',
+        year: 650,
         script: 'Arabic Abjad',
-        time: 0.68,
+        time: 0.72,
         color: '#facc15',
-        pos: [-1.5, 2.5, 1],
-        comparePos: [-2.5, 3, 1.5],
-        radius: 0.92,
-        summary: 'From Proto-Arabic to Classical Arabic and Modern Standard Arabic (MSA). Spread across North Africa and the Middle East starting in the 7th century CE.',
-        debate: 'Standard Arabic is a core Semitic language, sharing deep root vocabulary and grammar with Aramaic and Phoenician.',
+        trunk: 'afroasiatic',
+        pos: [-1.2, 2.6, 1.4],
+        comparePos: [-3.2, 2.6, 1.4],
+        radius: 0.94,
+        summary: 'Evolved from Old Arabic and spread from Arabia across the Middle East and North Africa in the 7th century CE.',
+        debate: 'Standard Arabic is a core Semitic language sharing roots and grammar with Hebrew, Aramaic, Phoenician, and Akkadian.',
         sample: {
           native: 'السَّلَامُ عَلَيْكُمْ، كَيْفَ حَالُكَ؟',
           translit: 'As-salāmu ʿalaykum, kayfa ḥāluka?',
           meaning: '“Peace be upon you, how are you?”',
           speakText: 'السلام عليكم، كيف حالك؟',
-          lang: 'ar-SA',
-          note: 'Native Arabic Text-to-Speech (when supported by your browser).'
+          lang: 'ar-SA'
         }
       },
       {
         id: 'darija',
         name: 'Moroccan Arabic (Darija)',
-        chip: 'Moroccan Darija',
+        chip: '🇲🇦 Darija',
+        nationBadge: '🇲🇦 Morocco',
+        historicalNations: 'Idrisid, Almoravid, Almohad, Marinid, Saadi & Alaouite Dynasties',
+        modernCountries: '🇲🇦 Morocco (widely spoken in diaspora: 🇫🇷 🇪🇸 🇧🇪 🇳🇱)',
         family: 'Afroasiatic • Semitic',
         branch: 'Maghrebi Arabic + Amazigh Substrate',
         era: '8th c. CE – Present',
+        year: 800,
         script: 'Arabic / Latin (chat)',
-        time: 0.92,
+        time: 0.9,
         color: '#f59e0b',
-        pos: [-6.5, 6.2, 4.2],
-        comparePos: [-8.5, 7, 4.5],
+        trunk: 'afroasiatic',
+        pos: [-7.0, 6.4, 4.8],
+        comparePos: [-9.8, 6.8, 5.0],
         radius: 1.0,
-        summary: 'The vibrant spoken language of Morocco. Its core grammar and vocabulary are Arabic (Semitic), woven with a rich Amazigh (Berber) substrate and minor French/Spanish loanwords.',
-        debate: 'Verdict: YES, Moroccan Darija IS related to Arabic and IS Semitic—it is a dialect of Arabic shaped uniquely by indigenous Amazigh grammar, sounds, and Mediterranean history.',
+        summary: 'The living everyday language of Morocco. Its core grammar and vocabulary are Arabic (Semitic), enriched by a deep Amazigh (Berber) substrate and Mediterranean loanwords.',
+        debate: 'YES—Moroccan Darija IS related to Arabic and IS Semitic, uniquely shaped by indigenous Amazigh grammar and pronunciation.',
         sample: {
           native: 'سلام، كي داير؟ لباس عليك؟',
           translit: 'Sálām, kī dāyir? Labās ʿlīk?',
-          meaning: '“Hello, how are you? Everything good?”',
+          meaning: '“Hello, how are you? Everything good?” (Darija)',
           speakText: 'سلام، كي داير؟ لباس عليك؟',
-          lang: 'ar-MA',
-          note: 'Uses Moroccan Arabic (ar-MA) or closest Arabic voice.'
+          lang: 'ar-MA'
         }
       },
-
-      // --- TRUNK 2: INDO-EUROPEAN (SEPARATE ROOT!) ---
-      {
-        id: 'pie',
-        name: 'Proto-Indo-European',
-        family: 'Indo-European',
-        branch: 'Separate Parent Family',
-        era: 'c. 4,500 BCE',
-        script: 'Pre-literate',
-        time: 0.12,
-        color: '#a855f7',
-        pos: [10.5, -6.8, -1.5],
-        comparePos: [13, -7, -1],
-        radius: 1.0,
-        summary: 'The completely separate ancestor of Persian, Hindi, Greek, Latin, French, Spanish, German, and English.',
-        debate: 'Notice the gap between this purple trunk and the gold Afroasiatic trunk: Persian and Arabic do NOT share a linguistic origin!',
-        sample: {
-          native: '*bʰréh₂tēr / *méh₂tēr',
-          translit: '*bhrā́tēr / *mā́tēr',
-          meaning: 'Roots for “brother” and “mother” (like Persian barādar / mādar).',
-          speakText: 'Proto-Indo-European: bhraater, maater.',
-          lang: 'en-US',
-          note: 'Spoken explanation (no audio recording exists).'
-        }
-      },
+      // --- TRUNK 2: INDO-EUROPEAN (PERSIAN) ---
       {
         id: 'old_persian',
         name: 'Old Persian',
-        family: 'Indo-European',
-        branch: 'Indo-Iranian • Iranian',
+        chip: '🇮🇷 Old Persian',
+        nationBadge: '🇮🇷 Achaemenid Empire',
+        historicalNations: 'Achaemenid Persian Empire (Cyrus the Great, Darius I, Persepolis)',
+        modernCountries: '🇮🇷 Iran (Fars / Parsa region)',
+        family: 'Indo-European • Iranian',
+        branch: 'Indo-Iranian (NOT Semitic)',
         era: 'c. 525 – 300 BCE',
+        year: -525,
         script: 'Old Persian Cuneiform',
-        time: 0.42,
+        time: 0.56,
         color: '#c084fc',
-        pos: [11, -1.5, -2.5],
-        comparePos: [14, -1.2, -2],
-        radius: 0.72,
-        summary: 'The language of the Achaemenid Persian Empire (Cyrus, Darius). It used cuneiform and was closely related to Sanskrit.',
-        debate: 'Although the Persian Empire used Aramaic as an administrative language, Old Persian itself is Indo-European—not Semitic.',
+        trunk: 'indoeuropean',
+        pos: [10.8, -2.4, -1.8],
+        comparePos: [14.5, -2.4, -1.8],
+        radius: 0.82,
+        summary: 'The royal language of the Achaemenid Empire. Though Imperial Aramaic served as the empire’s administrative lingua franca, Old Persian itself is Indo-European.',
+        debate: 'Separate root trunk! Old Persian is Indo-European (related to Sanskrit, Greek, Latin & English)—NOT Semitic.',
         sample: {
-          native: '𐎠𐎭𐎶 𐎭𐎠𐎼𐎹𐎺𐎢𐏁 (Adam Dārayavaush)',
+          native: '𐎠𐎭𐎶 𐎭𐎠𐎼𐎹𐎺𐎢𐏁',
           translit: 'Adam Dārayavaush',
           meaning: '“I am Darius” (Behistun Inscription)',
-          speakText: 'Adam Darayavaush',
-          lang: 'fa-IR',
-          note: 'Approximated using Persian voice if installed.'
+          speakText: 'Adam Darayavaush.',
+          lang: 'fa-IR'
         }
       },
       {
         id: 'middle_persian',
         name: 'Middle Persian (Pahlavi)',
-        family: 'Indo-European',
-        branch: 'Indo-Iranian • Iranian',
+        chip: '🇮🇷 Pahlavi',
+        nationBadge: '🇮🇷 Sasanian Empire',
+        historicalNations: 'Sasanian Empire (Ctesiphon, Persis)',
+        modernCountries: '🇮🇷 Iran, 🇮🇶 parts of Iraq',
+        family: 'Indo-European • Iranian',
+        branch: 'Indo-Iranian (NOT Semitic)',
         era: 'c. 224 – 651 CE',
-        script: 'Pahlavi (from Aramaic)',
-        time: 0.62,
+        year: 224,
+        script: 'Pahlavi (adapted from Aramaic)',
+        time: 0.68,
         color: '#d946ef',
-        pos: [10.5, 2.4, -0.5],
-        comparePos: [13.5, 2.8, 0],
-        radius: 0.74,
-        summary: 'The language of the Sasanian Empire before the Islamic conquest. Its writing system was adapted from Aramaic.',
-        debate: 'Even before Arabic influence, Persian was strictly Indo-European in grammar and core vocabulary.',
+        trunk: 'indoeuropean',
+        pos: [10.4, 2.2, 0.2],
+        comparePos: [14.2, 2.2, 0.2],
+        radius: 0.8,
+        summary: 'The language of the Sasanian Empire before the 7th century CE. It adapted its writing system from Aramaic.',
+        debate: 'Still completely Indo-European in grammar and core vocabulary.',
         sample: {
           native: 'Drōd abar tō',
           translit: 'Drōd abar tō',
-          meaning: '“Greetings / Peace be upon you” (Middle Persian)',
-          speakText: 'Drood abar to',
-          lang: 'fa-IR',
-          note: 'Approximated using Persian voice if installed.'
+          meaning: '“Greetings / Peace be upon you”',
+          speakText: 'Drood abar to.',
+          lang: 'fa-IR'
         }
       },
       {
-        id: 'persian',
+        id: 'farsi',
         name: 'Modern Persian (Farsi)',
-        chip: 'Persian (Farsi)',
-        family: 'Indo-European',
-        branch: 'Indo-Iranian • Western Iranian',
+        chip: '🇮🇷 Farsi',
+        nationBadge: '🇮🇷 Iran • 🇦🇫 🇹🇯',
+        historicalNations: 'Samanid, Safavid, Qajar & Modern Persia/Iran',
+        modernCountries: '🇮🇷 Iran (Farsi), 🇦🇫 Afghanistan (Dari), 🇹🇯 Tajikistan (Tajik)',
+        family: 'Indo-European • Iranian',
+        branch: 'Western Iranian (NOT Semitic)',
         era: '9th c. CE – Present',
+        year: 900,
         script: 'Perso-Arabic Alphabet',
         time: 0.88,
         color: '#e879f9',
-        pos: [9.5, 6.2, 2.5],
-        comparePos: [13.5, 6.8, 3],
+        trunk: 'indoeuropean',
+        pos: [9.8, 6.4, 3.0],
+        comparePos: [14.0, 6.6, 3.2],
         radius: 0.96,
-        summary: 'Modern Farsi (spoken in Iran, Afghanistan as Dari, and Tajikistan as Tajik). Uses the Arabic script with 4 extra letters and many Arabic loanwords.',
-        debate: 'Verdict: Persian is NOT Semitic! It is Indo-European (a distant cousin of English & Spanish). The dotted purple bridge shows why people confuse it with Arabic: shared script & loanwords.',
+        summary: 'Modern Persian (Farsi/Dari/Tajik). Uses the Arabic script with 4 extra letters and many Arabic loanwords, which is why people often mistake it for Semitic.',
+        debate: 'VERDICT: Persian is NOT Semitic! It is Indo-European (a distant cousin to English, Spanish & Hindi). Only the script and loanwords are borrowed from Arabic.',
         sample: {
           native: 'سلام، حال شما چطور است؟',
           translit: 'Salām, hāl-e shomā chetor ast?',
           meaning: '“Hello, how are you?” (Farsi)',
           speakText: 'سلام، حال شما چطور است؟',
-          lang: 'fa-IR',
-          note: 'Native Persian (fa-IR) Text-to-Speech (when supported).'
+          lang: 'fa-IR'
         }
       }
     ];
 
-    // Connections (solid = genetic evolution, substrate = influence, bridge = script/loanwords)
+    // Connections: solid = genetic evolution, bridge = script/loanword/substrate influence
     const EDGES_DATA = [
-      // Afroasiatic / Semitic trunk
+      // Afroasiatic -> Berber & Semitic
       { from: 'afroasiatic', to: 'amazigh', type: 'evolution', color: '#10b981' },
-      { from: 'afroasiatic', to: 'semitic', type: 'evolution', color: '#f59e0b' },
-      { from: 'semitic', to: 'canaanite', type: 'evolution', color: '#fbbf24' },
-      { from: 'semitic', to: 'aramaic', type: 'evolution', color: '#22d3ee' },
-      { from: 'semitic', to: 'arabic', type: 'evolution', color: '#facc15' },
-      // East Semitic (Mesopotamian) evolution
-      { from: 'semitic', to: 'akkadian', type: 'evolution', color: '#eab308' },
+      { from: 'afroasiatic', to: 'proto_semitic', type: 'evolution', color: '#f59e0b' },
+
+      // East Semitic (Mesopotamian)
+      { from: 'proto_semitic', to: 'akkadian', type: 'evolution', color: '#eab308' },
       { from: 'akkadian', to: 'babylonian', type: 'evolution', color: '#fbbf24' },
       { from: 'akkadian', to: 'assyrian', type: 'evolution', color: '#f59e0b' },
+
+      // Northwest Semitic (Canaanite + Aramaic)
+      { from: 'proto_semitic', to: 'canaanite', type: 'evolution', color: '#fbbf24' },
       { from: 'canaanite', to: 'phoenician', type: 'evolution', color: '#fb923c' },
       { from: 'canaanite', to: 'hebrew', type: 'evolution', color: '#f59e0b' },
       { from: 'canaanite', to: 'moabite', type: 'evolution', color: '#fdba74' },
       { from: 'canaanite', to: 'edomite', type: 'evolution', color: '#fcd34d' },
+      { from: 'proto_semitic', to: 'aramaic', type: 'evolution', color: '#22d3ee' },
+
+      // Central Semitic -> Arabic -> Darija
+      { from: 'proto_semitic', to: 'arabic', type: 'evolution', color: '#facc15' },
       { from: 'arabic', to: 'darija', type: 'evolution', color: '#f59e0b' },
 
-      // Amazigh substrate into Moroccan Darija
-      { from: 'amazigh', to: 'darija', type: 'substrate', color: '#34d399' },
-
-      // Indo-European / Persian trunk (separate!)
-      { from: 'pie', to: 'old_persian', type: 'evolution', color: '#a855f7' },
+      // Indo-European (Persian)
       { from: 'old_persian', to: 'middle_persian', type: 'evolution', color: '#c084fc' },
-      { from: 'middle_persian', to: 'persian', type: 'evolution', color: '#e879f9' },
+      { from: 'middle_persian', to: 'farsi', type: 'evolution', color: '#e879f9' },
 
-      // Dotted Script & Loanword Bridges (non-genetic!)
+      // Dotted / Glowing Influence & Script Bridges (non-genetic)
       { from: 'sumerian', to: 'akkadian', type: 'bridge', color: '#2dd4bf' },
       { from: 'aramaic', to: 'babylonian', type: 'bridge', color: '#67e8f9' },
       { from: 'aramaic', to: 'assyrian', type: 'bridge', color: '#67e8f9' },
-      { from: 'arabic', to: 'persian', type: 'bridge', color: '#f0abfc' },
-      { from: 'aramaic', to: 'arabic', type: 'bridge', color: '#67e8f9' },
+      { from: 'amazigh', to: 'darija', type: 'bridge', color: '#34d399' },
+      { from: 'arabic', to: 'farsi', type: 'bridge', color: '#f0abfc' },
       { from: 'aramaic', to: 'middle_persian', type: 'bridge', color: '#a5f3fc' }
     ];
 
@@ -750,60 +857,66 @@
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x04060b);
-    scene.fog = new THREE.FogExp2(0x04060b, 0.022);
+    scene.background = new THREE.Color(0x03060f);
+    scene.fog = new THREE.FogExp2(0x03060f, 0.018);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 5.5, 29);
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(-1.5, 5.5, 32);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.055;
+    controls.dampingFactor = 0.06;
     controls.minDistance = 7;
-    controls.maxDistance = 58;
-    controls.target.set(0, 1, 0);
+    controls.maxDistance = 64;
+    controls.target.set(-1.0, 0.8, -1.0);
 
     // Lighting
-    scene.add(new THREE.AmbientLight(0x94a3b8, 0.65));
-    const keyLight = new THREE.DirectionalLight(0xffeed4, 1.3);
-    keyLight.position.set(12, 18, 16);
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffeed4, 1.35);
+    keyLight.position.set(14, 20, 18);
     scene.add(keyLight);
 
-    const rimLeft = new THREE.PointLight(0xf59e0b, 2.2, 50);
-    rimLeft.position.set(-14, 6, 8);
+    const rimLeft = new THREE.PointLight(0xf59e0b, 2.2, 55);
+    rimLeft.position.set(-14, 7, 10);
     scene.add(rimLeft);
 
-    const rimRight = new THREE.PointLight(0xa855f7, 2.2, 50);
-    rimRight.position.set(14, 5, 8);
+    const rimRight = new THREE.PointLight(0xc084fc, 2.2, 55);
+    rimRight.position.set(16, 6, 8);
     scene.add(rimRight);
 
     // Subtle cosmic floor grid
-    const grid = new THREE.GridHelper(64, 32, 0x1e293b, 0x0f172a);
-    grid.position.y = -9;
+    const grid = new THREE.GridHelper(68, 34, 0x1e293b, 0x0f172a);
+    grid.position.y = -9.5;
     scene.add(grid);
 
     // =========================================================================
-    // 3. CUSTOM GLSL SHADER: AMBIENT STARDUST PARTICLES
+    // 3. CUSTOM GLSL SHADERS: STARFIELD & ENERGY STREAMS
     // =========================================================================
-    const dustCount = 1100;
+    const dustCount = 1200;
     const dustGeo = new THREE.BufferGeometry();
     const dustPos = new Float32Array(dustCount * 3);
     const dustSizes = new Float32Array(dustCount);
     const dustColors = new Float32Array(dustCount * 3);
-    const palette = [new THREE.Color('#fbbf24'), new THREE.Color('#38bdf8'), new THREE.Color('#10b981'), new THREE.Color('#c084fc')];
+    const palette = [
+      new THREE.Color('#fbbf24'),
+      new THREE.Color('#38bdf8'),
+      new THREE.Color('#10b981'),
+      new THREE.Color('#14b8a6'),
+      new THREE.Color('#c084fc')
+    ];
 
     for (let i = 0; i < dustCount; i++) {
-      dustPos[i * 3] = (Math.random() - 0.5) * 68;
-      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 38;
-      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
-      dustSizes[i] = Math.random() * 2.5 + 0.6;
+      dustPos[i * 3] = (Math.random() - 0.5) * 76;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 42;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 56;
+      dustSizes[i] = Math.random() * 2.4 + 0.6;
       const c = palette[Math.floor(Math.random() * palette.length)];
       dustColors[i * 3] = c.r;
       dustColors[i * 3 + 1] = c.g;
@@ -822,9 +935,9 @@
         void main() {
           vColor = color;
           vec3 p = position;
-          p.y += sin(uTime * 0.25 + p.x * 0.15) * 0.35;
+          p.y += sin(uTime * 0.25 + p.x * 0.14) * 0.35;
           vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * (190.0 / -mvPosition.z);
+          gl_PointSize = aSize * (185.0 / max(1.0, -mvPosition.z));
           gl_Position = projectionMatrix * mvPosition;
         }
       `,
@@ -844,9 +957,6 @@
     });
     scene.add(new THREE.Points(dustGeo, dustMat));
 
-    // =========================================================================
-    // 4. CUSTOM GLSL SHADER: PULSING ENERGY STREAMS (CURVED SPLINES)
-    // =========================================================================
     const edgeVertexShader = `
       varying vec2 vUv;
       void main() {
@@ -854,6 +964,7 @@
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `;
+
     const edgeFragmentShader = `
       uniform float uTime;
       uniform float uProgress;
@@ -864,97 +975,17 @@
 
       void main() {
         if (vUv.x > uProgress) discard;
-        float dash = uDashed > 0.5 ? step(0.45, fract(vUv.x * 26.0)) : 1.0;
-        float pulse = 0.55 + 0.45 * sin(vUv.x * 16.0 - uTime * 3.4);
-        float glow = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
+        float dash = uDashed > 0.5 ? step(0.42, fract(vUv.x * 24.0)) : 1.0;
+        float pulse = 0.55 + 0.45 * sin(vUv.x * 15.0 - uTime * 3.2);
         vec3 col = uColor * (0.85 + 0.85 * pulse);
-        float alpha = (0.35 + 0.55 * pulse) * uOpacity * dash * (0.5 + 0.5 * glow);
+        float alpha = (0.38 + 0.52 * pulse) * uOpacity * dash;
         gl_FragColor = vec4(col, alpha);
       }
     `;
 
     // =========================================================================
-    // 5. BUILD 3D NODES, GLOW HALOS & HTML LABELS
+    // 4. PROCEDURAL 3D SYMBOLIC FIGURES
     // =========================================================================
-    const nodeObjects = {};
-    const labelsLayer = document.getElementById('labels-layer');
-    const raycastTargets = [];
-
-    NODES_DATA.forEach(data => {
-      const group = new THREE.Group();
-      group.position.set(...data.pos);
-
-      // Core crystalline glassmorphic sphere
-      const coreGeo = new THREE.SphereGeometry(data.radius, 36, 36);
-      const coreMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(data.color),
-        emissive: new THREE.Color(data.color),
-        emissiveIntensity: 0.42,
-        roughness: 0.14,
-        metalness: 0.2,
-        transparent: true,
-        opacity: 0.92,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.1
-      });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      coreMesh.userData = { id: data.id };
-      group.add(coreMesh);
-      raycastTargets.push(coreMesh);
-
-      // Outer bioluminescent halo ring
-      const ringGeo = new THREE.TorusGeometry(data.radius * 1.42, 0.032, 12, 48);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(data.color),
-        transparent: true,
-        opacity: 0.45
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = Math.PI * 0.42;
-      group.add(ring);
-
-      // Subtle glow sphere
-      const haloGeo = new THREE.SphereGeometry(data.radius * 1.65, 24, 24);
-      const haloMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(data.color),
-        transparent: true,
-        opacity: 0.11,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      const halo = new THREE.Mesh(haloGeo, haloMat);
-      group.add(halo);
-
-      // Procedural 3D symbolic figure orbiting next to key languages
-      const figure = createLanguageFigure(data.id, data.color);
-      if (figure) {
-        figure.position.set(data.radius * 1.65, data.radius * 0.55, 0.2);
-        group.add(figure);
-      }
-
-      scene.add(group);
-
-      // Floating HTML Label
-      const labelEl = document.createElement('div');
-      labelEl.className = 'node-label';
-      labelEl.innerHTML = `<span class="dot" style="background:${data.color}"></span>${data.name}`;
-      labelEl.addEventListener('click', () => selectNode(data.id));
-      labelsLayer.appendChild(labelEl);
-
-      nodeObjects[data.id] = {
-        data,
-        group,
-        coreMesh,
-        ring,
-        halo,
-        figure,
-        labelEl,
-        currentPos: new THREE.Vector3(...data.pos),
-        targetPos: new THREE.Vector3(...data.pos)
-      };
-    });
-
-    // Helper: Procedural 3D figures beside each language node
     function createLanguageFigure(id, hexColor) {
       const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(hexColor),
@@ -966,29 +997,33 @@
       const g = new THREE.Group();
 
       if (id === 'sumerian') {
-        // Clay cuneiform tablet
         const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 0.1), mat);
         g.add(tablet);
         for (let i = 0; i < 3; i++) {
-          const line = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.13), mat);
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.032, 0.13), mat);
           line.position.y = (i - 1) * 0.14;
           g.add(line);
         }
         return g;
       }
       if (id === 'akkadian' || id === 'babylonian' || id === 'assyrian') {
-        // Stepped Mesopotamian Ziggurat
         const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.56), mat);
         const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.38), mat);
         b2.position.y = 0.14;
         const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), mat);
         b3.position.y = 0.28;
         g.add(b1, b2, b3);
-        g.position.y = -0.1;
+        return g;
+      }
+      if (id === 'phoenician') {
+        const hull = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 24, Math.PI), mat);
+        hull.rotation.z = Math.PI;
+        const sail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.03), mat);
+        sail.position.y = 0.16;
+        g.add(hull, sail);
         return g;
       }
       if (id === 'hebrew') {
-        // Interlocking 6-pointed star (2 flattened cones/tetrahedrons)
         const t1 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.08, 3), mat);
         const t2 = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.08, 3), mat);
         t1.rotation.x = Math.PI / 2;
@@ -997,17 +1032,7 @@
         g.add(t1, t2);
         return g;
       }
-      if (id === 'phoenician') {
-        // Stylized Phoenician trading ship keel + sail
-        const hull = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 24, Math.PI), mat);
-        hull.rotation.z = Math.PI;
-        const sail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.03), mat);
-        sail.position.y = 0.16;
-        g.add(hull, sail);
-        return g;
-      }
       if (id === 'aramaic') {
-        // Ancient scroll
         const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.44, 16), mat);
         body.rotation.z = Math.PI / 2;
         const capL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), mat);
@@ -1018,14 +1043,12 @@
         return g;
       }
       if (id === 'arabic') {
-        // Crescent ring
         const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.065, 12, 32, Math.PI * 1.45), mat);
         crescent.rotation.z = Math.PI * 0.28;
         g.add(crescent);
         return g;
       }
       if (id === 'darija') {
-        // Moroccan 8-pointed Zellige star (two overlapping squares)
         const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.06), mat);
         const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.06), mat);
         s2.rotation.z = Math.PI / 4;
@@ -1033,7 +1056,6 @@
         return g;
       }
       if (id === 'amazigh') {
-        // Tifinagh Yaz (ⵣ) geometric emblem
         const spine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.06), mat);
         const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.055, 0.06), mat);
         topBar.position.y = 0.24;
@@ -1043,11 +1065,10 @@
         g.add(spine, topBar, botBar, midBar);
         return g;
       }
-      if (id === 'persian' || id === 'old_persian' || id === 'middle_persian') {
-        // Cyrus Cylinder / Imperial jewel
+      if (id === 'old_persian' || id === 'middle_persian' || id === 'farsi') {
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.46, 20), mat);
         cyl.rotation.z = Math.PI / 2;
-        const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 10, 24), mat);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 10, 24), mat);
         band.rotation.y = Math.PI / 2;
         g.add(cyl, band);
         return g;
@@ -1056,27 +1077,294 @@
     }
 
     // =========================================================================
-    // 6. BUILD CURVED 3D SPLINE EDGES
+    // 4B. PROCEDURAL 3D HUMAN CULTURAL FIGURES (Man / Woman / Kid)
+    // =========================================================================
+    const CULTURAL_FIGURE_INFO = {
+      sumerian: 'Sumerian Scribe (Man) — bearded figure in a fringed kaunakes skirt holding a reed stylus.',
+      akkadian: 'Akkadian Noble (Man) — tall Mesopotamian headdress & embroidered royal robe.',
+      babylonian: 'Babylonian Royal (Man) — tiered crown & fringed palace robe.',
+      assyrian: 'Assyrian Guardian (Man) — conical tiered helmet/crown & belted tunic.',
+      phoenician: 'Phoenician Sailor-Merchant (Man) — pointed maritime cap & waist sash.',
+      hebrew: 'Ancient Israelite (Woman & Man) — linen tunic with tallit-inspired striped shawl.',
+      moabite: 'Moabite Desert Guardian (Man) — wrapped cloak & protective headscarf.',
+      edomite: 'Edomite Desert Guardian (Man) — draped mantle & desert headwrap.',
+      aramaic: 'Aramean Scholar (Man) — draped mantle holding an ancient scroll.',
+      arabic: 'Arabian Figure (Man) — flowing thobe with ghutra & dark agal ring.',
+      darija: 'Moroccan Family (Woman, Man & Kid) — vibrant caftan, hooded djellaba & small child silhouette.',
+      amazigh: 'Amazigh Woman — traditional North African dress with silver-toned headdress.',
+      old_persian: 'Achaemenid Noble (Man) — pleated Persian robe & cylindrical royal crown.',
+      middle_persian: 'Sasanian Noble (Man) — courtly tunic & koláh crown.',
+      farsi: 'Persian Poet/Noble (Man) — flowing robe & classic koláh headdress.'
+    };
+
+    function createHumanCulturalFigure(id, hexColor) {
+      if (!CULTURAL_FIGURE_INFO[id]) return null;
+
+      const root = new THREE.Group();
+      const baseColor = new THREE.Color(hexColor);
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b89b, roughness: 0.65, metalness: 0.05 });
+      const robeMat = new THREE.MeshStandardMaterial({
+        color: baseColor.clone().lerp(new THREE.Color(0x1e293b), 0.25),
+        emissive: baseColor,
+        emissiveIntensity: 0.22,
+        roughness: 0.55,
+        metalness: 0.12
+      });
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: 0xfde68a,
+        emissive: baseColor,
+        emissiveIntensity: 0.25,
+        roughness: 0.35,
+        metalness: 0.55
+      });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1b2e, roughness: 0.8 });
+
+      function buildBasePerson(scale = 1, dress = true) {
+        const p = new THREE.Group();
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 16, 16), skinMat);
+        head.position.y = 0.72 * scale;
+        p.add(head);
+
+        const body = dress
+          ? new THREE.Mesh(new THREE.ConeGeometry(0.19 * scale, 0.56 * scale, 14), robeMat)
+          : new THREE.Mesh(new THREE.CylinderGeometry(0.11 * scale, 0.15 * scale, 0.52 * scale, 12), robeMat);
+        body.position.y = 0.36 * scale;
+        p.add(body);
+
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.032 * scale, 0.032 * scale, 0.32 * scale, 8), robeMat);
+        armL.position.set(-0.14 * scale, 0.44 * scale, 0);
+        armL.rotation.z = 0.28;
+        const armR = armL.clone();
+        armR.position.x = 0.14 * scale;
+        armR.rotation.z = -0.28;
+        p.add(armL, armR);
+
+        return { p, head, body, armL, armR };
+      }
+
+      if (id === 'sumerian') {
+        const { p } = buildBasePerson(1.0, false);
+        const beard = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 8), darkMat);
+        beard.position.set(0, 0.62, 0.06);
+        beard.rotation.x = Math.PI;
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.32, 12), accentMat);
+        skirt.position.y = 0.24;
+        const stylus = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.01, 0.28, 6), accentMat);
+        stylus.position.set(0.2, 0.48, 0.08);
+        stylus.rotation.z = -0.45;
+        p.add(beard, skirt, stylus);
+        root.add(p);
+      } else if (id === 'akkadian' || id === 'babylonian' || id === 'assyrian') {
+        const { p } = buildBasePerson(1.05, true);
+        const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.16, 12), accentMat);
+        hatBase.position.y = 0.87;
+        const hatTop = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 12), accentMat);
+        hatTop.position.y = 1.01;
+        const belt = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.02, 8, 18), accentMat);
+        belt.rotation.x = Math.PI / 2;
+        belt.position.y = 0.36;
+        p.add(hatBase, hatTop, belt);
+        root.add(p);
+      } else if (id === 'phoenician') {
+        const { p } = buildBasePerson(1.0, false);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.2, 12), robeMat);
+        cap.position.y = 0.88;
+        const sash = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.22), accentMat);
+        sash.position.y = 0.34;
+        sash.rotation.z = 0.22;
+        p.add(cap, sash);
+        root.add(p);
+      } else if (id === 'hebrew') {
+        const { p } = buildBasePerson(1.0, true);
+        const shawl = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.032, 8, 18, Math.PI * 1.4), accentMat);
+        shawl.position.set(0, 0.54, 0.02);
+        shawl.rotation.x = Math.PI / 2.4;
+        const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.2), accentMat);
+        wrap.position.set(0, 0.2, 0.06);
+        p.add(shawl, wrap);
+        root.add(p);
+      } else if (id === 'moabite' || id === 'edomite') {
+        const { p } = buildBasePerson(0.98, true);
+        const scarf = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), accentMat);
+        scarf.scale.set(1.08, 0.9, 1.08);
+        scarf.position.y = 0.74;
+        const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 10), robeMat);
+        cloak.position.set(0, 0.44, -0.04);
+        p.add(scarf, cloak);
+        root.add(p);
+      } else if (id === 'aramaic') {
+        const { p } = buildBasePerson(1.0, true);
+        const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.26, 10), accentMat);
+        scroll.position.set(0.2, 0.46, 0.09);
+        scroll.rotation.z = Math.PI / 2.4;
+        p.add(scroll);
+        root.add(p);
+      } else if (id === 'arabic') {
+        const { p } = buildBasePerson(1.04, true);
+        const ghutra = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }));
+        ghutra.position.y = 0.75;
+        const agal = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.018, 8, 20), darkMat);
+        agal.rotation.x = Math.PI / 2;
+        agal.position.y = 0.81;
+        p.add(ghutra, agal);
+        root.add(p);
+      } else if (id === 'darija') {
+        // Woman in vibrant caftan + small kid silhouette + subtle djellaba hood figure
+        const woman = buildBasePerson(0.96, true);
+        const belt = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.024, 8, 18), accentMat);
+        belt.rotation.x = Math.PI / 2;
+        belt.position.y = 0.36;
+        woman.p.add(belt);
+        woman.p.position.x = -0.18;
+
+        const kid = buildBasePerson(0.58, false);
+        kid.p.position.set(0.22, -0.02, 0.14);
+
+        const man = buildBasePerson(1.02, true);
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.18, 10), robeMat);
+        hood.position.set(0, 0.88, -0.03);
+        man.p.add(hood);
+        man.p.position.set(-0.56, 0, -0.08);
+
+        root.add(woman.p, kid.p, man.p);
+      } else if (id === 'amazigh') {
+        const { p } = buildBasePerson(1.0, true);
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+        const turban = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.045, 10, 20), silverMat);
+        turban.rotation.x = Math.PI / 2;
+        turban.position.y = 0.8;
+        const medallion = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), silverMat);
+        medallion.position.set(0, 0.52, 0.14);
+        p.add(turban, medallion);
+        root.add(p);
+      } else if (id === 'old_persian' || id === 'middle_persian' || id === 'farsi') {
+        const { p } = buildBasePerson(1.04, true);
+        const kolah = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.22, 16), accentMat);
+        kolah.position.y = 0.89;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 8, 18), accentMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.y = 0.58;
+        p.add(kolah, collar);
+        root.add(p);
+      }
+
+      root.scale.setScalar(1.08);
+      return root;
+    }
+
+    // =========================================================================
+    // 5. BUILD 3D NODES, HALOS, FIGURES & PROJECTED NATION LABELS
+    // =========================================================================
+    const nodeObjects = {};
+    const labelsLayer = document.getElementById('labels-layer');
+    const raycastTargets = [];
+
+    NODES_DATA.forEach(data => {
+      const group = new THREE.Group();
+      group.position.set(data.pos[0], data.pos[1], data.pos[2]);
+
+      const coreGeo = new THREE.SphereGeometry(data.radius, 32, 32);
+      const coreMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(data.color),
+        emissive: new THREE.Color(data.color),
+        emissiveIntensity: 0.45,
+        roughness: 0.16,
+        metalness: 0.22,
+        transparent: true,
+        opacity: 0.94,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1
+      });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      coreMesh.userData = { id: data.id };
+      group.add(coreMesh);
+      raycastTargets.push(coreMesh);
+
+      const ringGeo = new THREE.TorusGeometry(data.radius * 1.4, 0.032, 12, 48);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(data.color),
+        transparent: true,
+        opacity: 0.48
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI * 0.42;
+      group.add(ring);
+
+      const haloGeo = new THREE.SphereGeometry(data.radius * 1.68, 20, 20);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(data.color),
+        transparent: true,
+        opacity: 0.12,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      group.add(halo);
+
+      const figure = createLanguageFigure(data.id, data.color);
+      if (figure) {
+        figure.position.set(data.radius * 1.65, data.radius * 0.52, 0.2);
+        group.add(figure);
+      }
+
+      const humanFigure = createHumanCulturalFigure(data.id, data.color);
+      if (humanFigure) {
+        humanFigure.position.set(-data.radius * 1.72, -data.radius * 0.58, 0.25);
+        group.add(humanFigure);
+      }
+
+      scene.add(group);
+
+      // HTML Label with Nation / Flag Badge directly underneath
+      const labelEl = document.createElement('div');
+      labelEl.className = 'node-label';
+      labelEl.innerHTML = `
+        <div class="pill-main">
+          <span class="dot" style="background:${data.color}"></span>
+          <span>${data.name}</span>
+        </div>
+        <div class="pill-nation">${data.nationBadge}</div>
+      `;
+      labelEl.addEventListener('click', () => selectNode(data.id));
+      labelsLayer.appendChild(labelEl);
+
+      nodeObjects[data.id] = {
+        data,
+        group,
+        coreMesh,
+        ring,
+        halo,
+        figure,
+        humanFigure,
+        labelEl,
+        currentPos: new THREE.Vector3(data.pos[0], data.pos[1], data.pos[2]),
+        targetPos: new THREE.Vector3(data.pos[0], data.pos[1], data.pos[2])
+      };
+    });
+
+    // =========================================================================
+    // 6. BUILD CURVED GLSL ENERGY STREAMS (CatmullRomCurve3)
     // =========================================================================
     const edgeObjects = [];
 
-    function buildEdgeMesh(edge) {
-      const fromObj = nodeObjects[edge.from];
-      const toObj = nodeObjects[edge.to];
-      const p0 = fromObj.currentPos.clone();
-      const p2 = toObj.currentPos.clone();
+    function createCurveForEdge(edge, p0, p2) {
       const mid = p0.clone().lerp(p2, 0.5);
       mid.y += edge.type === 'bridge' ? 2.2 : 0.7;
-      mid.z += edge.type === 'bridge' ? 1.8 : 0.4;
+      mid.z += edge.type === 'bridge' ? 1.6 : 0.4;
+      return new THREE.CatmullRomCurve3([p0, mid, p2]);
+    }
 
-      const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-      const radius = edge.type === 'evolution' ? 0.085 : 0.055;
+    EDGES_DATA.forEach(edge => {
+      const fromObj = nodeObjects[edge.from];
+      const toObj = nodeObjects[edge.to];
+      const curve = createCurveForEdge(edge, fromObj.currentPos, toObj.currentPos);
+      const radius = edge.type === 'evolution' ? 0.085 : 0.058;
       const geo = new THREE.TubeGeometry(curve, 36, radius, 8, false);
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
           uProgress: { value: 1 },
-          uOpacity: { value: edge.type === 'bridge' ? 0.75 : 0.92 },
+          uOpacity: { value: edge.type === 'bridge' ? 0.8 : 0.92 },
           uDashed: { value: edge.type === 'bridge' ? 1.0 : 0.0 },
           uColor: { value: new THREE.Color(edge.color) }
         },
@@ -1088,119 +1376,150 @@
       });
       const mesh = new THREE.Mesh(geo, mat);
       scene.add(mesh);
-      return { edge, mesh, mat, fromObj, toObj };
-    }
-
-    EDGES_DATA.forEach(e => edgeObjects.push(buildEdgeMesh(e)));
+      edgeObjects.push({ edge, mesh, mat, fromObj, toObj });
+    });
 
     function rebuildAllEdges() {
       edgeObjects.forEach(obj => {
         scene.remove(obj.mesh);
         obj.mesh.geometry.dispose();
-        const p0 = obj.fromObj.currentPos.clone();
-        const p2 = obj.toObj.currentPos.clone();
-        const mid = p0.clone().lerp(p2, 0.5);
-        mid.y += obj.edge.type === 'bridge' ? 2.2 : 0.7;
-        mid.z += obj.edge.type === 'bridge' ? 1.8 : 0.4;
-        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-        const radius = obj.edge.type === 'evolution' ? 0.085 : 0.055;
+        const curve = createCurveForEdge(obj.edge, obj.fromObj.currentPos, obj.toObj.currentPos);
+        const radius = obj.edge.type === 'evolution' ? 0.085 : 0.058;
         obj.mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 8, false), obj.mat);
         scene.add(obj.mesh);
       });
     }
 
     // =========================================================================
-    // 7. UI, CHIPS, INFO CARD & CAMERA FLY-TO
+    // 7. STATE, UI CONTROLS, NATIONS TOGGLE & SPEECH
     // =========================================================================
-    let selectedId = null;
+    let selectedId = 'darija';
+    let showNations = true;
+    let showCulturalFigures = true;
     let compareMode = false;
-    let isPlaying = true;
-    let timelineValue = 1.0; // 0 to 1
+    let isPlaying = false;
+    let timelineValue = 1.0;
     let cameraGoal = null;
     let targetGoal = null;
 
     const chipContainer = document.getElementById('chip-container');
-    const chipAll = document.createElement('button');
-    chipAll.className = 'chip-btn active text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 text-slate-200 transition';
-    chipAll.textContent = 'All';
-    chipAll.addEventListener('click', () => resetView());
-    chipContainer.appendChild(chipAll);
-
-    NODES_DATA.filter(n => n.chip).forEach(n => {
+    NODES_DATA.forEach(n => {
       const btn = document.createElement('button');
-      btn.className = 'chip-btn text-[10px] px-2.5 py-1 rounded-full border border-white/15 bg-white/5 text-slate-200 transition';
+      btn.type = 'button';
+      btn.className = 'chip-btn text-[10px] px-2 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 transition cursor-pointer';
       btn.dataset.id = n.id;
       btn.textContent = n.chip;
       btn.addEventListener('click', () => selectNode(n.id));
       chipContainer.appendChild(btn);
     });
 
-    function updateActiveChip(id) {
-      document.querySelectorAll('.chip-btn').forEach(btn => {
-        btn.classList.toggle('active', id ? btn.dataset.id === id : btn.textContent === 'All');
-      });
-    }
-
-    function selectNode(id) {
-      selectedId = id;
-      const obj = nodeObjects[id];
-      if (!obj) return;
-      const d = obj.data;
-
-      updateActiveChip(id);
-      document.querySelectorAll('.node-label').forEach(el => el.classList.remove('active'));
-      obj.labelEl.classList.add('active');
-
-      // Update info card
+    function updateInfoPanel(d) {
       document.getElementById('info-badge').textContent = d.branch;
       document.getElementById('info-title').textContent = d.name;
       document.getElementById('info-era').textContent = d.era;
+      document.getElementById('info-historical-nations').textContent = d.historicalNations;
+      document.getElementById('info-modern-countries').textContent = d.modernCountries;
       document.getElementById('info-summary').textContent = d.summary;
       document.getElementById('info-family').textContent = d.family;
       document.getElementById('info-script').textContent = d.script;
+      document.getElementById('info-figure').textContent =
+        CULTURAL_FIGURE_INFO[d.id] || 'Ancestral prehistoric trunk (no single historical attire).';
       document.getElementById('info-debate').textContent = d.debate;
-
-      // Update sample speech card
       if (d.sample) {
         document.getElementById('info-phrase-native').textContent = d.sample.native;
         document.getElementById('info-phrase-translit').textContent = d.sample.translit;
         document.getElementById('info-phrase-meaning').textContent = d.sample.meaning;
-        document.getElementById('info-speech-note').textContent = d.sample.note;
+        document.getElementById('info-speech-note').textContent = 'Ready to speak via Web Speech API (auto-fallback included).';
       }
-
-      // Smooth camera fly-to
-      const p = obj.group.position;
-      targetGoal = p.clone();
-      cameraGoal = p.clone().add(new THREE.Vector3(0, 1.8, 10.5));
     }
 
-    // Web Speech API handler
+    function selectNode(id, fly = true) {
+      selectedId = id;
+      const obj = nodeObjects[id];
+      if (!obj) return;
+
+      document.querySelectorAll('.chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === id);
+      });
+      document.querySelectorAll('.node-label').forEach(el => el.classList.remove('active'));
+      obj.labelEl.classList.add('active');
+
+      updateInfoPanel(obj.data);
+
+      if (fly) {
+        const p = obj.currentPos;
+        targetGoal = p.clone();
+        cameraGoal = p.clone().add(new THREE.Vector3(0, 1.8, 12));
+      }
+    }
+
+    // Initialize default info card without moving camera away from overview
+    selectNode('darija', false);
+
+    // Toggle Nations & Flags badges
+    const btnNations = document.getElementById('btn-nations');
+    btnNations.addEventListener('click', () => {
+      showNations = !showNations;
+      btnNations.classList.toggle('active', showNations);
+      document.querySelectorAll('.pill-nation').forEach(el => {
+        el.style.display = showNations ? 'block' : 'none';
+      });
+    });
+
+    // Toggle Cultural Figures (3D human silhouettes)
+    const btnFigures = document.getElementById('btn-figures');
+    btnFigures.addEventListener('click', () => {
+      showCulturalFigures = !showCulturalFigures;
+      btnFigures.classList.toggle('active', showCulturalFigures);
+    });
+
+    // Compare Roots toggle
+    const btnCompare = document.getElementById('btn-compare');
+    btnCompare.addEventListener('click', () => {
+      compareMode = !compareMode;
+      btnCompare.classList.toggle('active', compareMode);
+      NODES_DATA.forEach(d => {
+        nodeObjects[d.id].targetPos.set(
+          ...(compareMode ? d.comparePos : d.pos)
+        );
+      });
+      targetGoal = new THREE.Vector3(-0.5, 0.8, -1.0);
+      cameraGoal = new THREE.Vector3(-0.5, 5.5, compareMode ? 39 : 32);
+    });
+
+    // Reset button
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      selectedId = null;
+      document.querySelectorAll('.chip-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.node-label').forEach(el => el.classList.remove('active'));
+      targetGoal = new THREE.Vector3(-1.0, 0.8, -1.0);
+      cameraGoal = new THREE.Vector3(-1.5, 5.5, compareMode ? 39 : 32);
+    });
+
+    // Web Speech API with graceful transliteration fallback
     const speakBtn = document.getElementById('btn-speak');
     const speakLabel = document.getElementById('btn-speak-label');
     const speechNote = document.getElementById('info-speech-note');
 
     function speakSelectedLanguage() {
       if (!('speechSynthesis' in window)) {
-        speakLabel.textContent = 'Unsupported';
-        speechNote.textContent = 'Your browser or preview pane does not support Speech Synthesis.';
+        speechNote.textContent = 'Speech Synthesis is not supported in this browser.';
         return;
       }
-
-      // Resume in case Chrome paused speechSynthesis
       window.speechSynthesis.resume();
       window.speechSynthesis.cancel();
 
-      const targetId = selectedId || 'darija';
-      const node = nodeObjects[targetId];
+      const id = selectedId || 'darija';
+      const node = nodeObjects[id];
       if (!node || !node.data.sample) return;
 
       const s = node.data.sample;
       const voices = window.speechSynthesis.getVoices();
-      const langPrefix = s.lang.split('-')[0].toLowerCase();
-
+      const prefix = s.lang.split('-')[0].toLowerCase();
       const match =
         voices.find(v => v.lang.toLowerCase() === s.lang.toLowerCase()) ||
-        voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
+        voices.find(v => v.lang.toLowerCase().startsWith(prefix));
 
       const utter = new SpeechSynthesisUtterance();
       utter.rate = 0.9;
@@ -1208,20 +1527,19 @@
 
       if (match) {
         utter.text = s.speakText;
-        utter.lang = match.lang;
         utter.voice = match;
-        speechNote.textContent = `Playing with voice: ${match.name} (${match.lang})`;
+        utter.lang = match.lang;
+        speechNote.textContent = `Speaking with ${match.name} (${match.lang}).`;
       } else {
-        // Fallback to transliteration using any available voice (usually English) so it isn't silent
         const fallback = voices.find(v => v.default) || voices[0];
         utter.text = s.translit || s.speakText;
         if (fallback) {
           utter.voice = fallback;
           utter.lang = fallback.lang;
-          speechNote.textContent = `No ${s.lang} voice installed—reading transliteration with ${fallback.name}.`;
+          speechNote.textContent = `No ${s.lang} voice installed—speaking transliteration via ${fallback.name}.`;
         } else {
           utter.lang = 'en-US';
-          speechNote.textContent = `No native ${s.lang} voice found. Reading transliteration.`;
+          speechNote.textContent = 'Speaking transliteration with default browser voice.';
         }
       }
 
@@ -1229,7 +1547,7 @@
       utter.onend = () => { speakLabel.textContent = 'Hear Phrase'; };
       utter.onerror = (e) => {
         speakLabel.textContent = 'Hear Phrase';
-        speechNote.textContent = `Audio blocked or unavailable (${e.error}). Try downloading the HTML and opening it in Chrome/Safari.`;
+        speechNote.textContent = `Audio blocked (${e.error}). Open the downloaded HTML directly in Chrome/Safari.`;
       };
 
       window.speechSynthesis.speak(utter);
@@ -1241,46 +1559,21 @@
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
-    function resetView() {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      selectedId = null;
-      updateActiveChip(null);
-      document.querySelectorAll('.node-label').forEach(el => el.classList.remove('active'));
-      targetGoal = new THREE.Vector3(0, 1, 0);
-      cameraGoal = new THREE.Vector3(0, 5.5, compareMode ? 35 : 29);
-    }
-
-    document.getElementById('btn-reset').addEventListener('click', resetView);
-
-    document.getElementById('btn-compare').addEventListener('click', e => {
-      compareMode = !compareMode;
-      e.target.classList.toggle('bg-amber-500/25', compareMode);
-      e.target.classList.toggle('border-amber-400', compareMode);
-      NODES_DATA.forEach(d => {
-        nodeObjects[d.id].targetPos.set(...(compareMode ? d.comparePos : d.pos));
-      });
-      if (!selectedId) {
-        cameraGoal = new THREE.Vector3(0, 5.5, compareMode ? 35 : 29);
-      }
-    });
-
     // Raycasting for clicking 3D spheres
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
+    let downPos = { x: 0, y: 0 };
 
     renderer.domElement.addEventListener('pointerdown', e => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
+      downPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', e => {
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      if (Math.hypot(dx, dy) > 6) return; // ignore drags
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(raycastTargets, false);
-      if (hits.length > 0) selectNode(hits[0].object.userData.id);
+      if (hits.length > 0) selectNode(hits[0].object.userData.id, true);
     });
 
     // Timeline Scrubber
@@ -1289,22 +1582,26 @@
     const playBtn = document.getElementById('btn-play');
     const playIcon = document.getElementById('play-icon');
 
-    function getEraText(t) {
-      if (t < 0.2) return 'c. 10,000 – 4,000 BCE (Roots)';
-      if (t < 0.45) return 'c. 3,000 – 1,200 BCE (Proto-Canaanite & Amazigh)';
-      if (t < 0.6) return 'c. 1,000 – 300 BCE (Phoenician, Aramaic, Old Persian)';
-      if (t < 0.8) return '7th c. CE (Arabic Spread & Script Bridge)';
-      return 'Modern Era (Darija, Arabic, Farsi)';
+    function getEraLabel(t) {
+      if (t < 0.2) return 'c. 4,000 – 3,000 BCE (Afroasiatic & Sumer)';
+      if (t < 0.4) return 'c. 2,500 – 1,500 BCE (Akkadian, Babylon, Assyria)';
+      if (t < 0.62) return 'c. 1,000 – 500 BCE (Hebrew, Phoenician, Moab, Edom, Persia)';
+      if (t < 0.82) return '7th c. CE (Arabic Spread & Script Bridges)';
+      return 'Modern Era (2026 CE)';
     }
 
     slider.addEventListener('input', () => {
       timelineValue = parseFloat(slider.value) / 100;
-      timelineLabel.textContent = getEraText(timelineValue);
+      timelineLabel.textContent = getEraLabel(timelineValue);
     });
 
     playBtn.addEventListener('click', () => {
       isPlaying = !isPlaying;
       playIcon.textContent = isPlaying ? '❚❚' : '▶';
+      if (isPlaying && timelineValue >= 0.99) {
+        timelineValue = 0.0;
+        slider.value = '0';
+      }
     });
 
     // =========================================================================
@@ -1320,59 +1617,72 @@
 
       dustMat.uniforms.uTime.value = elapsed;
 
-      // Gently cycle timeline if playing & not manually scrubbed to end
+      if (isPlaying) {
+        timelineValue += dt * 0.11;
+        if (timelineValue >= 1.0) {
+          timelineValue = 1.0;
+          isPlaying = false;
+          playIcon.textContent = '▶';
+        }
+        slider.value = (timelineValue * 100).toFixed(1);
+        timelineLabel.textContent = getEraLabel(timelineValue);
+      }
+
       let posChanged = false;
       Object.values(nodeObjects).forEach(obj => {
-        // Smooth compare mode lerp
-        if (obj.currentPos.distanceToSquared(obj.targetPos) > 0.0005) {
-          obj.currentPos.lerp(obj.targetPos, 0.07);
+        if (obj.currentPos.distanceToSquared(obj.targetPos) > 0.0004) {
+          obj.currentPos.lerp(obj.targetPos, 0.075);
           obj.group.position.copy(obj.currentPos);
           posChanged = true;
         }
-        // Subtle organic float & ring spin
-        obj.ring.rotation.z = elapsed * 0.45;
-        obj.coreMesh.scale.setScalar(
-          selectedId === obj.data.id ? 1.16 + Math.sin(elapsed * 4) * 0.04 : 1.0
-        );
 
-        // Timeline visibility
-        const visible = timelineValue >= obj.data.time - 0.05;
-        const targetOpacity = visible ? (selectedId && selectedId !== obj.data.id ? 0.35 : 0.94) : 0.08;
-        obj.coreMesh.material.opacity += (targetOpacity - obj.coreMesh.material.opacity) * 0.1;
-        obj.halo.visible = visible;
-        obj.ring.visible = visible;
+        const isVisible = timelineValue >= obj.data.time - 0.04;
+        const isSelected = selectedId === obj.data.id;
+        const targetOpacity = isVisible ? (selectedId && !isSelected ? 0.36 : 0.94) : 0.06;
+
+        obj.coreMesh.material.opacity += (targetOpacity - obj.coreMesh.material.opacity) * 0.12;
+        obj.coreMesh.scale.setScalar(isSelected ? 1.16 + Math.sin(elapsed * 4) * 0.04 : 1.0);
+        obj.ring.rotation.z = elapsed * 0.45;
+        obj.ring.visible = isVisible;
+        obj.halo.visible = isVisible;
+
         if (obj.figure) {
           obj.figure.rotation.y = elapsed * 0.85;
-          obj.figure.position.y = obj.data.radius * 0.55 + Math.sin(elapsed * 2.2 + obj.data.pos[0]) * 0.12;
-          obj.figure.visible = visible;
+          obj.figure.position.y = obj.data.radius * 0.52 + Math.sin(elapsed * 2.1 + obj.data.pos[0]) * 0.12;
+          obj.figure.visible = isVisible;
         }
 
-        // Project 3D position to floating HTML label
+        if (obj.humanFigure) {
+          obj.humanFigure.position.y = -obj.data.radius * 0.58 + Math.sin(elapsed * 1.65 + obj.data.pos[0] * 0.7) * 0.09;
+          obj.humanFigure.rotation.y = Math.sin(elapsed * 0.55 + obj.data.pos[1]) * 0.28;
+          obj.humanFigure.visible = isVisible && showCulturalFigures;
+        }
+
+        // Project 3D position to HTML label + nation badge
         tempVec.copy(obj.group.position);
-        tempVec.y += obj.data.radius * 1.15;
+        tempVec.y += obj.data.radius * 1.18;
         tempVec.project(camera);
         const x = (tempVec.x * 0.5 + 0.5) * window.innerWidth;
         const y = (-tempVec.y * 0.5 + 0.5) * window.innerHeight;
         obj.labelEl.style.left = `${x}px`;
         obj.labelEl.style.top = `${y}px`;
-        obj.labelEl.style.opacity = tempVec.z < 1 && visible ? (selectedId && selectedId !== obj.data.id ? '0.42' : '1') : '0';
+        obj.labelEl.style.opacity =
+          tempVec.z < 1 && isVisible ? (selectedId && !isSelected ? '0.45' : '1') : '0';
       });
 
       if (posChanged) rebuildAllEdges();
 
-      // Update GLSL edge shaders
       edgeObjects.forEach(eObj => {
         eObj.mat.uniforms.uTime.value = elapsed;
         const t = eObj.toObj.data.time;
-        const progress = THREE.MathUtils.clamp((timelineValue - (t - 0.25)) / 0.25, 0, 1);
+        const progress = THREE.MathUtils.clamp((timelineValue - (t - 0.24)) / 0.24, 0, 1);
         eObj.mat.uniforms.uProgress.value = progress;
       });
 
-      // Smooth camera transition
       if (cameraGoal && targetGoal) {
-        camera.position.lerp(cameraGoal, 0.06);
-        controls.target.lerp(targetGoal, 0.07);
-        if (camera.position.distanceTo(cameraGoal) < 0.08) {
+        camera.position.lerp(cameraGoal, 0.065);
+        controls.target.lerp(targetGoal, 0.075);
+        if (camera.position.distanceTo(cameraGoal) < 0.09) {
           cameraGoal = null;
           targetGoal = null;
         }
@@ -1388,8 +1698,8 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Start loop on load
-    window.onload = () => animate();
+    // Start immediately on window load
+    window.addEventListener('load', () => animate());
   </script>
 </body>
 </html>
