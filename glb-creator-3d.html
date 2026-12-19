@@ -1087,9 +1087,13 @@
       }
     }
 
-    window.onload = () => {
+    // Start immediately (ES modules are deferred, so window.onload may already have fired)
+    try {
       animate();
-    };
+    } catch (err) {
+      console.error(err);
+      showToast(`3D init error: ${err.message}`, true);
+    }
   </script>
 </body>
 </html>
