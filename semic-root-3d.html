@@ -257,7 +257,15 @@
       {
         id: 'afroasiatic',
         name: 'Proto-Afroasiatic',
-// ... existing code ... -->
+        family: 'Afroasiatic',
+        branch: 'Parent Super-Family',
+        era: 'c. 10,000+ BCE',
+        script: 'Pre-literate',
+        time: 0.08,
+        color: '#38bdf8',
+        pos: [-6.5, -6.5, -0.5],
+        comparePos: [-8.5, -6.8, 0],
+        radius: 1.0,
         summary: 'The ancient parent language family from which both Semitic (Arabic, Phoenician, Aramaic, Hebrew) and Berber (Amazigh) descend.',
         debate: 'This is the deep shared ancestor that connects North African Amazigh and the Semitic languages of the Levant and Arabia—entirely separate from Indo-European (Persian).',
         sample: {
@@ -272,7 +280,16 @@
       {
         id: 'amazigh',
         name: 'Berber / Amazigh',
-// ... existing code ... -->
+        chip: 'Amazigh',
+        family: 'Afroasiatic',
+        branch: 'Berber Branch',
+        era: 'c. 3,000 BCE – Present',
+        script: 'Tifinagh (ⵣ)',
+        time: 0.25,
+        color: '#10b981',
+        pos: [-11.5, -1.8, 2.2],
+        comparePos: [-13.5, -1.5, 2.5],
+        radius: 0.85,
         summary: 'The indigenous language family of Morocco and North Africa, spoken for thousands of years before the arrival of Phoenician, Latin, or Arabic.',
         debate: 'Amazigh is a sister branch to Semitic inside Afroasiatic. It heavily shaped Moroccan Darija’s sound system, rhythm, and everyday vocabulary.',
         sample: {
@@ -1223,33 +1240,6 @@
       window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
-      window.speechSynthesis.cancel();
-      const targetId = selectedId || 'darija';
-      const node = nodeObjects[targetId];
-      if (!node || !node.data.sample) return;
-
-      const s = node.data.sample;
-      const utter = new SpeechSynthesisUtterance(s.speakText);
-      utter.lang = s.lang;
-      utter.rate = 0.92;
-
-      const voices = window.speechSynthesis.getVoices();
-      const langPrefix = s.lang.split('-')[0];
-      const match =
-        voices.find(v => v.lang.toLowerCase() === s.lang.toLowerCase()) ||
-        voices.find(v => v.lang.toLowerCase().startsWith(langPrefix));
-      if (match) utter.voice = match;
-
-      utter.onstart = () => { speakLabel.textContent = 'Speaking...'; };
-      utter.onend = () => { speakLabel.textContent = 'Hear Phrase'; };
-      utter.onerror = () => { speakLabel.textContent = 'Hear Phrase'; };
-
-      window.speechSynthesis.speak(utter);
-    }
-    speakBtn.addEventListener('click', speakSelectedLanguage);
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-    }
 
     function resetView() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1341,11 +1331,6 @@
         }
         // Subtle organic float & ring spin
         obj.ring.rotation.z = elapsed * 0.45;
-        if (obj.figure) {
-          obj.figure.rotation.y = elapsed * 0.85;
-          obj.figure.position.y = obj.data.radius * 0.55 + Math.sin(elapsed * 2.2 + obj.data.pos[0]) * 0.12;
-          obj.figure.visible = visible;
-        }
         obj.coreMesh.scale.setScalar(
           selectedId === obj.data.id ? 1.16 + Math.sin(elapsed * 4) * 0.04 : 1.0
         );
@@ -1356,6 +1341,11 @@
         obj.coreMesh.material.opacity += (targetOpacity - obj.coreMesh.material.opacity) * 0.1;
         obj.halo.visible = visible;
         obj.ring.visible = visible;
+        if (obj.figure) {
+          obj.figure.rotation.y = elapsed * 0.85;
+          obj.figure.position.y = obj.data.radius * 0.55 + Math.sin(elapsed * 2.2 + obj.data.pos[0]) * 0.12;
+          obj.figure.visible = visible;
+        }
 
         // Project 3D position to floating HTML label
         tempVec.copy(obj.group.position);
