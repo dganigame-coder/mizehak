@@ -343,6 +343,18 @@
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
     if (window.__addLog) window.__addLog('Three.js modules imported');
+
+    // -------------------------------------------------------------------------
+    // Toast Notification Helper
+    // -------------------------------------------------------------------------
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl pointer-events-none transition-all duration-300 ${
+        isError ? 'bg-red-950/95 border-red-500/40 text-red-200' : 'bg-slate-900/95 border-white/15 text-white'
+      }`;
+      toastEl.style.opacity = '1';
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 3200);
     }
