@@ -1,19 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" dir="ltr" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CAPITAL LAB — 5-Phase Gatekeeper Market Academy</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', 'Heebo', 'Assistant', sans-serif;
       background: #060a12;
       color: #f1f5f9;
       margin: 0;
       overflow-x: hidden;
+    }
+    html[dir="rtl"] body {
+      font-family: 'Heebo', 'Assistant', 'Inter', sans-serif;
+    }
+    .ltr-math {
+      direction: ltr !important;
+      unicode-bidi: isolate;
+      display: inline-block;
     }
     canvas { display: block; width: 100%; height: 100%; }
     .glass-panel {
@@ -160,8 +168,12 @@
             </div>
           </div>
         </div>
-
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Language Toggle: EN | עברית -->
+          <div class="flex items-center rounded-lg bg-slate-900 border border-slate-700 p-0.5">
+            <button id="langEnBtn" class="ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950">EN</button>
+            <button id="langHeBtn" class="ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white">עברית</button>
+          </div>
           <button id="overrideBtn" class="ctrl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
             Instructor Override: Off
           </button>
@@ -352,11 +364,155 @@
     let sharkXP = 0;
     let currentTier = 1;
     let hasCompletedDiag = false;
+    let currentLang = 'en';
     const unlockedPhases = new Set([1]);
     const clearedMilestones = new Set();
     const solvedLabs = new Set();
 
     const SAVE_KEY = 'capital_lab_progress_v1';
+
+    const I18N = {
+      en: {
+        subtitle: '5-Phase Gatekeeper Market Academy',
+        rankTitle: 'Shark Rank',
+        gates: 'Gates',
+        overrideOff: 'Instructor Override: Off',
+        overrideOn: 'Instructor Override: On',
+        levelCheck: 'Level Check',
+        soundOn: 'Sound: On',
+        soundOff: 'Sound: Off',
+        sharkOn: 'Shark Pitch: On',
+        sharkOff: 'Shark Pitch: Off',
+        tabPlaybook: 'Shark Playbook',
+        tabVault: 'Pro Quant Vault',
+        takeawayLbl: '👁️ 3-Second Visual Takeaway',
+        goldenRuleLbl: 'The Golden Rule',
+        simpleFormulaLbl: 'Simple Market Formula',
+        crashLbl: '⚠️ Where It Breaks in a Crash',
+        rookieTip: '<strong>Visual-First Tip:</strong> Master the movement first. Pass each Gatekeeper milestone to unlock the next phase—or toggle <strong>Instructor Override</strong> to preview everything.',
+        vaultTitle: 'Complete Pro Quant Vault',
+        vaultSub: 'Reference guide for institutional pricing, risk, and crash realities.',
+        stageFooter: 'Interactive live market simulation',
+        labHeader: '3-Step Interactive Formula Lab',
+        step1: '1. See It',
+        step2: '2. Drag Levers',
+        step3: '3. Shark Challenge',
+        metaphorLbl: 'Plain-English Metaphor',
+        coreFormulaLbl: 'Core Formula',
+        toStep2: 'Next: Drag the Levers →',
+        liveSandbox: 'Live Formula Sandbox',
+        liveSandboxSub: 'Adjust the levers to see the real relationship instantly.',
+        back: '← Back',
+        toStep3: 'Next: Shark Challenge (+25 XP) →',
+        deskScenario: 'Real-World Desk Scenario',
+        dragLevers: '← Drag Levers',
+        diagBadge: 'Adaptive Gatekeeper Placement',
+        diagTitle: 'Quick 3-Question Level Check',
+        diagSub: 'We place you at the right phase of the 5-Phase Syllabus—zero algebra required.',
+        diagClose: 'Close',
+        diagRetake: 'Retake Questions',
+        diagEnter: 'Enter Academy →',
+        rankNames: ['Novice', 'Active Trader', 'Desk Pro', 'Market Shark'],
+        phases: ['Phase 1: Zero', 'Phase 2: Investor', 'Phase 3: Trader', 'Phase 4: Pro', 'Phase 5: Shark']
+      },
+      he: {
+        subtitle: 'אקדמיית שוק ההון ב-5 שלבים',
+        rankTitle: 'דירוג כריש',
+        gates: 'שערים',
+        overrideOff: 'גישת מרצה: כבוי',
+        overrideOn: 'גישת מרצה: פעיל',
+        levelCheck: 'בדיקת רמה',
+        soundOn: 'צליל: פעיל',
+        soundOff: 'צליל: כבוי',
+        sharkOn: 'מצב כריש: פעיל',
+        sharkOff: 'מצב כריש: כבוי',
+        tabPlaybook: 'מדריך כרישים',
+        tabVault: 'כספת הנוסחאות',
+        takeawayLbl: '👁️ התובנה ב-3 שניות',
+        goldenRuleLbl: 'כלל הזהב',
+        simpleFormulaLbl: 'נוסחת שוק פשוטה',
+        crashLbl: '⚠️ איפה זה נשבר במשבר',
+        rookieTip: '<strong>טיפ ויזואלי:</strong> שלוט קודם בתנועה ובתחושה. עבור כל שער מעבר כדי לפתוח את השלב הבא — או הפעל <strong>גישת מרצה</strong> כדי לפתוח הכל מיד.',
+        vaultTitle: 'כספת הנוסחאות המלאה',
+        vaultSub: 'מדריך עזר לתמחור מוסדי, סיכון ומצבי משבר.',
+        stageFooter: 'סימולציית שוק חיה ואינטראקטיבית',
+        labHeader: 'מעבדת נוסחאות ב-3 שלבים',
+        step1: '1. להבין ויזואלית',
+        step2: '2. לשחק במנופים',
+        step3: '3. אתגר הכריש',
+        metaphorLbl: 'הסבר בשפה פשוטה',
+        coreFormulaLbl: 'הנוסחה המרכזית',
+        toStep2: 'הבא: שחק במנופים ←',
+        liveSandbox: 'ארגז חול חי לנוסחה',
+        liveSandboxSub: 'הזז את המחוונים וראה את הקשר המתמטי משתנה בזמן אמת.',
+        back: '→ חזור',
+        toStep3: 'הבא: אתגר הכריש (+25 XP) ←',
+        deskScenario: 'תרחיש אמיתי מחדר המסחר',
+        dragLevers: '→ חזור למנופים',
+        diagBadge: 'שיבוץ אדפטיבי חכם',
+        diagTitle: 'בדיקת רמה מהירה (3 שאלות)',
+        diagSub: 'נמקם אותך בשלב המתאים ביותר בסילבוס — בלי אלגברה מיותרת.',
+        diagClose: 'סגור',
+        diagRetake: 'התחל מחדש',
+        diagEnter: 'כניסה לאקדמיה ←',
+        rankNames: ['מתחיל', 'סוחר פעיל', 'מקצוען דסק', 'כריש שוק'],
+        phases: ['שלב 1: יסודות והישרדות', 'שלב 2: משקיע', 'שלב 3: סוחר', 'שלב 4: נגזרים וגידור', 'שלב 5: מוסדי וכרישים']
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function applyLanguageUI() {
+      const isHe = currentLang === 'he';
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = isHe ? 'rtl' : 'ltr';
+
+      const enBtn = document.getElementById('langEnBtn');
+      const heBtn = document.getElementById('langHeBtn');
+      if (enBtn && heBtn) {
+        enBtn.className = isHe
+          ? 'ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white'
+          : 'ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950';
+        heBtn.className = isHe
+          ? 'ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold bg-sky-500 text-slate-950'
+          : 'ctrl-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white';
+      }
+
+      document.querySelector('header p.text-\\[11px\\]').textContent = t('subtitle');
+      document.getElementById('overrideBtn').textContent = overrideUnlockAll ? t('overrideOn') : t('overrideOff');
+      document.getElementById('retakeLevelBtn').textContent = t('levelCheck');
+      document.getElementById('toggleSound').textContent = soundEnabled ? t('soundOn') : t('soundOff');
+      document.getElementById('toggleShark').textContent = sharkVisible ? t('sharkOn') : t('sharkOff');
+      document.getElementById('sideTabPlaybook').textContent = t('tabPlaybook');
+      document.getElementById('sideTabVault').textContent = t('tabVault');
+      document.getElementById('sideRookieHint').innerHTML = t('rookieTip');
+      document.getElementById('skipDiagBtn').textContent = t('diagClose');
+      document.getElementById('diagRetakeBtn').textContent = t('diagRetake');
+      document.getElementById('diagLaunchBtn').textContent = t('diagEnter');
+
+      // Keep formula blocks cleanly LTR inside Hebrew RTL layout
+      document.querySelectorAll('#fqEquation, #sideFormula, .math-line').forEach(el => {
+        el.setAttribute('dir', 'ltr');
+      });
+
+      const stepBtns = document.querySelectorAll('.step-pill');
+      if (stepBtns.length === 3) {
+        stepBtns[0].textContent = t('step1');
+        stepBtns[1].textContent = t('step2');
+        stepBtns[2].textContent = t('step3');
+      }
+
+      document.getElementById('toStep2Btn').textContent = t('toStep2');
+      document.getElementById('backStep1Btn').textContent = t('back');
+      document.getElementById('toStep3Btn').textContent = t('toStep3');
+      document.getElementById('backStep2Btn').textContent = t('dragLevers');
+
+      updateRankUI();
+      renderPhaseNav();
+      saveProgress();
+    }
 
     function saveProgress() {
       try {
@@ -364,6 +520,7 @@
           sharkXP,
           currentTier,
           hasCompletedDiag,
+          currentLang,
           unlockedPhases: Array.from(unlockedPhases),
           clearedMilestones: Array.from(clearedMilestones),
           solvedLabs: Array.from(solvedLabs)
@@ -376,6 +533,7 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const data = JSON.parse(raw);
+        if (data.currentLang === 'he' || data.currentLang === 'en') currentLang = data.currentLang;
         if (typeof data.sharkXP === 'number') sharkXP = data.sharkXP;
         if (typeof data.currentTier === 'number') currentTier = data.currentTier;
         if (typeof data.hasCompletedDiag === 'boolean') hasCompletedDiag = data.hasCompletedDiag;
@@ -397,87 +555,116 @@
       }
     }
 
-    function isPhaseUnlocked(p) {
-      return overrideUnlockAll || unlockedPhases.has(p);
-    }
-
-    function unlockNextPhase(fromPhase) {
-      clearedMilestones.add(fromPhase);
-      if (fromPhase < 5) unlockedPhases.add(fromPhase + 1);
-      sharkXP += 50;
-      playBeep(780, 0.16, 'triangle');
-      updateRankUI();
-      renderPhaseNav();
-    }
-
     function updateRankUI() {
-      const rank = sharkXP >= 350 ? 'Market Shark' : sharkXP >= 200 ? 'Desk Pro' : sharkXP >= 100 ? 'Active Trader' : 'Novice';
+      const names = t('rankNames');
+      const rank = sharkXP >= 350 ? names[3] : sharkXP >= 200 ? names[2] : sharkXP >= 100 ? names[1] : names[0];
       document.getElementById('sharkRankLabel').textContent = rank;
       document.getElementById('sharkXpText').textContent = sharkXP + ' XP';
-      document.getElementById('phasesClearedText').textContent = clearedMilestones.size + '/5 Gates';
+      document.getElementById('phasesClearedText').textContent = clearedMilestones.size + '/5 ' + t('gates');
       document.getElementById('sharkXpBar').style.width = Math.min(100, Math.max(4, (sharkXP / 450) * 100)) + '%';
       saveProgress();
     }
 
+    function renderPhaseNav() {
+      const nav = document.getElementById('phaseNav');
+      const labels = t('phases');
+      nav.innerHTML = PHASES.map((p, idx) => {
+        const un = isPhaseUnlocked(p.id), done = clearedMilestones.has(p.id) ? ' ✓' : un ? '' : ' 🔒';
+        return `<button data-pid="${p.id}" class="phase-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-800 bg-slate-900/80 text-slate-300 ${p.id === activePhaseId ? 'active' : ''} ${un ? '' : 'locked'}">${labels[idx] || p.short}${done}</button>`;
+      }).join('');
+      nav.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const pid = +b.dataset.pid;
+        if (!isPhaseUnlocked(pid)) { playBeep(220, 0.12, 'sawtooth'); return; }
+        selectPhase(pid);
+      });
+    }
+
+    // Wire language toggle buttons
+    document.getElementById('langEnBtn').onclick = () => { currentLang = 'en'; applyLanguageUI(); };
+    document.getElementById('langHeBtn').onclick = () => { currentLang = 'he'; applyLanguageUI(); };
+
     // =========================================================================
-    // 2. ADAPTIVE LEVEL CHECK (3 QUESTIONS)
+    // 2. ADAPTIVE LEVEL CHECK DATA & PHASE UNLOCK HELPERS
     // =========================================================================
     const DIAGNOSTIC_QUESTIONS = [
       {
         topic: 'Market Survival',
-        prompt: 'If a portfolio loses 50% of its value, what gain is required just to get back to breakeven?',
-        choices: ['+50% gain', '+75% gain', '+100% gain (a full double)'],
-        answer: 2
+        prompt: 'If your portfolio drops 50% in value, how much must it gain just to break even?',
+        choices: ['+50%', '+100%', '+75%'],
+        answer: 1
       },
       {
-        topic: 'Options & Volatility',
-        prompt: 'Before a major earnings report, panic pushes implied volatility sky-high. What usually happens to option prices?',
-        choices: ['Options get more expensive because expected swings are larger.', 'Options immediately become free.', 'Time decay stops completely.'],
-        answer: 0
+        topic: 'Fundamental Valuation',
+        prompt: 'When a central bank sharply raises interest rates, what typically happens to long-duration growth stocks?',
+        choices: ['Their future cash flows are discounted less, pushing prices up.', 'Their future cash flows are discounted more, pressuring valuations down.', 'Rates have zero effect on stock valuations.'],
+        answer: 1
       },
       {
-        topic: 'Risk Sizing',
-        prompt: 'You have a winning trading edge, yet you bet 40% of your account on every trade—well past optimal sizing. What is the main danger?',
-        choices: ['You compound 4x faster with zero downside.', 'A normal losing streak can wipe out the account.', 'Volatility disappears automatically.'],
+        topic: 'Derivatives & Risk',
+        prompt: 'Which Greeks measure time decay and sensitivity to implied volatility spikes?',
+        choices: ['Delta & Gamma', 'Theta & Vega', 'Alpha & Beta'],
         answer: 1
       }
     ];
 
     const TIER_PROFILES = {
       1: {
-        badge: 'Tier 1: Rookie Visual', pill: 'Tier 1: Rookie',
-        pillClass: 'px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold',
-        cardClass: 'p-5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10',
-        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+        badge: 'Tier 1 • Zero Stage',
         title: 'Rookie Visual',
-        why: 'We start you at Phase 1 (Market Plumbing & Survival). Phases 2–5 unlock step-by-step as you pass each Gatekeeper milestone.',
+        why: 'We will start you at Phase 1 (Market Plumbing & Survival) with plain-English visual takeaways so you master order types and survival before touching leverage.',
         startLabel: 'Phase 1: Order Book & Survival',
-        depthLabel: 'Visual Takeaways & Analogies',
-        unlockUpTo: 1, launchPhase: 1
+        depthLabel: 'Visual-First (Simple Rules)',
+        unlockUpTo: 1,
+        launchPhase: 1,
+        pill: 'Tier 1: Rookie',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border bg-emerald-500/10 border-emerald-500/30',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
       },
       2: {
-        badge: 'Tier 2: Active Trader', pill: 'Tier 2: Trader',
-        pillClass: 'px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[11px] font-bold',
-        cardClass: 'p-5 rounded-2xl border border-sky-500/40 bg-sky-500/10',
-        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40',
+        badge: 'Tier 2 • Trader Stage',
         title: 'Active Trader',
-        why: 'Solid instinct! Phases 1 & 2 are auto-cleared so you jump directly into Phase 3 (Price Action, Structure & Psychology).',
-        startLabel: 'Phase 3: Trader Stage (Phases 1–2 Cleared)',
-        depthLabel: 'Visual Takeaways + Simple Formulas',
-        unlockUpTo: 3, launchPhase: 3
+        why: 'You already understand survival and macro basics. We auto-cleared Phases 1–2 and dropped you straight into Phase 3 (Price Action, Risk & Psychology).',
+        startLabel: 'Phase 3: Price Action & Kelly',
+        depthLabel: 'Balanced (Rules + Formulas)',
+        unlockUpTo: 3,
+        launchPhase: 3,
+        pill: 'Tier 2: Trader',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border bg-sky-500/10 border-sky-500/30',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30'
       },
       3: {
-        badge: 'Tier 3: Quant Shark', pill: 'Tier 3: Quant Shark',
-        pillClass: 'px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold',
-        cardClass: 'p-5 rounded-2xl border border-amber-500/40 bg-amber-500/10',
-        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40',
+        badge: 'Tier 3 • Shark Stage',
         title: 'Quant Shark',
-        why: 'All 3 instincts nailed! All 5 phases are unlocked, jumping you directly to Phase 4 (Derivatives & Hedging) with full quant depth.',
-        startLabel: 'Phase 4–5: Pro & Shark Stages (All Unlocked)',
-        depthLabel: 'Full Formulas + Crash Realities',
-        unlockUpTo: 5, launchPhase: 4
+        why: 'Strong command of valuation, risk, and options! All 5 phases are unlocked so you can jump straight into Derivatives, Hedging, and Institutional Edge.',
+        startLabel: 'Phase 4–5: Options & Edge',
+        depthLabel: 'Full Depth (Rules + Formulas + Crash)',
+        unlockUpTo: 5,
+        launchPhase: 4,
+        pill: 'Tier 3: Shark',
+        pillClass: 'px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-bold',
+        cardClass: 'p-5 rounded-2xl border bg-amber-500/10 border-amber-500/30',
+        badgeClass: 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30'
       }
     };
+
+    function isPhaseUnlocked(phaseId) {
+      return overrideUnlockAll || unlockedPhases.has(phaseId);
+    }
+
+    function unlockNextPhase(clearedPhaseId) {
+      if (!clearedMilestones.has(clearedPhaseId)) {
+        clearedMilestones.add(clearedPhaseId);
+        sharkXP += 50;
+      }
+      if (clearedPhaseId < 5) {
+        unlockedPhases.add(clearedPhaseId + 1);
+      }
+      updateRankUI();
+      renderPhaseNav();
+      playBeep(780, 0.14, 'triangle');
+    }
 
     let diagIndex = 0, diagScore = 0;
 
@@ -1602,6 +1789,7 @@
 
     window.onload = function () {
       const hadSave = loadProgress();
+      applyLanguageUI();
       updateRankUI();
       renderVault();
       renderPhaseNav();
