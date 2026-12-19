@@ -356,6 +356,47 @@
     const clearedMilestones = new Set();
     const solvedLabs = new Set();
 
+    const SAVE_KEY = 'capital_lab_progress_v1';
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          sharkXP,
+          currentTier,
+          hasCompletedDiag,
+          unlockedPhases: Array.from(unlockedPhases),
+          clearedMilestones: Array.from(clearedMilestones),
+          solvedLabs: Array.from(solvedLabs)
+        }));
+      } catch (e) {}
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (typeof data.sharkXP === 'number') sharkXP = data.sharkXP;
+        if (typeof data.currentTier === 'number') currentTier = data.currentTier;
+        if (typeof data.hasCompletedDiag === 'boolean') hasCompletedDiag = data.hasCompletedDiag;
+        if (Array.isArray(data.unlockedPhases)) {
+          unlockedPhases.clear();
+          data.unlockedPhases.forEach(p => unlockedPhases.add(p));
+        }
+        if (Array.isArray(data.clearedMilestones)) {
+          clearedMilestones.clear();
+          data.clearedMilestones.forEach(m => clearedMilestones.add(m));
+        }
+        if (Array.isArray(data.solvedLabs)) {
+          solvedLabs.clear();
+          data.solvedLabs.forEach(l => solvedLabs.add(l));
+        }
+        return hasCompletedDiag;
+      } catch (e) {
+        return false;
+      }
+    }
+
     function isPhaseUnlocked(p) {
       return overrideUnlockAll || unlockedPhases.has(p);
     }
@@ -375,6 +416,7 @@
       document.getElementById('sharkXpText').textContent = sharkXP + ' XP';
       document.getElementById('phasesClearedText').textContent = clearedMilestones.size + '/5 Gates';
       document.getElementById('sharkXpBar').style.width = Math.min(100, Math.max(4, (sharkXP / 450) * 100)) + '%';
+      saveProgress();
     }
 
     // =========================================================================
@@ -1559,11 +1601,21 @@
     });
 
     window.onload = function () {
+      const hadSave = loadProgress();
       updateRankUI();
       renderVault();
       renderPhaseNav();
-      selectPhase(1);
-      openDiagnostic(false);
+      if (hadSave) {
+        const p = TIER_PROFILES[currentTier] || TIER_PROFILES[1];
+        const pill = document.getElementById('activeLevelPill');
+        pill.textContent = p.pill;
+        pill.className = p.pillClass;
+        document.getElementById('levelModal').classList.add('hidden');
+        selectPhase(p.launchPhase);
+      } else {
+        selectPhase(1);
+        openDiagnostic(false);
+      }
     };
   </script>
 </body>
