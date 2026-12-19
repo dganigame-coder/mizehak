@@ -140,7 +140,10 @@
       <span><span class="text-slate-500">RES</span> <strong id="hud-res" class="text-slate-100">--</strong></span>
     </div>
     <div id="debug-error" class="hidden max-w-[300px] px-3 py-2 rounded-xl bg-red-950/90 border border-red-500/40 text-[10px] font-mono text-red-200 break-words shadow-xl"></div>
-    <div id="diag-log" class="max-w-[300px] max-h-[180px] overflow-y-auto px-3 py-2 rounded-xl bg-slate-950/90 border border-blue-400/30 text-[10px] font-mono text-emerald-300 space-y-0.5 pointer-events-auto shadow-xl">
+    <button id="toggle-log-btn" class="self-start pointer-events-auto px-2 py-0.5 rounded-md bg-studio-panel/70 hover:bg-studio-panel border border-studio-border text-[9px] font-mono text-slate-400 hover:text-slate-200 transition">
+      Log
+    </button>
+    <div id="diag-log" class="hidden max-w-[300px] max-h-[180px] overflow-y-auto px-3 py-2 rounded-xl bg-slate-950/90 border border-blue-400/30 text-[10px] font-mono text-emerald-300 space-y-0.5 pointer-events-auto shadow-xl">
       <div class="text-slate-400">[LOG] Page loaded, waiting for Three.js...</div>
     </div>
   </div>
@@ -573,6 +576,33 @@
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
     let activeModel = null;
+    let activeSkinMaterials = [skinMaterial];
+    let activeEyeMaterials = [eyeCorneaMaterial];
+
+    function detectModelMaterials(root) {
+      const skinMats = new Set();
+      const eyeMats = new Set();
+      root.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const meshName = (child.name || '').toLowerCase();
+        mats.forEach((mat) => {
+          const matName = (mat.name || '').toLowerCase();
+          const combined = `${meshName} ${matName}`;
+          const isEye = /\b(eye|cornea|iris|sclera|pupil)\b/.test(combined);
+          const isSkip = /\b(hair|lash|brow|beard|cloth|shirt|pant|dress|shoe|boot|jacket|suit|hat|glass|metal|teeth|tongue|gum)\b/.test(combined);
+          const isSkin = /\b(skin|body|face|head|arm|leg|hand|foot|neck|ear|torso|flesh)\b/.test(combined);
+
+          if (isEye) {
+            eyeMats.add(mat);
+          } else if (isSkin && !isSkip) {
+            skinMats.add(mat);
+          }
+        });
+      });
+      activeSkinMaterials = skinMats.size > 0 ? Array.from(skinMats) : [skinMaterial];
+      activeEyeMaterials = eyeMats.size > 0 ? Array.from(eyeMats) : [eyeCorneaMaterial];
+    }
 
     function buildSculptedBust() {
       const bust = new THREE.Group();
@@ -759,6 +789,7 @@
       activeModel = obj;
       modelRoot.add(activeModel);
       document.getElementById('active-model-label').textContent = label;
+      detectModelMaterials(activeModel);
       rebuildMorphSliders();
       updateTriangleCount();
     }
@@ -908,7 +939,9 @@
     const skinColorPicker = document.getElementById('skin-color-picker');
     function setSkinTone(hex) {
       skinColorPicker.value = hex;
-      skinMaterial.color.set(hex);
+      activeSkinMaterials.forEach((mat) => {
+        if (mat.color) mat.color.set(hex);
+      });
     }
     skinColorPicker.addEventListener('input', (e) => setSkinTone(e.target.value));
     document.querySelectorAll('.tone-preset').forEach((btn) => {
@@ -917,19 +950,25 @@
 
     document.getElementById('slider-roughness').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
-      skinMaterial.roughness = v;
+      activeSkinMaterials.forEach((mat) => {
+        if ('roughness' in mat) mat.roughness = v;
+      });
       document.getElementById('val-roughness').textContent = v.toFixed(2);
     });
 
     document.getElementById('slider-sheen').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
-      skinMaterial.sheen = v;
+      activeSkinMaterials.forEach((mat) => {
+        if ('sheen' in mat) mat.sheen = v;
+      });
       document.getElementById('val-sheen').textContent = v.toFixed(2);
     });
 
     document.getElementById('slider-eyegloss').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
-      eyeCorneaMaterial.clearcoat = v;
+      activeEyeMaterials.forEach((mat) => {
+        if ('clearcoat' in mat) mat.clearcoat = v;
+      });
       document.getElementById('val-eyegloss').textContent = v.toFixed(2);
     });
 
@@ -1007,30 +1046,8 @@
       document.getElementById('studio-sidebar').classList.toggle('translate-x-[115%]');
     });
 
-    // -------------------------------------------------------------------------
-    // Export Configured .GLB
-    // -------------------------------------------------------------------------
-    const exporter = new GLTFExporter();
-    document.getElementById('export-glb-btn').addEventListener('click', () => {
-      if (!activeModel) return;
-      showToast('Exporting .GLB...');
-      exporter.parse(
-        activeModel,
-        (result) => {
-          const blob = new Blob([result], { type: 'application/octet-stream' });
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = `human_studio_${Date.now()}.glb`;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 1500);
-          showToast('Exported .GLB successfully!');
-        },
-        (err) => {
-          console.error(err);
-          showToast('GLB export failed', true);
-        },
-        { binary: true }
-      );
+    document.getElementById('toggle-log-btn').addEventListener('click', () => {
+      document.getElementById('diag-log').classList.toggle('hidden');
     });
 
     // -------------------------------------------------------------------------
