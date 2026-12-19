@@ -267,7 +267,7 @@
       </div>
 
       <!-- C. GATEKEEPER MILESTONE / GRADUATION PROJECT VIEW -->
-      <div id="milestoneView" class="hidden glass-panel rounded-2xl p-4 sm:p-5 flex-col gap-4"></div>
+      <div id="milestoneView" class="hidden glass-panel rounded-2xl p-4 sm:p-5 flex-col gap-4 min-h-[340px] bg-slate-900/95 border border-slate-700/80 text-slate-100"></div>
     </section>
 
     <!-- RIGHT: ADAPTIVE SHARK PITCH SIDEBAR -->
@@ -1460,34 +1460,84 @@
       } else if (phaseId === 3) {
         let round = 1, wins = 0;
         const drawGate = () => {
+          const pips = [1, 2, 3, 4, 5].map(n =>
+            `<span class="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center border ${
+              n <= wins
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                : n === round
+                  ? 'bg-sky-500/30 text-sky-200 border-sky-400'
+                  : 'bg-slate-800 text-slate-400 border-slate-700'
+            }">${n <= wins ? '✓' : n}</span>`
+          ).join('');
           wrap.innerHTML = `
-            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-              <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">${isHe ? 'שער שלב 3: ניהול סיכון ויומן מסחר' : 'Phase 3 Gatekeeper: 5-Round Risk & Journal Gate'}</div>
-              <p class="text-sm text-slate-200">${isHe ? `שמור על סיכון ≤ 2% לעסקה ותעד סיבה לכניסה. (סבב ${Math.min(5, round)} מתוך 5)` : `Keep risk strictly ≤ 2% per trade and log a brief reason to unlock Phase 4. (Round ${Math.min(5, round)} of 5)`}</p>
+            <div class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/40">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">${isHe ? 'שער שלב 3: ניהול סיכון ויומן מסחר' : 'Phase 3 Gatekeeper: 5-Round Risk & Journal Gate'}</div>
+                <div class="flex items-center gap-1.5">${pips}</div>
+              </div>
+              <p class="text-sm text-slate-100 leading-relaxed">${isHe ? `שמור על סיכון ≤ 2% לעסקה ותעד סיבה לכניסה. (סבב ${Math.min(5, round)} מתוך 5)` : `Keep risk strictly ≤ 2% per trade and log a brief reason to unlock Phase 4. (Round ${Math.min(5, round)} of 5)`}</p>
             </div>
-            <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col gap-3">
-              <label class="text-xs text-slate-300">${isHe ? 'סיכון בעסקה זו:' : 'Position Risk This Trade:'} <strong id="rkV" class="text-emerald-400 ltr-math">1.5%</strong>
-                <input id="rkS" type="range" min="0.5" max="6" step="0.5" value="1.5" />
+            <div class="p-4 sm:p-5 rounded-xl bg-slate-950/95 border border-slate-700/80 flex flex-col gap-3.5 shadow-inner">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
+                <span>${isHe ? 'סיכון בעסקה זו:' : 'Position Risk This Trade:'}</span>
+                <strong id="rkV" class="text-emerald-400 ltr-math text-sm">1.5%</strong>
+              </div>
+              <input id="rkS" type="range" min="0.5" max="6" step="0.5" value="1.5" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-400 ltr-math">
+                <span>0.5%</span>
+                <span class="text-emerald-300 font-bold">≤ 2.0% Safe</span>
+                <span class="text-rose-400">6.0% Danger</span>
+              </div>
+              <label class="text-xs text-slate-300 flex flex-col gap-1.5">
+                <span>${isHe ? 'הערת יומן מסחר (חובה):' : 'Trading Journal Rationale (Required):'}</span>
+                <input id="rkNote" type="text" placeholder="${isHe ? 'למשל: פריצה מתמיכה ביחס 1:2.5' : 'e.g., Bounce off support with 1:2.5 R:R'}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-600 focus:border-sky-400 focus:outline-none text-sm text-white placeholder:text-slate-400" />
               </label>
-              <input id="rkNote" type="text" placeholder="${isHe ? 'הערת יומן (למשל: פריצה מתמיכה ביחס 1:2.5)' : 'Journal note (e.g., Bounce off support with 1:2.5 R:R)'}" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <button id="rkSub" class="ctrl-btn px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">${isHe ? `תעד עסקה (${wins}/5 עברו)` : `Log Trade (${wins}/5 Passed)`}</button>
-              <div id="m3Msg" class="text-xs hidden"></div>
+              <button id="rkSub" type="button" class="ctrl-btn w-full sm:w-auto self-start px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg">${isHe ? `תעד עסקה (${wins}/5 עברו)` : `Log Trade (${wins}/5 Passed)`}</button>
+              <div id="m3Msg" class="text-xs font-semibold hidden p-2.5 rounded-lg bg-slate-900 border border-slate-700"></div>
             </div>`;
-          document.getElementById('rkS').oninput = e => {
-            const v = +e.target.value, el = document.getElementById('rkV');
-            el.textContent = v.toFixed(1) + '%'; el.className = v <= 2 ? 'text-emerald-400 font-bold ltr-math' : 'text-rose-400 font-bold ltr-math';
-          };
-          document.getElementById('rkSub').onclick = () => {
-            const v = +document.getElementById('rkS').value, note = document.getElementById('rkNote').value.trim(), msg = document.getElementById('m3Msg');
-            msg.classList.remove('hidden');
-            if (v > 2) { msg.className = 'text-xs text-rose-300 font-semibold'; msg.textContent = isHe ? 'חרגת מהכלל! שמור על סיכון ≤ 2.0% לעסקה.' : 'Rule broken! Keep risk ≤ 2.0% per trade.'; playBeep(240, 0.12, 'sawtooth'); return; }
-            if (note.length < 4) { msg.className = 'text-xs text-amber-300 font-semibold'; msg.textContent = isHe ? 'כתוב סיבה קצרה ביומן לפני הכניסה.' : 'Write a quick journal rationale before entering.'; return; }
-            wins++; round++; playBeep(640, 0.08, 'triangle');
-            if (wins >= 5) {
-              unlockNextPhase(3);
-              wrap.innerHTML = `<div class="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-bold">${isHe ? '5/5 עסקאות ממושמעות תועדו! שלב 4 נפתח (+50 XP)!' : '5/5 Disciplined Trades Logged! Phase 4 Unlocked (+50 XP)!'}</div>`;
-            } else drawGate();
-          };
+          const rkS = document.getElementById('rkS');
+          const rkV = document.getElementById('rkV');
+          const rkNote = document.getElementById('rkNote');
+          const rkSub = document.getElementById('rkSub');
+          const msg = document.getElementById('m3Msg');
+          if (rkS && rkV) {
+            rkS.oninput = e => {
+              const v = +e.target.value;
+              rkV.textContent = v.toFixed(1) + '%';
+              rkV.className = v <= 2 ? 'text-emerald-400 font-bold ltr-math text-sm' : 'text-rose-400 font-bold ltr-math text-sm';
+            };
+          }
+          if (rkSub) {
+            rkSub.onclick = () => {
+              const v = rkS ? +rkS.value : 1.5;
+              const note = rkNote ? rkNote.value.trim() : '';
+              if (msg) msg.classList.remove('hidden');
+              if (v > 2) {
+                if (msg) {
+                  msg.className = 'text-xs text-rose-300 font-semibold p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40';
+                  msg.textContent = isHe ? 'חרגת מהכלל! שמור על סיכון ≤ 2.0% לעסקה.' : 'Rule broken! Keep risk ≤ 2.0% per trade.';
+                }
+                playBeep(240, 0.12, 'sawtooth');
+                return;
+              }
+              if (note.length < 4) {
+                if (msg) {
+                  msg.className = 'text-xs text-amber-300 font-semibold p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40';
+                  msg.textContent = isHe ? 'כתוב סיבה קצרה ביומן (לפחות 4 תווים) לפני הכניסה.' : 'Write a quick journal rationale (at least 4 characters) before entering.';
+                }
+                return;
+              }
+              wins++;
+              round++;
+              playBeep(640, 0.08, 'triangle');
+              if (wins >= 5) {
+                unlockNextPhase(3);
+                wrap.innerHTML = `<div class="p-6 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 font-bold text-base">${isHe ? '5/5 עסקאות ממושמעות תועדו! שלב 4 נפתח (+50 XP)!' : '5/5 Disciplined Trades Logged! Phase 4 Unlocked (+50 XP)!'}</div>`;
+              } else {
+                drawGate();
+              }
+            };
+          }
         };
         drawGate();
       } else if (phaseId === 4) {
