@@ -4,32 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>4K Human Character Studio &amp; GLB Exporter</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          },
           colors: {
             studio: {
-              bg: '#1c212b',
-              panel: 'rgba(18, 22, 30, 0.90)',
-              border: 'rgba(255, 255, 255, 0.10)',
-              accent: '#3b82f6'
+              panel: 'rgba(15, 20, 30, 0.84)',
+              border: 'rgba(255, 255, 255, 0.12)'
             }
           }
         }
       }
     };
   </script>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -38,1076 +35,1174 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #1c212b;
-      color: #f3f4f6;
-      font-family: 'Inter', sans-serif;
+      background: #141820;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
     }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 0;
-      background: radial-gradient(circle at 40% 45%, #2a3140 0%, #1c212b 65%, #12161d 100%);
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
     }
-
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
       height: 4px;
-      background: rgba(255, 255, 255, 0.18);
       border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
       outline: none;
-      cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 14px;
       height: 14px;
-      border-radius: 50%;
-      background: #60a5fa;
-      border: 2px solid #0f172a;
-      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.28);
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.18);
-      background: #93c5fd;
-    }
-
-    .studio-scroll::-webkit-scrollbar { width: 5px; }
-    .studio-scroll::-webkit-scrollbar-track { background: transparent; }
-    .studio-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.16);
       border-radius: 999px;
+      background: #e2e8f0;
+      border: 2px solid #0f172a;
+      cursor: pointer;
     }
-
-    details summary { list-style: none; }
-    details summary::-webkit-details-marker { display: none; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
     details[open] .chevron { transform: rotate(180deg); }
     .chevron { transition: transform 0.2s ease; }
-
-    #drop-overlay {
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    #drop-overlay.active { opacity: 1; }
   </style>
 
-  <!-- Reliable ES Module Import Map -->
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
   </script>
 </head>
-<body class="select-none">
+<body class="bg-[#141820] text-slate-100 select-none">
 
-  <!-- 3D Viewport -->
-  <div id="canvas-container"></div>
+  <!-- Full-Viewport 3D Canvas -->
+  <canvas id="viewport-canvas"></canvas>
 
   <!-- Drag & Drop Overlay -->
-  <div id="drop-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm border-2 border-dashed border-blue-400 m-4 rounded-2xl">
-    <div class="text-center px-8 py-6 rounded-2xl bg-slate-900/95 border border-white/15 shadow-2xl">
-      <div class="text-blue-400 text-3xl mb-2">⤓</div>
-      <div class="text-lg font-semibold text-white">Drop .GLB / .GLTF Human Model</div>
-      <div class="text-xs text-slate-400 mt-1">Auto-centers, scales, and detects all morph targets</div>
+  <div id="drop-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm border-4 border-dashed border-slate-400 pointer-events-none">
+    <div class="text-center px-6 py-4 rounded-2xl bg-slate-900/90 border border-slate-400/40 shadow-2xl">
+      <p class="text-xl font-semibold text-white">Drop .GLB / .GLTF Character Model</p>
+      <p class="text-sm text-slate-300 mt-1">Auto-detects morph targets, skin &amp; eye PBR materials</p>
     </div>
   </div>
 
-  <!-- Top-Left Studio HUD -->
-  <div class="fixed top-4 left-4 z-20 flex flex-col gap-2 pointer-events-none">
-    <div class="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border shadow-xl">
-      <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
-      <div>
-        <div class="text-xs font-semibold tracking-wide text-white leading-tight">4K HUMAN STUDIO</div>
-        <div class="text-[10px] text-slate-400 tracking-wider uppercase">Three.js PBR · Morph Targets · GLB Exporter</div>
+  <!-- Top-Left HUD -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[320px]">
+    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border shadow-xl">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+      <div class="min-w-0">
+        <div class="text-xs font-bold tracking-wider text-white uppercase">4K Human Studio</div>
+        <div class="text-[10px] text-slate-400 tracking-wide">Three.js PBR · Full-Body · GLB Exporter</div>
       </div>
+      <button id="toggle-log-btn" class="ml-auto px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-[10px] font-medium text-slate-200 transition">
+        Log
+      </button>
     </div>
 
-    <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-studio-panel/85 backdrop-blur-md border border-studio-border text-[11px] font-mono text-slate-300">
-      <span><span class="text-slate-500">FPS</span> <strong id="hud-fps" class="text-blue-400">--</strong></span>
-      <span class="text-white/15">|</span>
-      <span><span class="text-slate-500">TRIS</span> <strong id="hud-tris" class="text-slate-100">--</strong></span>
-      <span class="text-white/15">|</span>
-      <span><span class="text-slate-500">RES</span> <strong id="hud-res" class="text-slate-100">--</strong></span>
+    <div class="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-studio-panel backdrop-blur-md border border-studio-border text-[11px] font-mono text-slate-300 shadow-lg w-fit">
+      <span>FPS <strong id="hud-fps" class="text-slate-100">--</strong></span>
+      <span class="text-slate-600">|</span>
+      <span>TRIS <strong id="hud-tris" class="text-slate-100">--</strong></span>
+      <span class="text-slate-600">|</span>
+      <span>RES <strong id="hud-res" class="text-slate-100">--</strong></span>
     </div>
-    <div id="debug-error" class="hidden max-w-[300px] px-3 py-2 rounded-xl bg-red-950/90 border border-red-500/40 text-[10px] font-mono text-red-200 break-words shadow-xl"></div>
-    <button id="toggle-log-btn" class="self-start pointer-events-auto px-2 py-0.5 rounded-md bg-studio-panel/70 hover:bg-studio-panel border border-studio-border text-[9px] font-mono text-slate-400 hover:text-slate-200 transition">
-      Log
-    </button>
-    <div id="diag-log" class="hidden max-w-[300px] max-h-[180px] overflow-y-auto px-3 py-2 rounded-xl bg-slate-950/90 border border-blue-400/30 text-[10px] font-mono text-emerald-300 space-y-0.5 pointer-events-auto shadow-xl">
-      <div class="text-slate-400">[LOG] Page loaded, waiting for Three.js...</div>
-    </div>
+
+    <div id="debug-error" class="hidden px-3 py-2 rounded-lg bg-red-950/90 border border-red-500/40 text-[11px] font-mono text-red-200 shadow-lg"></div>
+    <div id="debug-log-panel" class="hidden max-h-36 overflow-y-auto px-3 py-2 rounded-lg bg-slate-950/90 border border-white/10 text-[10px] font-mono text-slate-300 space-y-1 shadow-lg"></div>
   </div>
 
-  <!-- Bottom-Left Orbit Hint -->
-  <div class="fixed bottom-4 left-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-studio-panel/75 backdrop-blur-md border border-studio-border text-[11px] text-slate-300">
-    <span class="text-blue-400 font-medium">Drag</span> to rotate ·
-    <span class="text-blue-400 font-medium">Scroll</span> to zoom ·
-    <span class="text-blue-400 font-medium">Right-drag</span> to pan
-  </div>
-
-  <!-- Mobile Sidebar Toggle -->
-  <button id="toggle-sidebar-btn" class="fixed top-4 right-4 z-40 px-3 py-2 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border text-xs font-medium text-white shadow-xl hover:bg-white/10 transition lg:hidden">
+  <!-- Mobile Controls Toggle -->
+  <button id="mobile-panel-toggle" class="fixed top-3 right-3 z-30 lg:hidden px-3 py-2 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border text-xs font-semibold text-white shadow-xl">
     Controls
   </button>
 
-  <!-- Right Control Sidebar -->
-  <aside id="studio-sidebar" class="fixed top-4 right-4 bottom-4 z-30 w-[320px] max-w-[92vw] flex flex-col rounded-2xl bg-studio-panel backdrop-blur-xl border border-studio-border shadow-2xl overflow-hidden transition-transform duration-300 translate-x-0">
+  <!-- Right Inspector Sidebar -->
+  <aside id="inspector-panel" class="fixed top-3 right-3 bottom-3 z-20 w-[300px] sm:w-[320px] flex flex-col rounded-2xl bg-studio-panel backdrop-blur-xl border border-studio-border shadow-2xl overflow-hidden transition-transform duration-300 translate-x-[110%] lg:translate-x-0">
     <!-- Header -->
     <div class="px-4 py-3 border-b border-studio-border flex items-center justify-between">
       <div>
         <h1 class="text-xs font-semibold uppercase tracking-widest text-slate-100">Character Inspector</h1>
-        <p id="active-model-label" class="text-[11px] text-blue-400 truncate max-w-[205px]">Sculpted Studio Bust</p>
+        <p id="active-model-label" class="text-[11px] text-slate-300 truncate max-w-[205px]">Organic Full-Body Mannequin</p>
       </div>
       <button id="reset-camera-btn" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-medium text-slate-200 transition">
         Reset Cam
       </button>
     </div>
 
-    <!-- Scrollable Panels -->
-    <div class="flex-1 overflow-y-auto studio-scroll p-3 space-y-2.5">
-
-      <!-- 1. File Upload / Drag & Drop -->
-      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+    <!-- Scrollable Controls -->
+    <div class="flex-1 overflow-y-auto p-3 space-y-2.5">
+      <!-- 1. Model Loader -->
+      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
         <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
           <span class="text-xs font-semibold text-slate-100">1. Load .GLB / .GLTF Model</span>
           <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
-        <div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-white/5">
-          <label class="flex flex-col items-center justify-center w-full py-3 px-2 rounded-xl border border-dashed border-blue-400/50 bg-blue-500/10 hover:bg-blue-500/15 cursor-pointer transition text-center">
-            <span class="text-xs font-medium text-blue-300">Upload .GLB / .GLTF File</span>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-2 border-t border-white/5">
+          <label for="file-input" class="flex flex-col items-center justify-center w-full py-3 px-3 rounded-xl border border-dashed border-white/25 bg-white/[0.03] hover:bg-white/[0.07] cursor-pointer transition text-center">
+            <span class="text-xs font-medium text-slate-100">Upload .GLB / .GLTF File</span>
             <span class="text-[10px] text-slate-400 mt-0.5">or drag &amp; drop onto the 3D viewport</span>
-            <input id="glb-file-input" type="file" accept=".glb,.gltf" class="hidden" />
+            <input id="file-input" type="file" accept=".glb,.gltf" class="hidden" />
           </label>
-          <div class="flex gap-2">
-            <button id="restore-demo-btn" class="flex-1 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
-              Studio Bust
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="load-builtin-btn" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              Reset Mannequin
             </button>
-            <button id="toggle-grid-btn" class="flex-1 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+            <button id="toggle-grid-btn" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
               Floor Grid: ON
             </button>
           </div>
         </div>
       </details>
 
-      <!-- 2. Morph Targets -->
-      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+      <!-- 2. Full-Body Morphs -->
+      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
         <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-slate-100">2. Morph Targets</span>
-            <span id="morph-count-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">5</span>
+            <span class="text-xs font-semibold text-slate-100">2. Full-Body Morphs</span>
+            <span id="morph-count-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono">6</span>
           </div>
           <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-preset="male" class="body-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              Man
+            </button>
+            <button data-preset="neutral" class="body-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition">
+              Neutral
+            </button>
+            <button data-preset="female" class="body-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              Woman
+            </button>
+          </div>
           <div id="morph-sliders-container" class="space-y-2.5"></div>
-          <button id="reset-morphs-btn" class="w-full py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-200 transition">
+          <button id="reset-morphs-btn" class="w-full py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
             Reset All Morphs
           </button>
         </div>
       </details>
 
-      <!-- 3. Skin Tone & PBR Material -->
-      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+      <!-- 3. Wardrobe / Clothing -->
+      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
         <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
-          <span class="text-xs font-semibold text-slate-100">3. Skin Tone &amp; PBR Material</span>
+          <span class="text-xs font-semibold text-slate-100">3. Wardrobe / Clothing</span>
           <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
-        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="skin-color-picker" class="text-[11px] text-slate-300">Skin Tone</label>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-white/5">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="cloth-base-btn" class="py-1.5 px-2 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition">
+              Base Only
+            </button>
+            <button id="cloth-tshirt-btn" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              T-Shirt: OFF
+            </button>
+            <button id="cloth-pants-btn" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              Pants: OFF
+            </button>
+            <button id="cloth-jacket-btn" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+              Jacket: OFF
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-300">Clothing Color</span>
+            <input id="clothing-color-picker" type="color" value="#334155" class="w-8 h-6 rounded border border-white/20 bg-transparent cursor-pointer" />
+          </div>
+          <div class="pt-1 border-t border-white/5 space-y-2">
+            <div class="text-[11px] text-slate-300">Hair Style</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-hair="none" class="hair-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition">
+                None
+              </button>
+              <button data-hair="short" class="hair-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+                Short
+              </button>
+              <button data-hair="long" class="hair-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+                Long
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-300">Hair Color</span>
+              <input id="hair-color-picker" type="color" value="#271c15" class="w-8 h-6 rounded border border-white/20 bg-transparent cursor-pointer" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. Skin Tone & PBR Material -->
+      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
+          <span class="text-xs font-semibold text-slate-100">4. Skin Tone &amp; PBR Material</span>
+          <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-white/5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-300">Skin Tone</span>
             <div class="flex items-center gap-1.5">
-              <button data-tone="#f1d0b8" class="tone-preset w-4 h-4 rounded-full border border-white/30" style="background:#f1d0b8" title="Fair"></button>
-              <button data-tone="#dfb08e" class="tone-preset w-4 h-4 rounded-full border border-white/30" style="background:#dfb08e" title="Warm Light"></button>
-              <button data-tone="#c68a63" class="tone-preset w-4 h-4 rounded-full border border-white/30" style="background:#c68a63" title="Medium Olive"></button>
-              <button data-tone="#8d5839" class="tone-preset w-4 h-4 rounded-full border border-white/30" style="background:#8d5839" title="Bronze"></button>
-              <button data-tone="#523121" class="tone-preset w-4 h-4 rounded-full border border-white/30" style="background:#523121" title="Deep Ebony"></button>
-              <input id="skin-color-picker" type="color" value="#dfb08e" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer ml-1" />
+              <button data-skin="#f1d3be" class="skin-swatch w-5 h-5 rounded-full border border-white/30" style="background:#f1d3be"></button>
+              <button data-skin="#e3b89b" class="skin-swatch w-5 h-5 rounded-full border border-white/30" style="background:#e3b89b"></button>
+              <button data-skin="#c8906b" class="skin-swatch w-5 h-5 rounded-full border border-white/30" style="background:#c8906b"></button>
+              <button data-skin="#8f5d3f" class="skin-swatch w-5 h-5 rounded-full border border-white/30" style="background:#8f5d3f"></button>
+              <button data-skin="#553524" class="skin-swatch w-5 h-5 rounded-full border border-white/30" style="background:#553524"></button>
+              <input id="skin-color-picker" type="color" value="#e3b89b" class="w-6 h-5 rounded border border-white/20 bg-transparent cursor-pointer" />
             </div>
           </div>
 
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">Skin Roughness</span>
-              <span id="val-roughness" class="font-mono text-blue-300">0.48</span>
+              <span id="val-roughness" class="font-mono text-slate-200">0.46</span>
             </div>
-            <input id="slider-roughness" type="range" min="0.15" max="1.0" step="0.01" value="0.48" />
+            <input id="skin-roughness" type="range" min="0.15" max="0.95" step="0.01" value="0.46" />
           </div>
 
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">Subsurface Sheen</span>
-              <span id="val-sheen" class="font-mono text-blue-300">0.55</span>
+              <span id="val-sheen" class="font-mono text-slate-200">0.60</span>
             </div>
-            <input id="slider-sheen" type="range" min="0" max="1.0" step="0.01" value="0.55" />
+            <input id="skin-sheen" type="range" min="0" max="1" step="0.01" value="0.60" />
           </div>
 
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">Eye Gloss (Clearcoat)</span>
-              <span id="val-eyegloss" class="font-mono text-blue-300">1.00</span>
+              <span id="val-eye-gloss" class="font-mono text-slate-200">1.00</span>
             </div>
-            <input id="slider-eyegloss" type="range" min="0" max="1.0" step="0.01" value="1.00" />
+            <input id="eye-gloss" type="range" min="0" max="1" step="0.01" value="1.0" />
           </div>
 
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">Exposure (ACES Filmic)</span>
-              <span id="val-exposure" class="font-mono text-blue-300">1.15</span>
+              <span id="val-exposure" class="font-mono text-slate-200">1.15</span>
             </div>
-            <input id="slider-exposure" type="range" min="0.5" max="2.2" step="0.02" value="1.15" />
+            <input id="exposure-slider" type="range" min="0.4" max="2.4" step="0.02" value="1.15" />
           </div>
         </div>
       </details>
 
-      <!-- 4. Studio Lighting Presets -->
-      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+      <!-- 5. Studio Lighting -->
+      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
         <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
-          <span class="text-xs font-semibold text-slate-100">4. Studio Lighting Presets</span>
+          <span class="text-xs font-semibold text-slate-100">5. Studio Lighting Presets</span>
           <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="px-3.5 pb-3.5 pt-2 border-t border-white/5">
           <div class="grid grid-cols-3 gap-1.5">
-            <button data-preset="portrait" class="light-preset-btn py-2 px-1 rounded-lg bg-blue-600/90 border border-blue-400/50 text-[11px] font-medium text-white transition">
+            <button data-light="portrait" class="light-preset-btn py-2 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition">
               Portrait
             </button>
-            <button data-preset="dramatic" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+            <button data-light="dramatic" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
               Rim / Dramatic
             </button>
-            <button data-preset="daylight" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
+            <button data-light="daylight" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
               Daylight
             </button>
           </div>
         </div>
       </details>
-
     </div>
 
-    <!-- Footer Export Actions -->
+    <!-- Action Footer -->
     <div class="p-3 border-t border-studio-border bg-black/25 space-y-2">
-      <button id="export-glb-btn" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs font-semibold shadow-lg shadow-blue-950/50 transition">
+      <button id="export-glb-btn" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-white text-xs font-semibold text-slate-900 shadow-lg transition">
         Export Configured .GLB
       </button>
-      <button id="export-4k-btn" class="w-full py-2 px-4 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] border border-white/10 text-slate-100 text-xs font-medium transition">
+      <button id="snapshot-4k-btn" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-medium text-slate-100 transition">
         Capture 4K Snapshot (3840×2160)
       </button>
     </div>
   </aside>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
-    Ready
-  </div>
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-white/15 text-xs font-medium text-slate-100 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
-  <!-- Global Error Catcher (catches import map / CDN / runtime failures) -->
-  <script>
-    window.__addLog = function (msg, isErr) {
-      var log = document.getElementById('diag-log');
-      if (!log) return;
-      var row = document.createElement('div');
-      row.textContent = (isErr ? '[ERR] ' : '[OK] ') + msg;
-      if (isErr) row.className = 'text-red-300 font-semibold';
-      log.appendChild(row);
-      log.scrollTop = log.scrollHeight;
-    };
-    window.addEventListener('error', (e) => {
-      window.__addLog(e.message || 'Script/Module failed to load', true);
-      const box = document.getElementById('debug-error');
-      if (box) {
-        box.textContent = 'Error: ' + (e.message || 'Module failed to load');
-        box.classList.remove('hidden');
-      }
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      var m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
-      window.__addLog('Promise: ' + m, true);
-      const box = document.getElementById('debug-error');
-      if (box) {
-        box.textContent = 'Promise Error: ' + m;
-        box.classList.remove('hidden');
-      }
-    });
-  </script>
-
-  <!-- Main Three.js Application -->
+  <!-- Main Module Script -->
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    if (window.__addLog) window.__addLog('Three.js modules imported');
+    // Safe Diagnostic Logger
+    const debugLogPanel = document.getElementById('debug-log-panel');
+    const debugError = document.getElementById('debug-error');
+    const toggleLogBtn = document.getElementById('toggle-log-btn');
 
-    // -------------------------------------------------------------------------
-    // Toast Notification Helper
-    // -------------------------------------------------------------------------
-    const toastEl = document.getElementById('toast');
+    window.__addLog = (msg, isErr = false) => {
+      const line = document.createElement('div');
+      line.className = isErr ? 'text-red-300' : 'text-slate-300';
+      line.textContent = `[${isErr ? 'ERR' : 'OK'}] ${msg}`;
+      debugLogPanel.appendChild(line);
+      debugLogPanel.scrollTop = debugLogPanel.scrollHeight;
+      if (isErr) {
+        debugError.textContent = `Error: ${msg}`;
+        debugError.classList.remove('hidden');
+        debugLogPanel.classList.remove('hidden');
+      }
+    };
+
+    window.addEventListener('error', (e) => window.__addLog(e.message, true));
+    window.addEventListener('unhandledrejection', (e) => window.__addLog(String(e.reason), true));
+    toggleLogBtn.addEventListener('click', () => debugLogPanel.classList.toggle('hidden'));
+
     let toastTimer = null;
-    function showToast(msg, isError = false) {
-      toastEl.textContent = msg;
-      toastEl.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl pointer-events-none transition-all duration-300 ${
-        isError ? 'bg-red-950/95 border-red-500/40 text-red-200' : 'bg-slate-900/95 border-white/15 text-white'
-      }`;
-      toastEl.style.opacity = '1';
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 3200);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
     }
 
-    // -------------------------------------------------------------------------
-    // Scene, Renderer, Camera & OrbitControls
-    // -------------------------------------------------------------------------
-    const container = document.getElementById('canvas-container');
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance'
+    // DOM References (initialized before any scene calls)
+    const canvas = document.getElementById('viewport-canvas');
+    const morphContainer = document.getElementById('morph-sliders-container');
+    const morphCountBadge = document.getElementById('morph-count-badge');
+    const hudTris = document.getElementById('hud-tris');
+    const hudFps = document.getElementById('hud-fps');
+    const hudRes = document.getElementById('hud-res');
+    const activeModelLabel = document.getElementById('active-model-label');
+    const inspectorPanel = document.getElementById('inspector-panel');
+    const mobilePanelToggle = document.getElementById('mobile-panel-toggle');
+
+    mobilePanelToggle.addEventListener('click', () => {
+      inspectorPanel.classList.toggle('translate-x-[110%]');
     });
+
+    // Scene, Camera & Renderer
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#161b24');
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(0.35, 1.05, 3.65);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
-    if (window.__addLog) window.__addLog('WebGLRenderer created');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#1c212b');
-    scene.fog = new THREE.Fog('#1c212b', 6.5, 18);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    window.__addLog('WebGLRenderer created');
 
-    // Camera framed slightly left-shifted mentally so bust sits cleanly in open viewport
-    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.05, 100);
-    camera.position.set(0.18, 1.48, 1.95);
+    // Environment Lighting (safe try/catch for mobile WebGL)
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
+      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    } catch (err) {
+      window.__addLog(`PMREM skipped: ${err.message}`);
+    }
 
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.minDistance = 0.45;
-    controls.maxDistance = 10;
-    controls.target.set(0, 1.32, 0);
+    controls.target.set(0, 0.9, 0);
+    controls.minDistance = 0.6;
+    controls.maxDistance = 8.0;
     controls.update();
 
-    // -------------------------------------------------------------------------
-    // Balanced Three-Point Studio Lighting + HemisphereLight
-    // -------------------------------------------------------------------------
-    const hemiLight = new THREE.HemisphereLight(0xeef4ff, 0x3b332e, 0.95);
+    // Studio Lights
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.75);
-    keyLight.position.set(2.4, 3.2, 3.0);
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+    keyLight.position.set(2.5, 4.0, 3.2);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 15;
     keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xc2dcff, 1.25);
-    fillLight.position.set(-2.8, 1.8, 2.2);
+    const fillLight = new THREE.DirectionalLight(0xc7d2fe, 0.8);
+    fillLight.position.set(-2.8, 2.0, 2.2);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffd7c2, 1.65);
-    rimLight.position.set(-1.4, 2.4, -3.2);
+    const rimLight = new THREE.DirectionalLight(0xe2e8f0, 1.3);
+    rimLight.position.set(0, 3.0, -3.5);
     scene.add(rimLight);
 
-    // -------------------------------------------------------------------------
-    // Studio Floor Grid & Pedestal
-    // -------------------------------------------------------------------------
-    const floorGroup = new THREE.Group();
-    scene.add(floorGroup);
+    function applyLightingPreset(preset) {
+      if (preset === 'portrait') {
+        scene.background = new THREE.Color('#161b24');
+        keyLight.color.setHex(0xfff4e6); keyLight.intensity = 2.2; keyLight.position.set(2.5, 4.0, 3.2);
+        fillLight.color.setHex(0xc7d2fe); fillLight.intensity = 0.8;
+        rimLight.color.setHex(0xe2e8f0); rimLight.intensity = 1.3;
+        hemiLight.intensity = 0.65;
+      } else if (preset === 'dramatic') {
+        scene.background = new THREE.Color('#0c0f15');
+        keyLight.color.setHex(0xffd7b0); keyLight.intensity = 2.6; keyLight.position.set(3.4, 2.8, 1.4);
+        fillLight.color.setHex(0x64748b); fillLight.intensity = 0.25;
+        rimLight.color.setHex(0xf8fafc); rimLight.intensity = 2.2;
+        hemiLight.intensity = 0.2;
+      } else {
+        scene.background = new THREE.Color('#283242');
+        keyLight.color.setHex(0xffffff); keyLight.intensity = 2.4; keyLight.position.set(2.0, 5.5, 3.0);
+        fillLight.color.setHex(0xe0f2fe); fillLight.intensity = 1.1;
+        rimLight.color.setHex(0xffffff); rimLight.intensity = 0.9;
+        hemiLight.intensity = 0.95;
+      }
+      document.querySelectorAll('.light-preset-btn').forEach((btn) => {
+        const active = btn.dataset.light === preset;
+        btn.className = active
+          ? 'light-preset-btn py-2 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition'
+          : 'light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+      });
+    }
 
-    const gridHelper = new THREE.GridHelper(12, 24, 0x3b465c, 0x283040);
-    gridHelper.position.y = 0.002;
-    floorGroup.add(gridHelper);
+    // Subtle Neutral Floor Grid
+    const floorGrid = new THREE.GridHelper(10, 20, 0x2e3748, 0x2e3748);
+    floorGrid.position.y = 0.0;
+    scene.add(floorGrid);
 
-    const floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(10, 64),
-      new THREE.MeshStandardMaterial({ color: 0x1a1f28, roughness: 0.88, metalness: 0.05 })
-    );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    floorGroup.add(floorMesh);
+    // Procedural PBR Skin & Eye Canvas Textures
+    function createProceduralSkinTextures() {
+      const size = 512;
+      const albedoCanvas = document.createElement('canvas');
+      albedoCanvas.width = size; albedoCanvas.height = size;
+      const aCtx = albedoCanvas.getContext('2d');
+      aCtx.fillStyle = '#e8c4ad';
+      aCtx.fillRect(0, 0, size, size);
 
-    const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.48, 0.14, 64),
-      new THREE.MeshStandardMaterial({ color: 0x252b38, roughness: 0.45, metalness: 0.2 })
-    );
-    pedestal.position.y = 0.07;
-    pedestal.receiveShadow = true;
-    pedestal.castShadow = true;
-    floorGroup.add(pedestal);
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = 10 + Math.random() * 44;
+        const g = aCtx.createRadialGradient(x, y, 0, x, y, r);
+        const isWarm = Math.random() > 0.45;
+        g.addColorStop(0, isWarm ? 'rgba(204, 118, 92, 0.06)' : 'rgba(180, 195, 205, 0.04)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        aCtx.fillStyle = g;
+        aCtx.beginPath();
+        aCtx.arc(x, y, r, 0, Math.PI * 2);
+        aCtx.fill();
+      }
+      for (let i = 0; i < 1600; i++) {
+        aCtx.fillStyle = `rgba(125, 76, 54, ${0.03 + Math.random() * 0.06})`;
+        aCtx.fillRect(Math.random() * size, Math.random() * size, 1.2, 1.2);
+      }
 
-    // -------------------------------------------------------------------------
-    // Procedural Canvas Skin Pore Normal/Bump & Roughness Textures
-    // -------------------------------------------------------------------------
-    function createSkinPoreTextures(size = 512) {
       const bumpCanvas = document.createElement('canvas');
-      bumpCanvas.width = size;
-      bumpCanvas.height = size;
+      bumpCanvas.width = size; bumpCanvas.height = size;
       const bCtx = bumpCanvas.getContext('2d');
-      const bImg = bCtx.createImageData(size, size);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 6000; i++) {
+        const shade = Math.random() > 0.5 ? 104 : 152;
+        bCtx.fillStyle = `rgba(${shade},${shade},${shade},0.28)`;
+        bCtx.fillRect(Math.random() * size, Math.random() * size, 1.4, 1.4);
+      }
 
       const roughCanvas = document.createElement('canvas');
-      roughCanvas.width = size;
-      roughCanvas.height = size;
+      roughCanvas.width = size; roughCanvas.height = size;
       const rCtx = roughCanvas.getContext('2d');
-      const rImg = rCtx.createImageData(size, size);
-
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const i = (y * size + x) * 4;
-          const micro = (Math.random() - 0.5) * 32;
-          const wave = Math.sin(x * 0.22) * Math.cos(y * 0.22) * 18;
-          const pore = Math.pow(Math.abs(Math.sin(x * 0.15 + y * 0.09)), 4) * -35;
-          const bVal = Math.max(0, Math.min(255, Math.floor(128 + micro + wave + pore)));
-          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bVal;
-          bImg.data[i + 3] = 255;
-
-          const rVal = Math.max(95, Math.min(235, Math.floor(155 + (128 - bVal) * 0.9)));
-          rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rVal;
-          rImg.data[i + 3] = 255;
-        }
+      rCtx.fillStyle = '#7e7e7e';
+      rCtx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 400; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const rad = 12 + Math.random() * 34;
+        const g = rCtx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, Math.random() > 0.5 ? 'rgba(95,95,95,0.16)' : 'rgba(165,165,165,0.14)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        rCtx.fillStyle = g;
+        rCtx.beginPath();
+        rCtx.arc(x, y, rad, 0, Math.PI * 2);
+        rCtx.fill();
       }
-      bCtx.putImageData(bImg, 0, 0);
-      rCtx.putImageData(rImg, 0, 0);
 
-      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-      bumpMap.repeat.set(4, 4);
-
-      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-      roughnessMap.repeat.set(4, 4);
-
-      return { bumpMap, roughnessMap };
+      const setupTex = (c, isColor) => {
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(3, 3);
+        if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      return {
+        albedo: setupTex(albedoCanvas, true),
+        bump: setupTex(bumpCanvas, false),
+        roughness: setupTex(roughCanvas, false)
+      };
     }
 
-    // Procedural Realistic Iris Canvas Texture
-    function createIrisTexture(size = 256) {
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext('2d');
-      const cx = size / 2;
-      const cy = size / 2;
+    const skinTextures = createProceduralSkinTextures();
 
-      const grad = ctx.createRadialGradient(cx, cy, size * 0.1, cx, cy, size * 0.5);
-      grad.addColorStop(0.0, '#070a0f');
-      grad.addColorStop(0.32, '#070a0f');
-      grad.addColorStop(0.35, '#25527a');
-      grad.addColorStop(0.68, '#4682b4');
-      grad.addColorStop(0.92, '#1d364f');
-      grad.addColorStop(1.0, '#0f1d2e');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, size, size);
-
-      // Radial iris fibers
-      ctx.save();
-      ctx.translate(cx, cy);
-      for (let i = 0; i < 120; i++) {
-        const angle = (i / 120) * Math.PI * 2;
-        ctx.strokeStyle = i % 2 === 0 ? 'rgba(135, 195, 240, 0.25)' : 'rgba(20, 45, 70, 0.35)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * size * 0.18, Math.sin(angle) * size * 0.18);
-        ctx.lineTo(Math.cos(angle) * size * 0.46, Math.sin(angle) * size * 0.46);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    const skinMaps = createSkinPoreTextures(512);
-    const irisTex = createIrisTexture(256);
-
-    // -------------------------------------------------------------------------
-    // Zero-Error Standard MeshPhysicalMaterial (No fragile onBeforeCompile)
-    // -------------------------------------------------------------------------
     const skinMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#dfb08e'),
-      roughness: 0.48,
+      color: new THREE.Color('#e3b89b'),
+      map: skinTextures.albedo,
+      bumpMap: skinTextures.bump,
+      bumpScale: 0.0045,
+      roughnessMap: skinTextures.roughness,
+      roughness: 0.46,
       metalness: 0.0,
-      sheen: 0.55,
-      sheenColor: new THREE.Color('#ffcab8'),
-      sheenRoughness: 0.55,
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.45,
-      bumpMap: skinMaps.bumpMap,
-      bumpScale: 0.004,
-      roughnessMap: skinMaps.roughnessMap
-    });
-
-    const lipMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#b66a64'),
-      roughness: 0.32,
-      metalness: 0.0,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.22
+      sheen: 0.60,
+      sheenColor: new THREE.Color('#ff8f70'),
+      sheenRoughness: 0.62
     });
 
     const eyeCorneaMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#f4f7fb'),
-      roughness: 0.05,
+      color: new THREE.Color('#f8fafc'),
+      roughness: 0.04,
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03
     });
 
-    const hairBrowMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#2b211a'),
-      roughness: 0.72,
-      metalness: 0.05
-    });
+    const irisTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const cx = 128, cy = 128;
+      const g = ctx.createRadialGradient(cx, cy, 24, cx, cy, 118);
+      g.addColorStop(0.0, '#09090b');
+      g.addColorStop(0.26, '#09090b');
+      g.addColorStop(0.30, '#3a4f41');
+      g.addColorStop(0.62, '#5c7c68');
+      g.addColorStop(0.88, '#28362e');
+      g.addColorStop(1.0, '#0f1411');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 160; i++) {
+        const ang = (i / 160) * Math.PI * 2;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(210,225,205,0.18)' : 'rgba(20,30,25,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 34, cy + Math.sin(ang) * 34);
+        ctx.lineTo(cx + Math.cos(ang) * 108, cy + Math.sin(ang) * 108);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    })();
 
-    // -------------------------------------------------------------------------
-    // Sculpted Procedural Human Bust with 5 Working Morph Targets
-    // -------------------------------------------------------------------------
-    const modelRoot = new THREE.Group();
-    scene.add(modelRoot);
+    const hairBrowMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color('#271c15'), roughness: 0.72, metalness: 0.0 });
+    const lipMaterial = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#b86f68'), roughness: 0.36, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.38 });
+    const clothingMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color('#334155'), roughness: 0.85, metalness: 0.02 });
+
+    // State
     let activeModel = null;
-    let activeSkinMaterials = [skinMaterial];
-    let activeEyeMaterials = [eyeCorneaMaterial];
+    let isBuiltInMannequin = true;
+    let bodyMorphState = { age: 0, height: 0, muscle: 0, weight: 0, shoulders: 0, jaw: 0 };
+    let wardrobeState = { tshirt: false, pants: false, jacket: false };
+    let trackedSkinMaterials = [];
+    let trackedEyeMaterials = [];
 
-    function detectModelMaterials(root) {
-      const skinMats = new Set();
-      const eyeMats = new Set();
-      root.traverse((child) => {
-        if (!child.isMesh || !child.material) return;
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        const meshName = (child.name || '').toLowerCase();
-        mats.forEach((mat) => {
-          const matName = (mat.name || '').toLowerCase();
-          const combined = `${meshName} ${matName}`;
-          const isEye = /\b(eye|cornea|iris|sclera|pupil)\b/.test(combined);
-          const isSkip = /\b(hair|lash|brow|beard|cloth|shirt|pant|dress|shoe|boot|jacket|suit|hat|glass|metal|teeth|tongue|gum)\b/.test(combined);
-          const isSkin = /\b(skin|body|face|head|arm|leg|hand|foot|neck|ear|torso|flesh)\b/.test(combined);
-
-          if (isEye) {
-            eyeMats.add(mat);
-          } else if (isSkin && !isSkip) {
-            skinMats.add(mat);
-          }
-        });
-      });
-      activeSkinMaterials = skinMats.size > 0 ? Array.from(skinMats) : [skinMaterial];
-      activeEyeMaterials = eyeMats.size > 0 ? Array.from(eyeMats) : [eyeCorneaMaterial];
+    function createLatheProfile(points, radialSegs = 40, scaleX = 1.0, scaleZ = 1.0) {
+      const vecs = points.map(([r, y]) => new THREE.Vector2(Math.max(0.002, r), y));
+      const curve = new THREE.SplineCurve(vecs);
+      const sampled = curve.getPoints(32);
+      const geo = new THREE.LatheGeometry(sampled, radialSegs);
+      geo.scale(scaleX, 1.0, scaleZ);
+      geo.computeVertexNormals();
+      return geo;
     }
 
-    function buildSculptedBust() {
-      const bust = new THREE.Group();
-      bust.name = 'SculptedStudioBust';
+    function buildFullBodyMannequin() {
+      const root = new THREE.Group();
+      root.name = 'OrganicFullBodyMannequin';
 
-      const headGeo = new THREE.SphereGeometry(0.175, 64, 64);
+      // Head with smooth organic contour & morph targets
+      const headGeo = new THREE.SphereGeometry(0.118, 44, 44);
       const pos = headGeo.attributes.position;
       const basePos = new Float32Array(pos.array.length);
-
       for (let i = 0; i < pos.count; i++) {
-        let x = pos.getX(i);
-        let y = pos.getY(i);
-        let z = pos.getZ(i);
-
-        // Cranium height
-        y *= 1.30;
-
-        // Taper jaw & chin
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        y *= 1.28;
         if (y < 0.01) {
-          const jt = Math.min(1, Math.abs(y - 0.01) / 0.24);
-          x *= 1.0 - jt * 0.27;
-          z *= 1.0 - jt * 0.14;
-          if (z > 0.03 && y < -0.12) {
-            z += 0.032 * Math.exp(-Math.pow(x / 0.06, 2));
-          }
+          const jt = Math.min(1, Math.abs(y - 0.01) / 0.16);
+          x *= 1.0 - jt * 0.25;
+          z *= 1.0 - jt * 0.13;
+          if (z > 0.02 && y < -0.08) z += 0.024 * Math.exp(-Math.pow(x / 0.04, 2));
         }
-
-        // Front facial anatomy
-        if (z > 0.05) {
-          // Cheekbones
-          const cheek = Math.exp(-Math.pow((y + 0.015) / 0.055, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.078) / 0.048, 2));
-          z += cheek * 0.022;
-          // Eye sockets
-          const socket = Math.exp(-Math.pow((y - 0.035) / 0.032, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.056) / 0.032, 2));
-          z -= socket * 0.028;
-          // Brow ridge
-          const brow = Math.exp(-Math.pow((y - 0.076) / 0.022, 2)) * Math.exp(-Math.pow(x / 0.088, 2));
-          z += brow * 0.018;
-          // Nose bridge & tip
-          const noseBridge = Math.exp(-Math.pow(x / 0.023, 2)) * Math.exp(-Math.pow((y + 0.005) / 0.062, 2));
-          z += noseBridge * 0.052 * Math.max(0.25, 1.0 - (y + 0.06) * 2.0);
-          // Mouth / Lips mound
-          const lips = Math.exp(-Math.pow(x / 0.044, 2)) * Math.exp(-Math.pow((y + 0.088) / 0.022, 2));
-          z += lips * 0.022;
+        if (z > 0.035) {
+          z += Math.exp(-Math.pow((y + 0.01) / 0.038, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.052) / 0.034, 2)) * 0.015;
+          z -= Math.exp(-Math.pow((y - 0.024) / 0.022, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.038) / 0.022, 2)) * 0.019;
+          z += Math.exp(-Math.pow(x / 0.016, 2)) * Math.exp(-Math.pow((y + 0.004) / 0.042, 2)) * 0.035 * Math.max(0.25, 1.0 - (y + 0.04) * 2.5);
         }
-
         pos.setXYZ(i, x, y, z);
-        basePos[i * 3] = x;
-        basePos[i * 3 + 1] = y;
-        basePos[i * 3 + 2] = z;
+        basePos[i * 3] = x; basePos[i * 3 + 1] = y; basePos[i * 3 + 2] = z;
       }
       headGeo.computeVertexNormals();
 
-      // Build 5 Morph Targets
       const mAge = new Float32Array(basePos.length);
       const mJaw = new Float32Array(basePos.length);
-      const mCheek = new Float32Array(basePos.length);
-      const mNose = new Float32Array(basePos.length);
-      const mBrow = new Float32Array(basePos.length);
-
       for (let i = 0; i < pos.count; i++) {
-        const x = basePos[i * 3];
-        const y = basePos[i * 3 + 1];
-        const z = basePos[i * 3 + 2];
-
-        // 1. Age / Child-to-Adult (longer lower face, defined jaw/brow)
-        mAge[i * 3] = x * (y < 0 ? 1.09 : 0.96);
-        mAge[i * 3 + 1] = y + (y < -0.05 ? -0.032 : 0.008);
-        mAge[i * 3 + 2] = z + (z > 0.06 && y > 0.04 ? 0.022 : 0.0);
-
-        // 2. Jaw Width
-        mJaw[i * 3] = x * (y < 0.02 ? 1.32 : 1.02);
-        mJaw[i * 3 + 1] = y;
-        mJaw[i * 3 + 2] = z;
-
-        // 3. Cheek Fullness
-        const cheekMask = z > 0.02 ? Math.exp(-Math.pow((y + 0.02) / 0.075, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.08) / 0.06, 2)) : 0;
-        mCheek[i * 3] = x * (1 + cheekMask * 0.25);
-        mCheek[i * 3 + 1] = y;
-        mCheek[i * 3 + 2] = z + cheekMask * 0.032;
-
-        // 4. Nose Bridge
-        const noseMask = z > 0.08 ? Math.exp(-Math.pow(x / 0.03, 2)) * Math.exp(-Math.pow((y + 0.005) / 0.065, 2)) : 0;
-        mNose[i * 3] = x;
-        mNose[i * 3 + 1] = y;
-        mNose[i * 3 + 2] = z + noseMask * 0.042;
-
-        // 5. Brow Ridge
-        const browMask = z > 0.06 ? Math.exp(-Math.pow((y - 0.078) / 0.028, 2)) * Math.exp(-Math.pow(x / 0.095, 2)) : 0;
-        mBrow[i * 3] = x;
-        mBrow[i * 3 + 1] = y + browMask * 0.012;
-        mBrow[i * 3 + 2] = z + browMask * 0.036;
+        const x = basePos[i * 3], y = basePos[i * 3 + 1], z = basePos[i * 3 + 2];
+        mAge[i * 3] = x * (y < 0 ? 1.08 : 0.96); mAge[i * 3 + 1] = y + (y < -0.04 ? -0.018 : 0.005); mAge[i * 3 + 2] = z;
+        mJaw[i * 3] = x * (y < 0.015 ? 1.32 : 1.02); mJaw[i * 3 + 1] = y; mJaw[i * 3 + 2] = z;
       }
-
       headGeo.morphAttributes.position = [
         new THREE.Float32BufferAttribute(mAge, 3),
-        new THREE.Float32BufferAttribute(mJaw, 3),
-        new THREE.Float32BufferAttribute(mCheek, 3),
-        new THREE.Float32BufferAttribute(mNose, 3),
-        new THREE.Float32BufferAttribute(mBrow, 3)
+        new THREE.Float32BufferAttribute(mJaw, 3)
       ];
 
       const head = new THREE.Mesh(headGeo, skinMaterial);
       head.name = 'HeadMesh';
-      head.position.set(0, 1.44, 0);
+      head.position.set(0, 1.59, 0);
       head.castShadow = true;
       head.receiveShadow = true;
-      head.morphTargetDictionary = {
-        'Age / Child-to-Adult': 0,
-        'Jaw Width': 1,
-        'Cheek Fullness': 2,
-        'Nose Bridge': 3,
-        'Brow Ridge': 4
-      };
-      head.morphTargetInfluences = [0, 0, 0, 0, 0];
-      bust.add(head);
+      head.morphTargetDictionary = { 'Age / Child-to-Adult': 0, 'Jaw Width': 1 };
+      head.morphTargetInfluences = [0, 0];
+      root.add(head);
 
-      // Realistic Glossy Eyes with Procedural Iris Texture
-      const irisMat = new THREE.MeshStandardMaterial({ map: irisTex, roughness: 0.18, metalness: 0.0 });
-      [-0.056, 0.056].forEach((ex) => {
-        const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 24, 24), eyeCorneaMaterial);
-        eyeball.position.set(ex, 1.472, 0.136);
-        bust.add(eyeball);
+      const irisMat = new THREE.MeshStandardMaterial({ map: irisTex, roughness: 0.14, metalness: 0.0 });
+      [-0.038, 0.038].forEach((ex) => {
+        const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.016, 20, 20), eyeCorneaMaterial);
+        eyeball.name = 'EyeCornea';
+        eyeball.position.set(ex, 0.022, 0.092);
+        head.add(eyeball);
 
-        const iris = new THREE.Mesh(new THREE.CircleGeometry(0.012, 24), irisMat);
-        iris.position.set(ex, 1.472, 0.1605);
-        bust.add(iris);
+        const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0085, 20), irisMat);
+        iris.name = 'EyeIris';
+        iris.position.set(ex, 0.022, 0.1085);
+        head.add(iris);
       });
 
-      // Eyebrows
-      [-0.058, 0.058].forEach((ex, idx) => {
-        const browGeo = new THREE.CapsuleGeometry(0.007, 0.044, 8, 16);
-        browGeo.rotateZ(Math.PI / 2 + (idx === 0 ? 0.14 : -0.14));
+      [-0.039, 0.039].forEach((ex, idx) => {
+        const browGeo = new THREE.CapsuleGeometry(0.0046, 0.028, 6, 10);
+        browGeo.rotateZ(Math.PI / 2 + (idx === 0 ? 0.12 : -0.12));
         const brow = new THREE.Mesh(browGeo, hairBrowMaterial);
-        brow.position.set(ex, 1.512, 0.142);
-        brow.scale.set(1, 0.7, 0.55);
-        bust.add(brow);
+        brow.position.set(ex, 0.048, 0.096);
+        head.add(brow);
       });
 
-      // Subtle Lips
-      const lipGeo = new THREE.SphereGeometry(0.036, 24, 16);
-      lipGeo.scale(1.18, 0.34, 0.55);
-      const lips = new THREE.Mesh(lipGeo, lipMaterial);
-      lips.position.set(0, 1.352, 0.148);
-      bust.add(lips);
+      const lips = new THREE.Mesh(new THREE.SphereGeometry(0.024, 18, 14), lipMaterial);
+      lips.scale.set(1.22, 0.34, 0.56);
+      lips.position.set(0, -0.06, 0.098);
+      head.add(lips);
 
-      // Ears
-      [-0.172, 0.172].forEach((ex) => {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.040, 20, 20), skinMaterial);
-        ear.scale.set(0.42, 1.28, 0.80);
-        ear.position.set(ex, 1.445, -0.01);
-        ear.castShadow = true;
-        bust.add(ear);
+      [-0.116, 0.116].forEach((ex) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 16), skinMaterial);
+        ear.name = 'EarSkin';
+        ear.scale.set(0.4, 1.25, 0.78);
+        ear.position.set(ex, 0.005, -0.005);
+        head.add(ear);
       });
 
-      // Neck
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.088, 0.24, 32), skinMaterial);
-      neck.position.set(0, 1.18, -0.012);
-      neck.castShadow = true;
-      neck.receiveShadow = true;
-      bust.add(neck);
+      // Toggleable Hair Styles (attached to head)
+      const hairShort = new THREE.Group();
+      hairShort.name = 'HairShort';
+      hairShort.visible = false;
+      const shortCap = new THREE.Mesh(new THREE.SphereGeometry(0.128, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairBrowMaterial);
+      shortCap.scale.set(1.03, 1.26, 1.06);
+      shortCap.position.set(0, 0.026, -0.008);
+      shortCap.castShadow = true;
+      hairShort.add(shortCap);
+      const shortBack = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 18), hairBrowMaterial);
+      shortBack.scale.set(1.0, 0.9, 0.75);
+      shortBack.position.set(0, 0.015, -0.055);
+      shortBack.castShadow = true;
+      hairShort.add(shortBack);
+      head.add(hairShort);
 
-      // Shoulders & Upper Chest
-      const chestGeo = new THREE.SphereGeometry(0.26, 48, 36);
-      chestGeo.scale(1.38, 0.72, 0.62);
-      const chest = new THREE.Mesh(chestGeo, skinMaterial);
-      chest.position.set(0, 0.94, -0.02);
-      chest.castShadow = true;
-      chest.receiveShadow = true;
-      bust.add(chest);
+      const hairLong = new THREE.Group();
+      hairLong.name = 'HairLong';
+      hairLong.visible = false;
+      const longCap = new THREE.Mesh(new THREE.SphereGeometry(0.130, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), hairBrowMaterial);
+      longCap.scale.set(1.04, 1.27, 1.07);
+      longCap.position.set(0, 0.026, -0.008);
+      longCap.castShadow = true;
+      hairLong.add(longCap);
+      const longBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.28, 12, 20), hairBrowMaterial);
+      longBack.scale.set(1.22, 1.0, 0.62);
+      longBack.position.set(0, -0.11, -0.068);
+      longBack.castShadow = true;
+      hairLong.add(longBack);
+      [-0.105, 0.105].forEach((hx) => {
+        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.22, 8, 14), hairBrowMaterial);
+        sideLock.position.set(hx, -0.09, 0.012);
+        sideLock.rotation.z = hx < 0 ? 0.06 : -0.06;
+        sideLock.castShadow = true;
+        hairLong.add(sideLock);
+      });
+      head.add(hairLong);
 
-      // Sculptural Display Stand connecting chest to pedestal
-      const standMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.35, metalness: 0.7 });
-      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.72, 24), standMat);
-      stand.position.set(0, 0.49, -0.02);
-      stand.castShadow = true;
-      bust.add(stand);
+      // Continuous Torso
+      const torsoProfile = [
+        [0.015, 0.76], [0.125, 0.80], [0.158, 0.88], [0.142, 0.96],
+        [0.122, 1.04], [0.146, 1.15], [0.168, 1.25], [0.162, 1.33],
+        [0.095, 1.38], [0.056, 1.42], [0.048, 1.50]
+      ];
+      const upperTorso = new THREE.Group();
+      const chestMesh = new THREE.Mesh(createLatheProfile(torsoProfile, 44, 1.18, 0.74), skinMaterial);
+      chestMesh.name = 'OrganicTorsoSkin';
+      chestMesh.castShadow = true;
+      chestMesh.receiveShadow = true;
+      upperTorso.add(chestMesh);
 
-      return bust;
+      const bustGroup = new THREE.Group();
+      bustGroup.name = 'BustShape';
+      bustGroup.visible = false;
+      [-0.072, 0.072].forEach((bx) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.068, 22, 20), skinMaterial);
+        b.position.set(bx, 1.23, 0.088);
+        b.scale.set(1.0, 0.92, 0.86);
+        b.castShadow = true;
+        bustGroup.add(b);
+      });
+      upperTorso.add(bustGroup);
+
+      [-0.19, 0.19].forEach((sx) => {
+        const delt = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 18), skinMaterial);
+        delt.name = 'ShoulderSkin';
+        delt.position.set(sx, 1.31, 0);
+        delt.castShadow = true;
+        upperTorso.add(delt);
+      });
+      root.add(upperTorso);
+
+      // Continuous Arms + Articulated Hands
+      function createArm(side) {
+        const arm = new THREE.Group();
+        arm.position.set(side * 0.215, 1.31, 0);
+        arm.rotation.z = side * -0.09;
+
+        const armProfile = [
+          [0.052, 0.02], [0.048, -0.08], [0.045, -0.18], [0.036, -0.28],
+          [0.041, -0.36], [0.033, -0.45], [0.023, -0.54]
+        ];
+        const armMesh = new THREE.Mesh(createLatheProfile(armProfile, 28, 1.0, 0.96), skinMaterial);
+        armMesh.name = 'OrganicArmSkin';
+        armMesh.castShadow = true;
+        armMesh.receiveShadow = true;
+        arm.add(armMesh);
+
+        const handGroup = new THREE.Group();
+        handGroup.position.set(0, -0.56, 0.01);
+
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 14), skinMaterial);
+        palm.scale.set(0.45, 1.25, 0.95);
+        palm.position.set(0, -0.024, 0);
+        palm.castShadow = true;
+        handGroup.add(palm);
+
+        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.034, 6, 10), skinMaterial);
+        thumb.position.set(side * -0.004, -0.018, 0.036);
+        thumb.rotation.x = 0.55;
+        thumb.castShadow = true;
+        handGroup.add(thumb);
+
+        const fingerZ = [-0.021, -0.007, 0.007, 0.021];
+        const fingerLen = [0.044, 0.052, 0.048, 0.038];
+        fingerZ.forEach((fz, idx) => {
+          const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0062, fingerLen[idx], 6, 10), skinMaterial);
+          finger.position.set(0, -0.058 - fingerLen[idx] * 0.35, fz);
+          finger.castShadow = true;
+          handGroup.add(finger);
+        });
+
+        arm.add(handGroup);
+        return arm;
+      }
+      const leftArm = createArm(-1);
+      const rightArm = createArm(1);
+      root.add(leftArm, rightArm);
+
+      // Continuous Legs + Feet
+      function createLeg(side) {
+        const leg = new THREE.Group();
+        leg.position.set(side * 0.095, 0.82, 0);
+
+        const legProfile = [
+          [0.088, 0.02], [0.082, -0.14], [0.066, -0.28], [0.054, -0.39],
+          [0.058, -0.50], [0.048, -0.62], [0.034, -0.74]
+        ];
+        const legMesh = new THREE.Mesh(createLatheProfile(legProfile, 32, 0.96, 1.05), skinMaterial);
+        legMesh.name = 'OrganicLegSkin';
+        legMesh.castShadow = true;
+        legMesh.receiveShadow = true;
+        leg.add(legMesh);
+
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 14), skinMaterial);
+        foot.scale.set(0.88, 0.62, 2.25);
+        foot.position.set(0, -0.79, 0.052);
+        foot.castShadow = true;
+        foot.receiveShadow = true;
+        leg.add(foot);
+        return leg;
+      }
+      const leftLeg = createLeg(-1);
+      const rightLeg = createLeg(1);
+      root.add(leftLeg, rightLeg);
+
+      // Modular Wardrobe Layers
+      const tshirt = new THREE.Group();
+      tshirt.visible = false;
+      const shirtBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(3, 9), 40, 1.24, 0.81), clothingMaterial);
+      tshirt.add(shirtBody);
+      [-0.215, 0.215].forEach((sx, i) => {
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 0.22, 20), clothingMaterial);
+        sleeve.position.set(sx, 1.24, 0);
+        sleeve.rotation.z = (i === 0 ? -1 : 1) * -0.09;
+        tshirt.add(sleeve);
+      });
+      root.add(tshirt);
+
+      const pants = new THREE.Group();
+      pants.visible = false;
+      const hipCloth = new THREE.Mesh(createLatheProfile(torsoProfile.slice(0, 5), 40, 1.23, 0.79), clothingMaterial);
+      pants.add(hipCloth);
+      [-0.095, 0.095].forEach((lx) => {
+        const pLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.048, 0.70, 24), clothingMaterial);
+        pLeg.position.set(lx, 0.43, 0);
+        pants.add(pLeg);
+      });
+      root.add(pants);
+
+      const jacket = new THREE.Group();
+      jacket.visible = false;
+      const jacketBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(2, 9), 40, 1.29, 0.86), clothingMaterial);
+      jacket.add(jacketBody);
+      [-0.215, 0.215].forEach((sx, i) => {
+        const jSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.046, 0.50, 20), clothingMaterial);
+        jSleeve.position.set(sx, 1.07, 0);
+        jSleeve.rotation.z = (i === 0 ? -1 : 1) * -0.09;
+        jacket.add(jSleeve);
+      });
+      root.add(jacket);
+
+      root.userData = { head, hairShort, hairLong, upperTorso, bustGroup, leftArm, rightArm, leftLeg, rightLeg, tshirt, pants, jacket };
+      return root;
     }
 
-    function setActiveModel(obj, label) {
-      if (activeModel) modelRoot.remove(activeModel);
-      activeModel = obj;
-      modelRoot.add(activeModel);
-      document.getElementById('active-model-label').textContent = label;
-      detectModelMaterials(activeModel);
-      rebuildMorphSliders();
-      updateTriangleCount();
+    function applyBodyMorphs() {
+      if (!activeModel || !isBuiltInMannequin) return;
+      const d = activeModel.userData;
+      const s = bodyMorphState;
+      const scaleY = 1.0 + s.height * 0.14;
+      const bulk = 1.0 + s.weight * 0.22 + s.muscle * 0.12;
+      const shoulderX = 1.0 + s.shoulders * 0.22 + s.muscle * 0.08;
+
+      activeModel.scale.set(1.0, scaleY, 1.0);
+      d.upperTorso.scale.set(shoulderX, 1.0, bulk);
+      d.leftArm.position.x = -0.215 * shoulderX;
+      d.rightArm.position.x = 0.215 * shoulderX;
+      d.leftArm.scale.set(bulk, 1.0, bulk);
+      d.rightArm.scale.set(bulk, 1.0, bulk);
+      d.leftLeg.scale.set(bulk, 1.0, bulk);
+      d.rightLeg.scale.set(bulk, 1.0, bulk);
+      if (d.head && d.head.morphTargetInfluences) {
+        d.head.morphTargetInfluences[0] = Math.max(0, s.age);
+        d.head.morphTargetInfluences[1] = Math.max(0, s.jaw);
+      }
     }
 
-    // -------------------------------------------------------------------------
-    // Dynamic Morph Target Sliders
-    // -------------------------------------------------------------------------
-    const morphContainer = document.getElementById('morph-sliders-container');
-    const morphCountBadge = document.getElementById('morph-count-badge');
-
-    function rebuildMorphSliders() {
+    function rebuildMorphUI(model) {
       morphContainer.innerHTML = '';
-      if (!activeModel) return;
-
-      const morphMap = new Map();
-      activeModel.traverse((child) => {
-        if (child.isMesh && child.morphTargetDictionary && child.morphTargetInfluences) {
-          Object.entries(child.morphTargetDictionary).forEach(([name, idx]) => {
-            if (!morphMap.has(name)) morphMap.set(name, []);
-            morphMap.get(name).push({ mesh: child, index: idx });
+      if (isBuiltInMannequin) {
+        const defs = [
+          ['age', 'Age / Child-to-Adult', 0, 1],
+          ['height', 'Height / Scale', -1, 1],
+          ['muscle', 'Muscle / Build', -1, 1],
+          ['weight', 'Body Weight', -1, 1],
+          ['shoulders', 'Shoulder Width', -1, 1],
+          ['jaw', 'Jaw Width', 0, 1]
+        ];
+        morphCountBadge.textContent = String(defs.length);
+        defs.forEach(([key, label, min, max]) => {
+          const wrap = document.createElement('div');
+          wrap.innerHTML = `
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">${label}</span>
+              <span class="font-mono text-slate-200" id="val-morph-${key}">${bodyMorphState[key].toFixed(2)}</span>
+            </div>
+            <input type="range" min="${min}" max="${max}" step="0.01" value="${bodyMorphState[key]}" data-morph-key="${key}" />
+          `;
+          const slider = wrap.querySelector('input');
+          slider.addEventListener('input', () => {
+            bodyMorphState[key] = parseFloat(slider.value);
+            document.getElementById(`val-morph-${key}`).textContent = bodyMorphState[key].toFixed(2);
+            applyBodyMorphs();
           });
-        }
-      });
-
-      morphCountBadge.textContent = morphMap.size.toString();
-
-      if (morphMap.size === 0) {
-        morphContainer.innerHTML = `<p class="text-[11px] text-slate-400 italic py-2">No morph targets detected on this model.</p>`;
-        return;
-      }
-
-      morphMap.forEach((targets, name) => {
-        const currentVal = targets[0].mesh.morphTargetInfluences[targets[0].index] || 0;
-        const wrap = document.createElement('div');
-        wrap.innerHTML = `
-          <div class="flex justify-between text-[11px] mb-1">
-            <span class="text-slate-300 truncate max-w-[195px]" title="${name}">${name}</span>
-            <span class="font-mono text-blue-300 val-label">${currentVal.toFixed(2)}</span>
-          </div>
-          <input type="range" min="0" max="1" step="0.01" value="${currentVal}" class="morph-slider" />
-        `;
-        const slider = wrap.querySelector('.morph-slider');
-        const valLabel = wrap.querySelector('.val-label');
-        slider.addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value);
-          valLabel.textContent = v.toFixed(2);
-          targets.forEach((t) => { t.mesh.morphTargetInfluences[t.index] = v; });
+          morphContainer.appendChild(wrap);
         });
-        morphContainer.appendChild(wrap);
-      });
-    }
-
-    document.getElementById('reset-morphs-btn').addEventListener('click', () => {
-      if (!activeModel) return;
-      activeModel.traverse((child) => {
-        if (child.isMesh && child.morphTargetInfluences) child.morphTargetInfluences.fill(0);
-      });
-      rebuildMorphSliders();
-      showToast('All morph targets reset');
-    });
-
-    // -------------------------------------------------------------------------
-    // .GLB / .GLTF File Upload & Drag-and-Drop
-    // -------------------------------------------------------------------------
-    const gltfLoader = new GLTFLoader();
-
-    function loadGLBFile(file) {
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      showToast(`Loading ${file.name}...`);
-
-      gltfLoader.load(
-        url,
-        (gltf) => {
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = box.getSize(new THREE.Vector3());
-          const center = box.getCenter(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 1.65 / maxDim;
-
-          model.scale.setScalar(scale);
-          model.position.set(-center.x * scale, -box.min.y * scale + 0.14, -center.z * scale);
-          model.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
-
-          setActiveModel(model, file.name);
-          camera.position.set(0.2, 1.3, 2.4);
-          controls.target.set(0, 0.95, 0);
-          controls.update();
-          URL.revokeObjectURL(url);
-          showToast(`Loaded ${file.name}`);
-        },
-        undefined,
-        (err) => {
-          console.error(err);
-          URL.revokeObjectURL(url);
-          showToast('Failed to load .GLB/.GLTF file', true);
-        }
-      );
-    }
-
-    document.getElementById('glb-file-input').addEventListener('change', (e) => {
-      loadGLBFile(e.target.files[0]);
-      e.target.value = '';
-    });
-
-    const dropOverlay = document.getElementById('drop-overlay');
-    window.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropOverlay.classList.add('active');
-    });
-    window.addEventListener('dragleave', (e) => {
-      if (e.relatedTarget === null) dropOverlay.classList.remove('active');
-    });
-    window.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropOverlay.classList.remove('active');
-      const file = e.dataTransfer.files[0];
-      if (file && (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf'))) {
-        loadGLBFile(file);
       } else {
-        showToast('Drop a valid .glb or .gltf file', true);
-      }
-    });
-
-    document.getElementById('restore-demo-btn').addEventListener('click', () => {
-      setActiveModel(buildSculptedBust(), 'Sculpted Studio Bust');
-      camera.position.set(0.18, 1.48, 1.95);
-      controls.target.set(0, 1.32, 0);
-      controls.update();
-      showToast('Restored Sculpted Studio Bust');
-    });
-
-    document.getElementById('toggle-grid-btn').addEventListener('click', (e) => {
-      floorGroup.visible = !floorGroup.visible;
-      e.target.textContent = `Floor Grid: ${floorGroup.visible ? 'ON' : 'OFF'}`;
-    });
-
-    // -------------------------------------------------------------------------
-    // PBR Material & Skin Controls
-    // -------------------------------------------------------------------------
-    const skinColorPicker = document.getElementById('skin-color-picker');
-    function setSkinTone(hex) {
-      skinColorPicker.value = hex;
-      activeSkinMaterials.forEach((mat) => {
-        if (mat.color) mat.color.set(hex);
-      });
-    }
-    skinColorPicker.addEventListener('input', (e) => setSkinTone(e.target.value));
-    document.querySelectorAll('.tone-preset').forEach((btn) => {
-      btn.addEventListener('click', () => setSkinTone(btn.dataset.tone));
-    });
-
-    document.getElementById('slider-roughness').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      activeSkinMaterials.forEach((mat) => {
-        if ('roughness' in mat) mat.roughness = v;
-      });
-      document.getElementById('val-roughness').textContent = v.toFixed(2);
-    });
-
-    document.getElementById('slider-sheen').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      activeSkinMaterials.forEach((mat) => {
-        if ('sheen' in mat) mat.sheen = v;
-      });
-      document.getElementById('val-sheen').textContent = v.toFixed(2);
-    });
-
-    document.getElementById('slider-eyegloss').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      activeEyeMaterials.forEach((mat) => {
-        if ('clearcoat' in mat) mat.clearcoat = v;
-      });
-      document.getElementById('val-eyegloss').textContent = v.toFixed(2);
-    });
-
-    document.getElementById('slider-exposure').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      renderer.toneMappingExposure = v;
-      document.getElementById('val-exposure').textContent = v.toFixed(2);
-    });
-
-    // -------------------------------------------------------------------------
-    // Studio Lighting Presets
-    // -------------------------------------------------------------------------
-    const lightPresets = {
-      portrait: {
-        bg: '#1c212b',
-        hemi: [0xeef4ff, 0x3b332e, 0.95],
-        key: [0xfff5e8, 2.75, 2.4, 3.2, 3.0],
-        fill: [0xc2dcff, 1.25, -2.8, 1.8, 2.2],
-        rim: [0xffd7c2, 1.65, -1.4, 2.4, -3.2]
-      },
-      dramatic: {
-        bg: '#11141c',
-        hemi: [0x8899bb, 0x1a1514, 0.35],
-        key: [0xffdfb8, 3.4, 3.0, 2.2, 1.4],
-        fill: [0x4c6fa8, 0.45, -2.5, 1.2, 1.8],
-        rim: [0x7eb8ff, 3.2, -1.8, 2.6, -2.8]
-      },
-      daylight: {
-        bg: '#2c3545',
-        hemi: [0xffffff, 0x6b6058, 1.35],
-        key: [0xfffcf2, 3.1, 1.6, 4.5, 3.2],
-        fill: [0xdbeaff, 1.65, -3.2, 2.8, 2.5],
-        rim: [0xffffff, 1.2, 0.5, 2.5, -3.5]
-      }
-    };
-
-    document.querySelectorAll('.light-preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = lightPresets[btn.dataset.preset];
-        if (!p) return;
-
-        scene.background.set(p.bg);
-        scene.fog.color.set(p.bg);
-        hemiLight.color.setHex(p.hemi[0]);
-        hemiLight.groundColor.setHex(p.hemi[1]);
-        hemiLight.intensity = p.hemi[2];
-
-        keyLight.color.setHex(p.key[0]);
-        keyLight.intensity = p.key[1];
-        keyLight.position.set(p.key[2], p.key[3], p.key[4]);
-
-        fillLight.color.setHex(p.fill[0]);
-        fillLight.intensity = p.fill[1];
-        fillLight.position.set(p.fill[2], p.fill[3], p.fill[4]);
-
-        rimLight.color.setHex(p.rim[0]);
-        rimLight.intensity = p.rim[1];
-        rimLight.position.set(p.rim[2], p.rim[3], p.rim[4]);
-
-        document.querySelectorAll('.light-preset-btn').forEach((b) => {
-          b.className = 'light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+        const entries = [];
+        model.traverse((obj) => {
+          if (obj.isMesh && obj.morphTargetDictionary && obj.morphTargetInfluences) {
+            Object.entries(obj.morphTargetDictionary).forEach(([name, idx]) => {
+              entries.push({ obj, name, idx });
+            });
+          }
         });
-        btn.className = 'light-preset-btn py-2 px-1 rounded-lg bg-blue-600/90 border border-blue-400/50 text-[11px] font-medium text-white transition';
-        showToast(`Lighting preset: ${btn.textContent.trim()}`);
-      });
-    });
-
-    document.getElementById('reset-camera-btn').addEventListener('click', () => {
-      camera.position.set(0.18, 1.48, 1.95);
-      controls.target.set(0, 1.32, 0);
-      controls.update();
-    });
-
-    document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
-      document.getElementById('studio-sidebar').classList.toggle('translate-x-[115%]');
-    });
-
-    document.getElementById('toggle-log-btn').addEventListener('click', () => {
-      document.getElementById('diag-log').classList.toggle('hidden');
-    });
-
-    // -------------------------------------------------------------------------
-    // Capture 4K Snapshot (3840x2160 PNG)
-    // -------------------------------------------------------------------------
-    document.getElementById('export-4k-btn').addEventListener('click', () => {
-      const targetW = 3840;
-      const targetH = 2160;
-      const prevW = window.innerWidth;
-      const prevH = window.innerHeight;
-      const prevRatio = renderer.getPixelRatio();
-      const prevAspect = camera.aspect;
-
-      showToast('Rendering 4K PNG snapshot...');
-      requestAnimationFrame(() => {
-        try {
-          renderer.setPixelRatio(1);
-          renderer.setSize(targetW, targetH, false);
-          camera.aspect = targetW / targetH;
-          camera.updateProjectionMatrix();
-          renderer.render(scene, camera);
-
-          const link = document.createElement('a');
-          link.download = `human_studio_4K_${Date.now()}.png`;
-          link.href = renderer.domElement.toDataURL('image/png');
-          link.click();
-          showToast('4K snapshot downloaded!');
-        } catch (err) {
-          console.error(err);
-          showToast('4K snapshot failed on this GPU', true);
-        } finally {
-          renderer.setPixelRatio(prevRatio);
-          renderer.setSize(prevW, prevH, true);
-          camera.aspect = prevAspect;
-          camera.updateProjectionMatrix();
-          renderer.render(scene, camera);
+        morphCountBadge.textContent = String(entries.length);
+        if (entries.length === 0) {
+          morphContainer.innerHTML = '<p class="text-[11px] text-slate-400">No morph targets / shape keys found in this .GLB.</p>';
+          return;
         }
-      });
-    });
+        entries.slice(0, 40).forEach((entry, i) => {
+          const wrap = document.createElement('div');
+          const val = entry.obj.morphTargetInfluences[entry.idx] || 0;
+          wrap.innerHTML = `
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300 truncate max-w-[180px]">${entry.name}</span>
+              <span class="font-mono text-slate-200" id="val-glb-morph-${i}">${val.toFixed(2)}</span>
+            </div>
+            <input type="range" min="0" max="1" step="0.01" value="${val}" />
+          `;
+          const slider = wrap.querySelector('input');
+          slider.addEventListener('input', () => {
+            const v = parseFloat(slider.value);
+            entry.obj.morphTargetInfluences[entry.idx] = v;
+            document.getElementById(`val-glb-morph-${i}`).textContent = v.toFixed(2);
+          });
+          morphContainer.appendChild(wrap);
+        });
+      }
+    }
 
-    // -------------------------------------------------------------------------
-    // HUD Telemetry & Render Loop
-    // -------------------------------------------------------------------------
-    const hudFps = document.getElementById('hud-fps');
-    const hudTris = document.getElementById('hud-tris');
-    const hudRes = document.getElementById('hud-res');
-
-    function updateTriangleCount() {
+    function updateTriangleCount(model) {
       let tris = 0;
-      scene.traverse((obj) => {
-        if (obj.isMesh && obj.geometry) {
-          if (obj.geometry.index) tris += obj.geometry.index.count / 3;
-          else if (obj.geometry.attributes.position) tris += obj.geometry.attributes.position.count / 3;
+      model.traverse((o) => {
+        if (o.isMesh && o.geometry) {
+          tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
         }
       });
       hudTris.textContent = Math.round(tris).toLocaleString();
     }
 
+    function setActiveModel(model, label, builtIn = true) {
+      if (activeModel) scene.remove(activeModel);
+      activeModel = model;
+      isBuiltInMannequin = builtIn;
+      trackedSkinMaterials = [];
+      trackedEyeMaterials = [];
+
+      if (builtIn) {
+        trackedSkinMaterials.push(skinMaterial);
+        trackedEyeMaterials.push(eyeCorneaMaterial);
+      } else {
+        model.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              const n = `${o.name} ${m.name}`.toLowerCase();
+              if (n.includes('eye') || n.includes('cornea')) trackedEyeMaterials.push(m);
+              else if (n.includes('skin') || n.includes('body') || n.includes('head') || n.includes('face')) trackedSkinMaterials.push(m);
+            });
+          }
+        });
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const scale = size.y > 0 ? 1.75 / size.y : 1;
+        model.scale.setScalar(scale);
+        model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      }
+
+      scene.add(model);
+      activeModelLabel.textContent = label;
+      rebuildMorphUI(model);
+      updateTriangleCount(model);
+      if (builtIn) applyBodyMorphs();
+    }
+
+    // Body Presets (Man / Neutral / Woman)
+    document.querySelectorAll('.body-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!isBuiltInMannequin) return;
+        const p = btn.dataset.preset;
+        const d = activeModel.userData;
+        if (p === 'male') {
+          bodyMorphState = { age: 0.65, height: 0.35, muscle: 0.55, weight: 0.1, shoulders: 0.6, jaw: 0.65 };
+          d.bustGroup.visible = false;
+        } else if (p === 'female') {
+          bodyMorphState = { age: 0.25, height: -0.15, muscle: -0.25, weight: -0.05, shoulders: -0.35, jaw: 0.0 };
+          d.bustGroup.visible = true;
+        } else {
+          bodyMorphState = { age: 0, height: 0, muscle: 0, weight: 0, shoulders: 0, jaw: 0 };
+          d.bustGroup.visible = false;
+        }
+        document.querySelectorAll('.body-preset-btn').forEach((b) => {
+          const active = b.dataset.preset === p;
+          b.className = active
+            ? 'body-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition'
+            : 'body-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+        });
+        rebuildMorphUI(activeModel);
+        applyBodyMorphs();
+      });
+    });
+
+    // Wardrobe Controls
+    function updateWardrobeButtons() {
+      if (!activeModel || !isBuiltInMannequin) return;
+      const d = activeModel.userData;
+      d.tshirt.visible = wardrobeState.tshirt;
+      d.pants.visible = wardrobeState.pants;
+      d.jacket.visible = wardrobeState.jacket;
+      const anyOn = wardrobeState.tshirt || wardrobeState.pants || wardrobeState.jacket;
+      document.getElementById('cloth-base-btn').className = !anyOn
+        ? 'py-1.5 px-2 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition'
+        : 'py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+      document.getElementById('cloth-tshirt-btn').textContent = `T-Shirt: ${wardrobeState.tshirt ? 'ON' : 'OFF'}`;
+      document.getElementById('cloth-pants-btn').textContent = `Pants: ${wardrobeState.pants ? 'ON' : 'OFF'}`;
+      document.getElementById('cloth-jacket-btn').textContent = `Jacket: ${wardrobeState.jacket ? 'ON' : 'OFF'}`;
+    }
+
+    document.getElementById('cloth-base-btn').addEventListener('click', () => { wardrobeState = { tshirt: false, pants: false, jacket: false }; updateWardrobeButtons(); });
+    document.getElementById('cloth-tshirt-btn').addEventListener('click', () => { wardrobeState.tshirt = !wardrobeState.tshirt; updateWardrobeButtons(); });
+    document.getElementById('cloth-pants-btn').addEventListener('click', () => { wardrobeState.pants = !wardrobeState.pants; updateWardrobeButtons(); });
+    document.getElementById('cloth-jacket-btn').addEventListener('click', () => { wardrobeState.jacket = !wardrobeState.jacket; updateWardrobeButtons(); });
+    document.getElementById('clothing-color-picker').addEventListener('input', (e) => clothingMaterial.color.set(e.target.value));
+
+    // Hair Controls
+    document.querySelectorAll('.hair-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!activeModel || !isBuiltInMannequin) return;
+        const style = btn.dataset.hair;
+        const d = activeModel.userData;
+        if (d.hairShort) d.hairShort.visible = style === 'short';
+        if (d.hairLong) d.hairLong.visible = style === 'long';
+        document.querySelectorAll('.hair-preset-btn').forEach((b) => {
+          const active = b.dataset.hair === style;
+          b.className = active
+            ? 'hair-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition'
+            : 'hair-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+        });
+      });
+    });
+    document.getElementById('hair-color-picker').addEventListener('input', (e) => {
+      hairBrowMaterial.color.set(e.target.value);
+    });
+
+    // Skin & PBR Controls
+    function setSkinColor(hex) {
+      trackedSkinMaterials.forEach((m) => { if (m.color) m.color.set(hex); });
+      document.getElementById('skin-color-picker').value = hex;
+    }
+    document.querySelectorAll('.skin-swatch').forEach((s) => s.addEventListener('click', () => setSkinColor(s.dataset.skin)));
+    document.getElementById('skin-color-picker').addEventListener('input', (e) => setSkinColor(e.target.value));
+
+    document.getElementById('skin-roughness').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('val-roughness').textContent = v.toFixed(2);
+      trackedSkinMaterials.forEach((m) => { if ('roughness' in m) m.roughness = v; });
+    });
+    document.getElementById('skin-sheen').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('val-sheen').textContent = v.toFixed(2);
+      trackedSkinMaterials.forEach((m) => { if ('sheen' in m) m.sheen = v; });
+    });
+    document.getElementById('eye-gloss').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('val-eye-gloss').textContent = v.toFixed(2);
+      trackedEyeMaterials.forEach((m) => { if ('clearcoat' in m) m.clearcoat = v; });
+    });
+    document.getElementById('exposure-slider').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('val-exposure').textContent = v.toFixed(2);
+      renderer.toneMappingExposure = v;
+    });
+
+    document.querySelectorAll('.light-preset-btn').forEach((btn) => btn.addEventListener('click', () => applyLightingPreset(btn.dataset.light)));
+
+    document.getElementById('reset-camera-btn').addEventListener('click', () => {
+      camera.position.set(0.35, 1.05, 3.65);
+      controls.target.set(0, 0.9, 0);
+      controls.update();
+    });
+
+    document.getElementById('load-builtin-btn').addEventListener('click', () => {
+      bodyMorphState = { age: 0, height: 0, muscle: 0, weight: 0, shoulders: 0, jaw: 0 };
+      wardrobeState = { tshirt: false, pants: false, jacket: false };
+      setActiveModel(buildFullBodyMannequin(), 'Organic Full-Body Mannequin', true);
+      updateWardrobeButtons();
+    });
+
+    document.getElementById('reset-morphs-btn').addEventListener('click', () => {
+      bodyMorphState = { age: 0, height: 0, muscle: 0, weight: 0, shoulders: 0, jaw: 0 };
+      rebuildMorphUI(activeModel);
+      applyBodyMorphs();
+    });
+
+    let gridOn = true;
+    document.getElementById('toggle-grid-btn').addEventListener('click', (e) => {
+      gridOn = !gridOn;
+      floorGrid.visible = gridOn;
+      e.target.textContent = `Floor Grid: ${gridOn ? 'ON' : 'OFF'}`;
+    });
+
+    // GLB Upload & Drag/Drop
+    const gltfLoader = new GLTFLoader();
+    function handleGLBFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          setActiveModel(gltf.scene, file.name, false);
+          URL.revokeObjectURL(url);
+          showToast(`Loaded ${file.name}`);
+        },
+        undefined,
+        (err) => {
+          window.__addLog(`Failed to load GLB: ${err.message}`, true);
+          URL.revokeObjectURL(url);
+        }
+      );
+    }
+    document.getElementById('file-input').addEventListener('change', (e) => handleGLBFile(e.target.files[0]));
+    window.addEventListener('dragover', (e) => { e.preventDefault(); document.getElementById('drop-overlay').classList.remove('hidden'); document.getElementById('drop-overlay').classList.add('flex'); });
+    window.addEventListener('dragleave', () => { document.getElementById('drop-overlay').classList.add('hidden'); document.getElementById('drop-overlay').classList.remove('flex'); });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.getElementById('drop-overlay').classList.add('hidden');
+      document.getElementById('drop-overlay').classList.remove('flex');
+      if (e.dataTransfer.files.length) handleGLBFile(e.dataTransfer.files[0]);
+    });
+
+    // Export GLB
+    document.getElementById('export-glb-btn').addEventListener('click', () => {
+      if (!activeModel) return;
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        activeModel,
+        (result) => {
+          const blob = new Blob([result], { type: 'application/octet-stream' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'character_studio_export.glb';
+          a.click();
+          showToast('Exported character_studio_export.glb');
+        },
+        (err) => window.__addLog(`Export failed: ${err.message}`, true),
+        { binary: true }
+      );
+    });
+
+    // 4K Snapshot
+    document.getElementById('snapshot-4k-btn').addEventListener('click', () => {
+      const prevW = renderer.domElement.width, prevH = renderer.domElement.height;
+      renderer.setSize(3840, 2160, false);
+      camera.aspect = 3840 / 2160;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const a = document.createElement('a');
+      a.href = renderer.domElement.toDataURL('image/png');
+      a.download = 'character_studio_4k.png';
+      a.click();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      showToast('Saved 4K PNG snapshot');
+    });
+
     function updateResolutionHUD() {
-      hudRes.textContent = `${window.innerWidth}×${window.innerHeight}`;
+      hudRes.textContent = `${renderer.domElement.width}×${renderer.domElement.height}`;
     }
 
     window.addEventListener('resize', () => {
@@ -1117,35 +1212,28 @@
       updateResolutionHUD();
     });
 
-    setActiveModel(buildSculptedBust(), 'Sculpted Studio Bust');
-    if (window.__addLog) window.__addLog('Studio bust added to scene');
+    // Boot
+    setActiveModel(buildFullBodyMannequin(), 'Organic Full-Body Mannequin', true);
+    updateWardrobeButtons();
     updateResolutionHUD();
+    window.__addLog('Organic full-body mannequin added to scene');
 
-    let frames = 0;
-    let lastTime = performance.now();
+    // Render Loop
+    let frames = 0, lastTime = performance.now();
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
-
       frames++;
       const now = performance.now();
       if (now - lastTime >= 500) {
-        hudFps.textContent = Math.round((frames * 1000) / (now - lastTime));
+        hudFps.textContent = String(Math.round((frames * 1000) / (now - lastTime)));
         frames = 0;
         lastTime = now;
       }
     }
-
-    // Start immediately (ES modules are deferred, so window.onload may already have fired)
-    try {
-      animate();
-      if (window.__addLog) window.__addLog('Render loop started');
-    } catch (err) {
-      console.error(err);
-      if (window.__addLog) window.__addLog('Init fail: ' + err.message, true);
-      showToast(`3D init error: ${err.message}`, true);
-    }
+    animate();
+    window.__addLog('Render loop started');
   </script>
 </body>
 </html>
