@@ -102,8 +102,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://esm.sh/three@0.170.0",
-        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
       }
     }
   </script>
@@ -138,6 +138,10 @@
       <span><span class="text-slate-500">TRIS</span> <strong id="hud-tris" class="text-slate-100">--</strong></span>
       <span class="text-white/15">|</span>
       <span><span class="text-slate-500">RES</span> <strong id="hud-res" class="text-slate-100">--</strong></span>
+    </div>
+    <div id="debug-error" class="hidden max-w-[300px] px-3 py-2 rounded-xl bg-red-950/90 border border-red-500/40 text-[10px] font-mono text-red-200 break-words shadow-xl"></div>
+    <div id="diag-log" class="max-w-[300px] max-h-[180px] overflow-y-auto px-3 py-2 rounded-xl bg-slate-950/90 border border-blue-400/30 text-[10px] font-mono text-emerald-300 space-y-0.5 pointer-events-auto shadow-xl">
+      <div class="text-slate-400">[LOG] Page loaded, waiting for Three.js...</div>
     </div>
   </div>
 
@@ -301,6 +305,36 @@
     Ready
   </div>
 
+  <!-- Global Error Catcher (catches import map / CDN / runtime failures) -->
+  <script>
+    window.__addLog = function (msg, isErr) {
+      var log = document.getElementById('diag-log');
+      if (!log) return;
+      var row = document.createElement('div');
+      row.textContent = (isErr ? '[ERR] ' : '[OK] ') + msg;
+      if (isErr) row.className = 'text-red-300 font-semibold';
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    };
+    window.addEventListener('error', (e) => {
+      window.__addLog(e.message || 'Script/Module failed to load', true);
+      const box = document.getElementById('debug-error');
+      if (box) {
+        box.textContent = 'Error: ' + (e.message || 'Module failed to load');
+        box.classList.remove('hidden');
+      }
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      var m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+      window.__addLog('Promise: ' + m, true);
+      const box = document.getElementById('debug-error');
+      if (box) {
+        box.textContent = 'Promise Error: ' + m;
+        box.classList.remove('hidden');
+      }
+    });
+  </script>
+
   <!-- Main Three.js Application -->
   <script type="module">
     import * as THREE from 'three';
@@ -308,19 +342,7 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
-    // -------------------------------------------------------------------------
-    // Toast Helper
-    // -------------------------------------------------------------------------
-    const toastEl = document.getElementById('toast');
-    let toastTimer = null;
-    function showToast(msg, isError = false) {
-      toastEl.textContent = msg;
-      toastEl.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl transition-all duration-300 ${
-        isError
-          ? 'bg-red-950/95 border-red-500/40 text-red-200'
-          : 'bg-slate-900/95 border-blue-400/40 text-white'
-      }`;
-      toastEl.style.opacity = '1';
+    if (window.__addLog) window.__addLog('Three.js modules imported');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 3200);
     }
@@ -342,7 +364,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
-
+    if (window.__addLog) window.__addLog('WebGLRenderer created');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#1c212b');
     scene.fog = new THREE.Fog('#1c212b', 6.5, 18);
@@ -730,7 +752,7 @@
     }
 
     setActiveModel(buildSculptedBust(), 'Sculpted Studio Bust');
-
+    if (window.__addLog) window.__addLog('Studio bust added to scene');
     // -------------------------------------------------------------------------
     // Dynamic Morph Target Sliders
     // -------------------------------------------------------------------------
@@ -1090,8 +1112,10 @@
     // Start immediately (ES modules are deferred, so window.onload may already have fired)
     try {
       animate();
+      if (window.__addLog) window.__addLog('Render loop started');
     } catch (err) {
       console.error(err);
+      if (window.__addLog) window.__addLog('Init fail: ' + err.message, true);
       showToast(`3D init error: ${err.message}`, true);
     }
   </script>
