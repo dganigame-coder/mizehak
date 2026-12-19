@@ -763,8 +763,6 @@
       updateTriangleCount();
     }
 
-    setActiveModel(buildSculptedBust(), 'Sculpted Studio Bust');
-    if (window.__addLog) window.__addLog('Studio bust added to scene');
     // -------------------------------------------------------------------------
     // Dynamic Morph Target Sliders
     // -------------------------------------------------------------------------
@@ -1102,8 +1100,9 @@
       updateResolutionHUD();
     });
 
+    setActiveModel(buildSculptedBust(), 'Sculpted Studio Bust');
+    if (window.__addLog) window.__addLog('Studio bust added to scene');
     updateResolutionHUD();
-    updateTriangleCount();
 
     let frames = 0;
     let lastTime = performance.now();
