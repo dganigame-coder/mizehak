@@ -280,30 +280,30 @@
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">Exposure (ACES Filmic)</span>
-              <span id="val-exposure" class="font-mono text-slate-200">1.15</span>
+              <span id="val-exposure" class="font-mono text-slate-200">1.05</span>
             </div>
-            <input id="exposure-slider" type="range" min="0.4" max="2.4" step="0.02" value="1.15" />
+            <input id="exposure-slider" type="range" min="0.4" max="2.4" step="0.02" value="1.05" />
           </div>
-        </div>
-      </details>
 
-      <!-- 5. Studio Lighting -->
-      <details open class="rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden">
-        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.05] transition">
-          <span class="text-xs font-semibold text-slate-100">5. Studio Lighting Presets</span>
-          <svg class="chevron w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="px-3.5 pb-3.5 pt-2 border-t border-white/5">
-          <div class="grid grid-cols-3 gap-1.5">
-            <button data-light="portrait" class="light-preset-btn py-2 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition">
-              Portrait
-            </button>
-            <button data-light="dramatic" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
-              Rim / Dramatic
-            </button>
-            <button data-light="daylight" class="light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition">
-              Daylight
-            </button>
+          <div class="pt-2 border-t border-white/5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-300">Studio HDRI Preset</span>
+              <label for="hdri-input" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 border border-white/15 text-[10px] text-slate-200 cursor-pointer transition">
+                Load .HDR
+                <input id="hdri-input" type="file" accept=".hdr" class="hidden" />
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-light="portrait" class="light-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[10px] font-semibold text-slate-900 transition">
+                Softbox
+              </button>
+              <button data-light="dramatic" class="light-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-medium text-slate-200 transition">
+                Warm Portrait
+              </button>
+              <button data-light="daylight" class="light-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-medium text-slate-200 transition">
+                Cool Rim
+              </button>
+            </div>
           </div>
         </div>
       </details>
@@ -329,6 +329,7 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     // Safe Diagnostic Logger
@@ -390,50 +391,89 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    window.__addLog('WebGLRenderer created');
+    renderer.toneMappingExposure = 1.05;
+    window.__addLog('WebGLRenderer created (ACES Filmic)');
 
-    // Environment Lighting (safe try/catch for mobile WebGL)
-    try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environment = envTex;
-      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.55;
-      pmrem.dispose();
-    } catch (err) {
-      window.__addLog(`PMREM skipped: ${err.message}`);
+    // Procedural Studio Softbox HDRI Environment Generator
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    let activeEnvRT = null;
+
+    function buildStudioSoftboxEnv(mode = 'portrait') {
+      const envScene = new THREE.Scene();
+      const bgColors = {
+        portrait: 0x1e222b,
+        dramatic: 0x120f0d,
+        daylight: 0x17202b
+      };
+      envScene.background = new THREE.Color(bgColors[mode] || 0x1e222b);
+
+      const addSoftbox = (color, intensity, pos, scale, rot = [0, 0, 0]) => {
+        const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        panel.position.set(...pos);
+        panel.scale.set(...scale);
+        panel.rotation.set(...rot);
+        envScene.add(panel);
+      };
+
+      // Overhead diffused softbox
+      addSoftbox('#ffffff', mode === 'dramatic' ? 2.2 : 3.2, [0, 6, 0], [8, 8, 1], [Math.PI / 2, 0, 0]);
+      // Warm key reflector
+      addSoftbox(mode === 'daylight' ? '#eef6ff' : '#ffe8cc', mode === 'dramatic' ? 4.2 : 3.0, [5.5, 2.5, 4.5], [4.5, 5.5, 1], [0, -Math.PI * 0.72, 0]);
+      // Cool fill / rim reflector
+      addSoftbox(mode === 'dramatic' ? '#93c5fd' : '#c7d9f2', mode === 'daylight' ? 3.8 : 2.2, [-5.5, 2.2, -3.5], [5.0, 5.0, 1], [0, Math.PI * 0.35, 0]);
+      // Subtle floor bounce
+      addSoftbox('#333945', 0.85, [0, -4.5, 0], [12, 12, 1], [-Math.PI / 2, 0, 0]);
+
+      if (activeEnvRT) activeEnvRT.dispose();
+      activeEnvRT = pmremGenerator.fromScene(envScene, 0.035);
+      scene.environment = activeEnvRT.texture;
+      if ('environmentIntensity' in scene) scene.environmentIntensity = 0.82;
     }
 
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.set(0, 0.9, 0);
-    controls.minDistance = 0.6;
-    controls.maxDistance = 8.0;
-    controls.update();
+    try {
+      buildStudioSoftboxEnv('portrait');
+      window.__addLog('Procedural Studio Softbox HDRI generated');
+    } catch (err) {
+      window.__addLog(`PMREM fallback: ${err.message}`);
+      try {
+        activeEnvRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+        scene.environment = activeEnvRT.texture;
+      } catch (_) {}
+    }
 
-    // Studio Lights
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
-    keyLight.position.set(2.5, 4.0, 3.2);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 15;
-    keyLight.shadow.bias = -0.0005;
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight(0xc7d2fe, 0.8);
-    fillLight.position.set(-2.8, 2.0, 2.2);
-    scene.add(fillLight);
-
-    const rimLight = new THREE.DirectionalLight(0xe2e8f0, 1.3);
-    rimLight.position.set(0, 3.0, -3.5);
-    scene.add(rimLight);
+    // Custom .HDR file loader
+    const rgbeLoader = new RGBELoader();
+    const hdriInput = document.getElementById('hdri-input');
+    if (hdriInput) {
+      hdriInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        rgbeLoader.load(
+          url,
+          (hdrTex) => {
+            hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+            if (activeEnvRT) activeEnvRT.dispose();
+            activeEnvRT = pmremGenerator.fromEquirectangular(hdrTex);
+            scene.environment = activeEnvRT.texture;
+            hdrTex.dispose();
+            URL.revokeObjectURL(url);
+            showToast(`Loaded HDRI: ${file.name}`);
+            window.__addLog(`Loaded custom HDRI: ${file.name}`);
+          },
+          undefined,
+          (err) => {
+            window.__addLog(`HDRI load failed: ${err.message}`, true);
+            URL.revokeObjectURL(url);
+          }
+        );
+      });
+    }
 
     function applyLightingPreset(preset) {
+      try { buildStudioSoftboxEnv(preset); } catch (_) {}
       if (preset === 'portrait') {
         scene.background = new THREE.Color('#161b24');
         keyLight.color.setHex(0xfff4e6); keyLight.intensity = 2.2; keyLight.position.set(2.5, 4.0, 3.2);
@@ -447,47 +487,68 @@
         rimLight.color.setHex(0xf8fafc); rimLight.intensity = 2.2;
         hemiLight.intensity = 0.2;
       } else {
-        scene.background = new THREE.Color('#283242');
-        keyLight.color.setHex(0xffffff); keyLight.intensity = 2.4; keyLight.position.set(2.0, 5.5, 3.0);
-        fillLight.color.setHex(0xe0f2fe); fillLight.intensity = 1.1;
-        rimLight.color.setHex(0xffffff); rimLight.intensity = 0.9;
-        hemiLight.intensity = 0.95;
+        scene.background = new THREE.Color('#202938');
+        keyLight.color.setHex(0xe8f3ff); keyLight.intensity = 2.3; keyLight.position.set(2.0, 5.0, 2.8);
+        fillLight.color.setHex(0xdbeafe); fillLight.intensity = 1.05;
+        rimLight.color.setHex(0x93c5fd); rimLight.intensity = 1.85;
+        hemiLight.intensity = 0.85;
       }
       document.querySelectorAll('.light-preset-btn').forEach((btn) => {
         const active = btn.dataset.light === preset;
         btn.className = active
-          ? 'light-preset-btn py-2 px-1 rounded-lg bg-slate-200 border border-white text-[11px] font-semibold text-slate-900 transition'
-          : 'light-preset-btn py-2 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-slate-200 transition';
+          ? 'light-preset-btn py-1.5 px-1 rounded-lg bg-slate-200 border border-white text-[10px] font-semibold text-slate-900 transition'
+          : 'light-preset-btn py-1.5 px-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-medium text-slate-200 transition';
       });
     }
 
-    // Subtle Neutral Floor Grid
-    const floorGrid = new THREE.GridHelper(10, 20, 0x2e3748, 0x2e3748);
-    floorGrid.position.y = 0.0;
+    // OrbitControls, Studio Lights & Floor Grid
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.9, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 0.7;
+    controls.maxDistance = 8.0;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.update();
+
+    const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.65);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+    keyLight.position.set(2.5, 4.0, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xc7d2fe, 0.8);
+    fillLight.position.set(-2.8, 2.2, 2.4);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xe2e8f0, 1.3);
+    rimLight.position.set(0, 3.2, -3.4);
+    scene.add(rimLight);
+
+    const floorGrid = new THREE.GridHelper(8, 24, 0x475569, 0x1e293b);
+    floorGrid.position.y = 0;
     scene.add(floorGrid);
 
-    // Procedural PBR Skin & Eye Canvas Textures
+    const floorPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 16),
+      new THREE.ShadowMaterial({ opacity: 0.35 })
+    );
+    floorPlane.rotation.x = -Math.PI / 2;
+    floorPlane.receiveShadow = true;
+    scene.add(floorPlane);
+
+    // Procedural Skin PBR Textures (Albedo, Micro-Pore Bump, Roughness)
     function createProceduralSkinTextures() {
       const size = 512;
       const albedoCanvas = document.createElement('canvas');
       albedoCanvas.width = size; albedoCanvas.height = size;
       const aCtx = albedoCanvas.getContext('2d');
-      aCtx.fillStyle = '#e8c4ad';
+      aCtx.fillStyle = '#ffffff';
       aCtx.fillRect(0, 0, size, size);
-
-      for (let i = 0; i < 420; i++) {
-        const x = Math.random() * size;
-        const y = Math.random() * size;
-        const r = 10 + Math.random() * 44;
-        const g = aCtx.createRadialGradient(x, y, 0, x, y, r);
-        const isWarm = Math.random() > 0.45;
-        g.addColorStop(0, isWarm ? 'rgba(204, 118, 92, 0.06)' : 'rgba(180, 195, 205, 0.04)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        aCtx.fillStyle = g;
-        aCtx.beginPath();
-        aCtx.arc(x, y, r, 0, Math.PI * 2);
-        aCtx.fill();
-      }
       for (let i = 0; i < 1600; i++) {
         aCtx.fillStyle = `rgba(125, 76, 54, ${0.03 + Math.random() * 0.06})`;
         aCtx.fillRect(Math.random() * size, Math.random() * size, 1.2, 1.2);
@@ -543,21 +604,40 @@
       color: new THREE.Color('#e3b89b'),
       map: skinTextures.albedo,
       bumpMap: skinTextures.bump,
-      bumpScale: 0.0045,
+      bumpScale: 0.0055,
       roughnessMap: skinTextures.roughness,
-      roughness: 0.46,
+      roughness: 0.44,
       metalness: 0.0,
-      sheen: 0.60,
-      sheenColor: new THREE.Color('#ff8f70'),
-      sheenRoughness: 0.62
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.55,
+      sheen: 0.65,
+      sheenColor: new THREE.Color('#ff8264'),
+      sheenRoughness: 0.58
     });
+
+    // Subtle warm subsurface wrap-lighting approximation in shadow transitions
+    skinMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uSSSStrength = { value: 0.22 };
+      shader.fragmentShader = `uniform float uSSSStrength;\n` + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `
+        vec3 sssTint = vec3(0.95, 0.28, 0.16);
+        float ndv = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+        float fresnelSSS = pow(1.0 - ndv, 2.2) * uSSSStrength;
+        gl_FragColor.rgb += sssTint * fresnelSSS * 0.28;
+        #include <dithering_fragment>
+        `
+      );
+      skinMaterial.userData.shader = shader;
+    };
 
     const eyeCorneaMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#f8fafc'),
-      roughness: 0.04,
+      roughness: 0.08,
       metalness: 0.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.03
+      clearcoatRoughness: 0.06
     });
 
     const irisTex = (() => {
@@ -565,11 +645,11 @@
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       const cx = 128, cy = 128;
-      const g = ctx.createRadialGradient(cx, cy, 24, cx, cy, 118);
-      g.addColorStop(0.0, '#09090b');
-      g.addColorStop(0.26, '#09090b');
-      g.addColorStop(0.30, '#3a4f41');
-      g.addColorStop(0.62, '#5c7c68');
+      const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 118);
+      g.addColorStop(0.0, '#0a0a0a');
+      g.addColorStop(0.28, '#0a0a0a');
+      g.addColorStop(0.32, '#4d6b57');
+      g.addColorStop(0.68, '#6e8c74');
       g.addColorStop(0.88, '#28362e');
       g.addColorStop(1.0, '#0f1411');
       ctx.fillStyle = g;
@@ -696,48 +776,68 @@
       const hairShort = new THREE.Group();
       hairShort.name = 'HairShort';
       hairShort.visible = false;
-      const shortCap = new THREE.Mesh(new THREE.SphereGeometry(0.128, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairBrowMaterial);
+      const shortCap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 36, 26, 0, Math.PI * 2, 0, Math.PI * 0.44), hairBrowMaterial);
       shortCap.scale.set(1.03, 1.26, 1.06);
-      shortCap.position.set(0, 0.026, -0.008);
+      shortCap.position.set(0, 0.056, -0.024);
+      shortCap.rotation.x = -0.34;
       shortCap.castShadow = true;
       hairShort.add(shortCap);
-      const shortBack = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 18), hairBrowMaterial);
-      shortBack.scale.set(1.0, 0.9, 0.75);
-      shortBack.position.set(0, 0.015, -0.055);
+      const shortBack = new THREE.Mesh(new THREE.SphereGeometry(0.118, 28, 20), hairBrowMaterial);
+      shortBack.scale.set(1.0, 0.96, 0.74);
+      shortBack.position.set(0, 0.012, -0.062);
       shortBack.castShadow = true;
       hairShort.add(shortBack);
+      // Natural swept front volume (keeps forehead/eyes clear)
+      const shortFront = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.11, 8, 16), hairBrowMaterial);
+      shortFront.rotation.z = Math.PI / 2 - 0.14;
+      shortFront.rotation.x = 0.25;
+      shortFront.position.set(0.01, 0.128, 0.062);
+      shortFront.scale.set(1.0, 1.0, 0.65);
+      hairShort.add(shortFront);
       head.add(hairShort);
 
       const hairLong = new THREE.Group();
       hairLong.name = 'HairLong';
       hairLong.visible = false;
-      const longCap = new THREE.Mesh(new THREE.SphereGeometry(0.130, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), hairBrowMaterial);
+      const longCap = new THREE.Mesh(new THREE.SphereGeometry(0.127, 36, 26, 0, Math.PI * 2, 0, Math.PI * 0.46), hairBrowMaterial);
       longCap.scale.set(1.04, 1.27, 1.07);
-      longCap.position.set(0, 0.026, -0.008);
+      longCap.position.set(0, 0.056, -0.024);
+      longCap.rotation.x = -0.34;
       longCap.castShadow = true;
       hairLong.add(longCap);
-      const longBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.28, 12, 20), hairBrowMaterial);
-      longBack.scale.set(1.22, 1.0, 0.62);
-      longBack.position.set(0, -0.11, -0.068);
+      // Center-parted crown volume
+      [-0.048, 0.048].forEach((px) => {
+        const partWave = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.095, 8, 16), hairBrowMaterial);
+        partWave.position.set(px, 0.122, 0.038);
+        partWave.rotation.z = px < 0 ? 0.55 : -0.55;
+        partWave.rotation.x = 0.3;
+        partWave.scale.set(1.0, 1.0, 0.65);
+        hairLong.add(partWave);
+      });
+      // Flowing back hair layers
+      const longBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.30, 14, 24), hairBrowMaterial);
+      longBack.scale.set(1.24, 1.0, 0.64);
+      longBack.position.set(0, -0.115, -0.072);
       longBack.castShadow = true;
       hairLong.add(longBack);
-      [-0.105, 0.105].forEach((hx) => {
-        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.22, 8, 14), hairBrowMaterial);
-        sideLock.position.set(hx, -0.09, 0.012);
-        sideLock.rotation.z = hx < 0 ? 0.06 : -0.06;
+      // Soft side locks tucked behind the cheeks
+      [-0.118, 0.118].forEach((hx) => {
+        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.25, 10, 16), hairBrowMaterial);
+        sideLock.position.set(hx, -0.095, -0.018);
+        sideLock.rotation.z = hx < 0 ? 0.08 : -0.08;
         sideLock.castShadow = true;
         hairLong.add(sideLock);
       });
       head.add(hairLong);
 
-      // Continuous Torso
+      // Continuous Torso with smoother neck/trapezius & waist contour
       const torsoProfile = [
-        [0.015, 0.76], [0.125, 0.80], [0.158, 0.88], [0.142, 0.96],
-        [0.122, 1.04], [0.146, 1.15], [0.168, 1.25], [0.162, 1.33],
-        [0.095, 1.38], [0.056, 1.42], [0.048, 1.50]
+        [0.015, 0.76], [0.128, 0.80], [0.162, 0.88], [0.145, 0.96],
+        [0.118, 1.04], [0.144, 1.15], [0.168, 1.25], [0.164, 1.33],
+        [0.108, 1.38], [0.062, 1.42], [0.049, 1.50]
       ];
       const upperTorso = new THREE.Group();
-      const chestMesh = new THREE.Mesh(createLatheProfile(torsoProfile, 44, 1.18, 0.74), skinMaterial);
+      const chestMesh = new THREE.Mesh(createLatheProfile(torsoProfile, 48, 1.20, 0.76), skinMaterial);
       chestMesh.name = 'OrganicTorsoSkin';
       chestMesh.castShadow = true;
       chestMesh.receiveShadow = true;
@@ -746,17 +846,17 @@
       const bustGroup = new THREE.Group();
       bustGroup.name = 'BustShape';
       bustGroup.visible = false;
-      [-0.072, 0.072].forEach((bx) => {
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.068, 22, 20), skinMaterial);
-        b.position.set(bx, 1.23, 0.088);
-        b.scale.set(1.0, 0.92, 0.86);
+      [-0.068, 0.068].forEach((bx) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.066, 24, 22), skinMaterial);
+        b.position.set(bx, 1.23, 0.082);
+        b.scale.set(1.02, 0.92, 0.82);
         b.castShadow = true;
         bustGroup.add(b);
       });
       upperTorso.add(bustGroup);
 
-      [-0.19, 0.19].forEach((sx) => {
-        const delt = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 18), skinMaterial);
+      [-0.188, 0.188].forEach((sx) => {
+        const delt = new THREE.Mesh(new THREE.SphereGeometry(0.068, 22, 20), skinMaterial);
         delt.name = 'ShoulderSkin';
         delt.position.set(sx, 1.31, 0);
         delt.castShadow = true;
@@ -841,11 +941,14 @@
       // Modular Wardrobe Layers
       const tshirt = new THREE.Group();
       tshirt.visible = false;
-      const shirtBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(3, 9), 40, 1.24, 0.81), clothingMaterial);
+      const shirtBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(3, 9), 40, 1.26, 0.92), clothingMaterial);
       tshirt.add(shirtBody);
-      [-0.215, 0.215].forEach((sx, i) => {
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 0.22, 20), clothingMaterial);
-        sleeve.position.set(sx, 1.24, 0);
+      [-0.195, 0.195].forEach((sx, i) => {
+        const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.074, 20, 18), clothingMaterial);
+        shoulderCap.position.set(sx, 1.31, 0);
+        tshirt.add(shoulderCap);
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.22, 20), clothingMaterial);
+        sleeve.position.set(sx + (i === 0 ? -0.018 : 0.018), 1.22, 0);
         sleeve.rotation.z = (i === 0 ? -1 : 1) * -0.09;
         tshirt.add(sleeve);
       });
@@ -853,10 +956,10 @@
 
       const pants = new THREE.Group();
       pants.visible = false;
-      const hipCloth = new THREE.Mesh(createLatheProfile(torsoProfile.slice(0, 5), 40, 1.23, 0.79), clothingMaterial);
+      const hipCloth = new THREE.Mesh(createLatheProfile(torsoProfile.slice(0, 5), 40, 1.25, 0.84), clothingMaterial);
       pants.add(hipCloth);
       [-0.095, 0.095].forEach((lx) => {
-        const pLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.048, 0.70, 24), clothingMaterial);
+        const pLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.050, 0.72, 24), clothingMaterial);
         pLeg.position.set(lx, 0.43, 0);
         pants.add(pLeg);
       });
@@ -864,11 +967,14 @@
 
       const jacket = new THREE.Group();
       jacket.visible = false;
-      const jacketBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(2, 9), 40, 1.29, 0.86), clothingMaterial);
+      const jacketBody = new THREE.Mesh(createLatheProfile(torsoProfile.slice(2, 9), 40, 1.31, 0.98), clothingMaterial);
       jacket.add(jacketBody);
-      [-0.215, 0.215].forEach((sx, i) => {
-        const jSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.046, 0.50, 20), clothingMaterial);
-        jSleeve.position.set(sx, 1.07, 0);
+      [-0.198, 0.198].forEach((sx, i) => {
+        const jShoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.078, 20, 18), clothingMaterial);
+        jShoulderCap.position.set(sx, 1.31, 0);
+        jacket.add(jShoulderCap);
+        const jSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.52, 20), clothingMaterial);
+        jSleeve.position.set(sx + (i === 0 ? -0.018 : 0.018), 1.07, 0);
         jSleeve.rotation.z = (i === 0 ? -1 : 1) * -0.09;
         jacket.add(jSleeve);
       });
@@ -1095,7 +1201,12 @@
     document.getElementById('skin-sheen').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       document.getElementById('val-sheen').textContent = v.toFixed(2);
-      trackedSkinMaterials.forEach((m) => { if ('sheen' in m) m.sheen = v; });
+      trackedSkinMaterials.forEach((m) => {
+        if ('sheen' in m) m.sheen = v;
+        if (m.userData && m.userData.shader && m.userData.shader.uniforms.uSSSStrength) {
+          m.userData.shader.uniforms.uSSSStrength.value = v * 0.36;
+        }
+      });
     });
     document.getElementById('eye-gloss').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
