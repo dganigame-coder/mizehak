@@ -1,0 +1,1161 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4K Human Character Studio &amp; GLB Exporter</title>
+  <!-- Tailwind CSS for clean, responsive studio UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font for crisp pro-app typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            studio: {
+              bg: '#0b0c10',
+              panel: 'rgba(17, 19, 24, 0.88)',
+              border: 'rgba(255, 255, 255, 0.08)',
+              accent: '#3b82f6',
+              accentHover: '#2563eb'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0c10;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    /* Custom Pro Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #60a5fa;
+      border: 2px solid #0b0c10;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #93c5fd;
+    }
+
+    /* Custom Scrollbar for Sidebar */
+    .studio-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .studio-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    /* Collapsible details animation */
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+    details[open] .chevron { transform: rotate(180deg); }
+    .chevron { transition: transform 0.2s ease; }
+
+    /* Drag & Drop Overlay */
+    #drop-overlay {
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    #drop-overlay.active {
+      opacity: 1;
+    }
+  </style>
+
+  <!-- ES Module Import Map for Three.js & Addons -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.170.0",
+        "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="select-none">
+
+  <!-- Full-Viewport 3D WebGL2 Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Drag and Drop GLB Overlay -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm border-2 border-dashed border-blue-500/70 m-4 rounded-2xl">
+    <div class="text-center px-8 py-6 rounded-2xl bg-gray-900/90 border border-white/10 shadow-2xl">
+      <div class="text-blue-400 text-3xl mb-2">⤓</div>
+      <div class="text-lg font-semibold text-white">Drop .GLB / .GLTF Human Model</div>
+      <div class="text-xs text-gray-400 mt-1">Supports Blender / MPFB2, Character Creator 4, Daz 3D morph targets &amp; PBR textures</div>
+    </div>
+  </div>
+
+  <!-- Top-Left Studio HUD (Live FPS / Resolution / Triangles) -->
+  <div class="fixed top-4 left-4 z-20 flex flex-col gap-2 pointer-events-none">
+    <div class="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border shadow-xl">
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+      <div>
+        <div class="text-xs font-semibold tracking-wide text-white leading-tight">4K HUMAN STUDIO</div>
+        <div class="text-[10px] text-gray-400 tracking-wider uppercase">WebGL2 · GLSL SSS · GLB Exporter</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-studio-panel/80 backdrop-blur-md border border-studio-border text-[11px] font-mono text-gray-300">
+      <span><span class="text-gray-500">FPS</span> <strong id="hud-fps" class="text-blue-400">--</strong></span>
+      <span class="text-white/10">|</span>
+      <span><span class="text-gray-500">TRIS</span> <strong id="hud-tris" class="text-gray-200">--</strong></span>
+      <span class="text-white/10">|</span>
+      <span><span class="text-gray-500">RES</span> <strong id="hud-res" class="text-gray-200">--</strong></span>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Toggle Button -->
+  <button id="toggle-sidebar-btn" class="fixed top-4 right-4 z-40 px-3 py-2 rounded-xl bg-studio-panel backdrop-blur-md border border-studio-border text-xs font-medium text-white shadow-xl hover:bg-white/10 transition flex items-center gap-2 lg:hidden">
+    <span>Studio Controls</span>
+  </button>
+
+  <!-- Right Pro Studio Sidebar -->
+  <aside id="studio-sidebar" class="fixed top-4 right-4 bottom-4 z-30 w-[320px] max-w-[92vw] flex flex-col rounded-2xl bg-studio-panel backdrop-blur-xl border border-studio-border shadow-2xl overflow-hidden transition-transform duration-300 translate-x-0">
+    <!-- Sidebar Header -->
+    <div class="px-4 py-3 border-b border-studio-border flex items-center justify-between">
+      <div>
+        <h1 class="text-xs font-semibold uppercase tracking-widest text-gray-200">Character Inspector</h1>
+        <p id="active-model-label" class="text-[11px] text-blue-400 truncate max-w-[210px]">Procedural Studio Bust</p>
+      </div>
+      <button id="reset-camera-btn" title="Reset Camera View" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-medium text-gray-300 transition">
+        Reset Cam
+      </button>
+    </div>
+
+    <!-- Scrollable Controls Container -->
+    <div class="flex-1 overflow-y-auto studio-scroll p-3 space-y-2.5">
+
+      <!-- 1. LOAD .GLB / MODEL -->
+      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition">
+          <span class="text-xs font-semibold text-gray-200">1. Load .GLB / Model</span>
+          <svg class="chevron w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-white/5">
+          <label class="flex flex-col items-center justify-center w-full py-3 px-2 rounded-xl border border-dashed border-blue-500/40 bg-blue-500/5 hover:bg-blue-500/10 cursor-pointer transition text-center">
+            <span class="text-xs font-medium text-blue-300">Upload .GLB / .GLTF Human</span>
+            <span class="text-[10px] text-gray-400 mt-0.5">or drag &amp; drop anywhere on canvas</span>
+            <input id="glb-file-input" type="file" accept=".glb,.gltf" class="hidden" />
+          </label>
+          <div class="flex gap-2">
+            <button id="restore-demo-btn" class="flex-1 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-gray-300 transition">
+              Demo Bust
+            </button>
+            <button id="toggle-pedestal-btn" class="flex-1 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-gray-300 transition">
+              Pedestal: ON
+            </button>
+          </div>
+          <p class="text-[10px] text-gray-500 leading-relaxed">
+            Auto-detects <span class="text-gray-300">morph targets</span> from Blender/MPFB2, Character Creator 4 &amp; Daz 3D.
+          </p>
+        </div>
+      </details>
+
+      <!-- 2. MORPH TARGETS (BLENDSHAPES) -->
+      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-gray-200">2. Morph Targets</span>
+            <span id="morph-count-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono">5</span>
+          </div>
+          <svg class="chevron w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <div id="morph-sliders-container" class="space-y-2.5">
+            <!-- Dynamically populated by JS -->
+          </div>
+          <button id="reset-morphs-btn" class="w-full py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 transition">
+            Reset All Morphs
+          </button>
+        </div>
+      </details>
+
+      <!-- 3. SKIN & GLSL SSS SHADER -->
+      <details open class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition">
+          <span class="text-xs font-semibold text-gray-200">3. Skin &amp; GLSL SSS Shader</span>
+          <svg class="chevron w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <div class="flex items-center justify-between">
+            <label for="skin-color-picker" class="text-[11px] text-gray-300">Skin Tone Albedo</label>
+            <div class="flex items-center gap-2">
+              <div class="flex gap-1">
+                <button data-tone="#f2d2be" class="tone-preset w-4 h-4 rounded-full border border-white/20" style="background:#f2d2be" title="Fair"></button>
+                <button data-tone="#dfb495" class="tone-preset w-4 h-4 rounded-full border border-white/20" style="background:#dfb495" title="Light Warm"></button>
+                <button data-tone="#c68e68" class="tone-preset w-4 h-4 rounded-full border border-white/20" style="background:#c68e68" title="Medium Olive"></button>
+                <button data-tone="#8c5a3c" class="tone-preset w-4 h-4 rounded-full border border-white/20" style="background:#8c5a3c" title="Bronze / Brown"></button>
+                <button data-tone="#523222" class="tone-preset w-4 h-4 rounded-full border border-white/20" style="background:#523222" title="Deep Ebony"></button>
+              </div>
+              <input id="skin-color-picker" type="color" value="#dfb495" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">GLSL Subsurface (SSS)</span>
+              <span id="val-sss" class="font-mono text-blue-300">0.65</span>
+            </div>
+            <input id="slider-sss" type="range" min="0" max="1.5" step="0.01" value="0.65" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">Skin Roughness</span>
+              <span id="val-roughness" class="font-mono text-blue-300">0.46</span>
+            </div>
+            <input id="slider-roughness" type="range" min="0.1" max="1" step="0.01" value="0.46" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">Clearcoat / Cornea Wetness</span>
+              <span id="val-clearcoat" class="font-mono text-blue-300">0.35</span>
+            </div>
+            <input id="slider-clearcoat" type="range" min="0" max="1" step="0.01" value="0.35" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">4K Pore Normal Scale</span>
+              <span id="val-normal" class="font-mono text-blue-300">0.75</span>
+            </div>
+            <input id="slider-normal" type="range" min="0" max="2" step="0.05" value="0.75" />
+          </div>
+
+          <button id="apply-shader-uploaded-btn" class="w-full py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 transition">
+            Re-apply SSS Skin Shader to Model
+          </button>
+        </div>
+      </details>
+
+      <!-- 4. LIGHTING & EXPOSURE -->
+      <details class="rounded-xl bg-white/[0.03] border border-studio-border overflow-hidden">
+        <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.04] transition">
+          <span class="text-xs font-semibold text-gray-200">4. Lighting &amp; Exposure</span>
+          <svg class="chevron w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/5">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">ACES Exposure</span>
+              <span id="val-exposure" class="font-mono text-blue-300">1.08</span>
+            </div>
+            <input id="slider-exposure" type="range" min="0.4" max="2.2" step="0.02" value="1.08" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">Key Light Intensity</span>
+              <span id="val-key" class="font-mono text-blue-300">2.60</span>
+            </div>
+            <input id="slider-key" type="range" min="0" max="5" step="0.05" value="2.60" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">Rim Backlight (SSS Edge)</span>
+              <span id="val-rim" class="font-mono text-blue-300">1.80</span>
+            </div>
+            <input id="slider-rim" type="range" min="0" max="5" step="0.05" value="1.80" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-gray-300">Studio Softbox Rotation</span>
+              <span id="val-light-rot" class="font-mono text-blue-300">35°</span>
+            </div>
+            <input id="slider-light-rot" type="range" min="0" max="360" step="1" value="35" />
+          </div>
+        </div>
+      </details>
+
+    </div>
+
+    <!-- 5. EXPORT FOOTER (.GLB & 4K SNAPSHOT) -->
+    <div class="p-3 border-t border-studio-border bg-black/30 space-y-2">
+      <button id="export-glb-btn" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs font-semibold shadow-lg shadow-blue-900/30 transition flex items-center justify-center gap-2">
+        <span>Export Configured .GLB</span>
+      </button>
+      <button id="export-4k-btn" class="w-full py-2 px-4 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.99] border border-white/10 text-gray-100 text-xs font-medium transition flex items-center justify-center gap-2">
+        <span>Capture 4K Snapshot (3840×2160)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Box (No alert()) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-gray-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+    Notification
+  </div>
+
+  <!-- MAIN THREE.JS & GLSL STUDIO SCRIPT -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { GLTFExporter } from 'three/addons/loaders/GLTFExporter.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // -------------------------------------------------------------------------
+    // 1. UI Toast Helper (Never uses alert/confirm)
+    // -------------------------------------------------------------------------
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl transition-all duration-300 ${
+        isError
+          ? 'bg-red-950/95 border-red-500/40 text-red-200'
+          : 'bg-gray-900/95 border-blue-500/30 text-white'
+      }`;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.style.opacity = '0';
+      }, 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Renderer, Scene, Camera, OrbitControls, ACESFilmicToneMapping
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true, // Needed for clean 4K PNG snapshot capture
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c0d12');
+    scene.fog = new THREE.Fog('#0c0d12', 8, 22);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(0, 1.55, 2.35);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.4;
+    controls.maxDistance = 12;
+    controls.target.set(0, 1.38, 0);
+    controls.update();
+
+    // Procedural Studio HDRI Environment via PMREMGenerator + RoomEnvironment
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    const roomEnv = new RoomEnvironment();
+    scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.65;
+
+    // -------------------------------------------------------------------------
+    // 3. Three-Point Studio Lighting Rig (Key, Fill, Warm SSS Rim Light)
+    // -------------------------------------------------------------------------
+    const lightRig = new THREE.Group();
+    scene.add(lightRig);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.6);
+    keyLight.position.set(2.8, 3.8, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 14;
+    const d = 2.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    lightRig.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xc8dcff, 0.85);
+    fillLight.position.set(-3.2, 2.0, 2.0);
+    lightRig.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffd2b8, 1.8);
+    rimLight.position.set(-1.8, 2.6, -3.4);
+    lightRig.add(rimLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xdce6f5, 0x241d19, 0.45);
+    scene.add(hemiLight);
+
+    lightRig.rotation.y = THREE.MathUtils.degToRad(35);
+
+    // -------------------------------------------------------------------------
+    // 4. Subtle Studio Floor & Pedestal
+    // -------------------------------------------------------------------------
+    const pedestalGroup = new THREE.Group();
+    scene.add(pedestalGroup);
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x111318,
+      roughness: 0.78,
+      metalness: 0.12
+    });
+    const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    pedestalGroup.add(floorMesh);
+
+    const plinthMat = new THREE.MeshStandardMaterial({
+      color: 0x181b22,
+      roughness: 0.45,
+      metalness: 0.25
+    });
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.08, 64), plinthMat);
+    plinth.position.y = 0.04;
+    plinth.receiveShadow = true;
+    plinth.castShadow = true;
+    pedestalGroup.add(plinth);
+
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.565, 0.004, 16, 96),
+      new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.6, roughness: 0.2 })
+    );
+    rimRing.rotation.x = Math.PI / 2;
+    rimRing.position.y = 0.08;
+    pedestalGroup.add(rimRing);
+
+    // -------------------------------------------------------------------------
+    // 5. Procedural 4K-Style Skin Pore Normal & Roughness Canvas Textures
+    // -------------------------------------------------------------------------
+    function createSkinPoreTextures(size = 1024) {
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      const heightData = new Float32Array(size * size);
+      const rImg = rCtx.createImageData(size, size);
+
+      // Multi-scale pseudo-noise for realistic skin pores & micro-creases
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const fine = Math.sin(x * 0.45) * Math.cos(y * 0.45) * 0.25 + (Math.random() - 0.5) * 0.55;
+          const pore = Math.pow(Math.abs(Math.sin(x * 0.19 + Math.sin(y * 0.13)) * Math.cos(y * 0.21)), 3.0) * -0.45;
+          const h = 0.5 + fine * 0.35 + pore;
+          heightData[i] = h;
+
+          const rv = Math.max(95, Math.min(245, Math.floor(145 + (0.5 - h) * 140)));
+          const p = i * 4;
+          rImg.data[p] = rv;
+          rImg.data[p + 1] = rv;
+          rImg.data[p + 2] = rv;
+          rImg.data[p + 3] = 255;
+        }
+      }
+      rCtx.putImageData(rImg, 0, 0);
+
+      // Convert height field to Tangent-Space Normal Map
+      const normCanvas = document.createElement('canvas');
+      normCanvas.width = size;
+      normCanvas.height = size;
+      const nCtx = normCanvas.getContext('2d');
+      const nImg = nCtx.createImageData(size, size);
+      const strength = 2.6;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const xl = (x - 1 + size) % size;
+          const xr = (x + 1) % size;
+          const yd = (y - 1 + size) % size;
+          const yu = (y + 1) % size;
+
+          const dx = (heightData[y * size + xr] - heightData[y * size + xl]) * strength;
+          const dy = (heightData[yu * size + x] - heightData[yd * size + x]) * strength;
+          const dz = 1.0;
+          const len = Math.hypot(dx, dy, dz);
+
+          const p = (y * size + x) * 4;
+          nImg.data[p] = Math.floor(((dx / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 1] = Math.floor(((dy / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 2] = Math.floor(((dz / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 3] = 255;
+        }
+      }
+      nCtx.putImageData(nImg, 0, 0);
+
+      const normalMap = new THREE.CanvasTexture(normCanvas);
+      normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+      normalMap.repeat.set(4, 4);
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(4, 4);
+
+      return { normalMap, roughnessMap };
+    }
+
+    const skinTextures = createSkinPoreTextures(512);
+
+    // -------------------------------------------------------------------------
+    // 6. Custom GLSL Subsurface Scattering (SSS) MeshPhysicalMaterial
+    // -------------------------------------------------------------------------
+    const sssUniforms = {
+      uSSSIntensity: { value: 0.65 },
+      uSSSColor: { value: new THREE.Color('#ff3e24') }
+    };
+
+    function createSSSMaterial(baseColorHex = '#dfb495') {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(baseColorHex),
+        roughness: 0.46,
+        metalness: 0.0,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.28,
+        sheen: 0.25,
+        sheenColor: new THREE.Color('#ffcfbf'),
+        sheenRoughness: 0.55,
+        normalMap: skinTextures.normalMap,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: skinTextures.roughnessMap
+      });
+
+      // Inject GLSL warm grazing-angle Subsurface Scattering light-bleed
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSSSIntensity = sssUniforms.uSSSIntensity;
+        shader.uniforms.uSSSColor = sssUniforms.uSSSColor;
+
+        shader.fragmentShader =
+          `
+          uniform float uSSSIntensity;
+          uniform vec3 uSSSColor;
+          ` + shader.fragmentShader;
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          `
+          // Procedural GLSL Subsurface Scattering (Warm Fresnel Rim Bleed)
+          vec3 sssViewDir = normalize(vViewPosition);
+          float sssNdotV = clamp(dot(normalize(normal), sssViewDir), 0.0, 1.0);
+          float sssFresnel = pow(1.0 - sssNdotV, 2.4);
+          float sssMask = smoothstep(0.05, 0.95, sssFresnel);
+          gl_FragColor.rgb += uSSSColor * sssMask * uSSSIntensity * 0.42;
+          #include <dithering_fragment>
+          `
+        );
+      };
+      return mat;
+    }
+
+    const demoSkinMat = createSSSMaterial('#dfb495');
+
+    // -------------------------------------------------------------------------
+    // 7. Procedural Studio Human Bust (With Built-in Morph Targets)
+    // -------------------------------------------------------------------------
+    const modelRoot = new THREE.Group();
+    scene.add(modelRoot);
+
+    let activeModel = null;
+    let isDemoModel = true;
+    let demoParts = {};
+
+    function buildProceduralBust() {
+      const bust = new THREE.Group();
+      bust.name = 'StudioHumanBust';
+
+      // High-res sculpted Head with real BufferGeometry Morph Targets
+      const headGeo = new THREE.SphereGeometry(0.185, 64, 64);
+      const pos = headGeo.attributes.position;
+      const basePos = new Float32Array(pos.array.length);
+
+      // Base anatomical head shaping
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+
+        // Elongate cranium vertically
+        y *= 1.28;
+        // Narrow jaw below eyes
+        if (y < 0) {
+          const jawT = Math.min(1, Math.abs(y) / 0.24);
+          x *= 1.0 - jawT * 0.24;
+          z *= 1.0 - jawT * 0.14;
+          // Subtle chin projection
+          if (z > 0.04 && y < -0.11) z += 0.028 * Math.exp(-Math.pow(x / 0.07, 2));
+        }
+        // Flatten back of skull slightly & create face plane
+        if (z > 0.08) {
+          // Cheekbones
+          const cheek = Math.exp(-Math.pow((y + 0.02) / 0.06, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.085) / 0.05, 2));
+          z += cheek * 0.018;
+          // Eye sockets
+          const eyeSocket = Math.exp(-Math.pow((y - 0.035) / 0.032, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.058) / 0.032, 2));
+          z -= eyeSocket * 0.026;
+          // Brow ridge
+          const brow = Math.exp(-Math.pow((y - 0.078) / 0.025, 2)) * Math.exp(-Math.pow(x / 0.095, 2));
+          z += brow * 0.016;
+          // Nose bridge & tip
+          const nose = Math.exp(-Math.pow(x / 0.026, 2)) * Math.exp(-Math.pow((y + 0.015) / 0.068, 2));
+          z += nose * 0.048 * Math.max(0, 1 - (y + 0.06) * 2.2);
+          // Lips contour
+          const lip = Math.exp(-Math.pow(x / 0.048, 2)) * Math.exp(-Math.pow((y + 0.092) / 0.022, 2));
+          z += lip * 0.022;
+        }
+        pos.setXYZ(i, x, y, z);
+        basePos[i * 3] = x;
+        basePos[i * 3 + 1] = y;
+        basePos[i * 3 + 2] = z;
+      }
+      headGeo.computeVertexNormals();
+
+      // Create 5 Morph Targets on the procedural head
+      const morphAge = new Float32Array(basePos.length);
+      const morphJawWidth = new Float32Array(basePos.length);
+      const morphShoulder = new Float32Array(basePos.length);
+      const morphNoseBrow = new Float32Array(basePos.length);
+      const morphSmile = new Float32Array(basePos.length);
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = basePos[i * 3];
+        const y = basePos[i * 3 + 1];
+        const z = basePos[i * 3 + 2];
+
+        // 1. Age / Maturity (sharper cheekbones, fuller brow, longer chin)
+        morphAge[i * 3] = x * (y < 0 ? 1.08 : 0.98);
+        morphAge[i * 3 + 1] = y + (y < -0.1 ? -0.022 : 0.0);
+        morphAge[i * 3 + 2] = z + (z > 0.05 && y > 0.05 ? 0.015 : 0.0);
+
+        // 2. Jaw / Head Width
+        morphJawWidth[i * 3] = x * (y < 0.02 ? 1.24 : 1.12);
+        morphJawWidth[i * 3 + 1] = y;
+        morphJawWidth[i * 3 + 2] = z;
+
+        // 3. Shoulder / Neck Thickness proxy (head scale harmony)
+        morphShoulder[i * 3] = x * 1.03;
+        morphShoulder[i * 3 + 1] = y * 1.02;
+        morphShoulder[i * 3 + 2] = z * 1.03;
+
+        // 4. Nose / Brow Depth
+        const isNose = z > 0.08 && Math.abs(x) < 0.04 && y > -0.06 && y < 0.08;
+        morphNoseBrow[i * 3] = x;
+        morphNoseBrow[i * 3 + 1] = y;
+        morphNoseBrow[i * 3 + 2] = z + (isNose ? 0.036 : 0.0);
+
+        // 5. Smile / Expression
+        const isMouthCorner = z > 0.08 && y < -0.06 && y > -0.13 && Math.abs(x) > 0.02 && Math.abs(x) < 0.08;
+        morphSmile[i * 3] = x * (isMouthCorner ? 1.14 : 1.0);
+        morphSmile[i * 3 + 1] = y + (isMouthCorner ? 0.022 : 0.0);
+        morphSmile[i * 3 + 2] = z + (isMouthCorner ? 0.012 : 0.0);
+      }
+
+      headGeo.morphAttributes.position = [
+        new THREE.Float32BufferAttribute(morphAge, 3),
+        new THREE.Float32BufferAttribute(morphJawWidth, 3),
+        new THREE.Float32BufferAttribute(morphShoulder, 3),
+        new THREE.Float32BufferAttribute(morphNoseBrow, 3),
+        new THREE.Float32BufferAttribute(morphSmile, 3)
+      ];
+
+      const headMesh = new THREE.Mesh(headGeo, demoSkinMat);
+      headMesh.name = 'HeadMesh';
+      headMesh.position.set(0, 1.48, 0);
+      headMesh.castShadow = true;
+      headMesh.receiveShadow = true;
+      headMesh.morphTargetDictionary = {
+        'Age / Maturity': 0,
+        'Jaw / Head Width': 1,
+        'Shoulder Scale': 2,
+        'Nose / Brow Depth': 3,
+        'Smile / Expression': 4
+      };
+      headMesh.morphTargetInfluences = [0, 0, 0, 0, 0];
+      bust.add(headMesh);
+
+      // Realistic Glossy Wet Eyes (Cornea clearcoat)
+      const eyeMat = new THREE.MeshPhysicalMaterial({
+        color: 0xf4f6f8,
+        roughness: 0.04,
+        metalness: 0.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03
+      });
+      const irisMat = new THREE.MeshStandardMaterial({ color: 0x2d5070, roughness: 0.25 });
+
+      [-0.058, 0.058].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 24), eyeMat);
+        eye.position.set(ex, 1.515, 0.148);
+        bust.add(eye);
+
+        const iris = new THREE.Mesh(new THREE.CircleGeometry(0.012, 24), irisMat);
+        iris.position.set(ex, 1.515, 0.1745);
+        bust.add(iris);
+
+        const pupil = new THREE.Mesh(
+          new THREE.CircleGeometry(0.005, 16),
+          new THREE.MeshBasicMaterial({ color: 0x050608 })
+        );
+        pupil.position.set(ex, 1.515, 0.175);
+        bust.add(pupil);
+      });
+
+      // Sculpted Ears
+      [-0.178, 0.178].forEach((ex) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 20, 20), demoSkinMat);
+        ear.scale.set(0.45, 1.35, 0.85);
+        ear.position.set(ex, 1.49, -0.01);
+        ear.castShadow = true;
+        bust.add(ear);
+      });
+
+      // Neck
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.088, 0.24, 32), demoSkinMat);
+      neck.position.set(0, 1.24, -0.015);
+      neck.castShadow = true;
+      neck.receiveShadow = true;
+      bust.add(neck);
+
+      // Shoulders & Upper Torso
+      const torsoGeo = new THREE.SphereGeometry(0.28, 48, 36);
+      torsoGeo.scale(1.22, 0.82, 0.65);
+      const torso = new THREE.Mesh(torsoGeo, demoSkinMat);
+      torso.name = 'TorsoMesh';
+      torso.position.set(0, 0.99, -0.02);
+      torso.castShadow = true;
+      torso.receiveShadow = true;
+      bust.add(torso);
+
+      // Studio Stand Pole connecting Bust to Pedestal
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.3, metalness: 0.75 });
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.84, 24), standMat);
+      stand.position.set(0, 0.48, -0.02);
+      stand.castShadow = true;
+      bust.add(stand);
+
+      demoParts = { headMesh, torso, eyeMat };
+      return bust;
+    }
+
+    function setActiveModel(object3D, label, isDemo = false) {
+      if (activeModel) {
+        modelRoot.remove(activeModel);
+      }
+      activeModel = object3D;
+      isDemoModel = isDemo;
+      modelRoot.add(activeModel);
+      document.getElementById('active-model-label').textContent = label;
+      rebuildMorphSliders();
+      updateTriangleCount();
+    }
+
+    setActiveModel(buildProceduralBust(), 'Procedural Studio Bust', true);
+
+    // -------------------------------------------------------------------------
+    // 8. Auto-Detect Morph Targets & Dynamic HTML Slider Generation
+    // -------------------------------------------------------------------------
+    const morphContainer = document.getElementById('morph-sliders-container');
+    const morphCountBadge = document.getElementById('morph-count-badge');
+
+    function rebuildMorphSliders() {
+      morphContainer.innerHTML = '';
+      if (!activeModel) return;
+
+      // Map morph target name -> array of { mesh, index }
+      const morphMap = new Map();
+      activeModel.traverse((child) => {
+        if (child.isMesh && child.morphTargetDictionary && child.morphTargetInfluences) {
+          Object.entries(child.morphTargetDictionary).forEach(([name, idx]) => {
+            if (!morphMap.has(name)) morphMap.set(name, []);
+            morphMap.get(name).push({ mesh: child, index: idx });
+          });
+        }
+      });
+
+      morphCountBadge.textContent = morphMap.size.toString();
+
+      if (morphMap.size === 0) {
+        morphContainer.innerHTML = `<p class="text-[11px] text-gray-500 italic py-2">No morph targets (blendshapes) detected on this model.</p>`;
+        return;
+      }
+
+      morphMap.forEach((targets, name) => {
+        const currentVal = targets[0].mesh.morphTargetInfluences[targets[0].index] || 0;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="text-gray-300 truncate max-w-[190px]" title="${name}">${name}</span>
+            <span class="font-mono text-blue-300 val-label">${currentVal.toFixed(2)}</span>
+          </div>
+          <input type="range" min="0" max="1" step="0.01" value="${currentVal}" class="morph-slider" />
+        `;
+        const slider = wrap.querySelector('.morph-slider');
+        const valLabel = wrap.querySelector('.val-label');
+
+        slider.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          valLabel.textContent = v.toFixed(2);
+          targets.forEach((t) => {
+            t.mesh.morphTargetInfluences[t.index] = v;
+          });
+          // Sync demo bust torso scale when adjusting Shoulder Scale morph
+          if (isDemoModel && name === 'Shoulder Scale' && demoParts.torso) {
+            demoParts.torso.scale.set(1 + v * 0.25, 1 + v * 0.06, 1 + v * 0.14);
+          }
+        });
+
+        morphContainer.appendChild(wrap);
+      });
+    }
+
+    document.getElementById('reset-morphs-btn').addEventListener('click', () => {
+      if (!activeModel) return;
+      activeModel.traverse((child) => {
+        if (child.isMesh && child.morphTargetInfluences) {
+          child.morphTargetInfluences.fill(0);
+        }
+      });
+      if (isDemoModel && demoParts.torso) demoParts.torso.scale.set(1, 1, 1);
+      rebuildMorphSliders();
+      showToast('All morph targets reset to 0.00');
+    });
+
+    // -------------------------------------------------------------------------
+    // 9. External .GLB / .GLTF Loader (File Input + Drag & Drop)
+    // -------------------------------------------------------------------------
+    const gltfLoader = new GLTFLoader();
+
+    function loadGLBFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      showToast(`Loading ${file.name}...`);
+
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          const model = gltf.scene;
+          // Auto-center & scale model onto the studio pedestal
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const targetHeight = 1.72;
+          const scale = targetHeight / maxDim;
+
+          model.scale.setScalar(scale);
+          model.position.x = -center.x * scale;
+          model.position.z = -center.z * scale;
+          model.position.y = -box.min.y * scale + 0.08;
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+
+          setActiveModel(model, file.name, false);
+          camera.position.set(0, targetHeight * 0.65, 2.75);
+          controls.target.set(0, targetHeight * 0.55, 0);
+          controls.update();
+
+          URL.revokeObjectURL(url);
+          showToast(`Loaded ${file.name} successfully!`);
+        },
+        undefined,
+        (err) => {
+          console.error(err);
+          URL.revokeObjectURL(url);
+          showToast('Failed to load .GLB/.GLTF file', true);
+        }
+      );
+    }
+
+    document.getElementById('glb-file-input').addEventListener('change', (e) => {
+      loadGLBFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    const dropOverlay = document.getElementById('drop-overlay');
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropOverlay.classList.add('active');
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) dropOverlay.classList.remove('active');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropOverlay.classList.remove('active');
+      const file = e.dataTransfer.files[0];
+      if (file && (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf'))) {
+        loadGLBFile(file);
+      } else {
+        showToast('Please drop a valid .glb or .gltf file', true);
+      }
+    });
+
+    document.getElementById('restore-demo-btn').addEventListener('click', () => {
+      setActiveModel(buildProceduralBust(), 'Procedural Studio Bust', true);
+      camera.position.set(0, 1.55, 2.35);
+      controls.target.set(0, 1.38, 0);
+      controls.update();
+      showToast('Restored Procedural Studio Bust');
+    });
+
+    document.getElementById('toggle-pedestal-btn').addEventListener('click', (e) => {
+      pedestalGroup.visible = !pedestalGroup.visible;
+      e.target.textContent = `Pedestal: ${pedestalGroup.visible ? 'ON' : 'OFF'}`;
+    });
+
+    // -------------------------------------------------------------------------
+    // 10. Skin Shader & Lighting UI Bindings
+    // -------------------------------------------------------------------------
+    const skinColorPicker = document.getElementById('skin-color-picker');
+    function updateSkinColor(hex) {
+      skinColorPicker.value = hex;
+      demoSkinMat.color.set(hex);
+    }
+    skinColorPicker.addEventListener('input', (e) => updateSkinColor(e.target.value));
+    document.querySelectorAll('.tone-preset').forEach((btn) => {
+      btn.addEventListener('click', () => updateSkinColor(btn.dataset.tone));
+    });
+
+    document.getElementById('slider-sss').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      sssUniforms.uSSSIntensity.value = v;
+      document.getElementById('val-sss').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-roughness').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      demoSkinMat.roughness = v;
+      document.getElementById('val-roughness').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-clearcoat').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      demoSkinMat.clearcoat = v;
+      document.getElementById('val-clearcoat').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-normal').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      demoSkinMat.normalScale.set(v, v);
+      document.getElementById('val-normal').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('apply-shader-uploaded-btn').addEventListener('click', () => {
+      if (!activeModel) return;
+      activeModel.traverse((child) => {
+        if (child.isMesh) {
+          child.material = demoSkinMat;
+        }
+      });
+      showToast('Applied GLSL SSS Skin Shader to active model');
+    });
+
+    document.getElementById('slider-exposure').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      renderer.toneMappingExposure = v;
+      document.getElementById('val-exposure').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-key').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      keyLight.intensity = v;
+      document.getElementById('val-key').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-rim').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      rimLight.intensity = v;
+      document.getElementById('val-rim').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('slider-light-rot').addEventListener('input', (e) => {
+      const deg = parseFloat(e.target.value);
+      lightRig.rotation.y = THREE.MathUtils.degToRad(deg);
+      document.getElementById('val-light-rot').textContent = `${deg}°`;
+    });
+
+    document.getElementById('reset-camera-btn').addEventListener('click', () => {
+      camera.position.set(0, 1.55, 2.35);
+      controls.target.set(0, 1.38, 0);
+      controls.update();
+    });
+
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('studio-sidebar');
+    document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+      sidebar.classList.toggle('translate-x-[115%]');
+    });
+
+    // -------------------------------------------------------------------------
+    // 11. Client-Side .GLB Exporter (GLTFExporter)
+    // -------------------------------------------------------------------------
+    const exporter = new GLTFExporter();
+    document.getElementById('export-glb-btn').addEventListener('click', () => {
+      if (!activeModel) return;
+      showToast('Baking morph targets & exporting .GLB...');
+
+      exporter.parse(
+        activeModel,
+        (result) => {
+          const blob = new Blob([result], { type: 'application/octet-stream' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `human_studio_export_${Date.now()}.glb`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+          showToast('Exported .GLB successfully!');
+        },
+        (error) => {
+          console.error(error);
+          showToast('GLB export failed. Check console.', true);
+        },
+        { binary: true }
+      );
+    });
+
+    // -------------------------------------------------------------------------
+    // 12. 4K High-Res PNG Studio Snapshot (3840x2160)
+    // -------------------------------------------------------------------------
+    document.getElementById('export-4k-btn').addEventListener('click', () => {
+      const targetW = 3840;
+      const targetH = 2160;
+      const prevW = window.innerWidth;
+      const prevH = window.innerHeight;
+      const prevRatio = renderer.getPixelRatio();
+      const prevAspect = camera.aspect;
+
+      showToast('Rendering 4K (3840×2160) PNG snapshot...');
+      requestAnimationFrame(() => {
+        try {
+          renderer.setPixelRatio(1);
+          renderer.setSize(targetW, targetH, false);
+          camera.aspect = targetW / targetH;
+          camera.updateProjectionMatrix();
+          renderer.render(scene, camera);
+
+          const dataURL = renderer.domElement.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = `human_studio_4K_${Date.now()}.png`;
+          link.href = dataURL;
+          link.click();
+          showToast('4K PNG snapshot downloaded!');
+        } catch (err) {
+          console.error(err);
+          showToast('4K snapshot failed on this GPU.', true);
+        } finally {
+          renderer.setPixelRatio(prevRatio);
+          renderer.setSize(prevW, prevH, true);
+          camera.aspect = prevAspect;
+          camera.updateProjectionMatrix();
+          renderer.render(scene, camera);
+        }
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 13. HUD Telemetry (FPS, Triangles, Resolution) & Resize Handler
+    // -------------------------------------------------------------------------
+    const hudFps = document.getElementById('hud-fps');
+    const hudTris = document.getElementById('hud-tris');
+    const hudRes = document.getElementById('hud-res');
+
+    function updateTriangleCount() {
+      let tris = 0;
+      scene.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) {
+          if (obj.geometry.index) {
+            tris += obj.geometry.index.count / 3;
+          } else if (obj.geometry.attributes.position) {
+            tris += obj.geometry.attributes.position.count / 3;
+          }
+        }
+      });
+      hudTris.textContent = Math.round(tris).toLocaleString();
+    }
+
+    function updateResolutionHUD() {
+      hudRes.textContent = `${window.innerWidth}×${window.innerHeight}`;
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateResolutionHUD();
+    });
+
+    updateResolutionHUD();
+    updateTriangleCount();
+
+    let frames = 0;
+    let lastTime = performance.now();
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+
+      frames++;
+      const now = performance.now();
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frames * 1000) / (now - lastTime));
+        hudFps.textContent = fps;
+        frames = 0;
+        lastTime = now;
+      }
+    }
+
+    window.onload = () => {
+      animate();
+    };
+  </script>
+</body>
+</html>
