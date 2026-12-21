@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Starfleet Skirmish</title>
+<style>
+html,body{margin:0;overflow:hidden;background:#000;font-family:monospace;color:#8cf}
+#hud{position:fixed;left:16px;top:12px;font-size:14px;line-height:1.6;text-shadow:0 0 6px #08f;pointer-events:none}
+.bar{width:200px;height:10px;background:#012;border:1px solid #48f;margin-bottom:4px}
+.bar i{display:block;height:100%}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;text-align:center;
+ white-space:pre;pointer-events:none;text-shadow:0 0 12px #0af}
+</style></head><body>
+<div id="hud">
+ SHIELDS<div class="bar"><i id="sh" style="background:#4af"></i></div>
+ HULL<div class="bar"><i id="hl" style="background:#fa4"></i></div>
+ PHASER ENERGY<div class="bar"><i id="en" style="background:#fd4"></i></div>
+ TORPEDOES: <span id="tp"></span><br>WAVE: <span id="wv"></span> &nbsp; SCORE: <span id="sc"></span><br>
+ <small>W/S thrust · A/D turn · SPACE phaser · F torpedo · R restart</small>
+</div>
+<div id="msg">STARFLEET SKIRMISH
+Press any key to engage</div>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 2000);
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+});
+scene.add(new THREE.AmbientLight(0x6070a0, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(30,60,-20); scene.add(sun);
+
+/* ---------- GLSL: nebula + star background ---------- */
+const bgMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite:false,
+  uniforms:{ uTime:{value:0} },
+  vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vDir; uniform float uTime;
+    float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+      return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.02; a*=.5;} return s; }
+    void main(){
+      vec3 d=normalize(vDir);
+      float f=fbm(d*3.+vec3(uTime*.01,0.,0.));
+      float g=fbm(d*5.-vec3(0.,uTime*.015,0.)+7.);
+      vec3 col=mix(vec3(.02,.0,.08),vec3(.5,.1,.6),smoothstep(.45,.9,f))*.8;
+      col+=vec3(.0,.25,.5)*smoothstep(.5,.95,g)*.6;
+      vec3 sp=floor(d*350.); float r=h(sp);
+      float star=step(.9965,r)*(.6+.4*sin(uTime*2.+r*80.));
+      col+=vec3(star);
+      gl_FragColor=vec4(col,1.);
+    }`
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1000,32,32), bgMat));
+
+/* ---------- GLSL: fresnel shield ---------- */
+function makeShield(radius, color){
+  return new THREE.Mesh(new THREE.SphereGeometry(radius,32,24), new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    uniforms:{ uHit:{value:0}, uTime:{value:0}, uColor:{value:new THREE.Color(color)} },
+    vertexShader:`varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal);
+      vV=normalize(-mv.xyz); vP=position; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader:`varying vec3 vN; varying vec3 vV; varying vec3 vP; uniform float uHit,uTime; uniform vec3 uColor;
+      void main(){ float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.5);
+        float hex=.5+.5*sin(vP.x*14.+uTime)*sin(vP.z*14.-uTime)*sin(vP.y*14.);
+        float a=fr*(.15+uHit*1.6)+uHit*.25*hex;
+        gl_FragColor=vec4(uColor*(1.+uHit*2.),a); }`
+  }));
+}
+
+/* ---------- ships ---------- */
+function mat(c,e=0){ return new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.35,emissive:c,emissiveIntensity:e}); }
+function buildPlayer(){
+  const g=new THREE.Group();
+  const saucer=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.35,40),mat(0xcfd6e0)); saucer.scale.set(1,1,1); saucer.position.set(0,.3,1.4); g.add(saucer);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12,0,6.3,0,1.57),mat(0x9ab)); dome.position.set(0,.45,1.4); g.add(dome);
+  const hull=new THREE.Mesh(new THREE.CylinderGeometry(.45,.6,3.2,12),mat(0xb8c0cc)); hull.rotation.x=Math.PI/2; hull.position.set(0,-.2,-1.2); g.add(hull);
+  for(const s of[-1,1]){
+    const n=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,4.2,12),mat(0xaab4c4)); n.rotation.x=Math.PI/2; n.position.set(s*2.2,.9,-2.2); g.add(n);
+    const gl=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),mat(0xff3a1a,1.5)); gl.position.set(s*2.2,.9,-4.3); g.add(gl);
+    const py=new THREE.Mesh(new THREE.BoxGeometry(.15,.15,2.4),mat(0x889)); py.position.set(s*1.1,.3,-2.2); py.rotation.y=-s*.7; g.add(py);
+  }
+  const defl=new THREE.Mesh(new THREE.SphereGeometry(.38,12,8),mat(0x3af,2)); defl.position.set(0,-.1,.4); g.add(defl);
+  return g;
+}
+function buildEnemy(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.ConeGeometry(1,5,4),mat(0x2f7a3a,.2)); body.rotation.x=Math.PI/2; body.scale.set(1.4,1,.4); g.add(body);
+  for(const s of[-1,1]){
+    const w=new THREE.Mesh(new THREE.BoxGeometry(4,.12,2.4),mat(0x3c9a4a,.2)); w.position.set(s*2.4,0,-.6); w.rotation.z=s*-.25; w.rotation.y=s*.5; g.add(w);
+    const c=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0xff2200,2)); c.position.set(s*4,-.2,.4); g.add(c);
+  }
+  const eng=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),mat(0x66ff88,2)); eng.position.set(0,0,-2.2); g.add(eng);
+  g.scale.setScalar(1.1); return g;
+}
+
+/* ---------- particles (GLSL points) ---------- */
+const MAXP=3000, pPos=new Float32Array(MAXP*3), pCol=new Float32Array(MAXP*3), pSize=new Float32Array(MAXP), pLife=new Float32Array(MAXP), pVel=new Float32Array(MAXP*3);
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+pGeo.setAttribute('size',new THREE.BufferAttribute(pSize,1));
+const pts=new THREE.Points(pGeo,new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,
+  vertexShader:`attribute float size; varying vec3 vC; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.);
+    gl_PointSize=size*300./-mv.z; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader:`varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,0.,d); gl_FragColor=vec4(vC*a,a); }`
+}));
+pts.frustumCulled=false; scene.add(pts);
+let pHead=0;
+function spawnP(p,v,c,s,l){ const i=pHead++%MAXP;
+  pPos.set([p.x,p.y,p.z],i*3); pVel.set([v.x,v.y,v.z],i*3); pCol.set(c,i*3); pSize[i]=s; pLife[i]=l; }
+function explode(p,n=120,big=1){
+  for(let i=0;i<n;i++){ const v=new THREE.Vector3(Math.random()-.5,(Math.random()-.5)*.4,Math.random()-.5).normalize().multiplyScalar((5+Math.random()*18)*big);
+    spawnP(p,v,Math.random()<.5?[1,.6,.1]:[1,.25,.05],1+Math.random()*3*big,.6+Math.random()*1.2); }
+}
+function updateP(dt){
+  for(let i=0;i<MAXP;i++){ if(pLife[i]<=0){pSize[i]=0;continue;} pLife[i]-=dt;
+    pPos[i*3]+=pVel[i*3]*dt; pPos[i*3+1]+=pVel[i*3+1]*dt; pPos[i*3+2]+=pVel[i*3+2]*dt;
+    pSize[i]*=.985; }
+  pGeo.attributes.position.needsUpdate=pGeo.attributes.size.needsUpdate=true;
+}
+
+/* ---------- game state ---------- */
+const keys={}; let started=false;
+addEventListener('keydown',e=>{keys[e.code]=true; if(!started){started=true;msg.textContent='';reset();} if(e.code==='KeyR')reset(); if(e.code==='Space')e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+const $=id=>document.getElementById(id), msg=$('msg');
+
+let player, shield, enemies=[], torps=[], S;
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1,6),new THREE.MeshBasicMaterial({color:0xffaa33,blending:THREE.AdditiveBlending,transparent:true}));
+beam.visible=false; scene.add(beam);
+
+function reset(){
+  [player,...enemies.map(e=>e.mesh),...torps.map(t=>t.mesh)].forEach(o=>o&&scene.remove(o));
+  enemies=[];torps=[];
+  player=buildPlayer(); shield=makeShield(6,0x44aaff); player.add(shield); scene.add(player);
+  S={hp:100,sh:100,en:100,tp:12,score:0,wave:0,h:0,vel:new THREE.Vector3(),dead:false,cd:0,tcd:0,beamT:0};
+  msg.textContent=''; nextWave();
+}
+function nextWave(){
+  S.wave++; S.tp=Math.min(20,S.tp+6); S.sh=Math.min(100,S.sh+30);
+  for(let i=0;i<S.wave+1;i++){
+    const m=buildEnemy(), a=Math.random()*6.28, r=70+Math.random()*30;
+    m.position.set(player.position.x+Math.sin(a)*r,0,player.position.z+Math.cos(a)*r);
+    const sh=makeShield(5,0x66ff66); m.add(sh); scene.add(m);
+    enemies.push({mesh:m,sh,hp:4,cd:2+Math.random()*3,h:0,strafe:Math.random()<.5?1:-1});
+  }
+}
+function fireTorp(from,dir,friendly){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color:friendly?0x55ccff:0xff3322}));
+  m.position.copy(from); scene.add(m);
+  torps.push({mesh:m,vel:dir.clone().multiplyScalar(friendly?55:32),friendly,life:4});
+}
+function damagePlayer(d){
+  shield.material.uniforms.uHit.value=1;
+  if(S.sh>0){ const a=Math.min(S.sh,d); S.sh-=a; d-=a; } S.hp-=d;
+  if(S.hp<=0&&!S.dead){S.dead=true; explode(player.position,400,2); player.visible=false; msg.textContent='SHIP DESTROYED\nScore '+S.score+' — press R';}
+}
+function hitEnemy(e,d){
+  e.sh.material.uniforms.uHit.value=1; e.hp-=d;
+  if(e.hp<=0){ explode(e.mesh.position,250,1.5); scene.remove(e.mesh); enemies.splice(enemies.indexOf(e),1); S.score+=100*S.wave; if(!enemies.length)setTimeout(()=>!S.dead&&nextWave(),2500); }
+}
+
+const clock=new THREE.Clock(), tmp=new THREE.Vector3();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
+  bgMat.uniforms.uTime.value=t; updateP(dt);
+  if(S&&!S.dead){
+    if(keys.KeyA||keys.ArrowLeft)S.h+=2.2*dt; if(keys.KeyD||keys.ArrowRight)S.h-=2.2*dt;
+    const fwd=new THREE.Vector3(Math.sin(S.h),0,Math.cos(S.h));
+    if(keys.KeyW||keys.ArrowUp)S.vel.addScaledVector(fwd,26*dt);
+    if(keys.KeyS||keys.ArrowDown)S.vel.addScaledVector(fwd,-14*dt);
+    S.vel.multiplyScalar(1-.8*dt); player.position.addScaledVector(S.vel,dt);
+    player.rotation.y=S.h; player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,((keys.KeyA?1:0)-(keys.KeyD?1:0))*.35,.1);
+    S.en=Math.min(100,S.en+14*dt); S.sh=Math.min(100,S.sh+1.5*dt); S.cd-=dt; S.tcd-=dt; S.beamT-=dt;
+    // phaser: nearest enemy in range
+    beam.visible=false;
+    if(keys.Space&&S.en>0){
+      let best=null,bd=60; enemies.forEach(e=>{const d=e.mesh.position.distanceTo(player.position); if(d<bd){bd=d;best=e;}});
+      if(best){ S.en-=35*dt; const a=player.position, b=best.mesh.position;
+        beam.visible=true; beam.position.copy(a).add(b).multiplyScalar(.5); beam.scale.set(1+Math.sin(t*80)*.4,a.distanceTo(b),1+Math.sin(t*80)*.4);
+        beam.lookAt(b); beam.rotateX(Math.PI/2);
+        hitEnemy(best,1.6*dt); spawnP(b,new THREE.Vector3((Math.random()-.5)*8,2,(Math.random()-.5)*8),[1,.7,.2],1.5,.4); }
+    }
+    if(keys.KeyF&&S.tcd<=0&&S.tp>0){ S.tcd=.5;S.tp--; fireTorp(player.position.clone().addScaledVector(fwd,4),fwd,true); }
+  }
+  // enemies
+  enemies.forEach(e=>{ const m=e.mesh; tmp.copy(player.position).sub(m.position); const dist=tmp.length(); tmp.normalize();
+    const want=Math.atan2(tmp.x,tmp.z); let dh=want-e.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); e.h+=THREE.MathUtils.clamp(dh,-1.1*dt,1.1*dt);
+    const f=new THREE.Vector3(Math.sin(e.h),0,Math.cos(e.h)), side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar(e.strafe);
+    const sp=dist>35?9:(dist<20?-5:0); m.position.addScaledVector(f,sp*dt).addScaledVector(side,4*dt);
+    m.rotation.y=e.h; e.sh.material.uniforms.uTime.value=t; e.sh.material.uniforms.uHit.value*=.9;
+    e.cd-=dt; if(e.cd<=0&&dist<60&&!S.dead&&Math.abs(dh)<.4){ e.cd=2.2+Math.random()*2; fireTorp(m.position.clone().addScaledVector(f,3),f,false); }
+  });
+  // torpedoes
+  for(let i=torps.length-1;i>=0;i--){ const q=torps[i]; q.mesh.position.addScaledVector(q.vel,dt); q.life-=dt;
+    spawnP(q.mesh.position,new THREE.Vector3(),q.friendly?[.3,.7,1]:[1,.3,.1],1.2,.35);
+    let hit=false;
+    if(q.friendly) for(const e of enemies){ if(e.mesh.position.distanceTo(q.mesh.position)<5){ explode(q.mesh.position,60); hitEnemy(e,2.5); hit=true; break; } }
+    else if(!S.dead&&player.position.distanceTo(q.mesh.position)<5){ explode(q.mesh.position,60); damagePlayer(18); hit=true; }
+    if(hit||q.life<=0){ scene.remove(q.mesh); torps.splice(i,1); }
+  }
+  if(shield){ shield.material.uniforms.uHit.value*=.9; shield.material.uniforms.uTime.value=t; shield.visible=S.sh>0; }
+  if(player){ camera.position.lerp(tmp.set(player.position.x,60,player.position.z-26),.08); camera.lookAt(player.position); }
+  if(S){ $('sh').style.width=Math.max(0,S.sh)+'%'; $('hl').style.width=Math.max(0,S.hp)+'%'; $('en').style.width=S.en+'%';
+    $('tp').textContent=S.tp; $('wv').textContent=S.wave; $('sc').textContent=S.score; }
+  renderer.render(scene,camera);
+}
+camera.position.set(0,60,-26); camera.lookAt(0,0,0);
+loop();
+</script></body></html>
