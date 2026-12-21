@@ -1,12 +1,20 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Starfleet Skirmish</title>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Starfleet Skirmish</title>
 <style>
-html,body{margin:0;overflow:hidden;background:#000;font-family:monospace;color:#8cf}
+html,body{margin:0;overflow:hidden;background:#000;font-family:monospace;color:#8cf;
+ touch-action:none;user-select:none;-webkit-user-select:none}
 #hud{position:fixed;left:16px;top:12px;font-size:14px;line-height:1.6;text-shadow:0 0 6px #08f;pointer-events:none}
 .bar{width:200px;height:10px;background:#012;border:1px solid #48f;margin-bottom:4px}
 .bar i{display:block;height:100%}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;text-align:center;
  white-space:pre;pointer-events:none;text-shadow:0 0 12px #0af}
+.tb{position:fixed;bottom:22px;width:72px;height:72px;border-radius:50%;border:2px solid #48f;
+ background:rgba(20,60,140,.35);color:#8cf;font:bold 15px monospace;display:none;align-items:center;
+ justify-content:center;z-index:5}
+.tb:active{background:rgba(80,160,255,.6)}
+@media (pointer:coarse){.tb{display:flex}#hud small{display:none}}
 </style></head><body>
 <div id="hud">
  SHIELDS<div class="bar"><i id="sh" style="background:#4af"></i></div>
@@ -16,14 +24,21 @@ html,body{margin:0;overflow:hidden;background:#000;font-family:monospace;color:#
  <small>W/S thrust · A/D turn · SPACE phaser · F torpedo · R restart</small>
 </div>
 <div id="msg">STARFLEET SKIRMISH
-Press any key to engage</div>
+Press any key / tap to engage</div>
+
+<div class="tb" data-k="KeyA" style="left:16px">◀</div>
+<div class="tb" data-k="KeyD" style="left:98px">▶</div>
+<div class="tb" data-k="KeyW" style="left:57px;bottom:104px">▲</div>
+<div class="tb" data-k="Space" style="right:98px">PHASE</div>
+<div class="tb" data-k="KeyF" style="right:16px;bottom:104px">TORP</div>
+<div class="tb" data-k="KeyR" style="right:16px;bottom:22px;width:56px;height:56px;font-size:12px">RST</div>
 
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 
 const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(devicePixelRatio);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -41,12 +56,12 @@ const bgMat = new THREE.ShaderMaterial({
   uniforms:{ uTime:{value:0} },
   vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 vDir; uniform float uTime;
+  fragmentShader:`precision highp float; varying vec3 vDir; uniform float uTime;
     float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
       return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
                  mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-    float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.02; a*=.5;} return s; }
+    float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*n(p); p*=2.02; a*=.5;} return s; }
     void main(){
       vec3 d=normalize(vDir);
       float f=fbm(d*3.+vec3(uTime*.01,0.,0.));
@@ -81,7 +96,7 @@ function makeShield(radius, color){
 function mat(c,e=0){ return new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.35,emissive:c,emissiveIntensity:e}); }
 function buildPlayer(){
   const g=new THREE.Group();
-  const saucer=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.35,40),mat(0xcfd6e0)); saucer.scale.set(1,1,1); saucer.position.set(0,.3,1.4); g.add(saucer);
+  const saucer=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.35,40),mat(0xcfd6e0)); saucer.position.set(0,.3,1.4); g.add(saucer);
   const dome=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12,0,6.3,0,1.57),mat(0x9ab)); dome.position.set(0,.45,1.4); g.add(dome);
   const hull=new THREE.Mesh(new THREE.CylinderGeometry(.45,.6,3.2,12),mat(0xb8c0cc)); hull.rotation.x=Math.PI/2; hull.position.set(0,-.2,-1.2); g.add(hull);
   for(const s of[-1,1]){
@@ -104,7 +119,7 @@ function buildEnemy(){
 }
 
 /* ---------- particles (GLSL points) ---------- */
-const MAXP=3000, pPos=new Float32Array(MAXP*3), pCol=new Float32Array(MAXP*3), pSize=new Float32Array(MAXP), pLife=new Float32Array(MAXP), pVel=new Float32Array(MAXP*3);
+const MAXP=2000, pPos=new Float32Array(MAXP*3), pCol=new Float32Array(MAXP*3), pSize=new Float32Array(MAXP), pLife=new Float32Array(MAXP), pVel=new Float32Array(MAXP*3);
 const pGeo=new THREE.BufferGeometry();
 pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
 pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
@@ -130,12 +145,22 @@ function updateP(dt){
   pGeo.attributes.position.needsUpdate=pGeo.attributes.size.needsUpdate=true;
 }
 
-/* ---------- game state ---------- */
+/* ---------- input (keyboard + touch) ---------- */
 const keys={}; let started=false;
-addEventListener('keydown',e=>{keys[e.code]=true; if(!started){started=true;msg.textContent='';reset();} if(e.code==='KeyR')reset(); if(e.code==='Space')e.preventDefault();});
-addEventListener('keyup',e=>keys[e.code]=false);
 const $=id=>document.getElementById(id), msg=$('msg');
+function begin(){ if(!started){started=true;msg.textContent='';reset();} }
+addEventListener('keydown',e=>{keys[e.code]=true; begin(); if(e.code==='KeyR')reset(); if(e.code==='Space')e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('.tb').forEach(b=>{
+  const k=b.dataset.k;
+  const on=e=>{e.preventDefault(); keys[k]=true; begin(); if(k==='KeyR')reset();};
+  const off=e=>{e.preventDefault(); keys[k]=false;};
+  b.addEventListener('touchstart',on,{passive:false});
+  b.addEventListener('touchend',off); b.addEventListener('touchcancel',off);
+});
+addEventListener('touchstart',begin,{passive:true});
 
+/* ---------- game state ---------- */
 let player, shield, enemies=[], torps=[], S;
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1,6),new THREE.MeshBasicMaterial({color:0xffaa33,blending:THREE.AdditiveBlending,transparent:true}));
 beam.visible=false; scene.add(beam);
@@ -164,7 +189,7 @@ function fireTorp(from,dir,friendly){
 function damagePlayer(d){
   shield.material.uniforms.uHit.value=1;
   if(S.sh>0){ const a=Math.min(S.sh,d); S.sh-=a; d-=a; } S.hp-=d;
-  if(S.hp<=0&&!S.dead){S.dead=true; explode(player.position,400,2); player.visible=false; msg.textContent='SHIP DESTROYED\nScore '+S.score+' — press R';}
+  if(S.hp<=0&&!S.dead){S.dead=true; explode(player.position,400,2); player.visible=false; msg.textContent='SHIP DESTROYED\nScore '+S.score+' — press R / tap RST';}
 }
 function hitEnemy(e,d){
   e.sh.material.uniforms.uHit.value=1; e.hp-=d;
@@ -184,7 +209,6 @@ function loop(){
     S.vel.multiplyScalar(1-.8*dt); player.position.addScaledVector(S.vel,dt);
     player.rotation.y=S.h; player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,((keys.KeyA?1:0)-(keys.KeyD?1:0))*.35,.1);
     S.en=Math.min(100,S.en+14*dt); S.sh=Math.min(100,S.sh+1.5*dt); S.cd-=dt; S.tcd-=dt; S.beamT-=dt;
-    // phaser: nearest enemy in range
     beam.visible=false;
     if(keys.Space&&S.en>0){
       let best=null,bd=60; enemies.forEach(e=>{const d=e.mesh.position.distanceTo(player.position); if(d<bd){bd=d;best=e;}});
@@ -195,7 +219,6 @@ function loop(){
     }
     if(keys.KeyF&&S.tcd<=0&&S.tp>0){ S.tcd=.5;S.tp--; fireTorp(player.position.clone().addScaledVector(fwd,4),fwd,true); }
   }
-  // enemies
   enemies.forEach(e=>{ const m=e.mesh; tmp.copy(player.position).sub(m.position); const dist=tmp.length(); tmp.normalize();
     const want=Math.atan2(tmp.x,tmp.z); let dh=want-e.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); e.h+=THREE.MathUtils.clamp(dh,-1.1*dt,1.1*dt);
     const f=new THREE.Vector3(Math.sin(e.h),0,Math.cos(e.h)), side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar(e.strafe);
@@ -203,7 +226,6 @@ function loop(){
     m.rotation.y=e.h; e.sh.material.uniforms.uTime.value=t; e.sh.material.uniforms.uHit.value*=.9;
     e.cd-=dt; if(e.cd<=0&&dist<60&&!S.dead&&Math.abs(dh)<.4){ e.cd=2.2+Math.random()*2; fireTorp(m.position.clone().addScaledVector(f,3),f,false); }
   });
-  // torpedoes
   for(let i=torps.length-1;i>=0;i--){ const q=torps[i]; q.mesh.position.addScaledVector(q.vel,dt); q.life-=dt;
     spawnP(q.mesh.position,new THREE.Vector3(),q.friendly?[.3,.7,1]:[1,.3,.1],1.2,.35);
     let hit=false;
