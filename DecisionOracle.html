@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Decision Oracle — Mood-Synced 3D Gift Engine</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 (standard global script) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              serif: ['Playfair Display', 'serif'],
+            },
+            colors: {
+              gold: {
+                100: '#fbf3de',
+                200: '#f5e4b8',
+                300: '#e9c87a',
+                400: '#d4af37',
+                500: '#b89225',
+              },
+              obsidian: {
+                900: '#070914',
+                950: '#04050a',
+              },
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #04050a;
+      color: #f8f5ec;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at 68% 48%, rgba(212, 175, 55, 0.06) 0%, rgba(7, 9, 20, 0.22) 45%, rgba(4, 5, 10, 0.88) 100%);
+    }
+
+    @media (max-width: 1023px) {
+      .vignette-overlay {
+        background: radial-gradient(circle at 50% 24%, rgba(212, 175, 55, 0.08) 0%, rgba(7, 9, 20, 0.28) 42%, rgba(4, 5, 10, 0.90) 100%);
+      }
+    }
+
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(14, 18, 34, 0.72) 0%, rgba(7, 9, 18, 0.82) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 238, 194, 0.14);
+    }
+
+    .option-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .option-btn:hover {
+      background: rgba(212, 175, 55, 0.14);
+      border-color: rgba(233, 200, 122, 0.68);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.18);
+    }
+
+    .option-btn:active {
+      transform: scale(0.985);
+    }
+
+    .option-btn.selected {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(233, 200, 122, 0.14));
+      border-color: #f5e4b8;
+      box-shadow: 0 0 28px rgba(212, 175, 55, 0.35);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37 0%, #f1d484 50%, #b89225 100%);
+      color: #0b0d17;
+      box-shadow: 0 10px 30px rgba(212, 175, 55, 0.28);
+      transition: all 0.25s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 34px rgba(212, 175, 55, 0.42);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .fade-in {
+      animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 999px; }
+
+    .gaze-dot {
+      animation: gazePulse 2.1s ease-in-out infinite;
+    }
+
+    @keyframes gazePulse {
+      0%, 100% { transform: scale(1); opacity: 0.65; }
+      50% { transform: scale(1.45); opacity: 1; }
+    }
+  </style>
+
+  <!-- ==================== GLSL SHADERS ==================== -->
+  <!-- Iridescent Vertex-Displaced Liquid Nebula Shader -->
+  <script id="liquidVertexShader" type="x-shader/x-vertex">
+    uniform float uTime;
+    uniform float uEnergy;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vPos;
+    void main() {
+      vPos = position;
+      float wave = sin(position.x * 3.8 + uTime * 2.1) * cos(position.y * 3.6 - uTime * 1.7) * sin(position.z * 3.2 + uTime * 1.5);
+      vec3 displaced = position + normal * (wave * 0.095 * uEnergy);
+      vec4 wp = modelMatrix * vec4(displaced, 1.0);
+      vWorldPos = wp.xyz;
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  </script>
+
+  <script id="liquidFragmentShader" type="x-shader/x-fragment">
+    uniform float uTime;
+    uniform vec3 uColorA;
+    uniform vec3 uColorB;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vPos;
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 N = normalize(vNormal);
+      float fresnel = pow(1.0 - max(0.0, dot(V, N)), 2.5);
+      float shift = 0.5 + 0.5 * sin(uTime * 1.3 + vPos.x * 2.2 + vPos.y * 1.8 + fresnel * 5.0);
+      vec3 irid = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + shift * 0.55 + fresnel * 0.45));
+      vec3 base = mix(uColorA, uColorB, shift);
+      vec3 col = mix(base, irid, 0.42 + fresnel * 0.42);
+      col += vec3(1.0, 0.94, 0.78) * pow(fresnel, 2.2) * 1.15;
+      gl_FragColor = vec4(col, 0.96);
+    }
+  </script>
+
+  <!-- Fresnel Crystal Glass Shader -->
+  <script id="crystalVertexShader" type="x-shader/x-vertex">
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  </script>
+
+  <script id="crystalFragmentShader" type="x-shader/x-fragment">
+    uniform float uTime;
+    uniform vec3 uTint;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 N = normalize(vNormal);
+      float f = pow(1.0 - abs(dot(V, N)), 2.2);
+      float shimmer = 0.5 + 0.5 * sin(uTime * 2.0 + N.x * 4.0 + N.y * 5.0);
+      vec3 dispersion = vec3(
+        0.5 + 0.5 * sin(f * 5.0 + uTime),
+        0.5 + 0.5 * sin(f * 5.0 + uTime + 2.094),
+        0.5 + 0.5 * sin(f * 5.0 + uTime + 4.188)
+      );
+      vec3 col = mix(uTint, dispersion, 0.45) * (0.65 + 0.75 * shimmer);
+      col += vec3(1.0, 0.95, 0.85) * pow(f, 3.0) * 1.4;
+      float alpha = clamp(0.24 + f * 0.70, 0.24, 0.92);
+      gl_FragColor = vec4(col, alpha);
+    }
+  </script>
+
+  <!-- Soft Protective Sanctuary Shield Shader -->
+  <script id="shieldVertexShader" type="x-shader/x-vertex">
+    uniform float uTime;
+    uniform float uPulse;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main() {
+      float breath = 1.0 + sin(uTime * 1.8) * 0.025 * uPulse;
+      vec4 wp = modelMatrix * vec4(position * breath, 1.0);
+      vWorldPos = wp.xyz;
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  </script>
+
+  <script id="shieldFragmentShader" type="x-shader/x-fragment">
+    uniform float uTime;
+    uniform vec3 uColorA;
+    uniform vec3 uColorB;
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 N = normalize(vNormal);
+      float fresnel = pow(1.0 - abs(dot(V, N)), 2.6);
+      float pulse = 0.5 + 0.5 * sin(uTime * 2.1 + vWorldPos.y * 2.0);
+      vec3 col = mix(uColorA, uColorB, fresnel * 0.75 + pulse * 0.25);
+      gl_FragColor = vec4(col, 0.16 + fresnel * 0.68);
+    }
+  </script>
+</head>
+<body class="select-none">
+
+  <!-- 3D WebGL (or 2D Fallback) Canvas Container -->
+  <div id="canvas-container" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- Top Header & Controls -->
+  <header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between px-4 sm:px-8 py-4 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full border border-gold-400/50 bg-obsidian-900/70 backdrop-blur-md flex items-center justify-center shadow-lg">
+        <span class="text-gold-300 text-lg">✦</span>
+      </div>
+      <div>
+        <h1 class="font-serif text-lg sm:text-xl font-semibold text-gold-200 tracking-wide leading-tight">
+          Decision Oracle
+        </h1>
+        <p class="text-[11px] sm:text-xs text-gold-300/75 font-light">
+          Mood-Synced 3D Gift Engine
+        </p>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <!-- Reset Camera / Replay Intro Button -->
+      <button
+        id="resetCameraBtn"
+        type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-full glass-panel text-xs sm:text-sm text-gold-200 hover:border-gold-300/80 transition cursor-pointer"
+        title="Reset camera angle and replay current mood intro"
+      >
+        <span class="text-gold-300">⟲</span>
+        <span>Reset Camera</span>
+      </button>
+
+      <!-- Optional AI Settings Button -->
+      <button
+        id="openSettingsBtn"
+        type="button"
+        class="flex items-center gap-2 px-3 py-2 rounded-full glass-panel text-xs sm:text-sm text-gold-200/90 hover:text-gold-200 hover:border-gold-300/70 transition cursor-pointer"
+        aria-label="Optional AI Settings"
+      >
+        <svg class="w-4 h-4 text-gold-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="hidden sm:inline">Optional AI Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Floating Layout -->
+  <main class="fixed inset-0 z-10 pointer-events-none flex flex-col lg:flex-row items-center justify-end lg:justify-between px-4 sm:px-8 pb-5 pt-20 sm:pt-24">
+    <!-- Left Glassmorphic Quiz / Result Card -->
+    <section class="pointer-events-auto w-full max-w-lg lg:max-w-[465px] max-h-[67vh] lg:max-h-[82vh] flex flex-col glass-panel rounded-3xl overflow-hidden transition-all duration-500">
+      <div id="progressWrapper" class="hidden px-6 pt-5 pb-2">
+        <div class="flex items-center justify-between text-xs text-gold-200/80 mb-2">
+          <span id="progressLabel" class="font-medium tracking-wide">1 / 5</span>
+          <span class="flex items-center gap-1.5 text-gold-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-gold-300 gaze-dot"></span>
+            Hover to preview the mood
+          </span>
+        </div>
+        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-gold-500 via-gold-400 to-gold-200 rounded-full transition-all duration-500" style="width: 20%"></div>
+        </div>
+      </div>
+
+      <div id="panelContent" class="p-6 sm:p-7 overflow-y-auto custom-scroll select-text"></div>
+    </section>
+
+    <!-- Right Visual HUD Indicator for Active Mood -->
+    <div class="hidden lg:flex flex-1 flex-col items-center justify-end pb-6 pointer-events-none gap-2">
+      <div class="px-5 py-2.5 rounded-full bg-obsidian-950/65 border border-gold-400/30 backdrop-blur-md text-xs text-gold-200 flex items-center gap-2.5 shadow-xl">
+        <span class="w-2 h-2 rounded-full bg-gold-300 gaze-dot"></span>
+        <span id="activeMoodLabel">Mood: Silk Horizon</span>
+      </div>
+      <p id="activeMoodCue" class="text-[11px] text-gold-200/65">Feel the pace shift as you hover each choice</p>
+    </div>
+  </main>
+
+  <!-- Mobile Compact Mood Indicator -->
+  <div class="lg:hidden fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+    <div class="px-3.5 py-1 rounded-full bg-obsidian-950/70 border border-gold-400/25 backdrop-blur-md text-[11px] text-gold-200/90 flex items-center gap-2 whitespace-nowrap">
+      <span class="w-1.5 h-1.5 rounded-full bg-gold-300 gaze-dot"></span>
+      <span id="activeMoodLabelMobile">Mood: Silk Horizon</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full glass-panel border border-gold-300/50 text-gold-200 text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300"
+  >
+    Copied to clipboard
+  </div>
+
+  <!-- Optional Gemini API Key Drawer (Collapsed by default) -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-6 sm:p-7 relative fade-in">
+      <button
+        id="closeSettingsBtn"
+        type="button"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-gold-200/80 transition cursor-pointer"
+        aria-label="Close"
+      >
+        ✕
+      </button>
+
+      <div class="flex items-center gap-2.5 mb-3">
+        <span class="text-gold-300 text-xl">✧</span>
+        <h2 class="font-serif text-xl font-semibold text-gold-200">Optional AI Settings</h2>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4">
+        This app works 100% locally with <strong class="text-gold-200">zero API cost</strong>.
+        Paste a Gemini API key below only if you want an optional single custom AI reading on the result screen.
+        Sensitive details are kept strictly in temporary runtime memory / <code class="text-gold-200/90">sessionStorage</code> and are automatically wiped on exit.
+      </p>
+
+      <div class="mb-4 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-emerald-200 text-xs flex items-center justify-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span class="font-medium">Auto-wipe on exit active</span>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="apiKeyInput" class="block text-xs text-gold-200/90">Gemini API Key (optional)</label>
+            <button id="toggleKeyVisibilityBtn" type="button" class="text-[11px] text-gold-300/80 hover:text-gold-200 transition cursor-pointer">Show</button>
+          </div>
+          <input
+            id="apiKeyInput"
+            type="password"
+            autocomplete="off"
+            placeholder="AIza..."
+            class="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-gold-400/30 text-sm text-gold-100 placeholder-slate-500 focus:outline-none focus:border-gold-300 transition"
+          />
+        </div>
+
+        <div>
+          <label for="whatsappInput" class="block text-xs text-gold-200/90 mb-1.5">
+            WhatsApp Number (optional, with country code, e.g. 972501234567)
+          </label>
+          <input
+            id="whatsappInput"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="972501234567"
+            class="w-full px-4 py-2.5 rounded-xl bg-black/45 border border-gold-400/30 text-sm text-gold-100 placeholder-slate-500 focus:outline-none focus:border-gold-300 transition"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="saveKeyBtn" type="button" class="flex-1 btn-gold py-2.5 rounded-xl font-semibold text-sm cursor-pointer min-w-[110px]">Save Settings</button>
+          <button id="testKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-semibold text-emerald-200 transition cursor-pointer">Test API Key</button>
+        </div>
+
+        <button
+          id="clearAllDataBtn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/45 text-xs font-semibold text-red-200 transition cursor-pointer"
+        >
+          Clear Sensitive Data Now
+        </button>
+
+        <div id="keyTestBadge" class="hidden px-3.5 py-2.5 rounded-xl border text-xs leading-snug text-center transition-all break-words"></div>
+        <p id="keyStatusText" class="text-[11px] text-center text-gold-300/80 min-h-[16px]"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /********************************************************************
+       * 1. SAFE STORAGE HELPERS (In-memory fallback for sandboxed iframes)
+       ********************************************************************/
+      const memoryStorage = { session: {}, local: {} };
+
+      function safeGet(type, key) {
+        try {
+          const store = type === "local" ? window.localStorage : window.sessionStorage;
+          return store.getItem(key) || "";
+        } catch (e) {
+          return memoryStorage[type][key] || "";
+        }
+      }
+
+      function safeSet(type, key, value) {
+        try {
+          const store = type === "local" ? window.localStorage : window.sessionStorage;
+          store.setItem(key, value);
+        } catch (e) {
+          memoryStorage[type][key] = String(value);
+        }
+      }
+
+      function safeRemove(type, key) {
+        try {
+          const store = type === "local" ? window.localStorage : window.sessionStorage;
+          store.removeItem(key);
+        } catch (e) {
+          delete memoryStorage[type][key];
+        }
+      }
+
+      const STORAGE_KEY_API = "decision_oracle_gemini_api_key";
+      const STORAGE_KEY_PERSIST = "decision_oracle_persist_key";
+      const STORAGE_KEY_WHATSAPP = "decision_oracle_whatsapp_number";
+
+      // Purge any leftover localStorage values immediately on load
+      safeRemove("local", STORAGE_KEY_API);
+      safeRemove("local", STORAGE_KEY_PERSIST);
+      safeRemove("local", STORAGE_KEY_WHATSAPP);
+
+      function getStoredApiKey() {
+        return memoryStorage.session[STORAGE_KEY_API] || safeGet("session", STORAGE_KEY_API) || "";
+      }
+
+      function getStoredWhatsApp() {
+        return memoryStorage.session[STORAGE_KEY_WHATSAPP] || safeGet("session", STORAGE_KEY_WHATSAPP) || "";
+      }
+
+      function saveApiKey(key) {
+        safeRemove("session", STORAGE_KEY_API);
+        safeRemove("local", STORAGE_KEY_API);
+        safeRemove("local", STORAGE_KEY_PERSIST);
+        delete memoryStorage.session[STORAGE_KEY_API];
+        delete memoryStorage.local[STORAGE_KEY_API];
+        if (!key) return;
+        memoryStorage.session[STORAGE_KEY_API] = key;
+        safeSet("session", STORAGE_KEY_API, key);
+      }
+
+      function saveWhatsAppNumber(rawNumber) {
+        safeRemove("session", STORAGE_KEY_WHATSAPP);
+        safeRemove("local", STORAGE_KEY_WHATSAPP);
+        delete memoryStorage.session[STORAGE_KEY_WHATSAPP];
+        delete memoryStorage.local[STORAGE_KEY_WHATSAPP];
+        const cleaned = String(rawNumber || "").replace(/\D+/g, "");
+        if (!cleaned) return "";
+        memoryStorage.session[STORAGE_KEY_WHATSAPP] = cleaned;
+        safeSet("session", STORAGE_KEY_WHATSAPP, cleaned);
+        return cleaned;
+      }
+
+      function wipeAllSensitiveData(resetQuiz) {
+        // Clear sessionStorage, any leftover localStorage oracle keys, and runtime memory
+        safeRemove("session", STORAGE_KEY_API);
+        safeRemove("session", STORAGE_KEY_WHATSAPP);
+        safeRemove("session", STORAGE_KEY_PERSIST);
+        safeRemove("local", STORAGE_KEY_API);
+        safeRemove("local", STORAGE_KEY_WHATSAPP);
+        safeRemove("local", STORAGE_KEY_PERSIST);
+        memoryStorage.session = {};
+        memoryStorage.local = {};
+
+        // Reset input fields
+        const apiKeyInput = document.getElementById("apiKeyInput");
+        const waInput = document.getElementById("whatsappInput");
+        const badge = document.getElementById("keyTestBadge");
+        if (apiKeyInput) apiKeyInput.value = "";
+        if (waInput) waInput.value = "";
+        if (badge) badge.classList.add("hidden");
+
+        // Optionally erase quiz answers and AI result
+        if (resetQuiz) {
+          state.step = -1;
+          state.answers = {};
+          state.finalResult = null;
+          state.aiText = null;
+          state.aiStatusBadge = "";
+          state.aiUsedForRun = false;
+          state.isTransitioning = false;
+          visualEngine.setMood("silk");
+          renderPanel();
+        }
+      }
+
+      /********************************************************************
+       * 2. QUIZ DATA (5 English Questions with Mood Preview Metadata)
+       ********************************************************************/
+      const QUESTIONS = [
+        {
+          id: 1,
+          question: "When you have completely free idle time, what do you gravitate toward?",
+          moodKey: "silk",
+          moodName: "Silk Horizon",
+          moodCue: "Breathe in — hover an option to feel the ribbon pace shift",
+          options: [
+            { key: "A", text: "Quiet comfort — reading, resting, or unwinding at home", tags: ["calm", "comfort"], preview: { cA: 0x3b2c2a, cB: 0xf4c298, speed: 0.45, energy: 0.55 } },
+            { key: "B", text: "Out & about — coffee, browsing, or spontaneous fun", tags: ["bold", "experience"], preview: { cA: 0x0c4a6e, cB: 0x38bdf8, speed: 1.55, energy: 1.3 } },
+            { key: "C", text: "Self-care — spa, wellness, or a creative hobby", tags: ["comfort", "creative"], preview: { cA: 0x4c1d4b, cB: 0xf0abfc, speed: 0.72, energy: 0.85 } },
+            { key: "D", text: "Refreshing my space or tackling a personal project", tags: ["practical", "tangible"], preview: { cA: 0x1e293b, cB: 0xd4af37, speed: 0.95, energy: 0.95 } },
+          ],
+        },
+        {
+          id: 2,
+          question: "What kind of birthday gift means the most to you?",
+          moodKey: "crystal",
+          moodName: "Crystal Relic",
+          moodCue: "Notice how the crystal core warms or sharpens as you hover",
+          options: [
+            { key: "A", text: "A memorable experience or shared time", tags: ["experience", "meaningful"], preview: { cA: 0x1a365d, cB: 0x67e8f9, speed: 1.15, energy: 1.1 } },
+            { key: "B", text: "Something refined and lasting I can use every day", tags: ["tangible", "practical"], preview: { cA: 0x1c1917, cB: 0xe5c168, speed: 0.65, energy: 0.75 } },
+            { key: "C", text: "A personal luxury treat that feels indulgent", tags: ["comfort", "tangible"], preview: { cA: 0x451a03, cB: 0xfbbf24, speed: 0.8, energy: 1.0 } },
+            { key: "D", text: "Something heartfelt with personal meaning or story", tags: ["meaningful", "creative"], preview: { cA: 0x3b0764, cB: 0xfda4af, speed: 0.55, energy: 0.9 } },
+          ],
+        },
+        {
+          id: 3,
+          question: "What best describes your current life phase right now?",
+          moodKey: "gyro",
+          moodName: "Kinetic Gyroscope",
+          moodCue: "The gimbal rings mirror your life rhythm — calm vs. spark",
+          options: [
+            { key: "A", text: "Busy & drained — I crave calm, rest, and a reset", tags: ["calm", "comfort"], preview: { cA: 0x432818, cB: 0xf5cba7, speed: 0.35, energy: 0.5 } },
+            { key: "B", text: "In a steady routine — I want novelty and a spark", tags: ["bold", "experience"], preview: { cA: 0x0e7490, cB: 0xff7f50, speed: 1.85, energy: 1.45 } },
+            { key: "C", text: "Focused on others — I want dedicated time just for me", tags: ["meaningful", "calm"], preview: { cA: 0x3b1f47, cB: 0xe8b4bc, speed: 0.6, energy: 0.8 } },
+            { key: "D", text: "Planning ahead — I want something useful and uplifting", tags: ["practical", "tangible"], preview: { cA: 0x111827, cB: 0xd4af37, speed: 1.05, energy: 1.0 } },
+          ],
+        },
+        {
+          id: 4,
+          question: "Which entertainment or aesthetic vibe pulls you in most?",
+          moodKey: "nebula",
+          moodName: "Liquid Nebula",
+          moodCue: "Watch the shader nebula shift hues with each aesthetic",
+          options: [
+            { key: "A", text: "Fine food, wine, and warm intimate atmosphere", tags: ["experience", "comfort"], preview: { cA: 0x4a1d1f, cB: 0xf5b971, speed: 0.75, energy: 0.95 } },
+            { key: "B", text: "Culture — live music, theater, comedy, or art", tags: ["creative", "experience"], preview: { cA: 0x1e1b4b, cB: 0x38bdf8, speed: 1.35, energy: 1.3 } },
+            { key: "C", text: "Nature, scenic views, and open fresh air", tags: ["calm", "bold"], preview: { cA: 0x064e3b, cB: 0x5eead4, speed: 0.9, energy: 1.0 } },
+            { key: "D", text: "Timeless design, elegance, and tactile craftsmanship", tags: ["tangible", "meaningful"], preview: { cA: 0x0f172a, cB: 0xf5e4b8, speed: 0.55, energy: 0.85 } },
+          ],
+        },
+        {
+          id: 5,
+          question: "What is your dealbreaker / boundary for this gift?",
+          moodKey: "shield",
+          moodName: "Sanctuary Shield",
+          moodCue: "Define the boundary that protects your ideal celebration",
+          options: [
+            { key: "A", text: "No big crowds or loud surprise parties", avoid: "crowds", preview: { cA: 0x2c1b18, cB: 0xf4c095, speed: 0.42, energy: 0.6 } },
+            { key: "B", text: "No complicated travel or heavy planning", avoid: "planning", preview: { cA: 0x0f2942, cB: 0x7dd3fc, speed: 0.65, energy: 0.75 } },
+            { key: "C", text: "Nothing generic, impersonal, or gift-card-like", avoid: "generic", preview: { cA: 0x311042, cB: 0xe8b4bc, speed: 0.75, energy: 0.9 } },
+            { key: "D", text: "Nothing practical in a boring, chore-like way", avoid: "chore", preview: { cA: 0x1a1608, cB: 0xd4af37, speed: 0.95, energy: 1.0 } },
+          ],
+        },
+      ];
+
+      /********************************************************************
+       * 3. APPLICATION STATE
+       ********************************************************************/
+      const state = {
+        step: -1,
+        answers: {},
+        finalResult: null,
+        aiText: null,
+        aiStatusBadge: "",
+        aiUsedForRun: false,
+        isTransitioning: false,
+      };
+
+      /********************************************************************
+       * 4. LOCAL DECISION ENGINE (3 Concrete Birthday Gift Ideas)
+       ********************************************************************/
+      function computeLocalDecision(answers) {
+        const scores = {
+          calm: 0, comfort: 0, bold: 0, experience: 0,
+          practical: 0, tangible: 0, meaningful: 0, creative: 0,
+        };
+
+        QUESTIONS.forEach(function (q) {
+          const chosenKey = answers[q.id];
+          const opt = q.options.find(function (o) { return o.key === chosenKey; });
+          if (opt && opt.tags) {
+            opt.tags.forEach(function (t) { scores[t] = (scores[t] || 0) + 2; });
+          }
+        });
+
+        const avoidKey = answers[5];
+        const avoidNotes = {
+          A: "Keep the setting calm, quiet, and uncrowded.",
+          B: "Keep logistics light, nearby, and easy to enjoy.",
+          C: "Make it personal and thoughtfully chosen — skip generic options.",
+          D: "Make it feel purely indulgent — nothing like a chore.",
+        };
+        const avoidNote = avoidNotes[avoidKey] || "Prioritize what feels most natural right now.";
+
+        const archetypes = [
+          {
+            id: "calm_comfort",
+            revealMoodKey: "reveal_calm",
+            revealMoodName: "Calm & Comfort",
+            score: scores.calm + scores.comfort + scores.experience * 0.4,
+            title: "Restorative Comfort & Unhurried Luxury",
+            tag: "Calm & Comfort",
+            gifts: [
+              { kind: "Experience Gift", name: "Private Boutique Spa Afternoon & Quiet Dinner", why: "Deep relaxation with zero crowds or rushed schedules — pure reset." },
+              { kind: "Physical Gift", name: "Cashmere Wrap or Engraved Keepsake Jewelry", why: "A soft, lasting luxury chosen specifically for your personal taste." },
+              { kind: "At-Home / Personal Upgrade", name: "Silk Robe, Artisan Candle & Linen Mist Ritual Set", why: "Turns an ordinary evening into a calm, warm sanctuary." },
+            ],
+            reflection: "The best gift right now is the one that lowers your shoulders the moment you picture saying yes.",
+          },
+          {
+            id: "heart_meaning",
+            revealMoodKey: "reveal_heart",
+            revealMoodName: "Heart & Meaning",
+            score: scores.meaningful + scores.experience * 0.7 + scores.calm * 0.2,
+            title: "Heartfelt & Meaningful Memories",
+            tag: "Heart & Meaning",
+            gifts: [
+              { kind: "Experience Gift", name: "Intimate Chef's Dinner & Live Acoustic Show or Theater", why: "Creates a rich, atmospheric memory tailored around connection and taste." },
+              { kind: "Physical Gift", name: "Custom Hardcover Memory Album or Framed Art Print", why: "Preserves meaningful stories in a refined keepsake with real emotional weight." },
+              { kind: "At-Home / Personal Upgrade", name: "Artisan Wine & Tasting Board Hosting Set", why: "Elevates relaxed evenings together with a warm café-at-home feel." },
+            ],
+            reflection: "Years from now, you remember how present and understood the moment felt.",
+          },
+          {
+            id: "spark_adventure",
+            revealMoodKey: "reveal_spark",
+            revealMoodName: "Spark & Adventure",
+            score: scores.bold + scores.creative + scores.experience * 0.5,
+            title: "Playful Discovery & Creative Spark",
+            tag: "Spark & Adventure",
+            gifts: [
+              { kind: "Experience Gift", name: "Private Hands-On Workshop (Ceramics, Perfumery, or Cocktails)", why: "Delivers a playful surprise with a custom keepsake made together." },
+              { kind: "Physical Gift", name: "Niche Fragrance Discovery Set or Designer Accessory", why: "Invites exploration and feels bold, personal, and delightfully unexpected." },
+              { kind: "At-Home / Personal Upgrade", name: "Specialty Pour-Over Coffee or Artisanal Tea Ritual Kit", why: "Turns a daily moment into a joyful creative ritual." },
+            ],
+            reflection: "Small surprises outside the usual routine spark the biggest smiles.",
+          },
+          {
+            id: "luxury_style",
+            revealMoodKey: "reveal_luxury",
+            revealMoodName: "Luxury & Style",
+            score: scores.tangible + scores.practical + scores.meaningful * 0.4,
+            title: "Refined, Everyday Craftsmanship",
+            tag: "Luxury & Style",
+            gifts: [
+              { kind: "Experience Gift", name: "Private Styling or Bespoke Craft Consultation", why: "Blends thoughtful practicality with a polished one-on-one treat." },
+              { kind: "Physical Gift", name: "Timeless Leather Handbag, Classic Watch, or Minimalist Gold Jewelry", why: "A refined, lasting upgrade that brings quiet delight every day." },
+              { kind: "At-Home / Personal Upgrade", name: "Designer Table Lamp or Elevated Bedroom Linen Set", why: "Upgrades the calm elegance of your favorite space at home." },
+            ],
+            reflection: "When something is chosen with care and built to last, it becomes a daily reminder of being seen.",
+          },
+        ];
+
+        archetypes.sort(function (a, b) { return b.score - a.score; });
+        const winner = archetypes[0];
+
+        return {
+          title: winner.title,
+          tag: winner.tag,
+          revealMoodKey: winner.revealMoodKey,
+          revealMoodName: winner.revealMoodName,
+          gifts: winner.gifts,
+          reflection: winner.reflection,
+          avoidNote: avoidNote,
+          choices: QUESTIONS.map(function (q) {
+            const key = answers[q.id];
+            const opt = q.options.find(function (o) { return o.key === key; });
+            return { id: q.id, question: q.question, key: key || "", text: opt ? opt.text : "Not selected" };
+          }),
+          codeSummary: QUESTIONS.map(function (q) { return q.id + (answers[q.id] || ""); }).join(" · "),
+        };
+      }
+
+      /********************************************************************
+       * 5. HELPERS: ESCAPE HTML & TOAST
+       ********************************************************************/
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.opacity = "1";
+        toast.style.transform = "translate(-50%, -6px)";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.style.opacity = "0";
+          toast.style.transform = "translate(-50%, 0)";
+        }, 2800);
+      }
+
+      /********************************************************************
+       * 6. OPTIONAL GEMINI API (HTTP 200 PING + STRICT 1-SHOT READING)
+       ********************************************************************/
+      function setKeyTestBadge(type, message) {
+        const badge = document.getElementById("keyTestBadge");
+        if (!badge) return;
+        badge.classList.remove(
+          "hidden",
+          "bg-emerald-500/15", "border-emerald-400/40", "text-emerald-200",
+          "bg-amber-500/15", "border-amber-400/40", "text-amber-200",
+          "bg-red-500/15", "border-red-400/40", "text-red-200"
+        );
+        if (type === "success") badge.classList.add("bg-emerald-500/15", "border-emerald-400/40", "text-emerald-200");
+        else if (type === "warn") badge.classList.add("bg-amber-500/15", "border-amber-400/40", "text-amber-200");
+        else badge.classList.add("bg-red-500/15", "border-red-400/40", "text-red-200");
+        badge.textContent = message;
+      }
+
+      async function testGeminiApiKey() {
+        const apiKeyInput = document.getElementById("apiKeyInput");
+        const testKeyBtn = document.getElementById("testKeyBtn");
+        const key = apiKeyInput ? apiKeyInput.value.trim() : "";
+
+        if (!key) {
+          setKeyTestBadge("warn", "Please paste a Gemini API key first.");
+          return;
+        }
+        if (testKeyBtn) {
+          testKeyBtn.disabled = true;
+          testKeyBtn.textContent = "Testing...";
+        }
+        setKeyTestBadge("warn", "Sending lightweight ping to Gemini API...");
+
+        try {
+          const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
+          if (res.status === 200) {
+            setKeyTestBadge("success", "✓ HTTP 200 — Key Verified & Ready");
+            showToast("HTTP 200 — Gemini API key verified!");
+          } else {
+            let detail = "";
+            try {
+              const errJson = await res.json();
+              if (errJson && errJson.error && errJson.error.message) detail = " (" + errJson.error.message + ")";
+            } catch (e) {}
+            if (res.status === 400) setKeyTestBadge("error", "✕ HTTP 400 — Invalid Key" + detail);
+            else if (res.status === 403) setKeyTestBadge("error", "✕ HTTP 403 — Blocked or Restricted" + detail);
+            else if (res.status === 429) setKeyTestBadge("warn", "⚠ HTTP 429 — Quota Exceeded" + detail);
+            else setKeyTestBadge("error", "✕ HTTP " + res.status + " — Request Failed" + detail);
+          }
+        } catch (err) {
+          setKeyTestBadge("error", "✕ Network Error — Could not reach Gemini API");
+        } finally {
+          if (testKeyBtn) {
+            testKeyBtn.disabled = false;
+            testKeyBtn.textContent = "Test API Key";
+          }
+        }
+      }
+
+      async function requestGeminiReading() {
+        if (state.aiUsedForRun) return;
+        const apiKey = getStoredApiKey();
+        if (!apiKey) {
+          openSettingsModal();
+          showToast("Add a Gemini API key in settings to generate an AI reading.");
+          return;
+        }
+
+        const btn = document.getElementById("aiReadingBtn");
+        const outputBox = document.getElementById("aiReadingOutput");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "✧ Consulting the oracle...";
+        }
+
+        const choiceLines = (state.finalResult && state.finalResult.choices
+          ? state.finalResult.choices
+          : QUESTIONS.map(function (q) {
+              const key = state.answers[q.id];
+              const opt = q.options.find(function (o) { return o.key === key; });
+              return { id: q.id, question: q.question, key: key || "", text: opt ? opt.text : "" };
+            })
+        ).map(function (c) {
+          return c.id + '. "' + c.question + '" => USER CHOSE: [' + c.key + "] " + c.text;
+        }).join("\n");
+
+        const systemInstruction =
+          'You are the "Decision Oracle", a perceptive birthday gift strategist. ' +
+          "You MUST strictly obey ALL 5 of the user's exact selections — especially Choice 5 (the dealbreaker/boundary). " +
+          "Return EXACTLY 3 complete, actionable birthday present ideas formatted as:\n" +
+          "1. Experience: [Title] — [2-3 full sentences explaining the gift and how it matches their choices]\n" +
+          "2. Physical Gift: [Title] — [2-3 full sentences explaining the gift and how it matches their choices]\n" +
+          "3. At-Home / Personal Upgrade: [Title] — [2-3 full sentences explaining the gift and how it matches their choices]\n" +
+          "Never cut off mid-sentence. Make every recommendation concrete, thoughtful, and completely finished.";
+
+        const userPrompt =
+          "STRICT USER CHOICES (obey every single one):\n" + choiceLines +
+          "\n\nGenerate the 3 complete, concrete birthday present ideas now, showing how each honors their exact choices and avoids Choice 5.";
+
+        try {
+          const res = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: [{ parts: [{ text: userPrompt }] }],
+                generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+              }),
+            }
+          );
+
+          if (!res.ok) {
+            let errMsg = "HTTP " + res.status;
+            try {
+              const errData = await res.json();
+              if (errData && errData.error && errData.error.message) errMsg += " — " + errData.error.message;
+            } catch (e) {}
+            throw new Error(errMsg);
+          }
+
+          const data = await res.json();
+          const candidate = data && data.candidates && data.candidates[0];
+          const finishReason = candidate && candidate.finishReason ? candidate.finishReason : "";
+          const text =
+            (candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text
+              ? candidate.content.parts[0].text.trim()
+              : "") ||
+            "1. Experience: A curated private afternoon tailored to your pace.\n2. Physical Gift: A personalized keepsake chosen specifically for your taste.\n3. At-Home / Personal Upgrade: A quiet luxury comfort set for your evenings.";
+
+          state.aiText = text;
+          state.aiStatusBadge = finishReason === "MAX_TOKENS" ? "HTTP 200 OK · Partial" : "HTTP 200 OK";
+          state.aiUsedForRun = true;
+
+          if (outputBox) {
+            outputBox.classList.remove("hidden");
+            outputBox.innerHTML =
+              '<div class="flex items-center justify-between gap-2 text-xs text-gold-300 font-semibold mb-2">' +
+              '<span class="flex items-center gap-1.5"><span>✧</span> Gemini AI Gift Recommendations</span>' +
+              '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-medium">' + escapeHtml(state.aiStatusBadge) + '</span>' +
+              '</div>' +
+              '<div class="text-sm text-gold-100/95 leading-relaxed whitespace-pre-line break-words max-h-none overflow-visible">' + escapeHtml(text) + '</div>' +
+              (finishReason && finishReason !== "STOP"
+                ? '<div class="mt-2 text-[10px] text-amber-300/80">finishReason: ' + escapeHtml(finishReason) + '</div>'
+                : '');
+          }
+          if (btn) {
+            btn.textContent = "✓ Custom AI reading received (HTTP 200)";
+            btn.disabled = true;
+          }
+          visualEngine.pulse();
+        } catch (err) {
+          if (outputBox) {
+            outputBox.classList.remove("hidden");
+            outputBox.innerHTML =
+              '<div class="text-xs text-red-300 font-semibold mb-1">⚠ AI Request Failed</div>' +
+              '<p class="text-xs text-red-200/90 leading-relaxed break-words">' + escapeHtml(err && err.message ? err.message : "Network or API error") + '</p>';
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "✧ Retry: Generate AI Reading";
+          }
+          showToast("AI request failed — check Optional AI Settings.");
+        }
+      }
+
+      /********************************************************************
+       * 7. MOOD-SYNCED 3D SCULPTURE ENGINE (Three.js r128 + GLSL)
+       ********************************************************************/
+      const MOOD_LABELS = {
+        silk: { name: "Silk Horizon", cue: "Feel the pace shift as you hover each choice" },
+        crystal: { name: "Crystal Relic", cue: "Notice how the crystal core warms or sharpens as you hover" },
+        gyro: { name: "Kinetic Gyroscope", cue: "The gimbal rings mirror your life rhythm — calm vs. spark" },
+        nebula: { name: "Liquid Nebula", cue: "Watch the shader nebula shift hues with each aesthetic" },
+        shield: { name: "Sanctuary Shield", cue: "Define the boundary that protects your ideal celebration" },
+        reveal_calm: { name: "Calm & Comfort", cue: "Warm amber & slow golden drift — your mood revealed" },
+        reveal_spark: { name: "Spark & Adventure", cue: "Electric cyan & coral — brisk kinetic energy unlocked" },
+        reveal_luxury: { name: "Luxury & Style", cue: "Obsidian & champagne gold — poised faceted elegance" },
+        reveal_heart: { name: "Heart & Meaning", cue: "Rose gold & soft violet — intertwined heartbeat rhythm" },
+      };
+
+      const visualEngine = {
+        mode: "none",
+        setMood: function () {},
+        previewMood: function () {},
+        clearPreview: function () {},
+        resetCamera: function () {},
+        pulse: function () {},
+      };
+
+      function updateMoodHud(moodKey, overrideCue) {
+        const info = MOOD_LABELS[moodKey] || MOOD_LABELS.silk;
+        const desktop = document.getElementById("activeMoodLabel");
+        const mobile = document.getElementById("activeMoodLabelMobile");
+        const cue = document.getElementById("activeMoodCue");
+        if (desktop) desktop.textContent = "Mood: " + info.name;
+        if (mobile) mobile.textContent = "Mood: " + info.name;
+        if (cue) cue.textContent = overrideCue || info.cue;
+      }
+
+      function initWebGLEngine(container) {
+        const THREE = window.THREE;
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x04050a);
+        scene.fog = new THREE.FogExp2(0x04050a, 0.046);
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0.25, 6.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.18;
+        container.innerHTML = "";
+        container.appendChild(renderer.domElement);
+
+        // Dynamic Mood-Responsive Lighting
+        const ambient = new THREE.AmbientLight(0x2d2842, 1.25);
+        scene.add(ambient);
+        const keyLight = new THREE.PointLight(0xffe0a3, 2.8, 28);
+        keyLight.position.set(5, 5, 6);
+        scene.add(keyLight);
+        const rimLight = new THREE.PointLight(0x6bb8ff, 2.0, 24);
+        rimLight.position.set(-6, 3, -4);
+        scene.add(rimLight);
+        const warmBottom = new THREE.PointLight(0xd4af37, 1.9, 22);
+        warmBottom.position.set(0, -5, 4);
+        scene.add(warmBottom);
+
+        // Ambient Dust / Golden Particles
+        const dustCount = 280;
+        const dustPos = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+          dustPos[i * 3] = (Math.random() - 0.5) * 20;
+          dustPos[i * 3 + 1] = (Math.random() - 0.5) * 14;
+          dustPos[i * 3 + 2] = (Math.random() - 0.5) * 14 - 3;
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({
+          color: 0xf4d88c, size: 0.052, transparent: true, opacity: 0.52,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const dust = new THREE.Points(dustGeo, dustMat);
+        scene.add(dust);
+
+        const rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        // Live mood interpolation targets
+        const target = {
+          cA: new THREE.Color(0x3b2c2a),
+          cB: new THREE.Color(0xf4c298),
+          speed: 0.7,
+          energy: 0.8,
+        };
+        let savedBase = {
+          cA: target.cA.clone(),
+          cB: target.cB.clone(),
+          speed: 0.7,
+          energy: 0.8,
+        };
+        let currentSpeed = 0.7;
+        let simTime = 0;
+
+        const sharedUniforms = {
+          uTime: { value: 0 },
+          uEnergy: { value: 0.8 },
+          uColorA: { value: new THREE.Color(0x3b2c2a) },
+          uColorB: { value: new THREE.Color(0xf4c298) },
+        };
+
+        const sculptures = {};
+        const updaters = {};
+        const scaleMap = {};
+
+        // --- Q1: 'Silk Horizon' (Flowing translucent ribbon waves, calm breathing rhythm) ---
+        (function buildSilk() {
+          const g = new THREE.Group();
+          const ribbons = [];
+          for (let r = 0; r < 5; r++) {
+            const pts = [];
+            for (let i = 0; i <= 56; i++) {
+              const u = (i / 56) * Math.PI * 2;
+              const rad = 1.45 + Math.sin(u * 2.0 + r * 0.9) * 0.32;
+              pts.push(new THREE.Vector3(
+                Math.cos(u) * rad,
+                Math.sin(u * 2.0 + r * 1.15) * 0.55 + (r - 2) * 0.22,
+                Math.sin(u) * rad * 0.75
+              ));
+            }
+            const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 120, 0.055, 14, true);
+            const mat = new THREE.MeshStandardMaterial({
+              color: r % 2 === 0 ? 0xf4c298 : 0xe9c87a,
+              emissive: r % 2 === 0 ? 0x6b3a1f : 0x3f2e10,
+              emissiveIntensity: 0.4,
+              metalness: 0.55,
+              roughness: 0.25,
+              transparent: true,
+              opacity: 0.78,
+            });
+            const m = new THREE.Mesh(geo, mat);
+            g.add(m);
+            ribbons.push({ mesh: m, mat: mat, baseY: (r - 2) * 0.05, phase: r * 0.75 });
+          }
+          sculptures.silk = g;
+          rootGroup.add(g);
+          updaters.silk = function (t) {
+            ribbons.forEach(function (rb, idx) {
+              rb.mesh.rotation.y = t * (0.18 + idx * 0.04) * (idx % 2 === 0 ? 1 : -1);
+              rb.mesh.rotation.x = Math.sin(t * 0.5 + rb.phase) * 0.24;
+              rb.mesh.position.y = rb.baseY + Math.sin(t * 0.9 + rb.phase) * 0.14;
+              rb.mat.color.lerp(sharedUniforms.uColorB.value, 0.06);
+              rb.mat.emissive.lerp(sharedUniforms.uColorA.value, 0.06);
+            });
+          };
+        })();
+
+        // --- Q2: 'Crystal Relic' (Faceted polyhedron with glowing inner core & golden rim) ---
+        (function buildCrystal() {
+          const g = new THREE.Group();
+          const crystalMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: sharedUniforms.uTime, uTint: sharedUniforms.uColorB },
+            vertexShader: document.getElementById("crystalVertexShader").textContent,
+            fragmentShader: document.getElementById("crystalFragmentShader").textContent,
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const outer = new THREE.Mesh(new THREE.IcosahedronGeometry(1.48, 0), crystalMat);
+          const wire = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(1.52, 0),
+            new THREE.MeshBasicMaterial({ color: 0xf5e4b8, wireframe: true, transparent: true, opacity: 0.42 })
+          );
+          const mid = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.92, 0),
+            new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.94, roughness: 0.14 })
+          );
+          const core = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.46, 0),
+            new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xd4af37, emissiveIntensity: 1.0, roughness: 0.1 })
+          );
+          g.add(outer, wire, mid, core);
+          sculptures.crystal = g;
+          rootGroup.add(g);
+          updaters.crystal = function (t) {
+            outer.rotation.y = t * 0.3; outer.rotation.x = t * 0.18;
+            wire.rotation.copy(outer.rotation);
+            mid.rotation.y = -t * 0.58; mid.rotation.z = t * 0.4;
+            core.rotation.x = t * 0.9; core.rotation.y = t * 0.72;
+            mid.material.color.lerp(sharedUniforms.uColorB.value, 0.05);
+          };
+        })();
+
+        // --- Q3: 'Kinetic Gyroscope' (Interlocking brass/titanium gimbal rings) ---
+        (function buildGyro() {
+          const g = new THREE.Group();
+          const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9b355, metalness: 0.94, roughness: 0.2 });
+          const titaniumMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.88, roughness: 0.28 });
+          const rings = [
+            { r: 1.88, tube: 0.048, mat: brassMat, rx: 0.35, ry: 0.52 },
+            { r: 1.48, tube: 0.038, mat: titaniumMat, rx: -0.68, ry: 0.38 },
+            { r: 1.12, tube: 0.035, mat: brassMat, rx: 0.82, ry: -0.45 },
+            { r: 0.76, tube: 0.028, mat: titaniumMat, rx: -0.42, ry: -0.74 },
+          ].map(function (cfg) {
+            const m = new THREE.Mesh(new THREE.TorusGeometry(cfg.r, cfg.tube, 18, 96), cfg.mat);
+            g.add(m);
+            return { mesh: m, rx: cfg.rx, ry: cfg.ry };
+          });
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 32, 32),
+            new THREE.MeshStandardMaterial({ color: 0xfff0b8, emissive: 0xd4af37, emissiveIntensity: 1.1, roughness: 0.15 })
+          );
+          g.add(core);
+          sculptures.gyro = g;
+          rootGroup.add(g);
+          updaters.gyro = function (t) {
+            rings.forEach(function (r) {
+              r.mesh.rotation.x = t * r.rx;
+              r.mesh.rotation.y = t * r.ry;
+            });
+            core.material.emissive.lerp(sharedUniforms.uColorB.value, 0.08);
+          };
+        })();
+
+        // --- Q4: 'Liquid Nebula' (GLSL plasma core with iridescent hues) ---
+        (function buildNebula() {
+          const g = new THREE.Group();
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: sharedUniforms.uTime,
+              uEnergy: sharedUniforms.uEnergy,
+              uColorA: sharedUniforms.uColorA,
+              uColorB: sharedUniforms.uColorB,
+            },
+            vertexShader: document.getElementById("liquidVertexShader").textContent,
+            fragmentShader: document.getElementById("liquidFragmentShader").textContent,
+          });
+          const core = new THREE.Mesh(new THREE.TorusKnotGeometry(0.95, 0.34, 160, 28, 2, 3), mat);
+          const aura = new THREE.Mesh(
+            new THREE.SphereGeometry(1.78, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.12 })
+          );
+          g.add(core, aura);
+          sculptures.nebula = g;
+          rootGroup.add(g);
+          updaters.nebula = function (t) {
+            core.rotation.y = t * 0.4;
+            core.rotation.x = Math.sin(t * 0.32) * 0.42;
+            aura.rotation.y = -t * 0.18;
+          };
+        })();
+
+        // --- Q5: 'Sanctuary Shield' (Geodesic lattice with soft protective pulse) ---
+        (function buildShield() {
+          const g = new THREE.Group();
+          const shieldMat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: sharedUniforms.uTime,
+              uPulse: sharedUniforms.uEnergy,
+              uColorA: sharedUniforms.uColorA,
+              uColorB: sharedUniforms.uColorB,
+            },
+            vertexShader: document.getElementById("shieldVertexShader").textContent,
+            fragmentShader: document.getElementById("shieldFragmentShader").textContent,
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.52, 2), shieldMat);
+          const lattice = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(1.58, 1),
+            new THREE.MeshBasicMaterial({ color: 0xf5e4b8, wireframe: true, transparent: true, opacity: 0.32 })
+          );
+          const heart = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.55, 0),
+            new THREE.MeshStandardMaterial({ color: 0xf5e4b8, emissive: 0xd4af37, emissiveIntensity: 0.85, roughness: 0.2 })
+          );
+          g.add(shell, lattice, heart);
+          sculptures.shield = g;
+          rootGroup.add(g);
+          updaters.shield = function (t) {
+            shell.rotation.y = t * 0.22;
+            lattice.rotation.y = -t * 0.18;
+            lattice.rotation.z = t * 0.12;
+            heart.rotation.y = t * 0.65;
+            heart.scale.setScalar(1.0 + Math.sin(t * 2.2) * 0.08);
+          };
+        })();
+
+        // --- Final Reveal: Calm & Comfort (Warm amber/peach liquid wave) ---
+        (function buildRevealCalm() {
+          const g = new THREE.Group();
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: sharedUniforms.uTime,
+              uEnergy: sharedUniforms.uEnergy,
+              uColorA: { value: new THREE.Color(0x5c2c16) },
+              uColorB: { value: new THREE.Color(0xf6b983) },
+            },
+            vertexShader: document.getElementById("liquidVertexShader").textContent,
+            fragmentShader: document.getElementById("liquidFragmentShader").textContent,
+          });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(1.22, 64, 64), mat);
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(1.72, 0.025, 16, 100),
+            new THREE.MeshBasicMaterial({ color: 0xf5c898, transparent: true, opacity: 0.55 })
+          );
+          halo.rotation.x = Math.PI * 0.42;
+          g.add(body, halo);
+          sculptures.reveal_calm = g;
+          rootGroup.add(g);
+          updaters.reveal_calm = function (t) {
+            body.rotation.y = t * 0.2;
+            halo.rotation.z = t * 0.16;
+          };
+        })();
+
+        // --- Final Reveal: Spark & Adventure (Electric cyan/coral kinetic rings) ---
+        (function buildRevealSpark() {
+          const g = new THREE.Group();
+          const cyanMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.65, metalness: 0.75, roughness: 0.2 });
+          const coralMat = new THREE.MeshStandardMaterial({ color: 0xff7f50, emissive: 0xea580c, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.2 });
+          const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.055, 16, 96), cyanMat);
+          const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.048, 16, 96), coralMat);
+          const r3 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 16, 96), cyanMat);
+          const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), coralMat);
+          g.add(r1, r2, r3, core);
+          sculptures.reveal_spark = g;
+          rootGroup.add(g);
+          updaters.reveal_spark = function (t) {
+            r1.rotation.x = t * 1.1; r1.rotation.y = t * 0.7;
+            r2.rotation.y = -t * 1.3; r2.rotation.z = t * 0.8;
+            r3.rotation.x = -t * 1.5; r3.rotation.z = -t * 0.9;
+            core.rotation.y = t * 1.8;
+          };
+        })();
+
+        // --- Final Reveal: Luxury & Style (Obsidian & champagne gold crystal glints) ---
+        (function buildRevealLuxury() {
+          const g = new THREE.Group();
+          const obsidianMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.95, roughness: 0.1 });
+          const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5e4b8, emissive: 0x7c5c10, emissiveIntensity: 0.45, metalness: 0.95, roughness: 0.15 });
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.28, 0), obsidianMat);
+          const cage = new THREE.Mesh(new THREE.OctahedronGeometry(1.36, 0), new THREE.MeshBasicMaterial({ color: 0xf5e4b8, wireframe: true, transparent: true, opacity: 0.75 }));
+          const band = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.032, 16, 100), goldMat);
+          band.rotation.x = Math.PI * 0.36;
+          g.add(gem, cage, band);
+          sculptures.reveal_luxury = g;
+          rootGroup.add(g);
+          updaters.reveal_luxury = function (t) {
+            gem.rotation.y = t * 0.35; cage.rotation.copy(gem.rotation);
+            band.rotation.z = t * 0.25;
+          };
+        })();
+
+        // --- Final Reveal: Heart & Meaning (Rose gold/soft violet twin torus knots) ---
+        (function buildRevealHeart() {
+          const g = new THREE.Group();
+          const roseMat = new THREE.MeshStandardMaterial({ color: 0xf4a9a8, emissive: 0x7a2e40, emissiveIntensity: 0.48, metalness: 0.82, roughness: 0.2 });
+          const violetMat = new THREE.MeshStandardMaterial({ color: 0xc4b5fd, emissive: 0x4c1d95, emissiveIntensity: 0.45, metalness: 0.75, roughness: 0.25 });
+          const k1 = new THREE.Mesh(new THREE.TorusKnotGeometry(0.86, 0.2, 128, 22, 2, 3), roseMat);
+          const k2 = new THREE.Mesh(new THREE.TorusKnotGeometry(0.86, 0.2, 128, 22, 3, 2), violetMat);
+          k2.rotation.z = Math.PI * 0.5;
+          g.add(k1, k2);
+          sculptures.reveal_heart = g;
+          rootGroup.add(g);
+          updaters.reveal_heart = function (t) {
+            const beat = 1.0 + Math.pow(Math.max(0, Math.sin(t * 2.6)), 6) * 0.1;
+            g.scale.setScalar((scaleMap.reveal_heart || 1) * beat);
+            k1.rotation.y = t * 0.32;
+            k2.rotation.y = -t * 0.32;
+          };
+        })();
+
+        const MOOD_PRESETS = {
+          silk: { cA: 0x3b2c2a, cB: 0xf4c298, speed: 0.65, energy: 0.75, light: 0xf5c898 },
+          crystal: { cA: 0x1e293b, cB: 0xe9c87a, speed: 0.85, energy: 0.9, light: 0xffe4a0 },
+          gyro: { cA: 0x262626, cB: 0xd4af37, speed: 1.0, energy: 1.0, light: 0xffe0a3 },
+          nebula: { cA: 0x1e1b4b, cB: 0x38bdf8, speed: 1.05, energy: 1.05, light: 0x93c5fd },
+          shield: { cA: 0x1e293b, cB: 0xf5e4b8, speed: 0.65, energy: 0.8, light: 0xf5e4b8 },
+          reveal_calm: { cA: 0x5c2c16, cB: 0xf6b983, speed: 0.52, energy: 0.72, light: 0xf6b983 },
+          reveal_spark: { cA: 0x0e7490, cB: 0xff7f50, speed: 1.7, energy: 1.38, light: 0x22d3ee },
+          reveal_luxury: { cA: 0x0f172a, cB: 0xf5e4b8, speed: 0.68, energy: 0.9, light: 0xf5e4b8 },
+          reveal_heart: { cA: 0x4c1d95, cB: 0xf4a9a8, speed: 0.72, energy: 0.88, light: 0xf4a9a8 },
+        };
+
+        Object.keys(sculptures).forEach(function (k) {
+          scaleMap[k] = k === "silk" ? 1 : 0.001;
+          sculptures[k].visible = k === "silk";
+        });
+
+        let activeMood = "silk";
+        const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+        function setMood(moodKey) {
+          if (!sculptures[moodKey]) moodKey = "silk";
+          activeMood = moodKey;
+          const p = MOOD_PRESETS[moodKey] || MOOD_PRESETS.silk;
+          target.cA.setHex(p.cA);
+          target.cB.setHex(p.cB);
+          target.speed = p.speed;
+          target.energy = p.energy;
+          savedBase = {
+            cA: target.cA.clone(),
+            cB: target.cB.clone(),
+            speed: target.speed,
+            energy: target.energy,
+          };
+          keyLight.color.setHex(p.light);
+          dustMat.color.setHex(p.cB);
+          sculptures[moodKey].visible = true;
+          updateMoodHud(moodKey);
+        }
+
+        function previewMood(previewCfg) {
+          if (!previewCfg) return;
+          target.cA.setHex(previewCfg.cA);
+          target.cB.setHex(previewCfg.cB);
+          target.speed = previewCfg.speed;
+          target.energy = previewCfg.energy;
+          keyLight.color.setHex(previewCfg.cB);
+          dustMat.color.setHex(previewCfg.cB);
+        }
+
+        function clearPreview() {
+          target.cA.copy(savedBase.cA);
+          target.cB.copy(savedBase.cB);
+          target.speed = savedBase.speed;
+          target.energy = savedBase.energy;
+          keyLight.color.copy(savedBase.cB);
+          dustMat.color.copy(savedBase.cB);
+        }
+
+        function resetCamera() {
+          mouse.tx = 0;
+          mouse.ty = 0;
+          rootGroup.rotation.set(0, 0, 0);
+          visualEngine.pulse();
+          showToast("Camera reset");
+        }
+
+        visualEngine.mode = "webgl";
+        visualEngine.setMood = setMood;
+        visualEngine.previewMood = previewMood;
+        visualEngine.clearPreview = clearPreview;
+        visualEngine.resetCamera = resetCamera;
+        visualEngine.pulse = function () {
+          const prev = target.energy;
+          target.energy = Math.min(1.65, prev + 0.5);
+          setTimeout(function () { target.energy = savedBase.energy; }, 360);
+        };
+
+        function updatePosition() {
+          if (window.innerWidth >= 1024) {
+            rootGroup.position.set(1.75, 0.05, 0);
+            rootGroup.scale.setScalar(0.95);
+          } else {
+            rootGroup.position.set(0, 1.45, -0.8);
+            rootGroup.scale.setScalar(0.62);
+          }
+        }
+        updatePosition();
+
+        window.addEventListener("resize", function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          updatePosition();
+        });
+        window.addEventListener("mousemove", function (e) {
+          mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+          mouse.ty = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+        window.addEventListener("touchmove", function (e) {
+          if (e.touches && e.touches.length > 0) {
+            mouse.tx = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+            mouse.ty = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+          }
+        }, { passive: true });
+
+        updateMoodHud("silk");
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          const dt = Math.min(clock.getDelta(), 0.05);
+
+          currentSpeed += (target.speed - currentSpeed) * 0.06;
+          simTime += dt * currentSpeed;
+          sharedUniforms.uTime.value = simTime;
+          sharedUniforms.uEnergy.value += (target.energy - sharedUniforms.uEnergy.value) * 0.08;
+          sharedUniforms.uColorA.value.lerp(target.cA, 0.06);
+          sharedUniforms.uColorB.value.lerp(target.cB, 0.06);
+
+          mouse.x += (mouse.tx - mouse.x) * 0.05;
+          mouse.y += (mouse.ty - mouse.y) * 0.05;
+          rootGroup.rotation.y += (mouse.x * 0.65 - rootGroup.rotation.y) * 0.04;
+          rootGroup.rotation.x += (-mouse.y * 0.45 - rootGroup.rotation.x) * 0.04;
+
+          dust.rotation.y = simTime * 0.03;
+
+          Object.keys(sculptures).forEach(function (k) {
+            const targetScale = k === activeMood ? 1 : 0.001;
+            scaleMap[k] += (targetScale - scaleMap[k]) * 0.09;
+            sculptures[k].scale.setScalar(scaleMap[k]);
+            if (scaleMap[k] < 0.02 && k !== activeMood) {
+              sculptures[k].visible = false;
+            } else {
+              sculptures[k].visible = true;
+              updaters[k](simTime);
+            }
+          });
+
+          renderer.render(scene, camera);
+        }
+        animate();
+      }
+
+      // Smooth 2D Fallback if WebGL unavailable
+      function initFallback2DEngine(container) {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        container.innerHTML = "";
+        container.appendChild(canvas);
+
+        let w = window.innerWidth, h = window.innerHeight;
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        resize();
+        window.addEventListener("resize", resize);
+
+        let moodColor = "#f4c298";
+        let moodSpeed = 0.7;
+
+        visualEngine.mode = "2d";
+        visualEngine.setMood = function (moodKey) { updateMoodHud(moodKey); };
+        visualEngine.previewMood = function (cfg) {
+          if (cfg) {
+            moodColor = "#" + cfg.cB.toString(16).padStart(6, "0");
+            moodSpeed = cfg.speed;
+          }
+        };
+        visualEngine.clearPreview = function () { moodSpeed = 0.7; };
+        visualEngine.resetCamera = function () { showToast("Camera reset"); };
+        visualEngine.pulse = function () {};
+        updateMoodHud("silk");
+
+        let t = 0;
+        function draw() {
+          requestAnimationFrame(draw);
+          t += 0.022 * moodSpeed;
+          ctx.fillStyle = "#04050a";
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w >= 1024 ? w * 0.72 : w * 0.5;
+          const cy = w >= 1024 ? h * 0.5 : h * 0.24;
+          const r = w >= 1024 ? Math.min(w, h) * 0.2 : Math.min(w, h) * 0.22;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          for (let layer = 0; layer < 4; layer++) {
+            ctx.beginPath();
+            for (let i = 0; i <= 48; i++) {
+              const ang = (i / 48) * Math.PI * 2 + t * (0.35 + layer * 0.14) * (layer % 2 === 0 ? 1 : -1);
+              const rad = r * (0.45 + layer * 0.25) * (0.85 + 0.15 * Math.sin(ang * 3 + t * 2));
+              const x = Math.cos(ang) * rad;
+              const y = Math.sin(ang) * rad;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = moodColor;
+            ctx.globalAlpha = 0.3 + layer * 0.15;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        draw();
+      }
+
+      function initVisualSafely() {
+        const container = document.getElementById("canvas-container");
+        if (!container) return;
+        try {
+          if (window.THREE && typeof window.THREE.WebGLRenderer === "function") {
+            initWebGLEngine(container);
+          } else {
+            initFallback2DEngine(container);
+          }
+        } catch (err) {
+          initFallback2DEngine(container);
+        }
+      }
+
+      /********************************************************************
+       * 8. UI RENDERING (With Live Hover Mood Preview)
+       ********************************************************************/
+      function renderPanel() {
+        const panelContent = document.getElementById("panelContent");
+        const progressWrapper = document.getElementById("progressWrapper");
+        const progressLabel = document.getElementById("progressLabel");
+        const progressBar = document.getElementById("progressBar");
+        if (!panelContent) return;
+
+        if (state.step === -1) {
+          if (progressWrapper) progressWrapper.classList.add("hidden");
+          visualEngine.setMood("silk");
+          panelContent.innerHTML =
+            '<div class="fade-in text-center sm:text-left">' +
+            '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-400/15 border border-gold-400/30 text-gold-200 text-xs mb-4">' +
+            '<span>✦</span><span>Mood-Synced 3D Experience</span>' +
+            '</div>' +
+            '<h2 class="font-serif text-3xl sm:text-4xl font-semibold text-gold-200 leading-tight mb-3">Decision Oracle</h2>' +
+            '<p class="text-sm sm:text-base text-slate-200/85 leading-relaxed mb-6">' +
+            'Each question awakens its own signature 3D sculpture. Hover any option to feel its lighting, color temperature, and motion shift before you choose — then receive 3 concrete birthday gift ideas.' +
+            '</p>' +
+            '<button id="startQuizBtn" type="button" class="w-full btn-gold py-3.5 rounded-2xl font-semibold text-base tracking-wide cursor-pointer">Begin ✦</button>' +
+            '<p class="text-[11px] text-slate-400 text-center mt-3">Built-in local engine · Optional Gemini AI reading</p>' +
+            '</div>';
+
+          const startBtn = document.getElementById("startQuizBtn");
+          if (startBtn) {
+            startBtn.addEventListener("click", function () {
+              state.step = 0;
+              visualEngine.setMood(QUESTIONS[0].moodKey);
+              renderPanel();
+            });
+          }
+          return;
+        }
+
+        if (state.step >= 0 && state.step < QUESTIONS.length) {
+          const q = QUESTIONS[state.step];
+          if (progressWrapper) progressWrapper.classList.remove("hidden");
+          if (progressLabel) progressLabel.textContent = q.id + " / " + QUESTIONS.length;
+          if (progressBar) progressBar.style.width = ((state.step + 1) / QUESTIONS.length * 100) + "%";
+          visualEngine.setMood(q.moodKey);
+
+          const selectedKey = state.answers[q.id];
+          const optionsHtml = q.options.map(function (opt) {
+            const sel = selectedKey === opt.key ? " selected" : "";
+            return (
+              '<button type="button" data-key="' + opt.key + '" class="option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl flex items-center gap-3 cursor-pointer' + sel + '">' +
+              '<span class="shrink-0 w-7 h-7 rounded-full bg-gold-400/20 border border-gold-300/45 text-gold-200 font-semibold text-xs flex items-center justify-center">' + opt.key + '</span>' +
+              '<span class="text-sm sm:text-[15px] text-slate-100/95 leading-snug">' + escapeHtml(opt.text) + '</span>' +
+              '</button>'
+            );
+          }).join("");
+
+          const prevHtml = state.step > 0
+            ? '<button id="prevBtn" type="button" class="mt-4 text-xs text-gold-300/80 hover:text-gold-200 transition cursor-pointer flex items-center gap-1">← Previous question</button>'
+            : "";
+
+          panelContent.innerHTML =
+            '<div class="fade-in">' +
+            '<h2 class="font-serif text-xl sm:text-2xl font-semibold text-gold-100 leading-snug mb-5">' + escapeHtml(q.question) + '</h2>' +
+            '<div class="space-y-2.5">' + optionsHtml + '</div>' +
+            prevHtml +
+            '</div>';
+
+          panelContent.querySelectorAll(".option-btn").forEach(function (btn) {
+            const key = btn.getAttribute("data-key");
+            const opt = q.options.find(function (o) { return o.key === key; });
+
+            // Real-time mood preview on hover / focus
+            btn.addEventListener("mouseenter", function () {
+              if (opt && opt.preview) visualEngine.previewMood(opt.preview);
+            });
+            btn.addEventListener("mouseleave", function () {
+              visualEngine.clearPreview();
+            });
+            btn.addEventListener("focus", function () {
+              if (opt && opt.preview) visualEngine.previewMood(opt.preview);
+            });
+            btn.addEventListener("blur", function () {
+              visualEngine.clearPreview();
+            });
+
+            btn.addEventListener("click", function () {
+              if (state.isTransitioning) return;
+              state.isTransitioning = true;
+              state.answers[q.id] = key;
+
+              panelContent.querySelectorAll(".option-btn").forEach(function (b) { b.classList.remove("selected"); });
+              btn.classList.add("selected");
+              if (opt && opt.preview) visualEngine.previewMood(opt.preview);
+              visualEngine.pulse();
+
+              setTimeout(function () {
+                state.isTransitioning = false;
+                if (state.step < QUESTIONS.length - 1) {
+                  state.step += 1;
+                } else {
+                  state.finalResult = computeLocalDecision(state.answers);
+                  state.aiText = null;
+                  state.aiStatusBadge = "";
+                  state.aiUsedForRun = false;
+                  state.step = 5;
+                }
+                renderPanel();
+              }, 340);
+            });
+          });
+
+          const prevBtn = document.getElementById("prevBtn");
+          if (prevBtn) {
+            prevBtn.addEventListener("click", function () {
+              state.step -= 1;
+              renderPanel();
+            });
+          }
+          return;
+        }
+
+        // Result Screen — morph to winning reveal mood sculpture
+        if (progressWrapper) progressWrapper.classList.add("hidden");
+        const r = state.finalResult || computeLocalDecision(state.answers);
+        visualEngine.setMood(r.revealMoodKey || "reveal_calm");
+        const hasKey = !!getStoredApiKey();
+
+        const giftCardsHtml = r.gifts.map(function (g) {
+          return (
+            '<div class="p-3.5 rounded-2xl bg-white/5 border border-gold-400/20">' +
+            '<div class="text-[10px] uppercase tracking-wider font-semibold text-gold-300 mb-1">' + escapeHtml(g.kind) + '</div>' +
+            '<div class="text-sm font-semibold text-gold-100 mb-1">' + escapeHtml(g.name) + '</div>' +
+            '<p class="text-xs text-slate-200/85 leading-relaxed">' + escapeHtml(g.why) + '</p>' +
+            '</div>'
+          );
+        }).join("");
+
+        const choicesHtml = r.choices.map(function (c) {
+          return (
+            '<div class="flex items-start gap-2 text-[11px] leading-snug">' +
+            '<span class="shrink-0 px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-200 font-semibold">' + c.id + escapeHtml(c.key) + '</span>' +
+            '<span class="text-slate-200/90">' + escapeHtml(c.text) + '</span>' +
+            '</div>'
+          );
+        }).join("");
+
+        const aiBoxInner = state.aiText
+          ? '<div class="flex items-center justify-between gap-2 text-xs text-gold-300 font-semibold mb-2">' +
+            '<span class="flex items-center gap-1.5"><span>✧</span> Gemini AI Gift Recommendations</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-medium">' + escapeHtml(state.aiStatusBadge || "HTTP 200 OK") + '</span>' +
+            '</div>' +
+            '<div class="text-sm text-gold-100/95 leading-relaxed whitespace-pre-line break-words max-h-none overflow-visible">' + escapeHtml(state.aiText) + '</div>'
+          : "";
+
+        const aiBtnHtml = hasKey
+          ? '<button id="aiReadingBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-gold-400/15 border border-gold-300/35 text-xs sm:text-sm text-gold-200 transition cursor-pointer"' +
+            (state.aiUsedForRun ? " disabled" : "") + '>' +
+            (state.aiUsedForRun ? "✓ Custom AI reading received (HTTP 200)" : "✧ Generate AI Reading (1 request)") +
+            '</button>'
+          : "";
+
+        panelContent.innerHTML =
+          '<div class="fade-in space-y-3.5">' +
+          '<div class="text-center sm:text-left">' +
+          '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400/20 border border-gold-300/45 text-gold-200 text-xs mb-2">✦ ' + escapeHtml(r.tag) + '</span>' +
+          '<h2 class="font-serif text-2xl sm:text-[26px] font-semibold text-gold-200 leading-tight">' + escapeHtml(r.title) + '</h2>' +
+          '</div>' +
+          '<div class="space-y-2.5">' + giftCardsHtml + '</div>' +
+          '<details class="rounded-2xl bg-black/30 border border-gold-400/20 px-3.5 py-2.5">' +
+          '<summary class="text-xs font-medium text-gold-200/90 cursor-pointer select-none flex items-center justify-between">' +
+          '<span>Your 5 Choices Sent to AI</span><span class="text-[10px] text-gold-300/75">Tap to view</span>' +
+          '</summary>' +
+          '<div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2">' + choicesHtml + '</div>' +
+          '</details>' +
+          '<div class="flex flex-wrap items-center gap-2.5 pt-1">' +
+          '<button id="sendWhatsAppBtn" type="button" class="flex-1 min-w-[140px] py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/50 text-white font-semibold text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2">Send to WhatsApp</button>' +
+          '<button id="copyResultBtn" type="button" class="flex-1 min-w-[110px] btn-gold py-3 rounded-2xl font-semibold text-sm cursor-pointer">Copy Result</button>' +
+          '<button id="restartBtn" type="button" class="px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/15 border border-white/15 text-sm text-slate-200 transition cursor-pointer">Start Over</button>' +
+          '</div>' +
+          '</div>';
+
+        const aiBtn = document.getElementById("aiReadingBtn");
+        if (aiBtn) aiBtn.addEventListener("click", requestGeminiReading);
+
+        const waBtn = document.getElementById("sendWhatsAppBtn");
+        if (waBtn) waBtn.addEventListener("click", sendResultToWhatsApp);
+
+        const copyBtn = document.getElementById("copyResultBtn");
+        if (copyBtn) copyBtn.addEventListener("click", copyResultToClipboard);
+
+        const restartBtn = document.getElementById("restartBtn");
+        if (restartBtn) {
+          restartBtn.addEventListener("click", function () {
+            state.step = -1;
+            state.answers = {};
+            state.finalResult = null;
+            state.aiText = null;
+            state.aiStatusBadge = "";
+            state.aiUsedForRun = false;
+            visualEngine.setMood("silk");
+            renderPanel();
+          });
+        }
+      }
+
+      function copyResultToClipboard() {
+        const r = state.finalResult;
+        if (!r) return;
+        const lines = [
+          "Decision Oracle — Birthday Gift Recommendations",
+          "",
+          "Profile: " + r.title,
+          r.gifts.map(function (g) { return "• " + g.kind + ": " + g.name + " — " + g.why; }).join("\n"),
+          "",
+          'Note: "' + r.reflection + '"',
+          "Boundary Kept: " + r.avoidNote,
+          "Choices: " + r.codeSummary,
+        ];
+        if (state.aiText) lines.push("", "Gemini AI Recommendations:\n" + state.aiText);
+
+        const textarea = document.createElement("textarea");
+        textarea.value = lines.join("\n");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast("Result copied to clipboard");
+        } catch (e) {
+          showToast("Could not copy automatically");
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function sendResultToWhatsApp() {
+        const r = state.finalResult;
+        if (!r) return;
+
+        const choicesText = r.choices.map(function (c) {
+          return c.id + c.key + ") " + c.text;
+        }).join("\n");
+
+        const recommendationSection = state.aiText
+          ? "Gemini AI Gift Recommendations:\n" + state.aiText
+          : "3 Concrete Gift Ideas:\n" + r.gifts.map(function (g, idx) {
+              return (idx + 1) + ". " + g.kind + ": " + g.name + " — " + g.why;
+            }).join("\n");
+
+        const message = [
+          "Decision Oracle — Birthday Gift Result",
+          "",
+          "Winning Mood: " + r.tag + " (" + r.title + ")",
+          "",
+          "My 5 Choices:",
+          choicesText,
+          "",
+          recommendationSection,
+          "",
+          "Boundary Kept: " + r.avoidNote,
+        ].join("\n");
+
+        const cleanedDigits = getStoredWhatsApp().replace(/\D+/g, "");
+        const baseUrl = cleanedDigits ? "https://wa.me/" + cleanedDigits : "https://wa.me/";
+        const waUrl = baseUrl + "?text=" + encodeURIComponent(message);
+
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+        showToast(cleanedDigits ? "Opening WhatsApp chat..." : "Opening WhatsApp — pick a contact to send");
+      }
+
+      /********************************************************************
+       * 9. SETTINGS MODAL & CONTROLS
+       ********************************************************************/
+      function openSettingsModal() {
+        const modal = document.getElementById("settingsModal");
+        const input = document.getElementById("apiKeyInput");
+        const waInput = document.getElementById("whatsappInput");
+        const status = document.getElementById("keyStatusText");
+        const badge = document.getElementById("keyTestBadge");
+        const currentKey = getStoredApiKey();
+        const currentWa = getStoredWhatsApp();
+        if (input) input.value = currentKey;
+        if (waInput) waInput.value = currentWa;
+        if (badge) badge.classList.add("hidden");
+        if (status) {
+          if (currentKey || currentWa) {
+            status.textContent = "Stored in temporary session memory only" + (currentKey ? " (API key set)" : "") + (currentWa ? " (WhatsApp set)" : "") + ". Auto-wipes on exit.";
+          } else {
+            status.textContent = "No key entered. Running in 100% local mode.";
+          }
+        }
+        if (modal) {
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        }
+      }
+
+      function closeSettingsModal() {
+        const modal = document.getElementById("settingsModal");
+        if (modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+      }
+
+      function bindEvents() {
+        const resetCamBtn = document.getElementById("resetCameraBtn");
+        if (resetCamBtn) {
+          resetCamBtn.addEventListener("click", function () {
+            visualEngine.resetCamera();
+          });
+        }
+
+        const openBtn = document.getElementById("openSettingsBtn");
+        const closeBtn = document.getElementById("closeSettingsBtn");
+        const modal = document.getElementById("settingsModal");
+        const saveBtn = document.getElementById("saveKeyBtn");
+        const clearAllBtn = document.getElementById("clearAllDataBtn");
+        const testBtn = document.getElementById("testKeyBtn");
+        const toggleVisBtn = document.getElementById("toggleKeyVisibilityBtn");
+        const apiKeyInput = document.getElementById("apiKeyInput");
+        const waInput = document.getElementById("whatsappInput");
+        const statusText = document.getElementById("keyStatusText");
+        const badge = document.getElementById("keyTestBadge");
+
+        if (openBtn) openBtn.addEventListener("click", openSettingsModal);
+        if (closeBtn) closeBtn.addEventListener("click", closeSettingsModal);
+        if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeSettingsModal(); });
+        if (toggleVisBtn && apiKeyInput) {
+          toggleVisBtn.addEventListener("click", function () {
+            const isHidden = apiKeyInput.type === "password";
+            apiKeyInput.type = isHidden ? "text" : "password";
+            toggleVisBtn.textContent = isHidden ? "Hide" : "Show";
+          });
+        }
+        if (saveBtn) {
+          saveBtn.addEventListener("click", function () {
+            const key = apiKeyInput ? apiKeyInput.value.trim() : "";
+            const rawWa = waInput ? waInput.value.trim() : "";
+            saveApiKey(key);
+            const savedWa = saveWhatsAppNumber(rawWa);
+            if (waInput) waInput.value = savedWa;
+            if (statusText) {
+              statusText.textContent = (key || savedWa)
+                ? "Saved in temporary session memory only. Auto-wipes on exit."
+                : "Settings cleared. Running in local mode.";
+            }
+            showToast((key || savedWa) ? "Saved temporarily (auto-wipes on exit)" : "Settings cleared");
+            if (state.step === 5) renderPanel();
+            setTimeout(closeSettingsModal, 450);
+          });
+        }
+        if (clearAllBtn) {
+          clearAllBtn.addEventListener("click", function () {
+            wipeAllSensitiveData(true);
+            if (statusText) statusText.textContent = "All sensitive data, quiz answers, and AI results have been erased.";
+            showToast("All sensitive data cleared");
+          });
+        }
+        if (testBtn) testBtn.addEventListener("click", testGeminiApiKey);
+
+        // Strict wipe-on-exit listeners
+        window.addEventListener("pagehide", function () {
+          wipeAllSensitiveData(false);
+        });
+        window.addEventListener("beforeunload", function () {
+          wipeAllSensitiveData(false);
+        });
+      }
+
+      /********************************************************************
+       * 10. SAFE BOOTSTRAP
+       ********************************************************************/
+      function boot() {
+        try {
+          bindEvents();
+          renderPanel();
+        } catch (uiErr) {
+          const panel = document.getElementById("panelContent");
+          if (panel) panel.textContent = "Unable to initialize interface. Please refresh the page.";
+        }
+        try {
+          initVisualSafely();
+        } catch (err) {}
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
