@@ -60,7 +60,7 @@ body.intro .tb{display:none!important}
  HULL<div class="bar"><i id="hl" style="background:#fa4;color:#fa4"></i></div>
  PHASER ENERGY<div class="bar"><i id="en" style="background:#fd4;color:#fd4"></i></div>
  TORPEDOES: <span id="tp"></span><br>WAVE: <span id="wv"></span> &nbsp; SCORE: <span id="sc"></span><br>
- <small>W/S thrust · A/D turn · SPACE phaser · F torpedo · R restart</small>
+ <small>W/S thrust · A/D turn · SPACE phaser · F torpedo · R restart<br>drag or Q/E look around · V lock view · C recenter</small>
 </div>
 <div id="msg">LOADING…</div>
 <script>
@@ -340,6 +340,8 @@ const STATIONS=[
  {x: 4.0,z:7.0,skin:0x4e3024,hair:0x0c0a09,hs:'bun',  acc:0xc6d2e0,w:.92},
  {x:-5.4,z:9.0,skin:0xf0cdb0,hair:0xa8642c,hs:'short',acc:0xd23fa4,w:1.0},
  {x: 5.4,z:9.0,skin:0xb9825a,hair:0x1c1410,hs:'long', acc:0x8fd23a,w:.95}];
+const RING=[-115,-75,-40,40,75,115];
+STATIONS.forEach((o,i)=>{ const a=RING[i]*Math.PI/180; o.x=5*Math.sin(a); o.z=1.2+5*Math.cos(a); });
 STATIONS.forEach((o,i)=>{
   const st=new THREE.Group(); st.position.set(o.x,-.05,o.z); st.rotation.y=Math.atan2(-o.x,-(o.z-1.2)); st.scale.setScalar(1.12); crewRoot.add(st);
   const f=makeFigure(o); f.alert=0; f.cheer=0; f.nextGlance=3+i*2.1; f.glanceUntil=0; f.yaw=0; st.add(f.root); f.station=st; crewFigs.push(f);
@@ -490,6 +492,12 @@ document.querySelectorAll('.tb').forEach(b=>{ const k=b.dataset.k;
   const on=e=>{e.preventDefault();keys[k]=true;begin();if(k==='KeyR'&&!intro)reset();}, off=e=>{e.preventDefault();keys[k]=false;};
   b.addEventListener('touchstart',on,{passive:false}); b.addEventListener('touchend',off); b.addEventListener('touchcancel',off); });
 addEventListener('touchstart',begin,{passive:true});
+const look={yaw:0,pitch:0,idle:0,drag:false,lock:false,px:0,py:0};
+addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.tb'))return; look.drag=true; look.px=e.clientX; look.py=e.clientY; });
+addEventListener('pointermove',e=>{ if(!look.drag)return; look.yaw-=(e.clientX-look.px)*.006;
+  look.pitch=THREE.MathUtils.clamp(look.pitch-(e.clientY-look.py)*.004,-.9,.9); look.px=e.clientX; look.py=e.clientY; look.idle=0; });
+addEventListener('pointerup',()=>look.drag=false); addEventListener('pointercancel',()=>look.drag=false);
+addEventListener('keydown',e=>{ if(e.code==='KeyV')look.lock=!look.lock; if(e.code==='KeyC'){look.yaw=0;look.pitch=0;look.lock=false;} });
 
 /* ====== game ====== */
 let player,shield,enemies=[],torps=[];
@@ -580,7 +588,14 @@ function loop(){
   if(!introUpdate(dt,t)){
     const hh=S?S.h:0, fX=Math.sin(hh), fZ=Math.cos(hh), j=sh*.4;
     camera.position.set(px+fX*1.2+(Math.random()-.5)*j,1.6+(Math.random()-.5)*j,pz+fZ*1.2+(Math.random()-.5)*j);
-    camera.lookAt(px+fX*30,1.2,pz+fZ*30); camera.rotateZ(player?-player.rotation.z*.6:0);
+    if(keys.KeyQ){look.yaw+=1.8*dt;look.idle=0;} if(keys.KeyE){look.yaw-=1.8*dt;look.idle=0;}
+    look.idle+=dt;
+    if(!look.drag&&!look.lock&&!keys.KeyQ&&!keys.KeyE&&look.idle>2.5){ const k=Math.pow(.02,dt); look.yaw*=k; look.pitch*=k; }
+    look.yaw=Math.atan2(Math.sin(look.yaw),Math.cos(look.yaw));
+    const ly=hh+look.yaw, cp=Math.cos(look.pitch), cpos=camera.position;
+    camera.lookAt(cpos.x+Math.sin(ly)*cp*30, cpos.y-.4+Math.sin(look.pitch)*30, cpos.z+Math.cos(ly)*cp*30);
+    camera.rotateZ(player?-player.rotation.z*.6:0);
+    $('reticle').style.opacity=(Math.abs(look.yaw)<.25&&look.pitch>-.3)?1:.12;
   }
   if(S){ $('sh').style.width=Math.max(0,S.sh)+'%'; $('hl').style.width=Math.max(0,S.hp)+'%'; $('en').style.width=S.en+'%';
     $('tp').textContent=S.tp; $('wv').textContent=S.wave; $('sc').textContent=S.score; }
