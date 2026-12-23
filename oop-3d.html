@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C# OOP Architecture — 3D WebGL/GLSL Visualizer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body {
+            background-color: #03060c;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Frosted Glass Panel */
+        .glass-panel {
+            background: rgba(8, 13, 24, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .glass-btn {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-btn:hover {
+            background: rgba(14, 165, 233, 0.18);
+            border-color: rgba(56, 189, 248, 0.75);
+            box-shadow: 0 0 18px rgba(14, 165, 233, 0.3);
+            transform: translateY(-1px);
+        }
+        .glass-btn:active {
+            transform: translateY(0px) scale(0.98);
+        }
+        .glass-btn-active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.8);
+            color: #6ee7b7;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+        }
+        /* Syntax Highlighting */
+        .tok-kw { color: #38bdf8; font-weight: 500; }
+        .tok-type { color: #34d399; }
+        .tok-iface { color: #c084fc; }
+        .tok-var { color: #f8fafc; }
+        .tok-num { color: #fbbf24; }
+        .tok-cmt { color: #64748b; font-style: italic; }
+        .tok-addr { color: #f472b6; }
+        .tok-null { color: #f87171; font-weight: 600; }
+        /* Custom Scrollbar for Code Panel */
+        .code-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .code-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 4px;
+        }
+        /* Subtle pulsing indicator */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px #38bdf8; }
+            50% { opacity: 0.4; box-shadow: 0 0 2px #38bdf8; }
+        }
+        .status-dot {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="relative overflow-hidden bg-[#03060c]">
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Top Header HUD -->
+    <header class="absolute top-4 left-4 right-4 flex items-start justify-between pointer-events-none z-20 gap-4">
+        <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto flex items-center gap-3">
+            <div class="w-2.5 h-2.5 rounded-full bg-sky-400 status-dot shrink-0"></div>
+            <div>
+                <h1 class="text-sm sm:text-base font-semibold tracking-wide text-slate-100 leading-tight">
+                    C# <span class="text-sky-400">OOP</span> Architecture & Memory
+                </h1>
+                <p class="text-[11px] text-slate-400 font-mono-code mt-0.5">
+                    WebGL / GLSL • Classes • Interfaces • Stack→Heap Pointers
+                </p>
+            </div>
+        </div>
+
+        <!-- Legend & Stats Badge -->
+        <div class="hidden md:flex glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto items-center gap-5 text-[11px] font-mono-code">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                <span class="text-slate-300">Class Blueprint</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                <span class="text-slate-300">Heap Object</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]"></span>
+                <span class="text-slate-300">Interface</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-0.5 bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+                <span class="text-slate-300">Reference Ptr</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Left Panel: Live Synchronized C# Code -->
+    <aside class="hidden sm:flex flex-col absolute left-4 top-24 bottom-24 w-72 lg:w-80 glass-panel rounded-2xl z-20 overflow-hidden pointer-events-auto">
+        <div class="px-4 py-2.5 border-b border-sky-500/20 flex items-center justify-between bg-slate-950/40">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500/80"></span>
+                <span class="w-2 h-2 rounded-full bg-amber-400/80"></span>
+                <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+                <span class="ml-2 text-[11px] font-mono-code text-slate-300">Program.cs</span>
+            </div>
+            <span class="text-[10px] font-mono-code text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">.NET 8.0</span>
+        </div>
+        <div id="live-code" class="code-scroll p-3.5 text-[11.5px] leading-relaxed font-mono-code overflow-y-auto flex-1 select-text">
+            <!-- Dynamically updated C# code -->
+        </div>
+        <div class="px-4 py-2.5 border-t border-sky-500/15 bg-slate-950/50 text-[10.5px] font-mono-code flex justify-between text-slate-400">
+            <span id="stat-heap">Heap Objects: 2</span>
+            <span id="stat-gc" class="text-emerald-400">GC: Idle</span>
+        </div>
+    </aside>
+
+    <!-- Bottom Controls Bar -->
+    <footer class="absolute bottom-4 left-4 right-4 flex flex-col items-center gap-2.5 z-20 pointer-events-none">
+        <!-- Interactive Action Buttons -->
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center justify-center gap-2 pointer-events-auto max-w-full">
+            <button id="btn-instantiate" class="glass-btn rounded-xl px-3.5 py-2 text-xs font-medium text-emerald-300 flex items-center gap-2 cursor-pointer">
+                <span class="text-emerald-400 font-mono-code font-bold">+</span>
+                <span>new Robot()</span>
+            </button>
+            <button id="btn-spawn-drone" class="glass-btn rounded-xl px-3.5 py-2 text-xs font-medium text-cyan-300 flex items-center gap-2 cursor-pointer">
+                <span class="text-cyan-400 font-mono-code font-bold">+</span>
+                <span>new Drone()</span>
+            </button>
+            <button id="btn-alias" class="glass-btn rounded-xl px-3.5 py-2 text-xs font-medium text-sky-300 flex items-center gap-2 cursor-pointer">
+                <span class="text-sky-400 font-mono-code">⇄</span>
+                <span>Assign r2 = r1</span>
+            </button>
+            <button id="btn-interfaces" class="glass-btn glass-btn-active rounded-xl px-3.5 py-2 text-xs font-medium flex items-center gap-2 cursor-pointer">
+                <span class="text-purple-300 font-mono-code">◈</span>
+                <span>Toggle Interfaces</span>
+            </button>
+            <button id="btn-try-abstract" class="glass-btn rounded-xl px-3.5 py-2 text-xs font-medium text-amber-300 flex items-center gap-2 cursor-pointer">
+                <span class="text-amber-400 font-mono-code">⚠</span>
+                <span>new IWorker()</span>
+            </button>
+            <button id="btn-null-r1" class="glass-btn rounded-xl px-3.5 py-2 text-xs font-medium text-rose-300 flex items-center gap-2 cursor-pointer">
+                <span class="text-rose-400 font-mono-code">✕</span>
+                <span>Set r1 = null (GC)</span>
+            </button>
+
+            <div class="hidden sm:block w-px h-6 bg-slate-700/80 mx-1"></div>
+
+            <!-- Camera Presets -->
+            <div class="flex items-center gap-1.5">
+                <button data-cam="overview" class="cam-btn glass-btn rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code text-slate-300 cursor-pointer">Overview</button>
+                <button data-cam="stack" class="cam-btn glass-btn rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code text-slate-300 cursor-pointer">Stack</button>
+                <button data-cam="heap" class="cam-btn glass-btn rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code text-slate-300 cursor-pointer">Heap</button>
+                <button data-cam="reset" class="cam-btn glass-btn rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code text-slate-300 cursor-pointer">Reset</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Hover / Raycast Tooltip -->
+    <div id="tooltip" class="fixed hidden pointer-events-none z-30 glass-panel rounded-xl px-3.5 py-2.5 max-w-xs border-sky-400/40 shadow-2xl transition-opacity duration-150">
+        <div class="flex items-center justify-between gap-3 mb-1">
+            <span id="tt-title" class="text-xs font-semibold font-mono-code text-sky-300">Robot</span>
+            <span id="tt-addr" class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-900/90 text-pink-400 border border-pink-500/30">0x7FF4A2</span>
+        </div>
+        <div id="tt-role" class="text-[10.5px] font-medium text-purple-300 mb-1">Heap Instance</div>
+        <p id="tt-desc" class="text-[11px] text-slate-300 leading-snug"></p>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 glass-panel rounded-full px-4 py-1.5 text-xs font-mono-code text-sky-200 border-sky-400/40 opacity-0 pointer-events-none transition-all duration-300 z-40">
+        Action completed
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CUSTOM GLSL SHADERS
+        // =========================================================================
+
+        // Shader A: Animated Plasma / Energy Core (Class Blueprint & Heap Objects)
+        const plasmaVertexShader = `
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            uniform float uTime;
+            uniform float uDistort;
+
+            void main() {
+                vUv = uv;
+                vNormal = normalize(normalMatrix * normal);
+                vec3 pos = position;
+                float wave = sin(pos.x * 4.0 + uTime * 2.5) * cos(pos.y * 4.0 + uTime * 2.0) * sin(pos.z * 4.0 + uTime * 1.5);
+                pos += normal * wave * uDistort;
+                vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                vViewPosition = -mvPosition.xyz;
+                gl_Position = projectionMatrix * mvPosition;
+            }
+        `;
+
+        const plasmaFragmentShader = `
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            uniform float uTime;
+            uniform vec3 uColorA;
+            uniform vec3 uColorB;
+            uniform float uOpacity;
+            uniform float uDissolve;
+
+            // Simple hash noise for sci-fi plasma & GC disintegration
+            float hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+            float noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash(i);
+                float b = hash(i + vec2(1.0, 0.0));
+                float c = hash(i + vec2(0.0, 1.0));
+                float d = hash(i + vec2(1.0, 1.0));
+                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+
+            void main() {
+                vec3 viewDir = normalize(vViewPosition);
+                float fresnel = pow(1.0 - max(dot(viewDir, vNormal), 0.0), 2.5);
+
+                float n = noise(vUv * 8.0 + uTime * 0.6) * 0.5 +
+                          noise(vUv * 16.0 - uTime * 0.9) * 0.5;
+
+                // GC dissolve effect
+                if (uDissolve > 0.0 && n < uDissolve) {
+                    discard;
+                }
+
+                float pulse = 0.5 + 0.5 * sin(uTime * 3.0 + n * 6.0);
+                vec3 col = mix(uColorA, uColorB, n * 0.7 + fresnel * 0.5);
+                col += vec3(0.9, 1.0, 1.0) * fresnel * 0.85 * pulse;
+
+                // Dissolve glowing red edge
+                if (uDissolve > 0.0 && n < uDissolve + 0.08) {
+                    col = vec3(1.0, 0.25, 0.2) * 2.0;
+                }
+
+                gl_FragColor = vec4(col, uOpacity * (0.7 + fresnel * 0.5));
+            }
+        `;
+
+        // Shader B: Holographic Fresnel Glass Shell with Scanlines (Interfaces)
+        const holoVertexShader = `
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vWorldPos;
+            varying vec3 vViewDir;
+
+            void main() {
+                vUv = uv;
+                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                vWorldPos = worldPos.xyz;
+                vNormal = normalize(mat3(modelMatrix) * normal);
+                vViewDir = normalize(cameraPosition - worldPos.xyz);
+                gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+        `;
+
+        const holoFragmentShader = `
+            varying vec2 vUv;
+            varying vec3 vNormal;
+            varying vec3 vWorldPos;
+            varying vec3 vViewDir;
+            uniform float uTime;
+            uniform vec3 uColor;
+            uniform float uOpacity;
+
+            void main() {
+                float fresnel = pow(1.0 - abs(dot(vViewDir, vNormal)), 2.8);
+                // Animated holographic scanlines
+                float scanline = 0.5 + 0.5 * sin(vWorldPos.y * 28.0 - uTime * 4.5);
+                float fineScan = smoothstep(0.4, 0.95, scanline) * 0.35;
+                float alpha = (fresnel * 0.9 + fineScan + 0.08) * uOpacity;
+                vec3 col = uColor * (1.2 + fresnel * 1.4 + fineScan);
+                gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+            }
+        `;
+
+        // Shader C: Animated Energy Conduit (Stack -> Heap Pointers/References)
+        const beamVertexShader = `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+
+        const beamFragmentShader = `
+            varying vec2 vUv;
+            uniform float uTime;
+            uniform vec3 uColor;
+            uniform float uSpeed;
+            uniform float uActive;
+
+            void main() {
+                // Flowing data packets along tube UV.x
+                float flow1 = smoothstep(0.35, 0.95, sin((vUv.x * 12.0 - uTime * uSpeed) * 3.14159));
+                float flow2 = smoothstep(0.65, 1.0, sin((vUv.x * 6.0 - uTime * uSpeed * 1.5) * 3.14159));
+                float core = 0.25 + flow1 * 0.65 + flow2 * 0.85;
+                vec3 col = mix(uColor, vec3(1.0, 1.0, 1.0), flow2 * 0.6);
+                float alpha = core * uActive;
+                gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+            }
+        `;
+
+        // =========================================================================
+        // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+        // =========================================================================
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#03060c');
+        scene.fog = new THREE.FogExp2('#03060c', 0.022);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+        camera.position.set(2, 9.5, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.25;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minDistance = 6;
+        controls.maxDistance = 42;
+        controls.target.set(0, 2.2, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight('#1e293b', 1.4);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.DirectionalLight('#e0f2fe', 2.0);
+        keyLight.position.set(10, 18, 12);
+        scene.add(keyLight);
+
+        const stackGlowLight = new THREE.PointLight('#38bdf8', 3.5, 22);
+        stackGlowLight.position.set(-8, 5, 2);
+        scene.add(stackGlowLight);
+
+        const heapGlowLight = new THREE.PointLight('#10b981', 3.5, 26);
+        heapGlowLight.position.set(5, 6, 0);
+        scene.add(heapGlowLight);
+
+        const blueprintGlowLight = new THREE.PointLight('#f59e0b', 3.0, 20);
+        blueprintGlowLight.position.set(3, 10, -7);
+        scene.add(blueprintGlowLight);
+
+        // Reflective Cyber Grid Floor
+        const floorGeo = new THREE.PlaneGeometry(120, 120);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: '#060a14',
+            metalness: 0.85,
+            roughness: 0.22
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.02;
+        scene.add(floor);
+
+        const gridMain = new THREE.GridHelper(60, 60, '#0ea5e9', '#1e293b');
+        gridMain.position.y = 0;
+        gridMain.material.opacity = 0.35;
+        gridMain.material.transparent = true;
+        scene.add(gridMain);
+
+        // Helper: Floating 3D Text Sprite Label
+        function createLabelSprite(text, subText = '', color = '#38bdf8', bgColor = 'rgba(5,10,20,0.82)') {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 128;
+
+            // Pill background
+            ctx.fillStyle = bgColor;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(16, 16, 480, 96, 20);
+            ctx.fill();
+            ctx.stroke();
+
+            // Main label
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 34px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, subText ? 48 : 64);
+
+            // Sub label (memory address / signature)
+            if (subText) {
+                ctx.fillStyle = color;
+                ctx.font = '600 24px "JetBrains Mono", monospace';
+                ctx.fillText(subText, 256, 86);
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.minFilter = THREE.LinearFilter;
+            const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(spriteMat);
+            sprite.scale.set(3.2, 0.8, 1);
+            sprite.renderOrder = 10;
+            return sprite;
+        }
+
+        // Ambient floating particles (cyber dust)
+        const particleCount = 260;
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            pPos[i * 3] = (Math.random() - 0.5) * 44;
+            pPos[i * 3 + 1] = Math.random() * 16 + 0.5;
+            pPos[i * 3 + 2] = (Math.random() - 0.5) * 34;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const pMat = new THREE.PointsMaterial({
+            color: '#38bdf8',
+            size: 0.08,
+            transparent: true,
+            opacity: 0.45
+        });
+        const ambientParticles = new THREE.Points(pGeo, pMat);
+        scene.add(ambientParticles);
+
+        // =========================================================================
+        // 3. INTERACTIVE OOP SCENE STATE & NODES
+        // =========================================================================
+
+        const interactables = [];
+        const heapObjects = []; // Array of { id, addr, group, coreMat, ifaceGroup, refs, gcProgress, isDead, basePos }
+        const stackVars = {};   // Map of 'r1', 'r2', 'w1' -> { name, type, anchorPos, targetId, beamMesh, beamMat, node }
+        let showInterfaces = true;
+        let nextAddrHex = 0x7FF4A2;
+
+        function generateHexAddr() {
+            const hex = '0x' + nextAddrHex.toString(16).toUpperCase();
+            nextAddrHex += 0x1C;
+            return hex;
+        }
+
+        // -------------------------------------------------------------------------
+        // A. CLASS BLUEPRINT NODE (Floating Architectural Mold)
+        // -------------------------------------------------------------------------
+        const blueprintGroup = new THREE.Group();
+        blueprintGroup.position.set(2.5, 7.6, -6.5);
+        scene.add(blueprintGroup);
+
+        const bpCoreMat = new THREE.ShaderMaterial({
+            vertexShader: plasmaVertexShader,
+            fragmentShader: plasmaFragmentShader,
+            uniforms: {
+                uTime: { value: 0 },
+                uDistort: { value: 0.08 },
+                uColorA: { value: new THREE.Color('#f59e0b') },
+                uColorB: { value: new THREE.Color('#fbbf24') },
+                uOpacity: { value: 0.85 },
+                uDissolve: { value: 0.0 }
+            },
+            transparent: true
+        });
+        const bpCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 2), bpCoreMat);
+        bpCore.userData = {
+            title: 'class Robot',
+            addr: 'Type Metadata',
+            role: 'Class Blueprint (Non-Allocated Mold)',
+            desc: 'Defines fields, methods (Execute(), Charge()), and implements IWorker & IPowerable. Used by `new Robot()` to stamp instances onto the Heap.'
+        };
+        blueprintGroup.add(bpCore);
+        interactables.push(bpCore);
+
+        // Wireframe architectural cage around blueprint
+        const bpCage = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 3.2, 3.2),
+            new THREE.MeshBasicMaterial({ color: '#f59e0b', wireframe: true, transparent: true, opacity: 0.35 })
+        );
+        blueprintGroup.add(bpCage);
+
+        const bpRing = new THREE.Mesh(
+            new THREE.TorusGeometry(2.3, 0.05, 16, 64),
+            new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.9, roughness: 0.2, emissive: '#f59e0b', emissiveIntensity: 0.6 })
+        );
+        bpRing.rotation.x = Math.PI / 2;
+        blueprintGroup.add(bpRing);
+
+        const bpLabel = createLabelSprite('class Robot', 'IWorker, IPowerable', '#fbbf24');
+        bpLabel.position.set(0, 2.5, 0);
+        blueprintGroup.add(bpLabel);
+
+        // -------------------------------------------------------------------------
+        // A2. ABSTRACT BASE CLASS (Machine) — Hollow, Cannot Instantiate
+        // -------------------------------------------------------------------------
+        const abstractGroup = new THREE.Group();
+        abstractGroup.position.set(-2.2, 10.6, -7.2);
+        scene.add(abstractGroup);
+
+        const absWireMat = new THREE.MeshBasicMaterial({
+            color: '#f43f5e',
+            wireframe: true,
+            transparent: true,
+            opacity: 0.45
+        });
+        const absShell = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), absWireMat);
+        absShell.userData = {
+            title: 'abstract class Machine',
+            addr: 'Abstract Base Type',
+            role: 'Cannot Be Instantiated Directly',
+            desc: 'Defines shared contract & virtual/abstract members (Execute()). Calling `new Machine()` causes a compile-time error—only derived classes like Robot or Drone can be instantiated.'
+        };
+        abstractGroup.add(absShell);
+        interactables.push(absShell);
+
+        const absLabel = createLabelSprite('abstract Machine', 'virtual Execute() • No new()', '#fb7185');
+        absLabel.position.set(0, 2.1, 0);
+        abstractGroup.add(absLabel);
+
+        // Inheritance spine connecting abstract Machine -> class Robot
+        const inhGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(-2.2, 9.2, -7.2),
+            new THREE.Vector3(2.5, 8.8, -6.5)
+        ]);
+        const inhLine = new THREE.Line(inhGeo, new THREE.LineBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.6 }));
+        scene.add(inhLine);
+
+        // -------------------------------------------------------------------------
+        // A3. DERIVED CLASS BLUEPRINT (class Drone : Robot) — override Execute()
+        // -------------------------------------------------------------------------
+        const droneBpGroup = new THREE.Group();
+        droneBpGroup.position.set(7.4, 8.2, -6.8);
+        scene.add(droneBpGroup);
+
+        const droneBpCore = new THREE.Mesh(
+            new THREE.TetrahedronGeometry(1.1, 1),
+            new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#0891b2', emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.2 })
+        );
+        droneBpCore.userData = {
+            title: 'class Drone : Robot',
+            addr: 'Derived Subclass',
+            role: 'Inheritance & Polymorphism (override)',
+            desc: 'Inherits Robot & Machine members and uses `override void Execute()` to specialize behavior. Also satisfies IWorker polymorphically.'
+        };
+        droneBpGroup.add(droneBpCore);
+        interactables.push(droneBpCore);
+
+        const droneBpLabel = createLabelSprite('class Drone : Robot', 'override Execute()', '#22d3ee');
+        droneBpLabel.position.set(0, 1.9, 0);
+        droneBpGroup.add(droneBpLabel);
+
+        const droneInhGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(4.1, 7.6, -6.5),
+            new THREE.Vector3(6.3, 8.2, -6.8)
+        ]);
+        const droneInhLine = new THREE.Line(droneInhGeo, new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.65 }));
+        scene.add(droneInhLine);
+
+        // -------------------------------------------------------------------------
+        // A4. STATIC SHARED MEMORY NODE (Robot.TotalCount)
+        // -------------------------------------------------------------------------
+        const staticGroup = new THREE.Group();
+        staticGroup.position.set(2.5, 4.2, -7.2);
+        scene.add(staticGroup);
+
+        const staticOrb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.68, 24, 24),
+            new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 0.9, metalness: 0.9, roughness: 0.15 })
+        );
+        staticOrb.userData = {
+            title: 'static int TotalCount',
+            addr: 'High-Frequency Heap (Static)',
+            role: 'Shared Class-Level State',
+            desc: 'Belongs to the `Robot` type itself rather than any single instance. All Robot & Drone objects share this exact same memory slot.'
+        };
+        staticGroup.add(staticOrb);
+        interactables.push(staticOrb);
+
+        const staticLabel = createLabelSprite('static TotalCount = 2', 'Shared by ALL instances', '#fbbf24');
+        staticLabel.position.set(0, 1.2, 0);
+        staticLabel.scale.set(2.8, 0.7, 1);
+        staticGroup.add(staticLabel);
+
+        // -------------------------------------------------------------------------
+        // B. STACK FRAME PILLAR (Left Side: Reference Variables)
+        // -------------------------------------------------------------------------
+        const stackGroup = new THREE.Group();
+        stackGroup.position.set(-7.5, 0, 1.5);
+        scene.add(stackGroup);
+
+        // Physical metallic pillar base
+        const pillarBase = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.35, 3.4),
+            new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.85, roughness: 0.25 })
+        );
+        pillarBase.position.y = 0.175;
+        stackGroup.add(pillarBase);
+
+        const pillarSpine = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 7.2, 0.45),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.9, roughness: 0.2, emissive: '#0284c7', emissiveIntensity: 0.2 })
+        );
+        pillarSpine.position.set(-0.9, 3.6, 0);
+        stackGroup.add(pillarSpine);
+
+        const stackHeader = createLabelSprite('STACK FRAME', 'Thread Execution Memory', '#38bdf8');
+        stackHeader.position.set(0, 7.8, 0);
+        stackGroup.add(stackHeader);
+
+        function createStackVar(key, labelText, typeText, yPos, colorHex) {
+            const varGroup = new THREE.Group();
+            varGroup.position.set(0.2, yPos, 0);
+
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 0.85, 1.1),
+                new THREE.MeshStandardMaterial({
+                    color: '#0f172a',
+                    metalness: 0.8,
+                    roughness: 0.25,
+                    emissive: colorHex,
+                    emissiveIntensity: 0.18
+                })
+            );
+            box.userData = {
+                title: `${typeText} ${key}`,
+                addr: 'Stack Slot',
+                role: 'Reference Variable (Pointer)',
+                desc: `Stores a memory address pointing to a Robot instance on the Managed Heap (or null if unlinked).`
+            };
+            varGroup.add(box);
+            interactables.push(box);
+
+            // glowing port orb on the right edge where the beam attaches
+            const port = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 16, 16),
+                new THREE.MeshBasicMaterial({ color: colorHex })
+            );
+            port.position.set(1.2, 0, 0);
+            varGroup.add(port);
+
+            const lbl = createLabelSprite(labelText, typeText, colorHex);
+            lbl.scale.set(2.4, 0.6, 1);
+            lbl.position.set(0, 0.82, 0);
+            varGroup.add(lbl);
+
+            stackGroup.add(varGroup);
+
+            const anchorPos = new THREE.Vector3();
+            port.getWorldPosition(anchorPos);
+
+            const beamMat = new THREE.ShaderMaterial({
+                vertexShader: beamVertexShader,
+                fragmentShader: beamFragmentShader,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uColor: { value: new THREE.Color(colorHex) },
+                    uSpeed: { value: 2.2 },
+                    uActive: { value: 1.0 }
+                },
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            stackVars[key] = {
+                key,
+                type: typeText,
+                color: colorHex,
+                yPos,
+                port,
+                targetId: null,
+                beamMesh: null,
+                beamMat
+            };
+        }
+
+        createStackVar('r1', 'Robot r1', 'Ref Ptr', 5.6, '#38bdf8');
+        createStackVar('r2', 'Robot r2', 'Ref Ptr', 3.6, '#22d3ee');
+        createStackVar('w1', 'IWorker w1', 'Interface Ptr', 1.6, '#c084fc');
+
+        // -------------------------------------------------------------------------
+        // C. HEAP PLATFORM & OBJECT INSTANTIATION
+        // -------------------------------------------------------------------------
+        const heapPlatform = new THREE.Mesh(
+            new THREE.CylinderGeometry(7.2, 7.6, 0.35, 32),
+            new THREE.MeshStandardMaterial({ color: '#09101d', metalness: 0.85, roughness: 0.25 })
+        );
+        heapPlatform.position.set(3.5, 0.175, 0.5);
+        scene.add(heapPlatform);
+
+        const heapHeader = createLabelSprite('MANAGED HEAP', 'Dynamic Object Allocation', '#34d399');
+        heapHeader.position.set(3.5, 0.9, 6.2);
+        scene.add(heapHeader);
+
+        const heapSlots = [
+            new THREE.Vector3(1.2, 2.3, -1.2),
+            new THREE.Vector3(5.8, 2.3, -0.8),
+            new THREE.Vector3(3.4, 2.3, 2.8),
+            new THREE.Vector3(6.6, 2.3, 2.6),
+            new THREE.Vector3(0.4, 2.3, 2.2),
+            new THREE.Vector3(3.6, 2.3, -3.2)
+        ];
+
+        function spawnRobotInstance(slotIndex, classType = 'Robot') {
+            const addr = generateHexAddr();
+            const id = 'obj_' + Math.floor(Math.random() * 100000);
+            const pos = heapSlots[slotIndex % heapSlots.length].clone();
+            if (slotIndex >= heapSlots.length) {
+                pos.x += (Math.random() - 0.5) * 1.6;
+                pos.z += (Math.random() - 0.5) * 1.6;
+            }
+
+            const isDrone = classType === 'Drone';
+            const colorA = isDrone ? '#0891b2' : '#059669';
+            const colorB = isDrone ? '#22d3ee' : '#34d399';
+
+            const objGroup = new THREE.Group();
+            objGroup.position.copy(pos);
+            objGroup.scale.set(0.01, 0.01, 0.01); // Animate spawn scale
+            scene.add(objGroup);
+
+            // Plasma crystalline core (represents private encapsulated state)
+            const coreMat = new THREE.ShaderMaterial({
+                vertexShader: plasmaVertexShader,
+                fragmentShader: plasmaFragmentShader,
+                uniforms: {
+                    uTime: { value: Math.random() * 10 },
+                    uDistort: { value: 0.05 },
+                    uColorA: { value: new THREE.Color(colorA) },
+                    uColorB: { value: new THREE.Color(colorB) },
+                    uOpacity: { value: 0.92 },
+                    uDissolve: { value: 0.0 }
+                },
+                transparent: true
+            });
+            const core = new THREE.Mesh(
+                isDrone ? new THREE.OctahedronGeometry(0.95, 1) : new THREE.IcosahedronGeometry(0.95, 1),
+                coreMat
+            );
+            core.userData = {
+                title: `${classType} Instance`,
+                addr: addr,
+                role: isDrone ? 'Derived Heap Object (override)' : 'Managed Heap Object',
+                desc: `Encapsulation: inner core = private state; outer frame = public methods. Allocated via \`new ${classType}()\`.`
+            };
+            objGroup.add(core);
+            interactables.push(core);
+
+            // Mechanical outer frame (represents public access boundary)
+            const frame = new THREE.Mesh(
+                new THREE.BoxGeometry(1.75, 1.75, 1.75),
+                new THREE.MeshBasicMaterial({ color: isDrone ? '#22d3ee' : '#10b981', wireframe: true, transparent: true, opacity: 0.45 })
+            );
+            objGroup.add(frame);
+
+            // Interface Holographic Glass Shell (IWorker & IPowerable)
+            const ifaceGroup = new THREE.Group();
+            const holoMat = new THREE.ShaderMaterial({
+                vertexShader: holoVertexShader,
+                fragmentShader: holoFragmentShader,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uColor: { value: new THREE.Color('#c084fc') },
+                    uOpacity: { value: showInterfaces ? 0.9 : 0.0 }
+                },
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+
+            const ifaceRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.04, 16, 6), holoMat);
+            ifaceRing1.rotation.x = Math.PI / 2;
+            ifaceGroup.add(ifaceRing1);
+
+            const ifaceRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.03, 16, 6), holoMat);
+            ifaceRing2.rotation.y = Math.PI / 3;
+            ifaceGroup.add(ifaceRing2);
+
+            const ifaceShell = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 2.2, 6, 1, true), holoMat);
+            ifaceShell.userData = {
+                title: 'interface IWorker / IPowerable',
+                addr: 'Contract Shell',
+                role: 'Polymorphic Interface Contract',
+                desc: 'Rules: 1) Cannot be instantiated (new IWorker() fails). 2) Enforces Execute() & Charge(). 3) Multiple classes (Robot, Drone) implement it. 4) Accessible via IWorker pointer.'
+            };
+            ifaceGroup.add(ifaceShell);
+            interactables.push(ifaceShell);
+            objGroup.add(ifaceGroup);
+            const label = createLabelSprite(classType, addr, colorB);
+            label.position.set(0, 1.9, 0);
+            objGroup.add(label);
+
+            const objData = {
+                id,
+                addr,
+                classType,
+                group: objGroup,
+                core,
+                coreMat,
+                frame,
+                ifaceGroup,
+                holoMat,
+                baseY: pos.y,
+                phase: Math.random() * Math.PI * 2,
+                gcActive: false,
+                gcProgress: 0,
+                dead: false,
+                spawnScale: 0.01
+            };
+            heapObjects.push(objData);
+            return objData;
+        }
+
+        // Update or rebuild the 3D Bezier pointer energy tube
+        function rebuildPointerBeam(varKey) {
+            const v = stackVars[varKey];
+            if (v.beamMesh) {
+                scene.remove(v.beamMesh);
+                v.beamMesh.geometry.dispose();
+                v.beamMesh = null;
+            }
+            if (!v.targetId) {
+                v.beamMat.uniforms.uActive.value = 0.0;
+                return;
+            }
+            const targetObj = heapObjects.find(o => o.id === v.targetId && !o.dead);
+            if (!targetObj) {
+                v.targetId = null;
+                return;
+            }
+
+            const start = new THREE.Vector3();
+            v.port.getWorldPosition(start);
+            const end = targetObj.group.position.clone();
+            end.x -= 0.9;
+
+            const mid1 = new THREE.Vector3(
+                start.x + (end.x - start.x) * 0.35,
+                start.y + 1.2,
+                start.z + (end.z - start.z) * 0.2
+            );
+            const mid2 = new THREE.Vector3(
+                start.x + (end.x - start.x) * 0.65,
+                end.y + 1.0,
+                end.z
+            );
+
+            const curve = new THREE.CubicBezierCurve3(start, mid1, mid2, end);
+            const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.065, 8, false);
+            v.beamMesh = new THREE.Mesh(tubeGeo, v.beamMat);
+            v.beamMat.uniforms.uActive.value = 1.0;
+            scene.add(v.beamMesh);
+        }
+
+        function checkGarbageCollection() {
+            let gcCount = 0;
+            heapObjects.forEach(obj => {
+                if (obj.dead) return;
+                const refCount = Object.values(stackVars).filter(v => v.targetId === obj.id).length;
+                if (refCount === 0 && !obj.gcActive) {
+                    obj.gcActive = true;
+                    gcCount++;
+                }
+            });
+            const gcStat = document.getElementById('stat-gc');
+            if (gcCount > 0) {
+                gcStat.textContent = `GC: Sweeping ${gcCount}`;
+                gcStat.className = 'text-rose-400 font-semibold';
+                showToast('Unreferenced object detected — GC disintegration initiated');
+            } else {
+                gcStat.textContent = 'GC: Idle';
+                gcStat.className = 'text-emerald-400';
+            }
+        }
+
+        // =========================================================================
+        // 4. INITIAL SCENE POPULATION
+        // =========================================================================
+        const obj1 = spawnRobotInstance(0);
+        const obj2 = spawnRobotInstance(1);
+        stackVars.r1.targetId = obj1.id;
+        stackVars.r2.targetId = obj2.id;
+        stackVars.w1.targetId = obj1.id;
+
+        scene.updateMatrixWorld(true);
+        rebuildPointerBeam('r1');
+        rebuildPointerBeam('r2');
+        rebuildPointerBeam('w1');
+
+        // =========================================================================
+        // 5. LIVE SYNCHRONIZED C# CODE PANEL
+        // =========================================================================
+        function updateLiveCode() {
+            const getAddr = (id) => {
+                const o = heapObjects.find(x => x.id === id && !x.dead);
+                return o ? o.addr : null;
+            };
+            const r1Addr = getAddr(stackVars.r1.targetId);
+            const r2Addr = getAddr(stackVars.r2.targetId);
+            const w1Addr = getAddr(stackVars.w1.targetId);
+            const aliveCount = heapObjects.filter(o => !o.dead).length;
+            const isAliased = r1Addr && r2Addr && r1Addr === r2Addr;
+
+            const codeHTML = `
+<div class="mb-1"><span class="tok-kw">interface</span> <span class="tok-iface">IWorker</span> { <span class="tok-kw">void</span> Execute(); }</div>
+<div class="mb-1"><span class="tok-kw">abstract class</span> <span class="tok-type">Machine</span> { <span class="tok-kw">public virtual void</span> Execute(); }</div>
+<div class="mb-1"><span class="tok-kw">class</span> <span class="tok-type">Robot</span> : <span class="tok-type">Machine</span>, <span class="tok-iface">IWorker</span> {</div>
+<div class="pl-3 mb-1"><span class="tok-kw">public static int</span> TotalCount = <span class="tok-num">${aliveCount}</span>;</div>
+<div class="pl-3 mb-1"><span class="tok-kw">private int</span> _energy; <span class="tok-cmt">// core</span></div>
+<div class="mb-1">}</div>
+<div class="mb-2"><span class="tok-kw">class</span> <span class="tok-type">Drone</span> : <span class="tok-type">Robot</span> { <span class="tok-kw">public override void</span> Execute(); }</div>
+
+<div class="tok-cmt mb-1">// Stack References → Heap Memory</div>
+<div class="mb-1"><span class="tok-type">Robot</span> <span class="tok-var">r1</span> = ${r1Addr ? `<span class="tok-kw">new</span> <span class="tok-type">Robot</span>(); <span class="tok-cmt">//</span> <span class="tok-addr">${r1Addr}</span>` : `<span class="tok-null">null</span>;`}</div>
+<div class="mb-1"><span class="tok-type">Robot</span> <span class="tok-var">r2</span> = ${r2Addr ? (isAliased ? `<span class="tok-var">r1</span>; <span class="tok-cmt">// alias →</span> <span class="tok-addr">${r2Addr}</span>` : `<span class="tok-kw">new</span> <span class="tok-type">Robot</span>(); <span class="tok-cmt">//</span> <span class="tok-addr">${r2Addr}</span>`) : `<span class="tok-null">null</span>;`}</div>
+<div class="mb-2"><span class="tok-iface">IWorker</span> <span class="tok-var">w1</span> = ${w1Addr ? `<span class="tok-var">r1</span>; <span class="tok-cmt">//</span> <span class="tok-addr">${w1Addr}</span>` : `<span class="tok-null">null</span>;`}</div>
+
+${!r1Addr ? `<div class="text-rose-400/90 text-[10.5px] bg-rose-500/10 border border-rose-500/25 rounded-lg p-2 mt-1">// GC Info: 0 incoming refs → swept automatically.</div>` : ''}
+${isAliased ? `<div class="text-sky-300/90 text-[10.5px] bg-sky-500/10 border border-sky-500/25 rounded-lg p-2 mt-1">// Aliasing: r1 & r2 share ${r1Addr}.</div>` : ''}
+            `;
+            document.getElementById('live-code').innerHTML = codeHTML;
+            document.getElementById('stat-heap').textContent = `Heap Objects: ${aliveCount} (static)`;
+        }
+        updateLiveCode();
+
+        // =========================================================================
+        // 6. UI CONTROLS & CAMERA PRESETS
+        // =========================================================================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2600);
+        }
+
+        document.getElementById('btn-instantiate').addEventListener('click', () => {
+            const alive = heapObjects.filter(o => !o.dead).length;
+            const newObj = spawnRobotInstance(alive, 'Robot');
+            if (!stackVars.r1.targetId) {
+                stackVars.r1.targetId = newObj.id;
+                rebuildPointerBeam('r1');
+            }
+            updateLiveCode();
+            showToast(`Allocated new Robot() at ${newObj.addr} (static TotalCount++)`);
+        });
+
+        document.getElementById('btn-spawn-drone').addEventListener('click', () => {
+            const alive = heapObjects.filter(o => !o.dead).length;
+            const newObj = spawnRobotInstance(alive, 'Drone');
+            stackVars.w1.targetId = newObj.id;
+            rebuildPointerBeam('w1');
+            updateLiveCode();
+            showToast(`Polymorphism: IWorker w1 → new Drone() (${newObj.addr})`);
+        });
+
+        let errorFlashTimer = 0;
+        document.getElementById('btn-try-abstract').addEventListener('click', () => {
+            errorFlashTimer = 1.5;
+            showToast('CS0144 Error: Cannot create an instance of abstract type or interface (IWorker / Machine)');
+        });
+
+        document.getElementById('btn-alias').addEventListener('click', () => {
+            if (!stackVars.r1.targetId) {
+                showToast('r1 is null — instantiate a Robot first');
+                return;
+            }
+            stackVars.r2.targetId = stackVars.r1.targetId;
+            rebuildPointerBeam('r2');
+            checkGarbageCollection();
+            updateLiveCode();
+            showToast('Assigned r2 = r1 (Shared Reference Aliasing)');
+        });
+
+        document.getElementById('btn-interfaces').addEventListener('click', (e) => {
+            showInterfaces = !showInterfaces;
+            e.currentTarget.classList.toggle('glass-btn-active', showInterfaces);
+            showToast(showInterfaces ? 'Interface Contract Shells: Visible' : 'Interface Contract Shells: Hidden');
+        });
+
+        document.getElementById('btn-null-r1').addEventListener('click', () => {
+            stackVars.r1.targetId = null;
+            stackVars.w1.targetId = null;
+            rebuildPointerBeam('r1');
+            rebuildPointerBeam('w1');
+            checkGarbageCollection();
+            updateLiveCode();
+        });
+
+        // Smooth camera preset interpolation
+        let camGoalPos = null;
+        let camGoalTarget = null;
+        const presets = {
+            overview: { pos: [2, 9.5, 22], target: [0, 2.2, 0] },
+            stack: { pos: [-11, 5.5, 11], target: [-6.5, 3.6, 1.5] },
+            heap: { pos: [8, 7.5, 13], target: [3.8, 2.4, 0.2] },
+            reset: { pos: [2, 9.5, 22], target: [0, 2.2, 0] }
+        };
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = presets[btn.dataset.cam];
+                if (!p) return;
+                camGoalPos = new THREE.Vector3(...p.pos);
+                camGoalTarget = new THREE.Vector3(...p.target);
+            });
+        });
+
+        // Cancel smooth camera lerp when user drags manually
+        controls.addEventListener('start', () => {
+            camGoalPos = null;
+            camGoalTarget = null;
+        });
+
+        // =========================================================================
+        // 7. RAYCASTING HOVER TOOLTIP
+        // =========================================================================
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const tooltip = document.getElementById('tooltip');
+
+        window.addEventListener('pointermove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(interactables, false);
+            if (hits.length > 0) {
+                const data = hits[0].object.userData;
+                if (data && data.title) {
+                    document.getElementById('tt-title').textContent = data.title;
+                    document.getElementById('tt-addr').textContent = data.addr;
+                    document.getElementById('tt-role').textContent = data.role;
+                    document.getElementById('tt-desc').textContent = data.desc;
+                    tooltip.style.left = Math.min(e.clientX + 16, window.innerWidth - 290) + 'px';
+                    tooltip.style.top = Math.min(e.clientY + 16, window.innerHeight - 130) + 'px';
+                    tooltip.classList.remove('hidden');
+                    document.body.style.cursor = 'pointer';
+                    return;
+                }
+            }
+            tooltip.classList.add('hidden');
+            document.body.style.cursor = 'default';
+        });
+
+        // =========================================================================
+        // 8. RESPONSIVE RESIZE & ANIMATION LOOP
+        // =========================================================================
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Update Blueprint shader & rotation
+            bpCoreMat.uniforms.uTime.value = elapsed;
+            bpCore.rotation.y = elapsed * 0.4;
+            bpCore.rotation.x = Math.sin(elapsed * 0.5) * 0.2;
+            bpCage.rotation.y = -elapsed * 0.15;
+            bpRing.rotation.z = elapsed * 0.5;
+            blueprintGroup.position.y = 7.6 + Math.sin(elapsed * 1.2) * 0.22;
+
+            // Animate Abstract Base, Drone Subclass & Static Node
+            absShell.rotation.y = -elapsed * 0.25;
+            absShell.rotation.x = elapsed * 0.18;
+            abstractGroup.position.y = 10.6 + Math.sin(elapsed * 1.1 + 1.0) * 0.18;
+            if (errorFlashTimer > 0) {
+                errorFlashTimer -= dt;
+                absWireMat.opacity = 0.5 + 0.5 * Math.sin(elapsed * 24.0);
+                absWireMat.color.set('#ff1744');
+            } else {
+                absWireMat.opacity = 0.45;
+                absWireMat.color.set('#f43f5e');
+            }
+
+            droneBpCore.rotation.y = elapsed * 0.55;
+            droneBpGroup.position.y = 8.2 + Math.cos(elapsed * 1.3) * 0.2;
+            staticOrb.rotation.y = elapsed * 0.4;
+            staticGroup.scale.setScalar(1.0 + Math.sin(elapsed * 2.0) * 0.04);
+
+            // Update Stack Pointer Beam shaders
+            Object.values(stackVars).forEach(v => {
+                v.beamMat.uniforms.uTime.value = elapsed;
+            });
+
+            // Update Heap Objects
+            heapObjects.forEach(obj => {
+                if (obj.dead) return;
+
+                // Spawn animation
+                if (obj.spawnScale < 1.0) {
+                    obj.spawnScale = Math.min(1.0, obj.spawnScale + dt * 3.2);
+                    obj.group.scale.setScalar(obj.spawnScale);
+                }
+
+                obj.coreMat.uniforms.uTime.value = elapsed + obj.phase;
+                obj.core.rotation.y = elapsed * 0.35 + obj.phase;
+                obj.frame.rotation.y = -elapsed * 0.2 + obj.phase;
+                obj.group.position.y = obj.baseY + Math.sin(elapsed * 1.6 + obj.phase) * 0.14;
+
+                // Interface holographic shell visibility fade
+                const targetOpacity = showInterfaces ? 0.9 : 0.0;
+                obj.holoMat.uniforms.uOpacity.value += (targetOpacity - obj.holoMat.uniforms.uOpacity.value) * dt * 6.0;
+                obj.holoMat.uniforms.uTime.value = elapsed;
+                obj.ifaceGroup.rotation.y = elapsed * 0.45 + obj.phase;
+
+                // Garbage Collection Disintegration
+                if (obj.gcActive) {
+                    obj.gcProgress += dt * 0.45;
+                    obj.coreMat.uniforms.uDissolve.value = obj.gcProgress;
+                    obj.coreMat.uniforms.uColorA.value.set('#dc2626');
+                    obj.coreMat.uniforms.uColorB.value.set('#f87171');
+                    obj.frame.material.color.set('#ef4444');
+                    obj.frame.material.opacity = Math.max(0, 0.45 * (1 - obj.gcProgress));
+                    if (obj.gcProgress >= 1.05) {
+                        obj.dead = true;
+                        scene.remove(obj.group);
+                        updateLiveCode();
+                        checkGarbageCollection();
+                    }
+                }
+            });
+
+            // Gentle drift for ambient dust
+            ambientParticles.rotation.y = elapsed * 0.02;
+
+            // Smooth camera transitions
+            if (camGoalPos && camGoalTarget) {
+                camera.position.lerp(camGoalPos, dt * 4.5);
+                controls.target.lerp(camGoalTarget, dt * 4.5);
+                if (camera.position.distanceTo(camGoalPos) < 0.05) {
+                    camGoalPos = null;
+                    camGoalTarget = null;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+</html>
