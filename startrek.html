@@ -47,7 +47,7 @@ const GLB_RAIDER="Z2xURgIAAACIfwIAOA4AAEpTT057ImFzc2V0IjogeyJ2ZXJzaW9uIjogIjIuMC
 const coarse = matchMedia('(pointer:coarse)').matches;
 const $=id=>document.getElementById(id), msg=$('msg');
 const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse?1.5:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse?1.25:1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -93,19 +93,20 @@ const bgMat=new THREE.ShaderMaterial({
     col+=vec3(1.,.92,.75)*(pow(s,600.)*40.+pow(s,12.)*.6);
     gl_FragColor=vec4(col,1.);
   }`});
-const sky=new THREE.Mesh(new THREE.SphereGeometry(1500,48,32),bgMat); scene.add(sky);
+const sky={position:new THREE.Vector3()};
 { const ss=new THREE.Scene(); ss.add(new THREE.Mesh(new THREE.SphereGeometry(1500,48,32),bgMat));
-  scene.environment=new THREE.PMREMGenerator(renderer).fromScene(ss,0.02,0.1,3000).texture; }
+  scene.environment=new THREE.PMREMGenerator(renderer).fromScene(ss,0.02,0.1,3000).texture;
+  const rt=new THREE.WebGLCubeRenderTarget(1024,{type:THREE.HalfFloatType}); new THREE.CubeCamera(0.1,3000,rt).update(renderer,ss); scene.background=rt.texture; }
 
 const key=new THREE.DirectionalLight(0xfff0dd,3.2); key.position.copy(SUN).multiplyScalar(100); scene.add(key);
 const rim=new THREE.DirectionalLight(0x5588ff,1.4); rim.position.set(-40,20,-60); scene.add(rim);
 
 /* ====== planet + atmosphere ====== */
 const PR=160;
-const planet=new THREE.Mesh(new THREE.SphereGeometry(PR,96,64),new THREE.ShaderMaterial({
+const planet=new THREE.Mesh(new THREE.SphereGeometry(PR,48,32),new THREE.ShaderMaterial({
   uniforms:{uTime:{value:0},uSun:{value:SUN}},
   vertexShader:`varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`precision highp float; varying vec3 vP; varying vec3 vN; uniform vec3 uSun; uniform float uTime; ${NOISE}
+  fragmentShader:`precision highp float; varying vec3 vP; varying vec3 vN; uniform vec3 uSun; uniform float uTime; ${NOISE.replace('i<5','i<3')}
   void main(){
     float hgt=fbm(vP*3.5), lat=abs(vP.y);
     vec3 ocean=mix(vec3(.01,.05,.18),vec3(.03,.18,.4),hgt);
@@ -175,6 +176,11 @@ const pts=new THREE.Points(pGeo,new THREE.ShaderMaterial({
   vertexShader:`attribute float size; varying vec3 vC; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=size*320./-mv.z; gl_Position=projectionMatrix*mv; }`,
   fragmentShader:`varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=pow(smoothstep(1.,0.,d),1.6); gl_FragColor=vec4(vC*a,a); }`}));
 pts.frustumCulled=false; scene.add(pts);
+const DN=500, dPos=new Float32Array(DN*3);
+for(let i=0;i<DN;i++){ dPos[i*3]=(Math.random()-.5)*240; dPos[i*3+1]=-4-Math.random()*10; dPos[i*3+2]=(Math.random()-.5)*240; }
+const dGeo=new THREE.BufferGeometry(); dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3));
+const dust=new THREE.Points(dGeo,new THREE.PointsMaterial({color:0xa8d0ff,size:.8,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+dust.frustumCulled=false; scene.add(dust);
 let pHead=0, S=null;
 function spawnP(p,v,c,s,l){ const i=pHead++%MAXP; pPos.set([p.x,p.y,p.z],i*3); pVel.set([v.x,v.y,v.z],i*3); pCol.set(c,i*3); pSize[i]=s; pLife[i]=l; }
 const flashes=[];
@@ -241,7 +247,7 @@ function nextWave(){
 }
 function fireTorp(from,dir,friendly){
   const m=friendly?glow(.6,1.8,6,4.5):glow(6,1.1,.3,4.5); m.position.copy(from); scene.add(m);
-  torps.push({mesh:m,vel:dir.clone().multiplyScalar(friendly?55:32),friendly,life:4});
+  torps.push({mesh:m,vel:dir.clone().multiplyScalar(friendly?120:60),friendly,life:4});
 }
 function damagePlayer(d){
   shield.material.uniforms.uHit.value=1; S.shake=Math.min(1.5,S.shake+.4);
@@ -260,13 +266,13 @@ function loop(){
   const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
   bgMat.uniforms.uTime.value=t; planet.material.uniforms.uTime.value=t; fx.uniforms.uTime.value=t; updateP(dt);
   if(S&&!S.dead){
-    if(keys.KeyA||keys.ArrowLeft)S.h+=2.2*dt; if(keys.KeyD||keys.ArrowRight)S.h-=2.2*dt;
+    if(keys.KeyA||keys.ArrowLeft)S.h+=2.8*dt; if(keys.KeyD||keys.ArrowRight)S.h-=2.8*dt;
     const fwd=new THREE.Vector3(Math.sin(S.h),0,Math.cos(S.h));
     const thrusting=keys.KeyW||keys.ArrowUp;
-    if(thrusting)S.vel.addScaledVector(fwd,26*dt);
-    if(keys.KeyS||keys.ArrowDown)S.vel.addScaledVector(fwd,-14*dt);
+    if(thrusting)S.vel.addScaledVector(fwd,55*dt);
+    if(keys.KeyS||keys.ArrowDown)S.vel.addScaledVector(fwd,-30*dt);
     S.thrust+=((thrusting?1:.25)-S.thrust)*.1;
-    S.vel.multiplyScalar(1-.8*dt); player.position.addScaledVector(S.vel,dt);
+    S.vel.multiplyScalar(1-.9*dt); player.position.addScaledVector(S.vel,dt);
     player.rotation.y=S.h; player.rotation.z=THREE.MathUtils.lerp(player.rotation.z,((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0))*.35,.1);
     player.userData.glows.forEach((g,i)=>g.scale.setScalar((i<2?3.4:2.4)*(.6+S.thrust*1.2)*(1+Math.sin(t*40+i)*.05)));
     if(thrusting&&Math.random()<.7){ tmp.copy(player.position).addScaledVector(fwd,-5);
@@ -283,9 +289,9 @@ function loop(){
     if(keys.KeyF&&S.tcd<=0&&S.tp>0){ S.tcd=.5;S.tp--; fireTorp(player.position.clone().addScaledVector(fwd,4.5),fwd,true); }
   }
   enemies.forEach(e=>{ const m=e.mesh; tmp.copy(player.position).sub(m.position); const dist=tmp.length(); tmp.normalize();
-    const want=Math.atan2(tmp.x,tmp.z); let dh=want-e.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); e.h+=THREE.MathUtils.clamp(dh,-1.1*dt,1.1*dt);
+    const want=Math.atan2(tmp.x,tmp.z); let dh=want-e.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); e.h+=THREE.MathUtils.clamp(dh,-1.6*dt,1.6*dt);
     const f=new THREE.Vector3(Math.sin(e.h),0,Math.cos(e.h)), side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar(e.strafe);
-    const sp=dist>35?9:(dist<20?-5:0); m.position.addScaledVector(f,sp*dt).addScaledVector(side,4*dt);
+    const sp=dist>35?24:(dist<20?-12:0); m.position.addScaledVector(f,sp*dt).addScaledVector(side,9*dt);
     m.rotation.y=e.h; e.sh.material.uniforms.uTime.value=t; e.sh.material.uniforms.uHit.value*=.9;
     m.userData.glows.forEach((g,i)=>g.material.opacity=.8+Math.sin(t*6+i)*.2);
     e.cd-=dt; if(e.cd<=0&&dist<60&&S&&!S.dead&&Math.abs(dh)<.4){ e.cd=2.2+Math.random()*2; fireTorp(m.position.clone().addScaledVector(f,4),f,false); }
@@ -293,16 +299,19 @@ function loop(){
   for(let i=torps.length-1;i>=0;i--){ const q=torps[i]; q.mesh.position.addScaledVector(q.vel,dt); q.life-=dt;
     spawnP(q.mesh.position,new THREE.Vector3(),q.friendly?[.4,1,3]:[3,.7,.2],1.4,.4);
     let hit=false;
-    if(q.friendly) for(const e of enemies){ if(e.mesh.position.distanceTo(q.mesh.position)<6){ explode(q.mesh.position,70,.6); hitEnemy(e,2.5); hit=true; break; } }
-    else if(S&&!S.dead&&player.position.distanceTo(q.mesh.position)<6){ explode(q.mesh.position,70,.6); damagePlayer(18); hit=true; }
+    if(q.friendly) for(const e of enemies){ if(e.mesh.position.distanceTo(q.mesh.position)<9){ explode(q.mesh.position,70,.6); hitEnemy(e,2.5); hit=true; break; } }
+    else if(S&&!S.dead&&player.position.distanceTo(q.mesh.position)<9){ explode(q.mesh.position,70,.6); damagePlayer(18); hit=true; }
     if(hit||q.life<=0){ scene.remove(q.mesh); torps.splice(i,1); }
   }
   if(shield){ shield.material.uniforms.uHit.value*=.9; shield.material.uniforms.uTime.value=t; shield.visible=S.sh>0; }
   const px=player?player.position.x:0, pz=player?player.position.z:0;
+  for(let i=0;i<DN;i++){ let dx=dPos[i*3]-px, dz=dPos[i*3+2]-pz;
+    if(dx>120)dPos[i*3]-=240; else if(dx<-120)dPos[i*3]+=240; if(dz>120)dPos[i*3+2]-=240; else if(dz<-120)dPos[i*3+2]+=240; }
+  dGeo.attributes.position.needsUpdate=true;
   planet.position.set(px*.92-170,-330,pz*.92+210); atmo.position.copy(planet.position); sky.position.set(px,0,pz);
   if(S) S.shake*=.9; const sh=S?S.shake:0;
   tgt.set(px+(Math.random()-.5)*sh,58+(Math.random()-.5)*sh,pz-30+(Math.random()-.5)*sh);
-  camera.position.lerp(tgt,.08); camera.lookAt(px,0,pz+4);
+  camera.position.lerp(tgt,.15); camera.lookAt(px,0,pz+4);
   if(S){ $('sh').style.width=Math.max(0,S.sh)+'%'; $('hl').style.width=Math.max(0,S.hp)+'%'; $('en').style.width=S.en+'%';
     $('tp').textContent=S.tp; $('wv').textContent=S.wave; $('sc').textContent=S.score; }
   composer.render();
