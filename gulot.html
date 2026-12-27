@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>משחק גולות 3D - בור (חור) וינטג'</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0f14;
+      font-family: 'Heebo', sans-serif;
+      touch-action: none;
+    }
+    canvas { display: block; outline: none; }
+    .glass-hud {
+      background: rgba(14, 17, 24, 0.58);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .btn-active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);
+    }
+    .swatch-btn {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .swatch-btn:hover { transform: translateY(-2px) scale(1.06); }
+    .swatch-active {
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 6px 16px rgba(0, 0, 0, 0.5);
+      transform: scale(1.08);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popToast {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.92); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.04); }
+      80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+    }
+    .toast-anim { animation: popToast 1.75s ease-out forwards; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="text-white">
+
+  <!-- Top Frosted-Glass HUD -->
+  <header class="fixed top-0 inset-x-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-wrap items-start justify-between gap-2">
+    <!-- Brand & Primary View Switch (Play vs Collection Shelf) -->
+    <div class="glass-hud rounded-2xl p-1.5 flex items-center gap-2 pointer-events-auto">
+      <div class="flex items-center gap-2 px-1.5">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 via-sky-500 to-amber-300 border border-white/60 shadow-inner"></div>
+        <div class="leading-tight hidden sm:block">
+          <div class="text-xs font-black tracking-tight text-white">בור (חור) וינטג' 3D</div>
+          <div id="env-status" class="text-[10px] text-amber-300/90">סטודיו מקומי</div>
+        </div>
+      </div>
+      <div class="h-6 w-px bg-white/15 hidden sm:block"></div>
+      <div class="flex bg-black/35 rounded-xl p-0.5 gap-0.5">
+        <button id="btn-view-play" class="btn-active px-3 py-1.5 rounded-lg text-xs font-bold transition">מצב משחק</button>
+        <button id="btn-view-shelf" class="px-3 py-1.5 rounded-lg text-xs font-bold text-stone-300 hover:text-white transition">מצב אוסף (מדף תצוגה)</button>
+      </div>
+    </div>
+
+    <!-- Play Stats & Quick Controls -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div id="play-stats" class="glass-hud rounded-2xl px-3 py-1.5 flex items-center gap-3">
+        <div class="text-center">
+          <div class="text-[9px] text-amber-200/80">שחקן</div>
+          <div id="hud-score" class="text-base font-black text-amber-400 leading-none">0 / 7</div>
+        </div>
+        <div id="ai-score-wrap" class="hidden items-center gap-3">
+          <div class="h-5 w-px bg-white/15"></div>
+          <div class="text-center">
+            <div class="text-[9px] text-rose-200/80">מחשב</div>
+            <div id="hud-ai-score" class="text-base font-black text-rose-400 leading-none">0</div>
+          </div>
+        </div>
+        <div class="h-5 w-px bg-white/15"></div>
+        <div class="text-center">
+          <div class="text-[9px] text-stone-300/80">מכות</div>
+          <div id="hud-shots" class="text-base font-black text-white leading-none">0</div>
+        </div>
+        <div class="h-5 w-px bg-white/15 hidden sm:block"></div>
+        <div class="text-center min-w-[44px] hidden sm:block">
+          <div class="text-[9px] text-sky-200/80">תור</div>
+          <div id="hud-turn" class="text-[11px] font-bold text-sky-300 leading-tight">שחקן</div>
+        </div>
+      </div>
+
+      <div class="glass-hud rounded-2xl p-1 flex items-center gap-1">
+        <button id="btn-opponent" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/20 transition" title="מצב משחק">יחיד</button>
+        <button id="btn-camera" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 hover:bg-white/20 transition" title="זווית מצלמה (C)">
+          <span id="cam-label">משחק</span>
+        </button>
+        <button id="btn-audio" class="px-2 py-1.5 rounded-xl text-xs bg-white/10 hover:bg-white/20 transition" title="שמע">🔊</button>
+        <button id="btn-reset" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/30 transition" title="איפוס (R)">איפוס</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toast -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center"></div>
+
+  <!-- Collection Mode Inspector Card -->
+  <aside id="inspector-card" class="fixed left-3 sm:left-5 bottom-20 sm:bottom-5 z-30 w-[calc(100%-1.5rem)] sm:w-80 glass-hud rounded-2xl p-4 hidden border border-amber-400/35">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2.5">
+        <div id="insp-swatch" class="w-9 h-9 rounded-full border-2 border-white/60 shadow-lg shrink-0"></div>
+        <div>
+          <h3 id="insp-name" class="text-sm font-black text-amber-300 leading-tight"></h3>
+          <div id="insp-cat" class="text-[10px] text-sky-300/90 font-medium"></div>
+        </div>
+      </div>
+      <button id="btn-insp-close" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center justify-center transition" title="סגור">✕</button>
+    </div>
+    <p id="insp-desc" class="text-xs text-stone-200/90 leading-relaxed mb-3"></p>
+    <div class="flex items-center gap-2">
+      <button id="btn-insp-use-cue" class="btn-active flex-1 py-2 rounded-xl text-xs font-bold transition">בחר כגולת ירייה</button>
+      <button id="btn-insp-back-shelf" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 transition">למדף</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Play Bar (Cue Swatch Selector) -->
+  <footer id="play-footer" class="fixed bottom-0 inset-x-0 z-20 p-2.5 sm:p-4 pointer-events-none flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div class="glass-hud rounded-2xl px-2.5 py-2 pointer-events-auto w-full sm:w-auto max-w-full overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-bold text-amber-200/90 whitespace-nowrap pl-1">גולת ירייה:</span>
+        <div id="cue-swatches" class="flex items-center gap-1.5"></div>
+      </div>
+      <div id="cue-active-name" class="text-[10px] text-stone-300 mt-1 text-center sm:text-right">קונפטי ירוק</div>
+    </div>
+
+    <div class="glass-hud rounded-2xl px-3.5 py-2 text-[11px] text-stone-200/90 pointer-events-auto hidden md:flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span>משוך אחורה על גולת הירייה כדי להפיל את הגולות לבור</span>
+    </div>
+  </footer>
+
+  <!-- Collection Mode Hint Pill -->
+  <div id="shelf-hint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 glass-hud rounded-full px-4 py-1.5 text-xs text-amber-100/95 hidden pointer-events-none">
+    לחץ על כל גולה במדף כדי להתקרב ולצפות בה מקרוב · גרור כדי לסובב את המדף
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="victory-modal" class="fixed inset-0 z-40 bg-black/55 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-hud rounded-3xl p-7 max-w-xs w-full text-center border border-amber-400/40">
+      <div class="text-4xl mb-2">🏆</div>
+      <h2 id="victory-title" class="text-2xl font-black text-amber-300 mb-1">מלך הבור!</h2>
+      <p id="victory-subtitle" class="text-sm text-stone-200 mb-5"></p>
+      <div class="flex flex-col gap-2">
+        <button id="btn-play-again" class="btn-active w-full py-2.5 rounded-xl text-sm font-bold transition">שחק שוב</button>
+        <button id="btn-victory-shelf" class="w-full py-2.5 rounded-xl text-sm font-bold bg-white/10 hover:bg-white/20 transition">עבור למדף התצוגה</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    /**
+     * ============================================================================
+     * 1. WEB AUDIO SYNTHESIS (Glass Clack + Deep Hollow Hole Drop + Chime)
+     * ============================================================================
+     */
+    class HoleSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      clack(intensity = 0.6) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = Math.min(1, Math.max(0.06, intensity)) * 0.4;
+        [2750 + Math.random() * 480, 4650 + Math.random() * 620].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.89, now + 0.055);
+          gain.gain.setValueAtTime(0.0005, now);
+          gain.gain.linearRampToValueAtTime(vol / (i + 1), now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        });
+      }
+      holeDrop(isCue = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Deep hollow thump inside the recessed hole
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isCue ? 185 : 220, now);
+        osc.frequency.exponentialRampToValueAtTime(isCue ? 72 : 95, now + 0.22);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.32, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+
+        // Quick crisp clack echo inside the pit
+        setTimeout(() => this.clack(0.45), 95);
+        if (!isCue) {
+          setTimeout(() => {
+            if (this.muted || !this.ctx) return;
+            const t = this.ctx.currentTime;
+            [587.33, 880].forEach((f, idx) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(f, t + idx * 0.06);
+              g.gain.setValueAtTime(0.001, t + idx * 0.06);
+              g.gain.linearRampToValueAtTime(0.11, t + idx * 0.06 + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.06 + 0.35);
+              o.connect(g);
+              g.connect(this.ctx.destination);
+              o.start(t + idx * 0.06);
+              o.stop(t + idx * 0.06 + 0.38);
+            });
+          }, 120);
+        }
+      }
+      tap() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1450, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.045);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+    }
+    const sfx = new HoleSoundEngine();
+
+    /**
+     * ============================================================================
+     * 2. THREE.JS SCENE, RENDERER, ORBITCONTROLS & INSTANT HDRI REFLECTIONS
+     * ============================================================================
+     */
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11141c);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 6.2, 10.6);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 19;
+    controls.target.set(0, 0.25, -0.4);
+
+    // Frame-1 instant crisp reflections using RoomEnvironment
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+
+    new RGBELoader().load(
+      'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr',
+      (tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        scene.environment = tex;
+        scene.background = tex;
+        scene.backgroundBlurriness = 0.58;
+        const status = document.getElementById('env-status');
+        if (status) status.textContent = 'HDRI פעיל';
+      },
+      undefined,
+      () => {
+        const status = document.getElementById('env-status');
+        if (status) status.textContent = 'סטודיו מקומי';
+      }
+    );
+
+    const sun = new THREE.DirectionalLight(0xffffff, 2.8);
+    sun.position.set(4.5, 8.5, 3.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 28;
+    sun.shadow.camera.left = -9;
+    sun.shadow.camera.right = 9;
+    sun.shadow.camera.top = 9;
+    sun.shadow.camera.bottom = -9;
+    sun.shadow.bias = -0.0004;
+    scene.add(sun);
+
+    const rimLight = new THREE.DirectionalLight(0x8ec5ff, 0.95);
+    rimLight.position.set(-5, 4, -5);
+    scene.add(rimLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+
+    /**
+     * ============================================================================
+     * 3. 10 HANDCRAFTED PROCEDURAL VINTAGE MARBLES
+     * ============================================================================
+     */
+    const MARBLE_RADIUS = 0.44;
+    const sphereGeo = new THREE.SphereGeometry(MARBLE_RADIUS, 64, 64);
+
+    function makeConfettiTexture(baseHex, dots) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 150; i++) {
+        ctx.fillStyle = dots[i % dots.length];
+        ctx.globalAlpha = 0.8 + Math.random() * 0.2;
+        ctx.beginPath();
+        ctx.ellipse(Math.random() * 512, Math.random() * 256, 2.5 + Math.random() * 7.5, 2 + Math.random() * 5.5, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeSwirlTexture(bgHex, bands) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 256);
+      bands.forEach((color, idx) => {
+        ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 18 + (idx % 2) * 10; ctx.lineCap = 'round';
+        for (let x = 0; x <= 512; x += 6) {
+          const y = 128 + Math.sin(x * 0.018 + idx * 1.15) * 72 + Math.cos(x * 0.032 + idx * 46) * 18;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeEvilEyeTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#070b1a'; ctx.fillRect(0, 0, 512, 256);
+      const drawEye = (cx, cy, r) => {
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#05070e'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.25, 0, Math.PI * 2); ctx.fill();
+      };
+      drawEye(128, 128, 48); drawEye(384, 128, 48);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeLadybugTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, 512, 34);
+      [[80, 95], [160, 150], [230, 88], [320, 155], [400, 92], [450, 175], [120, 200], [275, 205]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(x, y, 16 + Math.random() * 6, 0, Math.PI * 2); ctx.fill();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeStripedTexture(bgHex, stripeHex, accentHex) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 256);
+      for (let i = -256; i < 768; i += 34) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 150, 256);
+        ctx.strokeStyle = stripeHex; ctx.lineWidth = 14; ctx.stroke();
+        if (accentHex) {
+          ctx.beginPath(); ctx.moveTo(i + 16, 0); ctx.lineTo(i + 166, 256);
+          ctx.strokeStyle = accentHex; ctx.lineWidth = 5; ctx.stroke();
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeCrackleTexture(baseHex, crackHex) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = crackHex;
+      for (let i = 0; i < 110; i++) {
+        let x = Math.random() * 512, y = Math.random() * 256;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineWidth = 1 + Math.random() * 2.2;
+        for (let s = 0; s < 5; s++) {
+          x += (Math.random() - 0.5) * 42; y += (Math.random() - 0.5) * 32; ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeZebraTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4d5d2b'; ctx.fillRect(0, 0, 512, 256);
+      const colors = ['#181c10', '#d9a441', '#1c2414', '#9ec14a', '#10140a'];
+      for (let y = 12; y < 256; y += 22) {
+        ctx.beginPath(); ctx.strokeStyle = colors[Math.floor(y / 22) % colors.length]; ctx.lineWidth = 9 + Math.random() * 6;
+        for (let x = 0; x <= 512; x += 10) {
+          const yy = y + Math.sin(x * 0.03 + y) * 7;
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    const VINTAGE_COLLECTION = [
+      {
+        id: 'confetti_green', name: 'קונפטי ירוק', category: 'זכוכית שקופה · קונפטי',
+        desc: 'גולת זכוכית ירוקה שקופה עם שברי צבע כחולים, צהובים ואדומים הכלואים עמוק בפנים.',
+        swatch: 'radial-gradient(circle at 30% 30%, #86efac, #15803d 65%, #052e16)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeConfettiTexture('#0f6b3a', ['#38bdf8', '#fde047', '#f97316', '#ef4444', '#a7f3d0']),
+          roughness: 0.04, transmission: 1, thickness: 1.5, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'confetti_ocean', name: 'קונפטי תכלת-כתום', category: 'זכוכית שקופה · התזה',
+        desc: 'בלורת קריסטל בגוון תכלת-אזמרגד עם נתזי צבע כתומים ולבנים והשתקפות סטודיו חדה.',
+        swatch: 'radial-gradient(circle at 30% 30%, #a5f3fc, #0284c7 60%, #1e3a8a)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeConfettiTexture('#0e7490', ['#fb923c', '#f8fafc', '#1d4ed8', '#facc15', '#34d399']),
+          roughness: 0.04, transmission: 1, thickness: 1.5, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'rainbow_swirl', name: 'מערבלת קשת וינטג\'', category: 'חרסינה וזכוכית אטומה',
+        desc: 'סירקולי צבעי שמן אטומים בכחול, כתום, צהוב ולבן המזכירים את הגולות הקלאסיות מהחצר.',
+        swatch: 'linear-gradient(135deg, #2563eb, #f59e0b 45%, #ef4444 75%, #fef08a)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeSwirlTexture('#f8fafc', ['#2563eb', '#f97316', '#eab308', '#dc2626']),
+          roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'orange_blue_swirl', name: 'סערת כחול-כתום', category: 'גולת ענק וינטג\'',
+        desc: 'עיצוב איקוני של גל כתום בוהק העוטף ליבה כחולה עמוקה עם גימור לכה מבריק.',
+        swatch: 'radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8 55%, #ea580c 85%)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeSwirlTexture('#1d4ed8', ['#f97316', '#fbbf24', '#38bdf8', '#ea580c']),
+          roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'evil_eye', name: 'עין הרע', category: 'עבודת יד מיוחדת',
+        desc: 'זכוכית שחורה-כחולה עמוקה עם אישון תכלת-לבן חד השומר על המזל בכל זריקה.',
+        swatch: 'radial-gradient(circle, #020617 18%, #38bdf8 34%, #ffffff 50%, #090d1f 68%)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeEvilEyeTexture(), roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.015
+        })
+      },
+      {
+        id: 'ladybug', name: 'חיפושית משה רבנו', category: 'אומנותית',
+        desc: 'אדום בוהק מנוקד בכתמים שחורים סימטריים וברק זכוכית כפול.',
+        swatch: 'radial-gradient(circle at 35% 30%, #f87171, #dc2626 55%, #111111 90%)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeLadybugTexture(), roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'candy_red', name: 'פסים אדום-לבן', category: 'סוכריית זכוכית',
+        desc: 'פסים אלכסוניים חדים של אדום ולבן בזכוכית מבריקה.',
+        swatch: 'repeating-linear-gradient(45deg, #dc2626, #dc2626 6px, #f8fafc 6px, #f8fafc 12px)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeStripedTexture('#f8fafc', '#dc2626', '#fbbf24'), roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'candy_blue', name: 'פסים תכלת-לבן', category: 'סוכריית זכוכית',
+        desc: 'זכוכית תכולה עדינה עם סלילי פסים לבנים בהשראת מוראנו.',
+        swatch: 'repeating-linear-gradient(45deg, #0ea5e9, #0ea5e9 6px, #e0f2fe 6px, #e0f2fe 12px)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeStripedTexture('#e0f2fe', '#0284c7', '#38bdf8'), roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02
+        })
+      },
+      {
+        id: 'crackle_yellow', name: 'סדוק (Crackle) צהוב', category: 'זכוכית סדוקה',
+        desc: 'אפקט זכוכית מקוררת במהירות היוצר אלפי סדקים פנימיים זוהרים באור.',
+        swatch: 'radial-gradient(circle at 30% 30%, #fef9c3, #eab308 62%, #713f12)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeCrackleTexture('#fde047', '#ffffff'),
+          roughness: 0.14, transmission: 0.65, thickness: 1.3, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.03
+        })
+      },
+      {
+        id: 'zebra_bamboo', name: 'זברה / במבו', category: 'פסי אדמה טבעיים',
+        desc: 'גולת עבודת יד בגווני ירוק-זית, ענבר ושחור בדוגמת טבעות במבו אורגניות.',
+        swatch: 'repeating-linear-gradient(15deg, #1c2414, #1c2414 5px, #d9a441 5px, #4d5d2b 12px)',
+        buildMat: () => new THREE.MeshPhysicalMaterial({
+          map: makeZebraTexture(), roughness: 0.08, clearcoat: 0.95, clearcoatRoughness: 0.04
+        })
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. PLAY ARENA: GLOSSY SLATE TABLETOP + RECESSED BRASS-RIMMED HOLE (בור)
+     * ============================================================================
+     */
+    const playGroup = new THREE.Group();
+    scene.add(playGroup);
+
+    const ARENA_RADIUS = 6.2;
+    const HOLE_X = 0;
+    const HOLE_Z = -2.25; // Positioned at the far center end of the tabletop
+    const HOLE_RADIUS = 0.86;
+    const SHOOT_Z = 3.85;
+    const FRICTION = 0.986;
+    const MAX_POWER = 0.36;
+
+    // Glossy dark slate tabletop with a real physical hole punched out via Shape!
+    const tableShape = new THREE.Shape();
+    tableShape.absarc(0, 0, ARENA_RADIUS, 0, Math.PI * 2, false);
+    const holePath = new THREE.Path();
+    holePath.absarc(HOLE_X, -HOLE_Z, HOLE_RADIUS, 0, Math.PI * 2, true); // Y maps to -Z after rotation.x = -PI/2
+    tableShape.holes.push(holePath);
+
+    const floorGeo = new THREE.ShapeGeometry(tableShape, 72);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.16, metalness: 0.72 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    playGroup.add(floor);
+
+    // Subtle wooden raised outer rim
+    const woodRimMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1d, roughness: 0.42, metalness: 0.08 });
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(ARENA_RADIUS, 0.24, 24, 96), woodRimMat);
+    outerRim.rotation.x = Math.PI / 2;
+    outerRim.position.y = 0.13;
+    outerRim.castShadow = true;
+    outerRim.receiveShadow = true;
+    playGroup.add(outerRim);
+
+    // Deep recessed hole cylinder wall + dark bottom pit + brass rim
+    const holeWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(HOLE_RADIUS, HOLE_RADIUS * 0.92, 1.8, 48, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x090a0d, roughness: 0.85, side: THREE.BackSide })
+    );
+    holeWall.position.set(HOLE_X, -0.9, HOLE_Z);
+    playGroup.add(holeWall);
+
+    const holeBottom = new THREE.Mesh(
+      new THREE.CircleGeometry(HOLE_RADIUS * 0.92, 48),
+      new THREE.MeshBasicMaterial({ color: 0x020305 })
+    );
+    holeBottom.rotation.x = -Math.PI / 2;
+    holeBottom.position.set(HOLE_X, -1.78, HOLE_Z);
+    playGroup.add(holeBottom);
+
+    const brassHoleRim = new THREE.Mesh(
+      new THREE.TorusGeometry(HOLE_RADIUS, 0.055, 16, 64),
+      new THREE.MeshStandardMaterial({ color: 0xe6b85c, roughness: 0.2, metalness: 0.96 })
+    );
+    brassHoleRim.rotation.x = Math.PI / 2;
+    brassHoleRim.position.set(HOLE_X, 0.015, HOLE_Z);
+    brassHoleRim.castShadow = true;
+    playGroup.add(brassHoleRim);
+
+    // Glowing Aiming Trajectory Line & Cue Halo
+    const aimGroup = new THREE.Group();
+    aimGroup.visible = false;
+    const aimLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
+    const aimLine = new THREE.Line(aimLineGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24 }));
+    aimGroup.add(aimLine);
+    const aimHalo = new THREE.Mesh(
+      new THREE.RingGeometry(MARBLE_RADIUS * 1.15, MARBLE_RADIUS * 1.4, 40),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+    );
+    aimHalo.rotation.x = -Math.PI / 2;
+    aimHalo.position.y = 0.025;
+    aimGroup.add(aimHalo);
+    playGroup.add(aimGroup);
+
+    /**
+     * ============================================================================
+     * 5. ILLUMINATED TIERED GLASS & DARK-WOOD DISPLAY SHELF (Collection Mode)
+     * ============================================================================
+     */
+    const shelfGroup = new THREE.Group();
+    shelfGroup.visible = false;
+    scene.add(shelfGroup);
+
+    const shelfMarbles = [];
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.36, metalness: 0.12 });
+    const glassShelfMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe2f1ff, roughness: 0.06, transmission: 0.82, thickness: 0.28, ior: 1.5, clearcoat: 1
+    });
+    const brassStandMat = new THREE.MeshStandardMaterial({ color: 0xd4a656, roughness: 0.25, metalness: 0.94 });
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.6, 0.28), darkWoodMat);
+    backWall.position.set(0, 2.3, -1.6); backWall.receiveShadow = true; shelfGroup.add(backWall);
+
+    const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.35, 3.6), darkWoodMat);
+    basePlinth.position.set(0, 0.175, 0); basePlinth.receiveShadow = true; shelfGroup.add(basePlinth);
+
+    [-4.7, 4.7].forEach((px) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.6, 1.8), darkWoodMat);
+      p.position.set(px, 2.3, -0.75); p.castShadow = true; shelfGroup.add(p);
+    });
+
+    [
+      { y: 1.15, z: 0.45, items: VINTAGE_COLLECTION.slice(0, 5) },
+      { y: 2.55, z: -0.45, items: VINTAGE_COLLECTION.slice(5, 10) }
+    ].forEach((tier) => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.12, 1.55), glassShelfMat);
+      plank.position.set(0, tier.y, tier.z); shelfGroup.add(plank);
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.045, 0.05), brassStandMat);
+      trim.position.set(0, tier.y, tier.z + 0.78); shelfGroup.add(trim);
+
+      const spacing = 1.68;
+      const startX = -((tier.items.length - 1) * spacing) / 2;
+      tier.items.forEach((item, idx) => {
+        const mx = startX + idx * spacing;
+        const my = tier.y + 0.06 + 0.07 + MARBLE_RADIUS;
+        const mz = tier.z;
+
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.042, 12, 32), brassStandMat);
+        ring.rotation.x = Math.PI / 2; ring.position.set(mx, tier.y + 0.085, mz);
+        shelfGroup.add(ring);
+
+        const mesh = new THREE.Mesh(sphereGeo, item.buildMat());
+        mesh.position.set(mx, my, mz); mesh.castShadow = true;
+        shelfGroup.add(mesh);
+        shelfMarbles.push({ mesh, item, homePos: new THREE.Vector3(mx, my, mz) });
+      });
+    });
+
+    [-3.1, 0, 3.1].forEach((sx) => {
+      const spot = new THREE.SpotLight(0xffe6b8, 6.5, 14, Math.PI / 4, 0.65, 1.2);
+      spot.position.set(sx, 4.9, 1.9); spot.target.position.set(sx, 1.5, 0);
+      shelfGroup.add(spot); shelfGroup.add(spot.target);
+    });
+
+    /**
+     * ============================================================================
+     * 6. GAME STATE & SETUP
+     * ============================================================================
+     */
+    const state = {
+      view: 'play',
+      withAI: false,
+      turn: 'player',
+      cueId: 'confetti_green',
+      score: 0,
+      aiScore: 0,
+      shots: 0,
+      total: 7,
+      isMoving: false,
+      isDragging: false,
+      gameOver: false,
+      camPreset: 0,
+      dragStart: new THREE.Vector3(),
+      dragCurrent: new THREE.Vector3(),
+      inspectedItem: null,
+      camGoalPos: null,
+      camGoalTarget: null,
+      aiBusy: false
+    };
+
+    let playMarbles = [];
+    let cueMarble = null;
+    let aiCue = null;
+
+    function showToast(msg, color = 'text-amber-300') {
+      const el = document.createElement('div');
+      el.className = `toast-anim glass-hud px-4 py-1.5 rounded-full text-xs sm:text-sm font-black ${color}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 1800);
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = state.withAI ? `${state.score}` : `${state.score} / ${state.total}`;
+      document.getElementById('hud-ai-score').textContent = state.aiScore;
+      document.getElementById('hud-shots').textContent = state.shots;
+      const aiWrap = document.getElementById('ai-score-wrap');
+      aiWrap.classList.toggle('hidden', !state.withAI);
+      aiWrap.classList.toggle('flex', state.withAI);
+
+      const turnEl = document.getElementById('hud-turn');
+      turnEl.textContent = state.turn === 'player' ? 'שחקן' : 'מחשב';
+      turnEl.className = state.turn === 'player'
+        ? 'text-[11px] font-bold text-sky-300 leading-tight'
+        : 'text-[11px] font-bold text-rose-300 leading-tight';
+    }
+
+    function makePlayMarble(item, x, z, role = 'target') {
+      const mesh = new THREE.Mesh(sphereGeo, item.buildMat());
+      mesh.position.set(x, MARBLE_RADIUS, z);
+      mesh.castShadow = true;
+      playGroup.add(mesh);
+      return { mesh, item, role, x, z, y: MARBLE_RADIUS, vx: 0, vy: 0, vz: 0, active: true, falling: false };
+    }
+
+    function resetRound() {
+      playMarbles.forEach((m) => playGroup.remove(m.mesh));
+      playMarbles = [];
+      state.score = 0;
+      state.aiScore = 0;
+      state.shots = 0;
+      state.turn = 'player';
+      state.isMoving = false;
+      state.isDragging = false;
+      state.gameOver = false;
+      state.aiBusy = false;
+      aimGroup.visible = false;
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.remove('flex');
+
+      const cueItem = VINTAGE_COLLECTION.find((i) => i.id === state.cueId) || VINTAGE_COLLECTION[0];
+      cueMarble = makePlayMarble(cueItem, 0, SHOOT_Z, 'player');
+
+      if (state.withAI) {
+        const aiItem = VINTAGE_COLLECTION.find((i) => i.id === 'evil_eye') || VINTAGE_COLLECTION[4];
+        aiCue = makePlayMarble(aiItem, -1.6, SHOOT_Z - 0.1, 'ai');
+      } else {
+        aiCue = null;
+      }
+
+      // 7 vintage target marbles scattered naturally near the recessed hole
+      const others = VINTAGE_COLLECTION.filter((i) => i.id !== cueItem.id && (!aiCue || i.id !== aiCue.item.id)).slice(0, 7);
+      const scatter = [
+        [-1.85, -1.1], [1.85, -1.1],
+        [-1.15, -3.55], [1.15, -3.55],
+        [-2.5, -2.55], [2.5, -2.55],
+        [0, -0.35]
+      ];
+      others.forEach((item, i) => {
+        playMarbles.push(makePlayMarble(item, scatter[i][0], scatter[i][1], 'target'));
+      });
+      playMarbles.push(cueMarble);
+      if (aiCue) playMarbles.push(aiCue);
+
+      state.total = others.length;
+      updateHUD();
+    }
+
+    // Swatch bar
+    const swatchContainer = document.getElementById('cue-swatches');
+    function selectCue(itemId) {
+      state.cueId = itemId;
+      const item = VINTAGE_COLLECTION.find((i) => i.id === itemId);
+      if (!item) return;
+      document.getElementById('cue-active-name').textContent = item.name;
+      document.querySelectorAll('.swatch-btn').forEach((b) => b.classList.toggle('swatch-active', b.dataset.id === itemId));
+      if (cueMarble) {
+        const { x, z } = cueMarble;
+        playGroup.remove(cueMarble.mesh);
+        const idx = playMarbles.indexOf(cueMarble);
+        cueMarble = makePlayMarble(item, x, z, 'player');
+        if (idx >= 0) playMarbles[idx] = cueMarble;
+      }
+    }
+    VINTAGE_COLLECTION.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.dataset.id = item.id;
+      btn.className = `swatch-btn w-7 h-7 rounded-full border-2 border-white/30 shrink-0 ${item.id === state.cueId ? 'swatch-active' : ''}`;
+      btn.style.background = item.swatch;
+      btn.title = item.name;
+      btn.addEventListener('click', () => selectCue(item.id));
+      swatchContainer.appendChild(btn);
+    });
+
+    /**
+     * ============================================================================
+     * 7. REALISTIC ROLLING, GRAVITY-LIP CAPTURE & HOLE DROP PHYSICS
+     * ============================================================================
+     */
+    function checkWin() {
+      const remaining = playMarbles.filter((m) => m.role === 'target' && m.active && !m.falling).length;
+      if (remaining === 0 && !state.gameOver) {
+        state.gameOver = true;
+        const modal = document.getElementById('victory-modal');
+        const title = document.getElementById('victory-title');
+        const sub = document.getElementById('victory-subtitle');
+        if (state.withAI) {
+          title.textContent = state.score >= state.aiScore ? 'ניצחת את המחשב! 🏆' : 'המחשב ניצח!';
+          sub.textContent = `תוצאה סופית: שחקן ${state.score} – מחשב ${state.aiScore}`;
+        } else {
+          title.textContent = 'מלך הבור! 🏆';
+          sub.textContent = `הפלת את כל ${state.total} הגולות לבור ב-${state.shots} מכות.`;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function stepPhysics() {
+      if (state.view !== 'play') return;
+      let moving = false;
+      const minDist = MARBLE_RADIUS * 2;
+
+      for (const m of playMarbles) {
+        if (!m.active) continue;
+
+        // Visible drop down into the deep recessed hole
+        if (m.falling) {
+          m.vy -= 0.022;
+          m.y += m.vy;
+          m.x += (HOLE_X - m.x) * 0.14;
+          m.z += (HOLE_Z - m.z) * 0.14;
+          m.mesh.position.set(m.x, m.y, m.z);
+          moving = true;
+
+          if (m.y < -1.4) {
+            if (m.role === 'player' || m.role === 'ai') {
+              // Respawn cue marble smoothly back at the shooting line
+              m.falling = false;
+              m.x = m.role === 'player' ? 0 : -1.6;
+              m.z = SHOOT_Z;
+              m.y = MARBLE_RADIUS;
+              m.vx = 0; m.vy = 0; m.vz = 0;
+              m.mesh.position.set(m.x, m.y, m.z);
+              showToast('גולת הירייה נפלה לבור וחזרה לקו!', 'text-sky-300');
+            } else {
+              m.active = false;
+              m.mesh.visible = false;
+              checkWin();
+            }
+          }
+          continue;
+        }
+
+        m.x += m.vx;
+        m.z += m.vz;
+
+        const speed = Math.hypot(m.vx, m.vz);
+        if (speed > 0.001) {
+          const axis = new THREE.Vector3(m.vz, 0, -m.vx).normalize();
+          m.mesh.rotateOnWorldAxis(axis, speed / MARBLE_RADIUS);
+          moving = true;
+        }
+
+        m.vx *= FRICTION;
+        m.vz *= FRICTION;
+        if (speed < 0.003) { m.vx = 0; m.vz = 0; }
+
+        // Smooth gravity / lip pull around the hole edge
+        const dxH = m.x - HOLE_X;
+        const dzH = m.z - HOLE_Z;
+        const distH = Math.hypot(dxH, dzH);
+
+        if (distH < HOLE_RADIUS * 1.25 && distH > 0.001) {
+          const pull = (1 - distH / (HOLE_RADIUS * 1.25)) * 0.022;
+          m.vx -= (dxH / distH) * pull;
+          m.vz -= (dzH / distH) * pull;
+        }
+        if (distH < HOLE_RADIUS * 0.78) {
+          m.falling = true;
+          m.vy = -0.04;
+          sfx.holeDrop(m.role !== 'target');
+          if (m.role === 'target') {
+            if (state.turn === 'ai' && state.withAI) {
+              state.aiScore++;
+              showToast('המחשב הפיל גולה! +1', 'text-rose-300');
+            } else {
+              state.score++;
+              showToast('בול בבור! +1', 'text-amber-300');
+            }
+            updateHUD();
+          }
+          moving = true;
+          continue;
+        }
+
+        // Raised wooden rim bounce
+        const dRim = Math.hypot(m.x, m.z);
+        const maxR = ARENA_RADIUS - MARBLE_RADIUS - 0.18;
+        if (dRim > maxR) {
+          const nx = m.x / dRim, nz = m.z / dRim;
+          m.x = nx * maxR; m.z = nz * maxR;
+          const dot = m.vx * nx + m.vz * nz;
+          m.vx -= 1.68 * dot * nx; m.vz -= 1.68 * dot * nz;
+          if (Math.abs(dot) > 0.02) sfx.clack(Math.abs(dot) * 1.4);
+        }
+
+        m.mesh.position.set(m.x, MARBLE_RADIUS, m.z);
+      }
+
+      // Elastic glass-on-glass marble collisions
+      for (let i = 0; i < playMarbles.length; i++) {
+        const a = playMarbles[i];
+        if (!a.active || a.falling) continue;
+        for (let j = i + 1; j < playMarbles.length; j++) {
+          const b = playMarbles[j];
+          if (!b.active || b.falling) continue;
+          const dx = b.x - a.x, dz = b.z - a.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < minDist && dist > 0.0001) {
+            const nx = dx / dist, nz = dz / dist;
+            const overlap = (minDist - dist) * 0.5;
+            a.x -= nx * overlap; a.z -= nz * overlap;
+            b.x += nx * overlap; b.z += nz * overlap;
+            const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+            if (vn < 0) {
+              const imp = -(1 + 0.94) * vn * 0.5;
+              a.vx -= imp * nx; a.vz -= imp * nz;
+              b.vx += imp * nx; b.vz += imp * nz;
+              if (Math.abs(vn) > 0.015) sfx.clack(Math.abs(vn) * 3.0);
+            }
+          }
+        }
+      }
+
+      // Turn switching in 2-player vs AI mode
+      if (state.isMoving && !moving) {
+        state.isMoving = false;
+        if (state.withAI && !state.gameOver) {
+          state.turn = state.turn === 'player' ? 'ai' : 'player';
+          updateHUD();
+          if (state.turn === 'ai' && aiCue && aiCue.active && !state.aiBusy) {
+            triggerAI();
+          }
+        }
+      } else {
+        state.isMoving = moving;
+      }
+    }
+
+    function triggerAI() {
+      state.aiBusy = true;
+      setTimeout(() => {
+        state.aiBusy = false;
+        if (state.gameOver || !aiCue?.active || state.view !== 'play') return;
+        const targets = playMarbles.filter((m) => m.role === 'target' && m.active && !m.falling);
+        if (!targets.length) return;
+        const t = targets[Math.floor(Math.random() * targets.length)];
+        const dx = t.x - aiCue.x, dz = t.z - aiCue.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const p = 0.16 + Math.random() * 0.14;
+        aiCue.vx = (dx / d + (Math.random() - 0.5) * 0.06) * p;
+        aiCue.vz = (dz / d + (Math.random() - 0.5) * 0.06) * p;
+        sfx.clack(p * 1.4);
+        state.isMoving = true;
+      }, 750);
+    }
+
+    /**
+     * ============================================================================
+     * 8. POINTER CONTROLS (Play Shoot + Shelf Click-to-Inspect)
+     * ============================================================================
+     */
+    const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    function getGroundHit(cx, cy) {
+      pointer.x = (cx / window.innerWidth) * 2 - 1;
+      pointer.y = -(cy / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const out = new THREE.Vector3();
+      raycaster.ray.intersectPlane(groundPlane, out);
+      return out;
+    }
+
+    controls.addEventListener('start', () => {
+      state.camGoalPos = null;
+      state.camGoalTarget = null;
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      sfx.unlock();
+      downPos = { x: e.clientX, y: e.clientY };
+      if (state.view === 'play' && !state.isMoving && !state.gameOver && state.turn === 'player' && cueMarble?.active && !cueMarble.falling && e.button !== 2) {
+        const hit = getGroundHit(e.clientX, e.clientY);
+        if (Math.hypot(hit.x - cueMarble.x, hit.z - cueMarble.z) < MARBLE_RADIUS * 2.3) {
+          state.isDragging = true;
+          controls.enabled = false;
+          state.dragStart.set(cueMarble.x, 0, cueMarble.z);
+          state.dragCurrent.copy(hit);
+          aimGroup.visible = true;
+          updateAim();
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.isDragging || !cueMarble) return;
+      state.dragCurrent.copy(getGroundHit(e.clientX, e.clientY));
+      updateAim();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (state.view === 'shelf') {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 7) {
+          pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(shelfMarbles.map((s) => s.mesh), false);
+          if (hits.length > 0) {
+            const entry = shelfMarbles.find((s) => s.mesh === hits[0].object);
+            if (entry) openInspector(entry);
+          }
+        }
+        return;
+      }
+
+      if (!state.isDragging || !cueMarble) return;
+      state.isDragging = false;
+      controls.enabled = true;
+      aimGroup.visible = false;
+      const dx = state.dragStart.x - state.dragCurrent.x;
+      const dz = state.dragStart.z - state.dragCurrent.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.22) {
+        const power = Math.min(MAX_POWER, dist * 0.118);
+        cueMarble.vx = (dx / dist) * power;
+        cueMarble.vz = (dz / dist) * power;
+        state.shots++;
+        state.isMoving = true;
+        sfx.clack(power * 1.4);
+        updateHUD();
+      }
+    });
+
+    function updateAim() {
+      const dx = state.dragStart.x - state.dragCurrent.x;
+      const dz = state.dragStart.z - state.dragCurrent.z;
+      const dist = Math.hypot(dx, dz);
+      const len = Math.min(dist * 1.45, 4.4);
+      const nx = dist > 0.01 ? dx / dist : 0;
+      const nz = dist > 0.01 ? dz / dist : -1;
+      aimHalo.position.set(cueMarble.x, 0.025, cueMarble.z);
+      aimLineGeo.setFromPoints([
+        new THREE.Vector3(cueMarble.x, 0.18, cueMarble.z),
+        new THREE.Vector3(cueMarble.x + nx * len, 0.18, cueMarble.z + nz * len)
+      ]);
+      aimLine.material.color.setHSL(0.55 - Math.min(dist / 3.2, 1) * 0.48, 0.95, 0.62);
+    }
+
+    /**
+     * ============================================================================
+     * 9. VIEW SWITCHING, INSPECTOR & UI BINDINGS
+     * ============================================================================
+     */
+    function switchView(view) {
+      state.view = view;
+      const isShelf = view === 'shelf';
+      playGroup.visible = !isShelf;
+      shelfGroup.visible = isShelf;
+      document.getElementById('btn-view-play').classList.toggle('btn-active', !isShelf);
+      document.getElementById('btn-view-play').classList.toggle('text-stone-300', isShelf);
+      document.getElementById('btn-view-shelf').classList.toggle('btn-active', isShelf);
+      document.getElementById('btn-view-shelf').classList.toggle('text-stone-300', !isShelf);
+      document.getElementById('play-stats').classList.toggle('hidden', isShelf);
+      document.getElementById('play-footer').classList.toggle('hidden', isShelf);
+      document.getElementById('btn-opponent').classList.toggle('hidden', isShelf);
+      document.getElementById('shelf-hint').classList.toggle('hidden', !isShelf);
+      closeInspector(false);
+
+      state.camGoalPos = isShelf ? new THREE.Vector3(0, 2.35, 8.6) : new THREE.Vector3(0, 6.2, 10.6);
+      state.camGoalTarget = isShelf ? new THREE.Vector3(0, 1.85, 0) : new THREE.Vector3(0, 0.25, -0.4);
+    }
+
+    function openInspector(entry) {
+      state.inspectedItem = entry.item;
+      sfx.tap();
+      document.getElementById('inspector-card').classList.remove('hidden');
+      document.getElementById('insp-swatch').style.background = entry.item.swatch;
+      document.getElementById('insp-name').textContent = entry.item.name;
+      document.getElementById('insp-cat').textContent = entry.item.category;
+      document.getElementById('insp-desc').textContent = entry.item.desc;
+      state.camGoalTarget = entry.homePos.clone();
+      state.camGoalPos = new THREE.Vector3(entry.homePos.x * 0.9, entry.homePos.y + 0.35, entry.homePos.z + 2.05);
+    }
+
+    function closeInspector(zoomBack = true) {
+      state.inspectedItem = null;
+      document.getElementById('inspector-card').classList.add('hidden');
+      if (zoomBack && state.view === 'shelf') {
+        state.camGoalPos = new THREE.Vector3(0, 2.35, 8.6);
+        state.camGoalTarget = new THREE.Vector3(0, 1.85, 0);
+      }
+    }
+
+    const camPresets = [
+      { label: 'משחק', pos: [0, 6.2, 10.6], target: [0, 0.25, -0.4] },
+      { label: 'תקריב', pos: [0, 2.1, 5.4], target: [0, 0.3, -1.6] },
+      { label: 'מבט על', pos: [0, 12.6, 0.15], target: [0, 0, -0.5] }
+    ];
+
+    document.getElementById('btn-view-play').addEventListener('click', () => switchView('play'));
+    document.getElementById('btn-view-shelf').addEventListener('click', () => switchView('shelf'));
+    document.getElementById('btn-victory-shelf').addEventListener('click', () => switchView('shelf'));
+    document.getElementById('btn-insp-close').addEventListener('click', () => closeInspector(true));
+    document.getElementById('btn-insp-back-shelf').addEventListener('click', () => closeInspector(true));
+    document.getElementById('btn-insp-use-cue').addEventListener('click', () => {
+      if (state.inspectedItem) {
+        selectCue(state.inspectedItem.id);
+        switchView('play');
+        showToast(`נבחרה כגולת ירייה: ${state.inspectedItem.name}`);
+      }
+    });
+
+    document.getElementById('btn-opponent').addEventListener('click', (e) => {
+      state.withAI = !state.withAI;
+      e.currentTarget.textContent = state.withAI ? 'מול המחשב' : 'יחיד';
+      resetRound();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', resetRound);
+    document.getElementById('btn-play-again').addEventListener('click', resetRound);
+    document.getElementById('btn-camera').addEventListener('click', () => {
+      if (state.view === 'shelf') { closeInspector(true); return; }
+      state.camPreset = (state.camPreset + 1) % camPresets.length;
+      const p = camPresets[state.camPreset];
+      state.camGoalPos = new THREE.Vector3(...p.pos);
+      state.camGoalTarget = new THREE.Vector3(...p.target);
+      document.getElementById('cam-label').textContent = p.label;
+    });
+
+    document.getElementById('btn-audio').addEventListener('click', (e) => {
+      sfx.unlock();
+      sfx.muted = !sfx.muted;
+      e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') resetRound();
+      if (e.key === 'c' || e.key === 'C') document.getElementById('btn-camera').click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /**
+     * ============================================================================
+     * 10. MAIN LOOP
+     * ============================================================================
+     */
+    resetRound();
+    function animate() {
+      requestAnimationFrame(animate);
+      stepPhysics();
+
+      if (state.view === 'shelf') {
+        shelfMarbles.forEach((s, idx) => {
+          s.mesh.rotation.y += (state.inspectedItem === s.item ? 0.012 : 0.0028) + (idx % 2) * 0.0004;
+        });
+      }
+
+      if (state.camGoalPos && state.camGoalTarget) {
+        camera.position.lerp(state.camGoalPos, 0.08);
+        controls.target.lerp(state.camGoalTarget, 0.08);
+        if (camera.position.distanceTo(state.camGoalPos) < 0.03) {
+          state.camGoalPos = null;
+          state.camGoalTarget = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
