@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ALPINE // Carving 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f172a;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Glassmorphic Alpine UI */
+        .glass {
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(15, 23, 42, 0.25);
+        }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+        }
+        .text-glow {
+            text-shadow: 0 2px 16px rgba(255, 255, 255, 0.35);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .btn-play {
+            animation: pulse-soft 2.5s infinite ease-in-out;
+        }
+        .speed-lines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at center, transparent 48%, rgba(15, 23, 42, 0.35) 100%);
+            opacity: 0.45;
+            transition: opacity 0.2s ease;
+        }
+        #floating-bonus {
+            pointer-events: none;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- WebGL Canvas Container -->
+    <div id="canvas-container" class="w-full h-full"></div>
+
+    <!-- Subtle Speed Vignette / Lines -->
+    <div id="speed-overlay" class="speed-lines"></div>
+
+    <!-- Floating Bonus Text (Gate / Combo) -->
+    <div id="floating-bonus" class="fixed top-1/3 left-1/2 -translate-x-1/2 text-center pointer-events-none opacity-0 z-20 transition-all duration-500">
+        <div id="bonus-points" class="text-3xl sm:text-5xl font-black tracking-tight text-white text-glow">+150</div>
+        <div id="bonus-concept" class="mt-1 inline-block px-3 py-1 rounded-full glass-dark text-[11px] sm:text-xs font-semibold text-amber-200 tracking-wide whitespace-nowrap">Dollar-Cost Averaging</div>
+    </div>
+
+    <!-- Educational Ticker Toast (Bottom Center) -->
+    <div id="edu-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[90%] max-w-md glass-dark rounded-2xl px-4 py-2.5 text-center text-white opacity-0 pointer-events-none transition-all duration-300 z-20">
+        <div id="edu-toast-title" class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Compound Interest</div>
+        <div id="edu-toast-desc" class="text-xs text-white/90 mt-0.5 leading-snug">Reinvesting returns accelerates equity growth over time.</div>
+    </div>
+
+    <!-- HUD (In-Game) -->
+    <div id="hud" class="fixed inset-0 pointer-events-none z-10 flex flex-col justify-between p-4 sm:p-6 opacity-0 transition-opacity duration-500">
+        <!-- Top Bar -->
+        <div class="flex items-start justify-between w-full gap-3">
+            <!-- Portfolio Equity & Distance -->
+            <div class="glass-dark rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 text-white min-w-[135px]">
+                <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-sky-200/80">Portfolio Equity</div>
+                <div id="hud-score" class="text-xl sm:text-3xl font-extrabold tabular-nums leading-tight">$10,000</div>
+                <div class="text-[10px] sm:text-xs text-white/60 font-medium tabular-nums">Horizon: <span id="hud-dist">0</span>m</div>
+            </div>
+
+            <!-- Alpha Streak Badge -->
+            <div id="combo-container" class="glass rounded-2xl px-4 py-2 text-center text-white transform scale-90 opacity-0 transition-all duration-300">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-amber-200">Alpha Streak</div>
+                <div id="hud-combo" class="text-2xl sm:text-3xl font-black text-amber-300 leading-none">x2</div>
+            </div>
+
+            <!-- Right Controls: Pause & Sound -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btn-mute" aria-label="Toggle Sound" class="glass-dark hover:bg-white/20 active:scale-95 transition rounded-full w-11 h-11 flex items-center justify-center text-white">
+                    <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+                <button id="btn-pause" aria-label="Pause" class="glass-dark hover:bg-white/20 active:scale-95 transition rounded-full w-11 h-11 flex items-center justify-center text-white">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="5" width="4" height="14" rx="1.5"/>
+                        <rect x="14" y="5" width="4" height="14" rx="1.5"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Bar: Speedometer -->
+        <div class="flex items-end justify-between w-full">
+            <div class="glass-dark rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5 text-white flex items-baseline gap-2">
+                <span id="hud-speed" class="text-2xl sm:text-4xl font-black tabular-nums tracking-tight">0</span>
+                <span class="text-xs sm:text-sm font-semibold text-sky-200/80 uppercase">km/h</span>
+            </div>
+            <div class="hidden sm:block glass-dark rounded-xl px-3.5 py-2 text-[11px] text-white/70 font-medium">
+                Drag / Tap L·R or A·D · Swipe Up / Space to Jump
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex flex-col items-center justify-between p-6 sm:p-10 bg-gradient-to-b from-slate-900/20 via-transparent to-slate-900/55 transition-opacity duration-500">
+        <!-- Title Header -->
+        <div class="text-center mt-4 sm:mt-8">
+            <div class="inline-block px-3.5 py-1 rounded-full glass text-[11px] font-bold uppercase tracking-[0.25em] text-white mb-3">
+                Capital Markets · Interactive Sim
+            </div>
+            <h1 class="text-5xl sm:text-7xl font-black tracking-tighter text-white text-glow leading-none">
+                ALPINE<span class="text-amber-300">.</span>
+            </h1>
+            <p class="text-sm sm:text-base font-medium text-white/85 mt-2 tracking-wide">
+                Carve Through Volatility &amp; Build Alpha
+            </p>
+        </div>
+
+        <!-- Center / Bottom Controls -->
+        <div class="w-full max-w-sm flex flex-col items-center gap-4 mb-4 sm:mb-8">
+            <!-- Market Regime / Conditions Selector -->
+            <div class="w-full glass-dark rounded-2xl p-2 flex gap-1.5" id="condition-selector">
+                <button data-cond="golden" class="cond-btn flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-amber-300 shadow transition">
+                    Bull Run
+                </button>
+                <button data-cond="morning" class="cond-btn flex-1 py-2.5 rounded-xl text-xs font-semibold text-white/80 hover:text-white transition">
+                    Low Vol
+                </button>
+                <button data-cond="blizzard" class="cond-btn flex-1 py-2.5 rounded-xl text-xs font-semibold text-white/80 hover:text-white transition">
+                    Bear Crash
+                </button>
+            </div>
+
+            <!-- Play CTA -->
+            <button id="btn-play" class="btn-play w-full py-4 rounded-2xl bg-white text-slate-900 font-black text-lg tracking-wide uppercase shadow-2xl hover:bg-amber-200 active:scale-95 transition">
+                Drop In
+            </button>
+        </div>
+    </div>
+
+    <!-- Pause / Wipeout Overlay -->
+    <div id="modal-screen" class="fixed inset-0 z-40 hidden items-center justify-center p-6 bg-slate-950/45 backdrop-blur-sm">
+        <div class="glass-dark rounded-3xl p-7 w-full max-w-xs text-center text-white">
+            <h2 id="modal-title" class="text-3xl font-black tracking-tight mb-1">WIPEOUT</h2>
+            <p id="modal-subtitle" class="text-xs uppercase tracking-widest text-sky-200/80 mb-6">Run Complete</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-white/10 rounded-2xl p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-white/60">Score</div>
+                    <div id="modal-score" class="text-2xl font-extrabold tabular-nums">0</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-3">
+                    <div class="text-[10px] uppercase tracking-wider text-white/60">Distance</div>
+                    <div id="modal-dist" class="text-2xl font-extrabold tabular-nums">0m</div>
+                </div>
+            </div>
+
+            <div class="bg-amber-300/10 border border-amber-300/25 rounded-2xl p-3 mb-5 text-left">
+                <div id="modal-tip-title" class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-1">Market Insight</div>
+                <div id="modal-tip-desc" class="text-xs text-white/85 leading-snug">Stay disciplined through volatility.</div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="btn-resume" class="hidden w-full py-3.5 rounded-2xl bg-white text-slate-900 font-extrabold uppercase tracking-wider active:scale-95 transition">
+                    Resume
+                </button>
+                <button id="btn-restart" class="w-full py-3.5 rounded-2xl bg-amber-300 text-slate-900 font-extrabold uppercase tracking-wider hover:bg-amber-200 active:scale-95 transition">
+                    Ski Again
+                </button>
+                <button id="btn-menu" class="w-full py-3 rounded-2xl bg-white/10 text-white font-semibold text-sm hover:bg-white/20 active:scale-95 transition">
+                    Conditions Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // ============================================================
+        // 1. PROCEDURAL NOISE & TERRAIN HEIGHT MATH
+        // ============================================================
+        function fract(x) { return x - Math.floor(x); }
+        function hash2(x, z) {
+            return fract(Math.sin(x * 127.1 + z * 311.7) * 43758.5453123);
+        }
+        function noise2D(x, z) {
+            const ix = Math.floor(x), iz = Math.floor(z);
+            const fx = x - ix, fz = z - iz;
+            const ux = fx * fx * (3.0 - 2.0 * fx);
+            const uz = fz * fz * (3.0 - 2.0 * fz);
+            const a = hash2(ix, iz);
+            const b = hash2(ix + 1, iz);
+            const c = hash2(ix, iz + 1);
+            const d = hash2(ix + 1, iz + 1);
+            return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+        }
+        function fbm(x, z) {
+            let v = 0, amp = 0.5, freq = 1.0;
+            for (let i = 0; i < 3; i++) {
+                v += amp * (noise2D(x * freq, z * freq) * 2.0 - 1.0);
+                freq *= 2.03;
+                amp *= 0.45;
+            }
+            return v;
+        }
+
+        // Slope center meanders gently along Z
+        function getTrackCenter(z) {
+            return Math.sin(z * 0.0085) * 22.0 + Math.cos(z * 0.0038) * 14.0;
+        }
+
+        // Terrain height function (shared by mesh generation, skier, obstacles)
+        const SLOPE_GRADE = 0.24; // Downhill angle as Z decreases (moving toward -Z)
+        function getTerrainHeight(x, z) {
+            const baseSlope = z * SLOPE_GRADE;
+            const center = getTrackCenter(z);
+            const distFromCenter = Math.abs(x - center);
+
+            // Smooth carved ski run in the middle, rising valley walls on sides
+            const valleyWall = Math.max(0, distFromCenter - 16.0);
+            const wallHeight = Math.pow(valleyWall * 0.095, 1.75) * 4.2;
+
+            // Natural undulating rollers and micro bumps
+            const rollers = Math.sin(z * 0.045) * 1.15 + fbm(x * 0.032, z * 0.032) * 2.2;
+            const centerFlatten = Math.min(1.0, Math.max(0.28, (distFromCenter - 4.0) / 18.0));
+
+            return baseSlope + wallHeight + rollers * centerFlatten;
+        }
+
+        // ============================================================
+        // 2. AUDIO SYNTHESIS ENGINE (Web Audio API)
+        // ============================================================
+        class AlpineAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.initialized = false;
+                this.windGain = null;
+                this.windFilter = null;
+                this.carveGain = null;
+                this.carveFilter = null;
+            }
+
+            init() {
+                if (this.initialized) {
+                    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+                    return;
+                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.initialized = true;
+
+                // Create white noise buffer for wind & snow carving
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                // Wind rush (low-pass filtered noise)
+                const windSrc = this.ctx.createBufferSource();
+                windSrc.buffer = noiseBuffer;
+                windSrc.loop = true;
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'lowpass';
+                this.windFilter.frequency.value = 300;
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.value = 0.0;
+                windSrc.connect(this.windFilter).connect(this.windGain).connect(this.ctx.destination);
+                windSrc.start();
+
+                // Snow carve hiss (band-pass filtered noise)
+                const carveSrc = this.ctx.createBufferSource();
+                carveSrc.buffer = noiseBuffer;
+                carveSrc.loop = true;
+                this.carveFilter = this.ctx.createBiquadFilter();
+                this.carveFilter.type = 'bandpass';
+                this.carveFilter.frequency.value = 1800;
+                this.carveFilter.Q.value = 1.4;
+                this.carveGain = this.ctx.createGain();
+                this.carveGain.gain.value = 0.0;
+                carveSrc.connect(this.carveFilter).connect(this.carveGain).connect(this.ctx.destination);
+                carveSrc.start();
+            }
+
+            update(speedRatio, carveIntensity, active) {
+                if (!this.initialized || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                if (this.muted || !active) {
+                    this.windGain.gain.setTargetAtTime(0, t, 0.12);
+                    this.carveGain.gain.setTargetAtTime(0, t, 0.08);
+                    return;
+                }
+                const windVol = Math.min(0.22, 0.03 + speedRatio * 0.18);
+                const windFreq = 220 + speedRatio * 950;
+                this.windGain.gain.setTargetAtTime(windVol, t, 0.1);
+                this.windFilter.frequency.setTargetAtTime(windFreq, t, 0.1);
+
+                const carveVol = Math.min(0.28, carveIntensity * (0.08 + speedRatio * 0.16));
+                const carveFreq = 1200 + carveIntensity * 1800 + speedRatio * 600;
+                this.carveGain.gain.setTargetAtTime(carveVol, t, 0.05);
+                this.carveFilter.frequency.setTargetAtTime(carveFreq, t, 0.05);
+            }
+
+            playGateChime(combo) {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const baseFreq = 523.25 * Math.pow(1.06, Math.min(combo, 12)); // C5 rising pitch
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, t);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, t + 0.16);
+                gain.gain.setValueAtTime(0.18, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.36);
+            }
+
+            playJump() {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140, t);
+                osc.frequency.exponentialRampToValueAtTime(320, t + 0.18);
+                gain.gain.setValueAtTime(0.12, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.24);
+            }
+
+            playCrash() {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, t);
+                osc.frequency.exponentialRampToValueAtTime(32, t + 0.35);
+                gain.gain.setValueAtTime(0.32, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.42);
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+        }
+        const audio = new AlpineAudio();
+
+        // ============================================================
+        // 3. WEATHER / LIGHTING CONDITIONS PRESETS
+        // ============================================================
+        const CONDITIONS = {
+            golden: {
+                sunDir: new THREE.Vector3(0.55, 0.26, -0.78).normalize(),
+                sunColor: new THREE.Color('#ffbe76'),
+                skyZenith: new THREE.Color('#1e3a5f'),
+                skyHorizon: new THREE.Color('#ff9f68'),
+                fogColor: new THREE.Color('#e8b298'),
+                fogDensity: 0.0052,
+                snowBase: new THREE.Color('#fff5ed'),
+                snowShadow: new THREE.Color('#6a82ad'),
+                ambientIntensity: 0.65,
+                dirIntensity: 1.5,
+                snowFallSpeed: 0.0
+            },
+            morning: {
+                sunDir: new THREE.Vector3(0.38, 0.72, -0.58).normalize(),
+                sunColor: new THREE.Color('#fff9e6'),
+                skyZenith: new THREE.Color('#0c4a6e'),
+                skyHorizon: new THREE.Color('#bae6fd'),
+                fogColor: new THREE.Color('#d8eefc'),
+                fogDensity: 0.0042,
+                snowBase: new THREE.Color('#ffffff'),
+                snowShadow: new THREE.Color('#7ca3d1'),
+                ambientIntensity: 0.75,
+                dirIntensity: 1.4,
+                snowFallSpeed: 0.0
+            },
+            blizzard: {
+                sunDir: new THREE.Vector3(0.15, 0.5, -0.85).normalize(),
+                sunColor: new THREE.Color('#cbd5e1'),
+                skyZenith: new THREE.Color('#334155'),
+                skyHorizon: new THREE.Color('#94a3b8'),
+                fogColor: new THREE.Color('#94a3b8'),
+                fogDensity: 0.0145,
+                snowBase: new THREE.Color('#cbd5e1'),
+                snowShadow: new THREE.Color('#475569'),
+                ambientIntensity: 0.85,
+                dirIntensity: 0.55,
+                snowFallSpeed: 1.0
+            }
+        };
+        let currentCondition = 'golden';
+
+        // ============================================================
+        // 4. THREE.JS SCENE, RENDERER & LIGHTING
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(CONDITIONS.golden.fogColor.getHex(), CONDITIONS.golden.fogDensity);
+
+        const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 600);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight('#c2d4f0', CONDITIONS.golden.ambientIntensity);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight('#ffbe76', CONDITIONS.golden.dirIntensity);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 140;
+        const d = 38;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+        scene.add(sunLight.target);
+
+        // ============================================================
+        // 5. CUSTOM GLSL SKY DOME SHADER (Atmospheric Scattering + Sun)
+        // ============================================================
+        const skyUniforms = {
+            uSunDir: { value: CONDITIONS.golden.sunDir.clone() },
+            uZenith: { value: CONDITIONS.golden.skyZenith.clone() },
+            uHorizon: { value: CONDITIONS.golden.skyHorizon.clone() },
+            uSunColor: { value: CONDITIONS.golden.sunColor.clone() }
+        };
+
+        const skyGeo = new THREE.SphereGeometry(420, 32, 20);
+        const skyMat = new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: skyUniforms,
+            vertexShader: `
+                varying vec3 vWorldDir;
+                void main() {
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldDir = normalize(position);
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 uSunDir;
+                uniform vec3 uZenith;
+                uniform vec3 uHorizon;
+                uniform vec3 uSunColor;
+                varying vec3 vWorldDir;
+
+                void main() {
+                    vec3 dir = normalize(vWorldDir);
+                    float h = clamp(dir.y * 1.15 + 0.08, 0.0, 1.0);
+                    vec3 sky = mix(uHorizon, uZenith, pow(h, 0.65));
+
+                    // Atmospheric Mie scattering & crisp sun disc
+                    float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+                    sky += uSunColor * pow(sunAmt, 10.0) * 0.42;
+                    sky += uSunColor * smoothstep(0.996, 0.9992, sunAmt) * 1.4;
+
+                    // Subtle distant jagged alpine mountain silhouette
+                    float angle = atan(dir.x, dir.z);
+                    float ridge = abs(sin(angle * 7.0)) * 0.05 + abs(cos(angle * 19.0)) * 0.02 + sin(angle * 3.0) * 0.03;
+                    float mountainMask = smoothstep(ridge + 0.015, ridge - 0.005, dir.y);
+                    vec3 mtnColor = mix(uZenith * 0.8, uHorizon * 0.9, 0.55);
+                    sky = mix(sky, mtnColor, mountainMask * 0.65);
+
+                    gl_FragColor = vec4(sky, 1.0);
+                }
+            `
+        });
+        const skyDome = new THREE.Mesh(skyGeo, skyMat);
+        scene.add(skyDome);
+
+        // ============================================================
+        // 6. CUSTOM GLSL SNOW SHADER (Subsurface, Glints, Fresnel)
+        // ============================================================
+        const snowUniforms = {
+            uSunDir: { value: CONDITIONS.golden.sunDir.clone() },
+            uSunColor: { value: CONDITIONS.golden.sunColor.clone() },
+            uSnowBase: { value: CONDITIONS.golden.snowBase.clone() },
+            uSnowShadow: { value: CONDITIONS.golden.snowShadow.clone() },
+            uFogColor: { value: CONDITIONS.golden.fogColor.clone() },
+            uFogDensity: { value: CONDITIONS.golden.fogDensity },
+            uTime: { value: 0.0 }
+        };
+
+        const snowMaterial = new THREE.ShaderMaterial({
+            uniforms: snowUniforms,
+            vertexShader: `
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying float vFogDepth;
+
+                void main() {
+                    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = worldPos.xyz;
+                    vNormal = normalize(mat3(modelMatrix) * normal);
+                    vec4 mvPos = viewMatrix * worldPos;
+                    vFogDepth = -mvPos.z;
+                    gl_Position = projectionMatrix * mvPos;
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 uSunDir;
+                uniform vec3 uSunColor;
+                uniform vec3 uSnowBase;
+                uniform vec3 uSnowShadow;
+                uniform vec3 uFogColor;
+                uniform float uFogDensity;
+                uniform float uTime;
+
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying float vFogDepth;
+
+                // Procedural 2D value noise for realistic snow sastrugi & rock strata
+                float hash(vec2 p) {
+                    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                }
+                float noise(vec2 p) {
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
+                    return mix(
+                        mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                        f.y
+                    );
+                }
+                float fbm(vec2 p) {
+                    float v = 0.0, a = 0.5;
+                    for (int i = 0; i < 4; i++) {
+                        v += a * noise(p);
+                        p *= 2.08;
+                        a *= 0.48;
+                    }
+                    return v;
+                }
+
+                void main() {
+                    vec3 N = normalize(vNormal);
+                    vec3 V = normalize(cameraPosition - vWorldPos);
+                    vec3 L = normalize(uSunDir);
+
+                    // Procedural normal perturbation for wind-carved snow ripples
+                    float h0 = fbm(vWorldPos.xz * 0.28);
+                    float hx = fbm((vWorldPos.xz + vec2(0.25, 0.0)) * 0.28);
+                    float hz = fbm((vWorldPos.xz + vec2(0.0, 0.25)) * 0.28);
+                    vec3 microN = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hz) * 1.6));
+                    N = normalize(mix(N, microN, 0.42));
+
+                    // Soft wrapped diffuse (approximates subsurface scattering in snow)
+                    float NdotL = dot(N, L);
+                    float wrapDiff = clamp((NdotL + 0.36) / 1.36, 0.0, 1.0);
+                    float ambientOcc = 0.78 + 0.22 * h0;
+                    vec3 snowColor = mix(uSnowShadow, uSnowBase, wrapDiff) * ambientOcc;
+
+                    // Realistic exposed alpine granite & slate on steeper walls
+                    float rockFactor = smoothstep(0.72, 0.52, normalize(vNormal).y);
+                    float strata = fbm(vec2(vWorldPos.x * 0.14, vWorldPos.y * 0.45));
+                    vec3 rockColor = mix(vec3(0.11, 0.13, 0.16), vec3(0.28, 0.30, 0.33), strata) * (0.35 + 0.65 * max(NdotL, 0.0));
+                    snowColor = mix(snowColor, rockColor, rockFactor * 0.88);
+
+                    // Fresnel grazing-angle icy sheen
+                    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+                    snowColor += uSunColor * fresnel * 0.28 * (1.0 - rockFactor);
+
+                    // Fine ice-crystal specular glints
+                    vec2 cell = floor(vWorldPos.xz * 12.0);
+                    float h = hash(cell);
+                    vec3 halfVec = normalize(L + V);
+                    float spec = pow(max(dot(N, halfVec), 0.0), 64.0);
+                    float sparkle = smoothstep(0.975, 0.999, h) * (0.4 + 0.6 * sin(uTime * 5.0 + h * 120.0));
+                    snowColor += uSunColor * (spec * 0.55 + sparkle * (0.28 + spec * 1.6)) * (1.0 - rockFactor);
+
+                    // Subtle groomed corduroy ridges
+                    float corduroy = sin(vWorldPos.x * 3.8 + sin(vWorldPos.z * 0.05) * 2.0) * 0.012;
+                    snowColor += vec3(corduroy) * (1.0 - rockFactor);
+
+                    // Exponential volumetric-style fog
+                    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+                    vec3 finalColor = mix(snowColor, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+                    gl_FragColor = vec4(finalColor, 1.0);
+                }
+            `
+        });
+
+        // ============================================================
+        // 7. INFINITE TERRAIN CHUNK SYSTEM
+        // ============================================================
+        const CHUNK_LEN = 120;
+        const CHUNK_WIDTH = 140;
+        const SEG_X = 64;
+        const SEG_Z = 48;
+        const terrainChunks = [];
+
+        function buildTerrainChunk(zStart) {
+            const geo = new THREE.PlaneGeometry(CHUNK_WIDTH, CHUNK_LEN, SEG_X, SEG_Z);
+            geo.rotateX(-Math.PI / 2);
+            const pos = geo.attributes.position;
+            const centerZ = zStart - CHUNK_LEN / 2;
+            const trackCenter = getTrackCenter(centerZ);
+
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i) + trackCenter;
+                const vz = pos.getZ(i) + centerZ;
+                const vy = getTerrainHeight(vx, vz);
+                pos.setXYZ(i, vx, vy, vz);
+            }
+            geo.computeVertexNormals();
+
+            const mesh = new THREE.Mesh(geo, snowMaterial);
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            return { mesh, zStart };
+        }
+
+        function resetTerrain() {
+            terrainChunks.forEach(c => {
+                scene.remove(c.mesh);
+                c.mesh.geometry.dispose();
+            });
+            terrainChunks.length = 0;
+            for (let i = 0; i < 4; i++) {
+                terrainChunks.push(buildTerrainChunk(30 - i * CHUNK_LEN));
+            }
+        }
+        resetTerrain();
+
+        // ============================================================
+        // 8. SCULPTED ATHLETIC 3D SKIER CHARACTER (Non-blocky)
+        // ============================================================
+        const skier = new THREE.Group();
+        const bodyGroup = new THREE.Group();
+        skier.add(bodyGroup);
+
+        const matJacket = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.15 });
+        const matAccent = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.35, metalness: 0.1 });
+        const matPants = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.62, metalness: 0.08 });
+        const matHelmet = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.18, metalness: 0.45 });
+        const matGoggles = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.05, metalness: 0.95 });
+        const matSki = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.25, metalness: 0.65 });
+        const matPole = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.28, metalness: 0.85 });
+
+        // Curved racing skis with upturned tips
+        const skiBodyGeo = new THREE.BoxGeometry(0.13, 0.032, 2.05);
+        const skiTipGeo = new THREE.BoxGeometry(0.12, 0.028, 0.32);
+        const skiL = new THREE.Group();
+        const skiLMain = new THREE.Mesh(skiBodyGeo, matSki);
+        const skiLTip = new THREE.Mesh(skiTipGeo, matAccent);
+        skiLTip.position.set(0, 0.075, -1.1);
+        skiLTip.rotation.x = 0.48;
+        skiL.add(skiLMain, skiLTip);
+        skiL.position.set(-0.24, 0.025, 0);
+        skiL.castShadow = true;
+
+        const skiR = skiL.clone();
+        skiR.position.x = 0.24;
+        bodyGroup.add(skiL, skiR);
+
+        // Athletic sculpted boots & legs (tapered cylinders + knee spheres)
+        const bootGeo = new THREE.CylinderGeometry(0.085, 0.1, 0.32, 10);
+        const calfGeo = new THREE.CylinderGeometry(0.1, 0.085, 0.42, 10);
+        const thighGeo = new THREE.CylinderGeometry(0.125, 0.1, 0.46, 10);
+
+        function buildLeg(side) {
+            const g = new THREE.Group();
+            const boot = new THREE.Mesh(bootGeo, matPants);
+            boot.position.set(0, 0.18, 0.08);
+            boot.rotation.x = 0.2;
+            const calf = new THREE.Mesh(calfGeo, matPants);
+            calf.position.set(0, 0.45, 0.06);
+            calf.rotation.x = 0.32;
+            const knee = new THREE.Mesh(new THREE.SphereGeometry(0.098, 10, 10), matPants);
+            knee.position.set(0, 0.64, -0.02);
+            const thigh = new THREE.Mesh(thighGeo, matPants);
+            thigh.position.set(0, 0.84, 0.08);
+            thigh.rotation.x = -0.35;
+            g.add(boot, calf, knee, thigh);
+            g.position.x = side * 0.22;
+            g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+            return g;
+        }
+        bodyGroup.add(buildLeg(-1), buildLeg(1));
+
+        // Tapered athletic torso + technical backpack
+        const torsoGeo = new THREE.CylinderGeometry(0.28, 0.21, 0.68, 12);
+        const torso = new THREE.Mesh(torsoGeo, matJacket);
+        torso.scale.set(1.15, 1.0, 0.72);
+        torso.position.set(0, 1.18, -0.02);
+        torso.rotation.x = 0.42;
+        torso.castShadow = true;
+        bodyGroup.add(torso);
+
+        const packGeo = new THREE.BoxGeometry(0.32, 0.42, 0.14);
+        const pack = new THREE.Mesh(packGeo, matAccent);
+        pack.position.set(0, 1.24, 0.18);
+        pack.rotation.x = 0.42;
+        pack.castShadow = true;
+        bodyGroup.add(pack);
+
+        // Aerodynamic helmet & curved reflective visor
+        const headGeo = new THREE.SphereGeometry(0.21, 20, 20);
+        const head = new THREE.Mesh(headGeo, matHelmet);
+        head.scale.set(0.95, 1.02, 1.12);
+        head.position.set(0, 1.62, -0.22);
+        head.castShadow = true;
+        bodyGroup.add(head);
+
+        const gogglesGeo = new THREE.SphereGeometry(0.185, 16, 12, 0, Math.PI, Math.PI * 0.28, Math.PI * 0.34);
+        const goggles = new THREE.Mesh(gogglesGeo, matGoggles);
+        goggles.rotation.y = Math.PI;
+        goggles.position.set(0, 1.62, -0.26);
+        bodyGroup.add(goggles);
+
+        // Sculpted arms & carbon poles with baskets
+        const upperArmGeo = new THREE.CylinderGeometry(0.075, 0.068, 0.36, 10);
+        const foreArmGeo = new THREE.CylinderGeometry(0.065, 0.052, 0.34, 10);
+        const poleGeo = new THREE.CylinderGeometry(0.012, 0.008, 1.38, 6);
+        const basketGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.01, 8);
+
+        function buildArm(side) {
+            const g = new THREE.Group();
+            const upper = new THREE.Mesh(upperArmGeo, matJacket);
+            upper.position.set(side * 0.34, 1.22, -0.08);
+            upper.rotation.set(0.55, 0, -side * 0.32);
+            const fore = new THREE.Mesh(foreArmGeo, matAccent);
+            fore.position.set(side * 0.44, 1.02, -0.28);
+            fore.rotation.set(1.15, 0, -side * 0.12);
+            const pole = new THREE.Mesh(poleGeo, matPole);
+            pole.position.set(side * 0.5, 0.72, 0.26);
+            pole.rotation.x = -1.02;
+            const basket = new THREE.Mesh(basketGeo, matSki);
+            basket.position.set(side * 0.5, 0.41, 0.8);
+            basket.rotation.x = -1.02;
+            g.add(upper, fore, pole, basket);
+            g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+            return g;
+        }
+        bodyGroup.add(buildArm(-1), buildArm(1));
+        scene.add(skier);
+
+        // ============================================================
+        // 9. GPU SNOW SPRAY PARTICLE SYSTEM & FALLING SNOW
+        // ============================================================
+        const SPRAY_COUNT = 140;
+        const sprayGeo = new THREE.BufferGeometry();
+        const sprayPos = new Float32Array(SPRAY_COUNT * 3);
+        const sprayVel = [];
+        const sprayLife = new Float32Array(SPRAY_COUNT);
+        for (let i = 0; i < SPRAY_COUNT; i++) {
+            sprayPos[i * 3 + 1] = -999;
+            sprayVel.push(new THREE.Vector3());
+            sprayLife[i] = 0;
+        }
+        sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+        const sprayMat = new THREE.PointsMaterial({
+            color: '#ffffff',
+            size: 0.34,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false
+        });
+        const sprayPoints = new THREE.Points(sprayGeo, sprayMat);
+        scene.add(sprayPoints);
+        let sprayIdx = 0;
+
+        function emitSpray(pos, dir, intensity) {
+            const count = Math.ceil(intensity * 5);
+            for (let i = 0; i < count; i++) {
+                const idx = sprayIdx % SPRAY_COUNT;
+                sprayIdx++;
+                sprayPos[idx * 3] = pos.x + (Math.random() - 0.5) * 0.5;
+                sprayPos[idx * 3 + 1] = pos.y + 0.1 + Math.random() * 0.2;
+                sprayPos[idx * 3 + 2] = pos.z + 0.6;
+                sprayVel[idx].set(
+                    dir * (2.5 + Math.random() * 4.5) + (Math.random() - 0.5) * 1.5,
+                    1.6 + Math.random() * 2.8,
+                    2.5 + Math.random() * 3.0
+                );
+                sprayLife[idx] = 0.5 + Math.random() * 0.4;
+            }
+        }
+
+        // Falling blizzard snow particles
+        const SNOW_FLAKES = 450;
+        const flakeGeo = new THREE.BufferGeometry();
+        const flakePos = new Float32Array(SNOW_FLAKES * 3);
+        for (let i = 0; i < SNOW_FLAKES; i++) {
+            flakePos[i * 3] = (Math.random() - 0.5) * 60;
+            flakePos[i * 3 + 1] = Math.random() * 30;
+            flakePos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+        }
+        flakeGeo.setAttribute('position', new THREE.BufferAttribute(flakePos, 3));
+        const flakeMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.28, transparent: true, opacity: 0.0, depthWrite: false });
+        const flakePoints = new THREE.Points(flakeGeo, flakeMat);
+        scene.add(flakePoints);
+
+        // ============================================================
+        // 10. OBSTACLES (PINE TREES, BOULDERS, SLALOM GATES)
+        // ============================================================
+        const objects = []; // { mesh, type, x, z, radius, passed }
+        const matTrunk = new THREE.MeshStandardMaterial({ color: '#452c1e', roughness: 0.9 });
+        const matPine = new THREE.MeshStandardMaterial({ color: '#1b4332', roughness: 0.85 });
+        const matSnowCap = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.55 });
+        const matRock = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.88 });
+        const matGateRed = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.35 });
+        const matGateBlue = new THREE.MeshStandardMaterial({ color: '#3b82f6', roughness: 0.35 });
+
+        function createPineTree() {
+            const g = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 2.8, 8), matTrunk);
+            trunk.position.y = 1.4;
+            trunk.castShadow = true;
+            g.add(trunk);
+
+            const tiers = 5;
+            for (let i = 0; i < tiers; i++) {
+                const r = 2.35 - i * 0.38;
+                const h = 2.4 - i * 0.22;
+                const y = 2.1 + i * 1.18;
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), matPine);
+                cone.position.y = y;
+                cone.rotation.y = i * 0.6;
+                cone.castShadow = true;
+                g.add(cone);
+
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.78, h * 0.38, 9), matSnowCap);
+                cap.position.y = y + h * 0.34;
+                cap.rotation.y = i * 0.6;
+                g.add(cap);
+            }
+            const s = 0.82 + Math.random() * 0.78;
+            g.scale.set(s, s, s);
+            return g;
+        }
+
+        function createBoulder() {
+            const g = new THREE.Group();
+            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), matRock);
+            rock.scale.set(1.2, 0.85, 1.1);
+            rock.position.y = 0.5;
+            rock.castShadow = true;
+            g.add(rock);
+
+            const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), matSnowCap);
+            cap.scale.set(1.1, 0.32, 0.95);
+            cap.position.y = 1.18;
+            g.add(cap);
+            return g;
+        }
+
+        function createSlalomGate(isRed) {
+            const g = new THREE.Group();
+            const mat = isRed ? matGateRed : matGateBlue;
+            const poleGeo = new THREE.CylinderGeometry(0.08, 0.08, 3.6, 6);
+            const pL = new THREE.Mesh(poleGeo, mat);
+            pL.position.set(-2.6, 1.8, 0);
+            pL.castShadow = true;
+            const pR = new THREE.Mesh(poleGeo, mat);
+            pR.position.set(2.6, 1.8, 0);
+            pR.castShadow = true;
+
+            const flagGeo = new THREE.PlaneGeometry(0.95, 0.65);
+            const flagL = new THREE.Mesh(flagGeo, mat);
+            flagL.material.side = THREE.DoubleSide;
+            flagL.position.set(-2.15, 3.05, 0);
+            const flagR = new THREE.Mesh(flagGeo, mat);
+            flagR.position.set(2.15, 3.05, 0);
+
+            g.add(pL, pR, flagL, flagR);
+            return g;
+        }
+
+        let nextSpawnZ = -24;
+        let gateCounter = 0;
+
+        function spawnRow(z) {
+            const center = getTrackCenter(z);
+
+            // Slalom gate every ~28m
+            if (gateCounter % 2 === 0) {
+                const gateOffset = (Math.random() - 0.5) * 14;
+                const gx = center + gateOffset;
+                const gy = getTerrainHeight(gx, z);
+                const gate = createSlalomGate((gateCounter / 2) % 2 === 0);
+                gate.position.set(gx, gy, z);
+                scene.add(gate);
+                objects.push({ mesh: gate, type: 'gate', x: gx, z, radius: 3.1, passed: false });
+            }
+            gateCounter++;
+
+            // Dense pine tree forest lining slope edges
+            for (const side of [-1, 1]) {
+                for (let k = 0; k < 2; k++) {
+                    const tx = center + side * (16 + Math.random() * 24);
+                    const tz = z + (Math.random() - 0.5) * 8;
+                    const tree = createPineTree();
+                    tree.position.set(tx, getTerrainHeight(tx, tz) - 0.2, tz);
+                    scene.add(tree);
+                    objects.push({ mesh: tree, type: 'tree', x: tx, z: tz, radius: 1.25 });
+                }
+            }
+
+            // Scattered boulders & trees inside corridor (avoiding center start)
+            if (z < -45 && Math.random() < 0.7) {
+                const isRock = Math.random() < 0.55;
+                const ox = center + (Math.random() - 0.5) * 24;
+                const oz = z + (Math.random() - 0.5) * 6;
+                const mesh = isRock ? createBoulder() : createPineTree();
+                mesh.position.set(ox, getTerrainHeight(ox, oz) - 0.15, oz);
+                scene.add(mesh);
+                objects.push({ mesh, type: isRock ? 'rock' : 'tree', x: ox, z: oz, radius: isRock ? 1.35 : 1.15 });
+            }
+        }
+
+        function clearObjects() {
+            objects.forEach(o => scene.remove(o.mesh));
+            objects.length = 0;
+            nextSpawnZ = -24;
+            gateCounter = 0;
+        }
+
+        // ============================================================
+        // 11. GAME STATE, PHYSICS & INPUT
+        // ============================================================
+        const state = {
+            mode: 'menu', // menu | playing | paused | crash
+            x: 0,
+            y: 0,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            speed: 0, // m/s (forward along -Z)
+            maxSpeed: 38,
+            grounded: true,
+            lean: 0,
+            score: 0,
+            dist: 0,
+            combo: 1,
+            comboTimer: 0,
+            shake: 0,
+            steerInput: 0,
+            jumpQueued: false
+        };
+
+        const keys = { left: false, right: false };
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                if (state.mode === 'playing') state.jumpQueued = true;
+            }
+            if (e.code === 'Escape' && (state.mode === 'playing' || state.mode === 'paused')) togglePause();
+        });
+        window.addEventListener('keyup', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        });
+
+        // Mobile Touch Controls (drag left/right OR tap left/right half, swipe up to jump)
+        let touchStartX = 0, touchStartY = 0, isTouching = false, touchSteer = 0;
+        renderer.domElement.addEventListener('touchstart', e => {
+            audio.init();
+            if (state.mode !== 'playing') return;
+            const t = e.touches[0];
+            isTouching = true;
+            touchStartX = t.clientX;
+            touchStartY = t.clientY;
+            touchSteer = t.clientX < window.innerWidth * 0.5 ? -0.9 : 0.9;
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchmove', e => {
+            if (!isTouching || state.mode !== 'playing') return;
+            const t = e.touches[0];
+            const dx = t.clientX - touchStartX;
+            const dy = touchStartY - t.clientY;
+            if (dy > 55 && state.grounded) {
+                state.jumpQueued = true;
+                touchStartY = t.clientY;
+            }
+            if (Math.abs(dx) > 12) {
+                touchSteer = Math.max(-1.2, Math.min(1.2, dx / 75));
+            }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('touchend', () => {
+            isTouching = false;
+            touchSteer = 0;
+        });
+
+        // ============================================================
+        // 12. UI BINDINGS & CONDITION SWITCHING
+        // ============================================================
+        const MARKET_CONCEPTS = [
+            { term: 'Diversification', desc: 'Spreading capital across uncorrelated assets lowers unsystematic risk.' },
+            { term: 'Dollar-Cost Averaging', desc: 'Investing a fixed amount regularly reduces timing risk in volatile markets.' },
+            { term: 'Bid-Ask Spread', desc: 'The gap between buyer and seller prices reflects an asset’s liquidity.' },
+            { term: 'Sharpe Ratio', desc: 'Measures excess return earned per unit of total portfolio volatility.' },
+            { term: 'Beta (β)', desc: 'Quantifies a stock’s sensitivity to overall market movements.' },
+            { term: 'Bond Duration', desc: 'Measures how sensitive a bond’s price is to changes in interest rates.' },
+            { term: 'Compound Interest', desc: 'Reinvesting returns generates earnings on both principal and prior gains.' },
+            { term: 'Market Cap', desc: 'Total equity value of a company: share price × shares outstanding.' },
+            { term: 'Dividend Yield', desc: 'Annual dividend payout expressed as a percentage of the share price.' },
+            { term: 'VIX Index', desc: 'Tracks market expectations of 30-day forward S&P 500 volatility.' },
+            { term: 'Margin of Safety', desc: 'Buying below intrinsic value provides a cushion against downside risk.' },
+            { term: 'Yield Curve', desc: 'Plots interest rates of bonds with equal credit quality across maturities.' }
+        ];
+        let conceptIndex = 0;
+
+        const elHud = document.getElementById('hud');
+        const elScore = document.getElementById('hud-score');
+        const elDist = document.getElementById('hud-dist');
+        const elSpeed = document.getElementById('hud-speed');
+        const elComboBox = document.getElementById('combo-container');
+        const elCombo = document.getElementById('hud-combo');
+        const elStart = document.getElementById('start-screen');
+        const elModal = document.getElementById('modal-screen');
+        const elSpeedOverlay = document.getElementById('speed-overlay');
+        const elBonus = document.getElementById('floating-bonus');
+        const elBonusPoints = document.getElementById('bonus-points');
+        const elBonusConcept = document.getElementById('bonus-concept');
+        const elEduToast = document.getElementById('edu-toast');
+        const elEduTitle = document.getElementById('edu-toast-title');
+        const elEduDesc = document.getElementById('edu-toast-desc');
+        const elModalTipTitle = document.getElementById('modal-tip-title');
+        const elModalTipDesc = document.getElementById('modal-tip-desc');
+
+        function applyCondition(key) {
+            currentCondition = key;
+            const c = CONDITIONS[key];
+            scene.fog.color.copy(c.fogColor);
+            scene.fog.density = c.fogDensity;
+            ambientLight.intensity = c.ambientIntensity;
+            sunLight.color.copy(c.sunColor);
+            sunLight.intensity = c.dirIntensity;
+
+            skyUniforms.uSunDir.value.copy(c.sunDir);
+            skyUniforms.uZenith.value.copy(c.skyZenith);
+            skyUniforms.uHorizon.value.copy(c.skyHorizon);
+            skyUniforms.uSunColor.value.copy(c.sunColor);
+
+            snowUniforms.uSunDir.value.copy(c.sunDir);
+            snowUniforms.uSunColor.value.copy(c.sunColor);
+            snowUniforms.uSnowBase.value.copy(c.snowBase);
+            snowUniforms.uSnowShadow.value.copy(c.snowShadow);
+            snowUniforms.uFogColor.value.copy(c.fogColor);
+            snowUniforms.uFogDensity.value = c.fogDensity;
+
+            flakeMat.opacity = c.snowFallSpeed > 0 ? 0.78 : 0.0;
+        }
+
+        function showFloatingBonus(text, concept) {
+            elBonusPoints.textContent = text;
+            elBonusConcept.textContent = concept ? concept.term : '';
+            elBonus.style.opacity = '1';
+            elBonus.style.transform = 'translate(-50%, -18px) scale(1.06)';
+            clearTimeout(showFloatingBonus._t);
+            showFloatingBonus._t = setTimeout(() => {
+                elBonus.style.opacity = '0';
+                elBonus.style.transform = 'translate(-50%, -44px) scale(0.95)';
+            }, 900);
+
+            if (concept) {
+                elEduTitle.textContent = concept.term;
+                elEduDesc.textContent = concept.desc;
+                elEduToast.style.opacity = '1';
+                clearTimeout(showFloatingBonus._t2);
+                showFloatingBonus._t2 = setTimeout(() => {
+                    elEduToast.style.opacity = '0';
+                }, 3200);
+            }
+        }
+
+        function formatEquity(score) {
+            return '$' + Math.floor(10000 + score * 10).toLocaleString();
+        }
+
+        document.querySelectorAll('.cond-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cond-btn').forEach(b => {
+                    b.className = 'cond-btn flex-1 py-2.5 rounded-xl text-xs font-semibold text-white/80 hover:text-white transition';
+                });
+                btn.className = 'cond-btn flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-900 bg-amber-300 shadow transition';
+                applyCondition(btn.dataset.cond);
+            });
+        });
+
+        function startGame() {
+            audio.init();
+            clearObjects();
+            resetTerrain();
+            state.mode = 'playing';
+            state.x = getTrackCenter(0);
+            state.z = 0;
+            state.y = getTerrainHeight(state.x, state.z);
+            state.vx = 0;
+            state.vy = 0;
+            state.speed = 14;
+            state.lean = 0;
+            state.score = 0;
+            state.dist = 0;
+            state.combo = 1;
+            state.comboTimer = 0;
+            state.shake = 0;
+            state.jumpQueued = false;
+            bodyGroup.rotation.set(0, 0, 0);
+
+            for (let i = 0; i < 14; i++) {
+                spawnRow(nextSpawnZ);
+                nextSpawnZ -= 22;
+            }
+
+            elStart.classList.add('opacity-0', 'pointer-events-none');
+            elModal.classList.add('hidden');
+            elModal.classList.remove('flex');
+            elHud.classList.remove('opacity-0');
+        }
+
+        function togglePause() {
+            if (state.mode === 'playing') {
+                state.mode = 'paused';
+                const tip = MARKET_CONCEPTS[conceptIndex % MARKET_CONCEPTS.length];
+                document.getElementById('modal-title').textContent = 'PAUSED';
+                document.getElementById('modal-subtitle').textContent = 'Portfolio Snapshot';
+                document.getElementById('modal-score').textContent = formatEquity(state.score);
+                document.getElementById('modal-dist').textContent = Math.floor(state.dist) + 'm';
+                if (elModalTipTitle) elModalTipTitle.textContent = 'Key Concept · ' + tip.term;
+                if (elModalTipDesc) elModalTipDesc.textContent = tip.desc;
+                document.getElementById('btn-resume').classList.remove('hidden');
+                elModal.classList.remove('hidden');
+                elModal.classList.add('flex');
+            } else if (state.mode === 'paused') {
+                state.mode = 'playing';
+                elModal.classList.add('hidden');
+                elModal.classList.remove('flex');
+            }
+        }
+
+        function triggerCrash() {
+            state.mode = 'crash';
+            state.shake = 1.6;
+            audio.playCrash();
+            const tip = MARKET_CONCEPTS[conceptIndex % MARKET_CONCEPTS.length];
+            document.getElementById('modal-title').textContent = 'DRAWDOWN';
+            document.getElementById('modal-subtitle').textContent = 'Stop-Loss Triggered';
+            document.getElementById('modal-score').textContent = formatEquity(state.score);
+            document.getElementById('modal-dist').textContent = Math.floor(state.dist) + 'm';
+            if (elModalTipTitle) elModalTipTitle.textContent = 'Takeaway · ' + tip.term;
+            if (elModalTipDesc) elModalTipDesc.textContent = tip.desc;
+            document.getElementById('btn-resume').classList.add('hidden');
+            setTimeout(() => {
+                if (state.mode === 'crash') {
+                    elModal.classList.remove('hidden');
+                    elModal.classList.add('flex');
+                }
+            }, 550);
+        }
+
+        document.getElementById('btn-play').addEventListener('click', startGame);
+        document.getElementById('btn-restart').addEventListener('click', startGame);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+        document.getElementById('btn-menu').addEventListener('click', () => {
+            state.mode = 'menu';
+            elModal.classList.add('hidden');
+            elModal.classList.remove('flex');
+            elHud.classList.add('opacity-0');
+            elStart.classList.remove('opacity-0', 'pointer-events-none');
+        });
+
+        document.getElementById('btn-mute').addEventListener('click', () => {
+            audio.init();
+            const muted = audio.toggleMute();
+            document.getElementById('icon-sound-on').classList.toggle('hidden', muted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !muted);
+        });
+
+        // Initial spawn for live background menu
+        for (let i = 0; i < 12; i++) {
+            spawnRow(nextSpawnZ);
+            nextSpawnZ -= 22;
+        }
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        // 13. MAIN RENDER & SIMULATION LOOP
+        // ============================================================
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            snowUniforms.uTime.value = now * 0.001;
+
+            if (state.mode === 'menu') {
+                // Live animated flyover camera on start screen
+                const t = now * 0.00025;
+                const cz = -t * 140;
+                const cx = getTrackCenter(cz);
+                const cy = getTerrainHeight(cx, cz);
+                camera.position.set(cx + Math.sin(t * 2.2) * 8, cy + 7.5, cz + 14);
+                camera.lookAt(cx, cy + 1.2, cz - 18);
+                skyDome.position.copy(camera.position);
+                skier.visible = false;
+                renderer.render(scene, camera);
+                return;
+            }
+
+            skier.visible = true;
+
+            if (state.mode === 'playing') {
+                // Accelerate smoothly with distance
+                const targetMax = Math.min(48, 30 + state.dist * 0.012);
+                state.speed += (targetMax - state.speed) * dt * 0.25;
+
+                // Input blending
+                let steer = 0;
+                if (keys.left) steer -= 1;
+                if (keys.right) steer += 1;
+                if (isTouching) steer = touchSteer;
+                state.steerInput += (steer - state.steerInput) * Math.min(1, dt * 10);
+
+                // Carve lateral velocity
+                state.vx += state.steerInput * 36 * dt;
+                state.vx *= Math.pow(0.08, dt); // smooth snow edge grip damping
+
+                state.x += state.vx * dt;
+                state.z -= state.speed * dt;
+                state.dist += state.speed * dt;
+                state.score += state.speed * dt * 1.2;
+
+                // Softly constrain skier inside valley walls
+                const center = getTrackCenter(state.z);
+                if (Math.abs(state.x - center) > 22) {
+                    state.x = center + Math.sign(state.x - center) * 22;
+                    state.vx *= -0.25;
+                }
+
+                // Vertical physics & jumping
+                const groundY = getTerrainHeight(state.x, state.z);
+                if (state.jumpQueued && state.grounded) {
+                    state.vy = 10.5;
+                    state.grounded = false;
+                    state.jumpQueued = false;
+                    audio.playJump();
+                }
+
+                if (!state.grounded) {
+                    state.vy -= 28 * dt;
+                    state.y += state.vy * dt;
+                    if (state.y <= groundY) {
+                        state.y = groundY;
+                        state.vy = 0;
+                        state.grounded = true;
+                        emitSpray(skier.position, 0, 1.8);
+                    }
+                } else {
+                    state.y = groundY;
+                }
+
+                // Skier articulation & leaning
+                const targetLean = -state.steerInput * 0.48;
+                state.lean += (targetLean - state.lean) * Math.min(1, dt * 12);
+                skier.position.set(state.x, state.y, state.z);
+                bodyGroup.rotation.z = state.lean;
+                bodyGroup.rotation.y = -state.vx * 0.032;
+                bodyGroup.rotation.x = state.grounded ? -0.14 : -0.32;
+
+                // Snow carving spray
+                const carveIntensity = state.grounded ? Math.abs(state.steerInput) : 0;
+                if (carveIntensity > 0.15) {
+                    emitSpray(skier.position, -Math.sign(state.steerInput), carveIntensity);
+                }
+
+                // Audio update
+                audio.update(state.speed / 45, carveIntensity, true);
+
+                // Combo decay
+                if (state.combo > 1) {
+                    state.comboTimer -= dt;
+                    if (state.comboTimer <= 0) {
+                        state.combo = 1;
+                        elComboBox.classList.add('opacity-0', 'scale-90');
+                    }
+                }
+
+                // Spawn ahead & recycle old terrain chunks
+                while (nextSpawnZ > state.z - 210) {
+                    spawnRow(nextSpawnZ);
+                    nextSpawnZ -= 22;
+                }
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    const obj = objects[i];
+                    if (obj.z > state.z + 25) {
+                        scene.remove(obj.mesh);
+                        objects.splice(i, 1);
+                        continue;
+                    }
+                    const dz = Math.abs(obj.z - state.z);
+                    const dx = Math.abs(obj.x - state.x);
+                    if (obj.type === 'gate' && !obj.passed && obj.z > state.z) {
+                        obj.passed = true;
+                        if (dx < obj.radius) {
+                            state.combo = Math.min(10, state.combo + 1);
+                            state.comboTimer = 5.5;
+                            const pts = 100 * state.combo;
+                            state.score += pts;
+                            const concept = MARKET_CONCEPTS[conceptIndex % MARKET_CONCEPTS.length];
+                            conceptIndex++;
+                            audio.playGateChime(state.combo);
+                            showFloatingBonus(`+$${(pts * 10).toLocaleString()}`, concept);
+                            elCombo.textContent = `x${state.combo}`;
+                            elComboBox.classList.remove('opacity-0', 'scale-90');
+                        }
+                    } else if ((obj.type === 'tree' || obj.type === 'rock') && dz < obj.radius && dx < obj.radius) {
+                        // Allow clearing small rocks while jumping high
+                        const clearRock = obj.type === 'rock' && (state.y - groundY) > 1.35;
+                        if (!clearRock) triggerCrash();
+                    }
+                }
+
+                // Infinite terrain chunk recycling
+                terrainChunks.forEach(c => {
+                    if (c.zStart - CHUNK_LEN > state.z + 35) {
+                        const minZ = Math.min(...terrainChunks.map(t => t.zStart));
+                        scene.remove(c.mesh);
+                        c.mesh.geometry.dispose();
+                        const newChunk = buildTerrainChunk(minZ - CHUNK_LEN);
+                        c.mesh = newChunk.mesh;
+                        c.zStart = newChunk.zStart;
+                    }
+                });
+
+                // Update HUD
+                elScore.textContent = formatEquity(state.score);
+                elDist.textContent = Math.floor(state.dist);
+                elSpeed.textContent = Math.floor(state.speed * 3.1);
+                const fovTarget = 62 + Math.min(16, (state.speed - 14) * 0.48);
+                camera.fov += (fovTarget - camera.fov) * dt * 4;
+                camera.updateProjectionMatrix();
+                elSpeedOverlay.style.opacity = Math.max(0, Math.min(0.85, (state.speed - 22) / 22));
+            } else {
+                audio.update(0, 0, false);
+                if (state.mode === 'crash') {
+                    bodyGroup.rotation.x += dt * 6;
+                    bodyGroup.rotation.z += dt * 4;
+                }
+            }
+
+            // Update snow spray particles
+            const spAttr = sprayGeo.attributes.position;
+            for (let i = 0; i < SPRAY_COUNT; i++) {
+                if (sprayLife[i] > 0) {
+                    sprayLife[i] -= dt;
+                    sprayPos[i * 3] += sprayVel[i].x * dt;
+                    sprayPos[i * 3 + 1] += sprayVel[i].y * dt;
+                    sprayPos[i * 3 + 2] += sprayVel[i].z * dt;
+                    sprayVel[i].y -= 7.5 * dt;
+                    if (sprayLife[i] <= 0) sprayPos[i * 3 + 1] = -999;
+                }
+            }
+            spAttr.needsUpdate = true;
+
+            // Update blizzard snowfall
+            if (flakeMat.opacity > 0) {
+                const fp = flakeGeo.attributes.position;
+                for (let i = 0; i < SNOW_FLAKES; i++) {
+                    flakePos[i * 3 + 1] -= dt * 11;
+                    flakePos[i * 3] += dt * 3;
+                    if (flakePos[i * 3 + 1] < state.y - 4) {
+                        flakePos[i * 3] = state.x + (Math.random() - 0.5) * 60;
+                        flakePos[i * 3 + 1] = state.y + 18 + Math.random() * 12;
+                        flakePos[i * 3 + 2] = state.z + (Math.random() - 0.5) * 60;
+                    }
+                }
+                fp.needsUpdate = true;
+            }
+
+            // Smooth follow camera + crash shake
+            state.shake = Math.max(0, state.shake - dt * 2.5);
+            const sx = (Math.random() - 0.5) * state.shake;
+            const sy = (Math.random() - 0.5) * state.shake;
+            const camTargetX = state.x * 0.92 + sx;
+            const camTargetY = state.y + 4.3 + sy;
+            const camTargetZ = state.z + 9.2;
+            camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 10);
+            camera.position.y += (camTargetY - camera.position.y) * Math.min(1, dt * 8);
+            camera.position.z = camTargetZ;
+            camera.lookAt(state.x, state.y + 1.15, state.z - 12);
+            // Dynamic cinematic camera roll when carving hard
+            camera.rotation.z += (-state.lean * 0.16 - camera.rotation.z) * Math.min(1, dt * 8);
+            skyDome.position.copy(camera.position);
+            sunLight.position.copy(skier.position).add(skyUniforms.uSunDir.value.clone().multiplyScalar(55));
+            sunLight.target.position.copy(skier.position);
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = () => requestAnimationFrame(animate);
+    })();
+    </script>
+</body>
+</html>
