@@ -53,7 +53,8 @@
   #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
   #settingsBtnMenu{width:100%;margin:0 0 12px}
   .overlay{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,20,.62)}
-  .sheet{width:min(620px,96vw);max-height:94dvh;overflow:auto;background:rgba(16,22,32,.96);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:18px;box-shadow:0 28px 70px rgba(0,0,0,.6)}
+  .sheet{width:min(620px,96vw);max-height:94dvh;overflow:auto;touch-action:pan-y;background:rgba(16,22,32,.96);border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:18px;box-shadow:0 28px 70px rgba(0,0,0,.6)}
+  #panel,#mapPanel{touch-action:pan-y}
   .sheet h2{margin:0 0 6px;font-size:24px}.sheet p{color:#cfe0f2;line-height:1.55;font-size:14px}
   #apiKeyInput{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-size:15px;padding:0 12px;direction:ltr;text-align:left}
   .rowbtns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.rowbtns .mapbtn{flex:1 1 130px}
@@ -62,11 +63,34 @@
   #keyStatus{border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.08);font-size:14px;line-height:1.5;word-break:break-word}
   #keyStatus.ok{background:rgba(46,125,50,.35)}#keyStatus.bad{background:rgba(183,28,28,.4)}
   #svOverlay{position:fixed;inset:0;z-index:9;display:none;background:#000}
-  #svPano{position:absolute;inset:0}
+  /* No filter/invert/blend on the panorama: purple "development mode"
+     colours come from Google itself when the key is not authorised. */
+  #svPano{position:absolute;inset:0;filter:none;mix-blend-mode:normal}
+  /* cockpit layer over the bottom of Street View: hood + dash + wheel */
+  #svCar{position:absolute;left:0;right:0;bottom:0;height:min(38dvh,340px);z-index:1;pointer-events:none;--sv-car:#5c7031}
+  #svCar.hidden{display:none}
+  #svCockpit{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(1100px,215vw);height:100%}
+  #svCockpit .hood{fill:var(--sv-car)}
+  #svWheel{transform-box:fill-box;transform-origin:center;transition:transform .35s ease}
+  #svCar.moving #svCockpit{animation:svBob .55s ease}
+  @keyframes svBob{0%{margin-bottom:0}35%{margin-bottom:-5px}100%{margin-bottom:0}}
+  @media (prefers-reduced-motion:reduce){#svCar.moving #svCockpit{animation:none}#svWheel{transition:none}}
+  .sv-pillar{position:absolute;bottom:0;width:46px;height:100%;background:linear-gradient(90deg,rgba(10,12,16,.94),rgba(10,12,16,.55));clip-path:polygon(0 100%,55% 0,100% 0,78% 100%)}
+  .sv-pillar.right{right:0;transform:scaleX(-1)}
+  .sv-pillar.left{left:0}
+  #svAuthHelp{position:absolute;top:122px;right:12px;left:12px;z-index:3;display:none;background:rgba(58,32,4,.96);border:1.5px solid #ffb36b;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;box-shadow:0 16px 44px rgba(0,0,0,.55)}
+  #svAuthHelp b{color:#ffd9ae}
+  #svAuthHelp .rowbtns{margin:10px 0 0}
+  .helpbox{background:rgba(255,140,66,.13);border:1px solid rgba(255,179,107,.55);border-radius:14px;padding:12px 14px;margin:12px 0}
+  .helpbox h3{margin:0 0 6px;font-size:17px;color:#ffd9ae}
+  .helpbox p,.helpbox li{color:#e8eef7;line-height:1.6;font-size:14px}
+  .helpbox ol{margin:6px 0;padding-inline-start:22px}
+  .helpbox code{direction:ltr;unicode-bidi:embed;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);border-radius:7px;padding:1px 7px;font-size:13px;color:#ffe3c2;word-break:break-all}
+  .copybtn{font-family:inherit;font-size:12.5px;font-weight:800;padding:5px 10px;min-height:32px;border-radius:9px;border:1px solid rgba(255,179,107,.7);background:rgba(255,140,66,.22);color:#ffe3c2;cursor:pointer;vertical-align:middle}
   #svBar{position:absolute;top:12px;left:12px;right:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
   #svBar .mapbtn,#svBar select{pointer-events:auto}
   #svLoc{min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(16,22,32,.9);color:#fff;font-family:inherit;font-size:15px;padding:0 10px}
-  #svMsg{position:absolute;top:68px;right:12px;left:12px;z-index:2;background:rgba(16,22,32,.88);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;display:none}
+  #svMsg{position:absolute;top:122px;right:12px;left:12px;z-index:2;background:rgba(16,22,32,.88);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;display:none}
   #svControls{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:12px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));direction:ltr;pointer-events:none}
   #svControls .tbtn{pointer-events:auto;background:rgba(16,22,32,.62)}
   #svFwd{width:90px;height:90px;background:rgba(46,125,50,.6)}
@@ -190,17 +214,89 @@
     <label class="choice"><input type="radio" name="keyStore" value="local" checked><span><b>localStorage — שמירה קבועה במכשיר</b><br>המפתח יישאר גם אחרי סגירת הלשונית והאפליקציה, עד שתמחק אותו.</span></label>
     <label class="choice"><input type="radio" name="keyStore" value="session"><span><b>sessionStorage — רק עד סגירת הלשונית/האפליקציה</b><br>המפתח יימחק כשהלשונית או האפליקציה תיסגר.</span></label>
     <div id="keyStatus" role="status"></div>
-    <p><b>חשוב ב־Google Cloud:</b> הגבל את המפתח לכתובת האתר הזה (HTTP referrers / Website restrictions), והפעל רק את <b>Maps JavaScript API</b> ו־<b>Street View API</b> (Street View Static API אינו נדרש לתצוגה האינטראקטיבית). מפתח בדפדפן גלוי למי שפותח את העמוד, ולכן ההגבלה לכתובת האתר היא ההגנה העיקרית על המכסה שלך.</p>
+    <div class="helpbox" id="devModeHelp">
+      <h3>רואה צבעים סגולים/הפוכים וכיתוב “For development purposes only”?</h3>
+      <p>זה <b>לא באג במשחק ולא פילטר צבעים</b> — כך Google עצמה מציגה את Street View במצב פיתוח, כשהמפתח לא מורשה לכתובת שממנה נפתח הדף, כשה־API לא מופעל בפרויקט, או כשאין חשבון חיוב (billing) פעיל. כדי שהצבעים יחזרו להיות רגילים, תקן ב־Google Cloud:</p>
+      <ol>
+        <li>פתח <b>Google Cloud Console ← APIs &amp; Services ← Credentials</b> ובחר את המפתח שהדבקת כאן.</li>
+        <li>ב־<b>Application restrictions</b> בחר <b>Websites</b> והוסף (Add) את הכתובת שממנה אתה פותח את המשחק:<br>
+          <code>dganigame-coder.github.io/*</code> <button class="copybtn" type="button" data-copy="dganigame-coder.github.io/*">העתק</button><br>
+          <span id="currentHostLine">ואם אתה פותח את המשחק גם מכתובת אחרת, הוסף גם אותה באותו פורמט (דומיין + <code>/*</code>).</span></li>
+        <li>ב־<b>API restrictions</b> הגבל את המפתח ל־<b>Maps JavaScript API</b> (זה ה־API שמציג את הפנורמה האינטראקטיבית כאן). <b>Street View Static API</b> אינו נדרש למשחק הזה — הפעל אותו רק אם Google מבקשת אותו או לשימוש אחר.</li>
+        <li>ב־<b>APIs &amp; Services ← Library</b> ודא ש־<b>Maps JavaScript API</b> מופעל (Enabled) באותו פרויקט של המפתח.</li>
+        <li>ב־<b>Billing</b> ודא שלפרויקט מחובר חשבון חיוב פעיל. גם במסגרת הזיכוי החינמי, בלי billing פעיל Google מציגה מצב פיתוח.</li>
+        <li>שמור (Save), חכה כמה דקות, ואז <b>סגור לגמרי את הלשונית/האפליקציה ופתח מחדש</b> — המפתח כבר נטען בלשונית הנוכחית, ולכן בדיקה חוזרת באותה לשונית עלולה עדיין להראות סגול.</li>
+      </ol>
+      <p>עדיין סגול? בדוק שהמפתח שייך לאותו פרויקט שבו הפעלת את ה־API והחיוב, שאין שגיאת הקלדה במפתח, ושהמכסה (quota) לא נגמרה. מפתח בדפדפן גלוי למי שפותח את העמוד, ולכן ההגבלה לכתובת האתר היא ההגנה העיקרית על המכסה שלך.</p>
+    </div>
     <div class="rowbtns"><button class="mapbtn" id="openSVFromSettings" type="button">פתח Street View</button>
     <button class="mapbtn ghost" id="closeSettingsBtn" type="button">סגור</button></div>
   </div>
 </div>
 <div id="svOverlay" role="dialog" aria-label="Google Street View">
   <div id="svPano"></div>
+  <div id="svCar" aria-hidden="true">
+    <div class="sv-pillar left"></div>
+    <div class="sv-pillar right"></div>
+    <svg id="svCockpit" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMax meet" focusable="false">
+      <g data-hood="jeep" style="display:none">
+        <path class="hood" d="M298,208 L338,126 L662,126 L702,208 Z"/>
+        <ellipse class="hood" cx="298" cy="206" rx="72" ry="27"/>
+        <ellipse class="hood" cx="702" cy="206" rx="72" ry="27"/>
+        <path d="M338,126 L662,126 L702,208 L298,208 Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>
+        <path d="M420,130 L400,204 M580,130 L600,204" stroke="rgba(0,0,0,.28)" stroke-width="5" fill="none"/>
+      </g>
+      <g data-hood="pickup" style="display:none">
+        <path class="hood" d="M282,210 L368,112 L632,112 L718,210 Z"/>
+        <path d="M368,112 L632,112 L718,210 L282,210 Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>
+        <path d="M455,116 L440,206 M545,116 L560,206" stroke="rgba(0,0,0,.25)" stroke-width="5" fill="none"/>
+      </g>
+      <g data-hood="buggy" style="display:none">
+        <path class="hood" d="M326,212 L432,146 L568,146 L674,212 Z"/>
+        <path d="M432,146 L568,146 L674,212 L326,212 Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>
+        <path d="M238,320 L356,108 M762,320 L644,108" stroke="#14171c" stroke-width="15" stroke-linecap="round" fill="none"/>
+        <path d="M238,320 L356,108 M762,320 L644,108" stroke="rgba(255,255,255,.16)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </g>
+      <g data-hood="suv" style="display:none">
+        <path class="hood" d="M288,210 Q372,116 500,114 Q628,116 712,210 Z"/>
+        <path d="M288,210 Q372,116 500,114 Q628,116 712,210" fill="none" stroke="rgba(0,0,0,.32)" stroke-width="4"/>
+        <path d="M500,118 L500,206" stroke="rgba(255,255,255,.22)" stroke-width="6"/>
+      </g>
+      <path d="M500,112 L664,126 L704,210 L500,210 Z" fill="#000" opacity=".13"/>
+      <path d="M352,124 L470,116 L452,206 L372,206 Z" fill="#fff" opacity=".13"/>
+      <path d="M0,320 L0,240 Q250,194 500,194 Q750,194 1000,240 L1000,320 Z" fill="#171a1f"/>
+      <path d="M0,240 Q250,194 500,194 Q750,194 1000,240" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/>
+      <rect x="322" y="194" width="256" height="78" rx="38" fill="#0b0e13" stroke="#2e3440" stroke-width="3"/>
+      <circle cx="392" cy="233" r="26" fill="none" stroke="#ffb36b" stroke-width="5"/>
+      <circle cx="508" cy="233" r="26" fill="none" stroke="#7fd08a" stroke-width="5"/>
+      <path d="M392,233 L408,216 M508,233 L520,220" stroke="#e8eef7" stroke-width="5" stroke-linecap="round"/>
+      <rect x="612" y="206" width="150" height="58" rx="11" fill="#0e1622" stroke="#33465e" stroke-width="3"/>
+      <text id="svCarName" x="687" y="243" text-anchor="middle" font-size="24" font-weight="800" fill="#ffd9ae">ג׳יפ שטח</text>
+      <rect x="800" y="212" width="86" height="15" rx="7" fill="#05070a"/>
+      <rect x="800" y="236" width="86" height="15" rx="7" fill="#05070a"/>
+      <rect x="112" y="212" width="86" height="15" rx="7" fill="#05070a"/>
+      <rect x="112" y="236" width="86" height="15" rx="7" fill="#05070a"/>
+      <g id="svWheel">
+        <circle cx="450" cy="240" r="86" fill="none" stroke="#101318" stroke-width="27"/>
+        <circle cx="450" cy="240" r="86" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"/>
+        <path d="M450,240 L372,206 M450,240 L528,206 M450,240 L450,318" stroke="#101318" stroke-width="20" stroke-linecap="round"/>
+        <circle cx="450" cy="240" r="31" fill="#1d2129" stroke="#39414f" stroke-width="3"/>
+        <circle cx="450" cy="240" r="10" fill="#ffb36b"/>
+      </g>
+    </svg>
+  </div>
   <div id="svBar">
     <select id="svLoc" aria-label="בחירת מקום ב-Street View"></select>
+    <button class="mapbtn ghost" id="svCarBtn" type="button" aria-pressed="true">רכב: מוצג</button>
     <button class="mapbtn ghost" id="svSettingsBtn" type="button">⚙ מפתח API</button>
     <button class="mapbtn" id="svCloseBtn" type="button">סגור וחזור למשחק</button>
+  </div>
+  <div id="svAuthHelp" role="alert">
+    <b>הצבעים הסגולים והכיתוב “For development purposes only” הם מצב הפיתוח של Google</b> — לא באג במשחק. המפתח לא מורשה לכתובת הזו, ה־Maps JavaScript API לא מופעל, או שאין billing פעיל בפרויקט. בהגדרות יש צעדים מדויקים לתיקון ב־Google Cloud (הוספת <span dir="ltr">dganigame-coder.github.io/*</span> ל־Websites restrictions).
+    <div class="rowbtns">
+      <button class="mapbtn" id="svAuthSettingsBtn" type="button">פתח הסבר והגדרות</button>
+      <button class="mapbtn ghost" id="svAuthDismissBtn" type="button">הבנתי, הסתר</button>
+    </div>
   </div>
   <div id="svMsg" role="status"></div>
   <div id="svControls" aria-label="בקרות Street View">
@@ -1861,6 +1957,7 @@ function setCar(cfg){
   currentCfg=cfg;
   car=buildCar(cfg);
   scene.add(car);
+  updateSvCar(cfg); /* Street View cockpit matches the selected car */
 }
 function placeAtSpawn(a){
   vel=0;steer=0;prevVel=0;bodyPitch=0;bodyRoll=0;
@@ -2081,10 +2178,17 @@ document.getElementById('deleteKeyBtn').onclick=function(){
 };
 
 /* Load Maps JavaScript API only on demand (test / Street View), never at startup. */
+var gmapsAuthFailed=false;
 window.gm_authFailure=function(){
-  gmapsState='failed';
-  var msg='Google דחתה את המפתח (שגוי, מוגבל לכתובת אחרת, או שה־Maps JavaScript API / Street View API לא מופעלים, או שאין חיוב פעיל בפרויקט). בדוק את ההגבלות ב־Google Cloud.';
-  setKeyStatus(msg,'bad');svMessage(msg);
+  /* Google still renders the panorama, but in "development mode":
+     inverted/purple colours + "For development purposes only" watermark.
+     That is Google's doing, not a CSS filter in this page. */
+  gmapsState='failed';gmapsAuthFailed=true;
+  var msg='Google הציגה את Street View במצב פיתוח (צבעים סגולים/הפוכים וכיתוב “For development purposes only”). הסיבה: המפתח לא מורשה לכתובת הזו, Maps JavaScript API לא מופעל, או שאין billing פעיל. עקוב אחרי הצעדים בתיבה הכתומה למטה, ואז סגור ופתח מחדש את הלשונית.';
+  setKeyStatus(msg,'bad');
+  var help=document.getElementById('svAuthHelp');
+  if(help&&svOpen)help.style.display='block';
+  else svMessage(msg);
   gmapsWaiters.splice(0).forEach(function(w){w(new Error(msg));});
 };
 function loadGoogleMaps(cb){
@@ -2115,7 +2219,7 @@ function loadGoogleMaps(cb){
   setTimeout(function(){
     if(gmapsState==='loading'){
       gmapsState='failed';
-      var msg='Google לא הגיבה בזמן. ייתכן שהמפתח שגוי או מוגבל לכתובת אחרת. בדוק ב־Google Cloud שהמפתח מוגבל לכתובת האתר הזה וש־Maps JavaScript API ו־Street View API מופעלים.';
+      var msg='Google לא הגיבה בזמן. ייתכן שהמפתח שגוי או מוגבל לכתובת אחרת. בדוק ב־Google Cloud שהמפתח מורשה לכתובת הזו (Websites restrictions), ש־Maps JavaScript API מופעל ושיש billing פעיל — אחרת Google מציגה צבעים סגולים במצב פיתוח.';
       gmapsWaiters.splice(0).forEach(function(w){w(new Error(msg));});
     }
   },20000);
@@ -2132,7 +2236,7 @@ document.getElementById('testKeyBtn').onclick=function(){
       svc.getPanorama({location:{lat:selectedLoc.lat,lng:selectedLoc.lng},radius:500},
         function(data,status){
           if(status==='OK')setKeyStatus('החיבור עובד ✓ המפתח תקין ו־Street View זמין ליד '+selectedLoc.name+'. אפשר לפתוח Street View.','ok');
-          else setKeyStatus('המפתח נטען, אבל Street View החזיר: '+status+'. בדוק ש־Street View API מופעל בפרויקט ושהחיוב פעיל.','bad');
+          else setKeyStatus('המפתח נטען, אבל Street View החזיר: '+status+'. בדוק ש־Maps JavaScript API מופעל בפרויקט, שהמפתח מורשה לכתובת הזו ושהחיוב פעיל.','bad');
         });
     }catch(e){setKeyStatus('בדיקת החיבור נכשלה: '+e.message,'bad');}
   });
@@ -2146,6 +2250,84 @@ LOCATIONS.forEach(function(loc){
   svLocSel.appendChild(o);
 });
 function svMessage(msg){svMsg.textContent=msg||'';svMsg.style.display=msg?'block':'none';}
+/* Cockpit overlay: hood in the selected car's colour/shape, dash, wheel.
+   Pure SVG/CSS, no render loop, pointer-events none so pano drag and the
+   touch buttons keep working. */
+function updateSvCar(cfg){
+  if(!cfg)return;
+  var el=document.getElementById('svCar');
+  if(!el)return;
+  el.style.setProperty('--sv-car','#'+cfg.color.toString(16).padStart(6,'0'));
+  document.querySelectorAll('#svCockpit [data-hood]').forEach(function(g){
+    g.style.display=(g.getAttribute('data-hood')===cfg.type)?'':'none';
+  });
+  var name=document.getElementById('svCarName');
+  if(name)name.textContent=cfg.name;
+}
+var svCarVisible=true,svWheelAngle=0,svWheelTimer=null;
+function svWheelTurn(deg){
+  var wheel=document.getElementById('svWheel');
+  if(!wheel)return;
+  svWheelAngle=Math.max(-130,Math.min(130,svWheelAngle+deg*1.7));
+  wheel.style.transform='rotate('+svWheelAngle+'deg)';
+  if(svWheelTimer)clearTimeout(svWheelTimer);
+  svWheelTimer=setTimeout(function(){
+    svWheelAngle=0;wheel.style.transform='rotate(0deg)';
+  },750);
+}
+function svCarBob(){
+  var el=document.getElementById('svCar');
+  if(!el||!svCarVisible)return;
+  el.classList.remove('moving');
+  void el.offsetWidth; /* restart the one-shot CSS bob */
+  el.classList.add('moving');
+}
+document.getElementById('svCarBtn').onclick=function(){
+  svCarVisible=!svCarVisible;
+  document.getElementById('svCar').classList.toggle('hidden',!svCarVisible);
+  this.textContent=svCarVisible?'רכב: מוצג':'רכב: מוסתר';
+  this.setAttribute('aria-pressed',svCarVisible?'true':'false');
+};
+document.getElementById('svAuthDismissBtn').onclick=function(){
+  document.getElementById('svAuthHelp').style.display='none';
+};
+document.getElementById('svAuthSettingsBtn').onclick=function(){
+  closeStreetView();openSettings();
+  var help=document.getElementById('devModeHelp');
+  if(help)setTimeout(function(){help.scrollIntoView({block:'start'});},60);
+};
+/* Show the exact referrer to allow for the address this page was opened
+   from, next to the GitHub Pages one, with copy buttons. */
+(function(){
+  var line=document.getElementById('currentHostLine');
+  var host=window.location&&window.location.hostname;
+  if(line&&host&&host!=='dganigame-coder.github.io'){
+    var ref=host+'/*';
+    line.innerHTML='הכתובת הנוכחית שממנה פתחת את המשחק: <code></code> '+
+      '<button class="copybtn" type="button">העתק</button>'+
+      '<br>הוסף את שתיהן אם אתה פותח את המשחק משתי הכתובות.';
+    line.querySelector('code').textContent=ref;
+    line.querySelector('button').setAttribute('data-copy',ref);
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.onclick=function(){
+      var text=btn.getAttribute('data-copy'),done=function(){
+        btn.textContent='הועתק ✓';
+        setTimeout(function(){btn.textContent='העתק';},1800);
+      };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done,function(){fallback();});
+      }else fallback();
+      function fallback(){
+        var ta=document.createElement('textarea');
+        ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');done();}catch(e){}
+        document.body.removeChild(ta);
+      }
+    };
+  });
+})();
 function svGoTo(loc){
   svMessage('טוען Street View ב'+loc.name+'…');
   svService.getPanorama({location:{lat:loc.lat,lng:loc.lng},radius:800},
@@ -2157,14 +2339,16 @@ function svGoTo(loc){
         svMessage('אתה ברחוב אמיתי ב'+loc.name+'. קדימה/אחורה מתקדם לאורך הרחוב, פנייה מסובבת את המבט. אפשר גם לגרור את התמונה.');
         setTimeout(function(){if(svOpen)svMessage('');},6000);
       }else{
-        svMessage('לא נמצא Street View ליד '+loc.name+' ('+status+'). נסה מקום אחר, או בדוק ש־Street View API מופעל והחיוב פעיל בפרויקט.');
+        svMessage('לא נמצא Street View ליד '+loc.name+' ('+status+'). נסה מקום אחר, או בדוק ש־Maps JavaScript API מופעל, שהמפתח מורשה לכתובת הזו והחיוב פעיל בפרויקט.');
       }
     });
 }
 function openStreetView(){
   if(!savedKey().key){openSettings();setKeyStatus('כדי לנסוע ב־Street View הדבק כאן את מפתח ה־API שלך ושמור אותו.','bad');return;}
   closeMap();closeSettings();
+  updateSvCar(currentCfg);
   svOpen=true;svOverlay.style.display='block';
+  if(gmapsAuthFailed)document.getElementById('svAuthHelp').style.display='block';
   touch.gas=touch.brake=touch.left=touch.right=touch.hand=false;
   svLocSel.value=selectedLoc.id;
   svMessage('טוען Google Street View… (נטען רק עכשיו, לא ברקע)');
@@ -2183,6 +2367,7 @@ function openStreetView(){
 function closeStreetView(){
   svOpen=false;
   svOverlay.style.display='none';
+  document.getElementById('svAuthHelp').style.display='none';
   svMessage('');
   if(svPano){try{svPano.setVisible(false);}catch(e){}}
   /* Panorama is hidden and 3D resumes; the Google script itself cannot be
@@ -2210,9 +2395,11 @@ function svStep(dir){
   if(best&&bestDiff<100){
     svPano.setPano(best.pano);
     svPano.setPov({heading:best.heading,pitch:0});
+    svCarBob(); /* the cockpit dips as the car rolls to the next panorama */
   }else svMessage(dir>0?'אין רחוב ישר קדימה מכאן — פנה שמאלה או ימינה ונסה שוב.':'אין המשך אחורה מכאן.');
 }
 function svTurn(deg){
+  svWheelTurn(deg);
   if(!svPano)return;
   var pov=svPano.getPov();
   svPano.setPov({heading:pov.heading+deg,pitch:pov.pitch});
