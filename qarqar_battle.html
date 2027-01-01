@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<!--
+ THE BATTLE OF QARQAR - 853 BCE  (single-file application: index.html)
+ ARCHITECTURE: one HTML document with inline style and module script elements. No separate JS/CSS files.
+ ENGINE: Three.js r160 (version-pinned CDN, importmap below) + BufferGeometryUtils from the same pinned release. WebGL 2, custom GLSL shaders.
+ ASSET MANIFEST: there are no external models, textures, HDRs or audio files. Every mesh, texture and sound is generated procedurally at load time.
+   If you later add large assets (GLB models, HDR, audio) put them in ./assets/ and load them dynamically from there.
+ RUN: python -m http.server 8000  ->  http://localhost:8000/   (any static host works, e.g. GitHub Pages).
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Battle of Qarqar - 853 BCE</title>
+<style>
+:root{--gold:#d8b45a;--ink:#2a1c10;--parch:#e9d8ac;--red:#8a2a1c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Georgia,'Times New Roman',serif;color:var(--parch);user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#loading{background:#1a1109;z-index:50;flex-direction:column}
+#loading h1{letter-spacing:.25em;color:var(--gold);font-weight:400}
+#lbar{width:420px;height:10px;border:2px solid var(--gold);margin-top:14px}#lfill{height:100%;width:0;background:var(--gold)}
+#err{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#600;color:#fff;font:13px monospace;padding:6px;white-space:pre-wrap;z-index:99;display:none}
+#menu{z-index:20;background:linear-gradient(90deg,rgba(20,12,6,.93) 0%,rgba(20,12,6,.7) 55%,rgba(20,12,6,.15) 100%);justify-content:flex-start}
+.screen{padding:4vh 4vw;width:min(760px,96vw);max-height:100vh;overflow:auto}
+.screen h1{font-size:44px;margin:.1em 0;color:var(--gold);letter-spacing:.12em;font-weight:400;text-shadow:0 2px 6px #000}
+.screen h2{font-weight:400;font-size:18px;margin:.2em 0 1.2em;color:#cdb98a;letter-spacing:.2em}
+button{font:inherit;color:var(--parch);background:linear-gradient(#4a3420,#2c1d10);border:2px solid #8a6a38;padding:10px 18px;margin:5px 5px 5px 0;cursor:pointer;letter-spacing:.06em}
+button:hover{background:linear-gradient(#6a4a2a,#3c2816);border-color:var(--gold)}
+button.big{display:block;width:340px;text-align:left;font-size:18px}
+button.on{border-color:#7fe07f;color:#dfffdf}
+button:disabled{opacity:.4;cursor:default}
+.card{border:2px solid #8a6a38;background:rgba(30,20,10,.82);padding:12px 16px;margin:8px 0;cursor:pointer}
+.card:hover,.card.sel{border-color:var(--gold);background:rgba(60,40,20,.85)}
+.card h3{margin:0 0 4px;color:var(--gold);font-weight:400}
+.small{font-size:13px;color:#cdb98a;line-height:1.45}
+.warn{color:#ffb070}
+table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px solid #5a4528;padding:3px 6px;text-align:left}
+label{display:block;margin:8px 0 2px;font-size:14px}select,input[type=range]{width:300px}select{background:#2c1d10;color:var(--parch);border:1px solid #8a6a38;padding:4px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud>*{pointer-events:auto}
+#topbar{position:absolute;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:14px;padding:0 12px;background:linear-gradient(#1c120a,rgba(28,18,10,.85));border-bottom:2px solid #8a6a38;font-size:15px}
+#topbar button{padding:3px 10px;margin:0}
+#objs{position:absolute;top:46px;left:12px;width:330px;background:rgba(28,18,10,.82);border:1px solid #8a6a38;padding:8px 10px;font-size:13px}
+#objs .ok{color:#8fe08f}#objs b{color:var(--gold)}
+#left{position:absolute;left:10px;bottom:10px;border:3px solid #8a6a38;background:#1c120a}
+#mini{display:block;width:200px;height:200px;cursor:pointer}
+#right{position:absolute;right:10px;top:46px;width:270px;max-height:62vh;overflow:auto;background:rgba(28,18,10,.82);border:1px solid #8a6a38;padding:6px;font-size:12px}
+.arow{display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer;padding:2px}.arow:hover{background:rgba(255,255,255,.08)}.arow.sel{outline:1px solid #7fe07f}
+.arow i{display:inline-block;width:12px;height:12px;border:1px solid #000}
+.bar{flex:1;height:7px;background:#3a2a1a;position:relative}.bar div{position:absolute;left:0;top:0;bottom:0}
+#bottom{position:absolute;left:230px;right:300px;bottom:10px;display:flex;gap:10px;align-items:flex-end}
+#sel{flex:1;min-height:110px;background:rgba(28,18,10,.88);border:2px solid #8a6a38;padding:8px 12px;font-size:13px;line-height:1.45}
+#orders{display:grid;grid-template-columns:repeat(3,auto);gap:4px;background:rgba(28,18,10,.88);border:2px solid #8a6a38;padding:6px}
+#orders button{margin:0;padding:6px 10px;font-size:13px}
+#cams{position:absolute;right:10px;bottom:10px;background:rgba(28,18,10,.88);border:2px solid #8a6a38;padding:4px;display:flex;flex-direction:column}
+#cams button{margin:2px;padding:3px 8px;font-size:12px;text-align:left}
+#toast{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-size:20px;text-shadow:0 2px 6px #000;color:var(--gold);text-align:center;pointer-events:none;max-width:60vw}
+#selbox{position:fixed;border:1px solid #7fe07f;background:rgba(127,224,127,.12);display:none;pointer-events:none}
+#pause,#end{z-index:30;background:rgba(10,6,2,.7);flex-direction:column;text-align:center}
+#end h1{font-size:54px;color:var(--gold);font-weight:400}
+#end p{max-width:640px;line-height:1.5}
+#tip{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);font-size:12px;color:#cdb98a;text-shadow:0 1px 3px #000;pointer-events:none;z-index:11}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="loading" class="overlay"><h1>QARQAR · 853 BCE</h1><div id="ltxt" class="small">Starting...</div><div id="lbar"><div id="lfill"></div></div></div>
+<div id="err"></div>
+<div id="menu" class="overlay hidden">
+ <div id="s-main" class="screen">
+  <h1>THE BATTLE OF QARQAR</h1><h2>853 BCE · THE ORONTES RIVER VALLEY</h2>
+  <button class="big" data-go="faction">Start New Battle</button>
+  <button class="big" data-go="faction">Select Civilization</button>
+  <button class="big" data-go="mission">Select Campaign</button>
+  <button class="big" data-go="enc">Historical Encyclopedia</button>
+  <button class="big" data-go="settings">Graphics Settings</button>
+  <button class="big" data-go="help">How to Play</button>
+  <button class="big" data-go="controls">Controls</button>
+  <p class="small">Numbers of troops shown in the game are the figures claimed by Assyrian royal inscriptions, not verified counts. Playable armies are scaled down.</p>
+ </div>
+ <div id="s-faction" class="screen hidden"></div>
+ <div id="s-mission" class="screen hidden"></div>
+ <div id="s-enc" class="screen hidden"></div>
+ <div id="s-settings" class="screen hidden"></div>
+ <div id="s-controls" class="screen hidden"></div>
+ <div id="s-help" class="screen hidden"></div>
+</div>
+<div id="hud" class="hidden">
+ <div id="topbar"><b id="mname"></b><span id="mtimer"></span><span id="mspeed"></span><span id="mstat"></span><span style="flex:1"></span>
+  <button id="bHelp">Help (H)</button><button id="bPause">Pause</button><button id="bSlow">Slower</button><button id="bFast">Faster</button><button id="bMenu">Menu</button></div>
+ <div id="objs"></div>
+ <div id="left"><canvas id="mini" width="200" height="200"></canvas></div>
+ <div id="right"><div id="armies"></div></div>
+ <div id="bottom"><div id="sel"></div>
+  <div id="orders">
+   <button data-o="attackmove">Attack-move (A)</button><button data-o="defend">Defend (D)</button><button data-o="retreat">Retreat (R)</button>
+   <button data-o="regroup">Regroup (G)</button><button data-o="stop">Stop (S)</button><button data-o="formation">Formation (F)</button>
+  </div></div>
+ <div id="cams"></div>
+ <div id="toast"></div><div id="tip"></div>
+</div>
+<div id="selbox"></div>
+<div id="helpOv" class="overlay hidden" style="z-index:40;background:rgba(10,6,2,.88)"><div class="screen" id="helpBody"></div></div>
+<div id="pause" class="overlay hidden"><h1>Paused</h1><button class="big" id="pResume">Resume</button><button class="big" id="pRestart">Restart mission</button><button class="big" id="pMain">Main menu</button></div>
+<div id="end" class="overlay hidden"><h1 id="endT"></h1><p id="endP"></p><div><button id="eRestart">Play again</button><button id="eMain">Main menu</button></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script>
+function showErr(t){const d=document.getElementById('err');d.style.display='block';d.textContent+=t+'\n';}
+addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.tagName){{const t=document.getElementById('ltxt');if(t)t.textContent='A required script could not be loaded (see the red panel).';}showErr('Resource failed to load: <'+e.target.tagName.toLowerCase()+'> '+(e.target.src||e.target.href||'(inline module: Three.js could not be downloaded - check your internet connection and open the page through http://, not file://)'));}else showErr('ERROR: '+e.message+' @ '+(e.filename||'')+':'+e.lineno+':'+e.colno);},true);
+window.__qReady=false;setTimeout(()=>{if(!window.__qReady){const t=document.getElementById('ltxt');if(t)t.textContent='Loading is taking too long - see the red error panel.';showErr('Watchdog: the game did not finish starting within 25 s. Usual causes: no internet access to unpkg.com (Three.js is loaded from a pinned CDN), or the page was opened as file://. Serve it with: python -m http.server 8000');}},25000);
+addEventListener('unhandledrejection',e=>showErr('PROMISE: '+(e.reason&&e.reason.stack||e.reason)));
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const V3=THREE.Vector3,$=id=>document.getElementById(id);
+const store={m:{},get(k){try{return localStorage.getItem(k)}catch(e){return this.m[k]??null}},set(k,v){try{localStorage.setItem(k,String(v))}catch(e){this.m[k]=String(v)}}};
+let _s=1337;const rnd=()=>{_s=(Math.imul(_s,1664525)+1013904223)>>>0;return _s/4294967296;};const rr=(a,b)=>a+(b-a)*rnd();
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+const angDiff=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;};
+function hash(x,y){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295;}
+function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return lerp(lerp(hash(xi,yi),hash(xi+1,yi),u),lerp(hash(xi,yi+1),hash(xi+1,yi+1),u),v);}
+function fbm(x,y,o=4){let a=.5,f=1,s=0;for(let i=0;i<o;i++){s+=a*vnoise(x*f,y*f);f*=2;a*=.5;}return s;}
+async function stage(txt,p){$('ltxt').textContent=txt;$('lfill').style.width=p+'%';await new Promise(r=>setTimeout(r,20));}
+const SUN_DIR=new V3(.55,.5,-.35).normalize();
+
+// ================= SETTINGS =================
+const PRESETS={low:{res:.75,shadow:0,veg:.25,crowd:.5,draw:320,aa:0},medium:{res:1,shadow:1024,veg:.5,crowd:1,draw:480,aa:1},high:{res:1,shadow:2048,veg:1,crowd:1.5,draw:650,aa:1},ultra:{res:1.25,shadow:4096,veg:1.5,crowd:2.2,draw:900,aa:2}};
+let SET=Object.assign({q:'medium'},PRESETS.medium);
+try{const sv=JSON.parse(store.get('qarqar_set')||'null');if(sv)SET=Object.assign(SET,sv);}catch(e){}
+
+// ================= RENDERER =================
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xcdb88c,.003);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.3,3500);
+const sun=new THREE.DirectionalLight(0xffe2b0,3.1);sun.castShadow=true;sun.shadow.bias=-.0005;sun.shadow.normalBias=.06;
+Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:400});scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight(0xbcd2ff,0x6b5a3a,.75));
+const FOGC=[.80,.72,.55];
+function applySettings(){
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2)*SET.res*(SET.aa===2?1.25:1));renderer.setSize(innerWidth,innerHeight,false);
+ sun.castShadow=SET.shadow>0;if(SET.shadow>0){sun.shadow.mapSize.set(SET.shadow,SET.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+ scene.fog.density=1.4/SET.draw;
+ store.set('qarqar_set',JSON.stringify(SET));
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applySettings();});
+
+// ================= WORLD GEOMETRY =================
+const QARQAR={x:-150,z:-10};
+const riverX=z=>150+Math.sin(z*.02)*14+Math.sin(z*.05)*4;
+const WATER_Y=-1.0;
+function hFn(x,z){
+ let h=((fbm(x*.012+3,z*.012,4)-.5)*7+(fbm(x*.05,z*.05+7,3)-.5)*1.4)*.6;
+ const w=sm(185,245,-x),e=sm(200,245,x),n=sm(190,245,-z),so=sm(190,245,z);
+ h+=w*95*(.55+.45*fbm(z*.02+5,x*.02,3))+e*38*(.5+.5*fbm(z*.03+9,x*.02,3))+(n+so)*30*(.5+.5*fbm(x*.02+3,z*.02,3));
+ const dq=Math.hypot(x-QARQAR.x,z-QARQAR.z);h=lerp(h,6.5,1-sm(16,34,dq));
+ const dx=Math.abs(x-riverX(z));let c=1-sm(6,22,dx);const ford=1-sm(10,22,Math.abs(z));const depth=lerp(-3.2,-.35,ford);
+ c=c*c*(3-2*c);return lerp(h,depth,c);
+}
+const passable=(x,z)=>Math.abs(x)<238&&Math.abs(z)<238&&hFn(x,z)>-1.15;
+const slopeAt=(x,z)=>{const e=1.5;return Math.hypot(hFn(x+e,z)-hFn(x-e,z),hFn(x,z+e)-hFn(x,z-e))/(2*e);};
+const ROAD=[[-132,-10],[-95,-6],[-40,0],[20,2],[85,3],[138,0]];
+function segDist(px,pz,ax,az,bx,bz){const vx=bx-ax,vz=bz-az;let u=((px-ax)*vx+(pz-az)*vz)/(vx*vx+vz*vz);u=clamp(u,0,1);return Math.hypot(px-(ax+vx*u),pz-(az+vz*u));}
+function roadDist(x,z){let d=1e9;for(let i=0;i<ROAD.length-1;i++)d=Math.min(d,segDist(x,z,ROAD[i][0],ROAD[i][1],ROAD[i+1][0],ROAD[i+1][1]));return d;}
+const FIELDS=[{x:-100,z:70,w:40,d:28,a:.1},{x:-60,z:98,w:36,d:26,a:-.15},{x:-95,z:-78,w:38,d:30,a:.2},{x:-42,z:-104,w:34,d:28,a:0},{x:72,z:88,w:40,d:30,a:.1},{x:112,z:62,w:30,d:30,a:-.2},{x:78,z:-92,w:36,d:28,a:.15},{x:112,z:-72,w:28,d:26,a:0}];
+const ORCHARDS=[{x:-35,z:78,w:32,d:30},{x:92,z:-102,w:34,d:22},{x:-125,z:-68,w:26,d:26},{x:60,z:110,w:28,d:22}];
+const CHANNELS=[[[riverX(60)-10,60],[40,63],[-10,66]],[[riverX(-70)-10,-70],[50,-72],[0,-78]],[[-30,100],[-60,90],[-100,80]]];
+const cGrass=new THREE.Color(0x8d8a4e),cGrass2=new THREE.Color(0x6e7a3e),cDirt=new THREE.Color(0x9a8660),cMud=new THREE.Color(0x5e4a30),cRock=new THREE.Color(0x857a6a),cGreen=new THREE.Color(0x4f6a35),cWater=new THREE.Color(0x3a5048),cMount=new THREE.Color(0x6a7a4a);
+const fieldCols=[0x7a6a3a,0x8f9a4a,0x6a5a34,0xa39454].map(c=>new THREE.Color(c));
+function terrainColor(x,z,h,sl,out){
+ const n=fbm(x*.03,z*.03,3);out.copy(cGrass).lerp(cGrass2,n);
+ const dr=Math.abs(x-riverX(z));out.lerp(cGreen,(1-sm(20,70,dr))*.55);
+ for(let i=0;i<FIELDS.length;i++){const f=FIELDS[i],ca=Math.cos(f.a),sa=Math.sin(f.a),lx=(x-f.x)*ca+(z-f.z)*sa,lz=-(x-f.x)*sa+(z-f.z)*ca;
+  if(Math.abs(lx)<f.w/2&&Math.abs(lz)<f.d/2){const s=Math.sin(lx*1.4)*.5+.5;out.copy(fieldCols[i%4]).multiplyScalar(.82+.3*s);break;}}
+ for(const o of ORCHARDS){if(Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2)out.lerp(cGreen,.7);}
+ for(const ch of CHANNELS)for(let i=0;i<ch.length-1;i++){if(segDist(x,z,ch[i][0],ch[i][1],ch[i+1][0],ch[i+1][1])<1.1)out.lerp(cWater,.85);}
+ out.lerp(cDirt,1-sm(1.2,3.4,roadDist(x,z)));
+ out.lerp(cMud,(1-sm(5,18,dr))*.85);
+ out.lerp(cRock,sm(.16,.4,sl));out.lerp(cRock,sm(28,70,h)*.6);if(x<-185&&h<70)out.lerp(cMount,.45);
+ out.lerp(cDirt,1-sm(14,30,Math.hypot(x-QARQAR.x,z-QARQAR.z)));
+}
+function canvasTex(w,h,draw,rep=1,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
+const worldObjs=[];
+function buildTerrain(){
+ const g=new THREE.PlaneGeometry(500,500,250,250).rotateX(-Math.PI/2),p=g.attributes.position,n=p.count;
+ for(let i=0;i<n;i++)p.setY(i,hFn(p.getX(i),p.getZ(i)));
+ g.computeVertexNormals();const nm=g.attributes.normal,col=new Float32Array(n*3),c=new THREE.Color();
+ for(let i=0;i<n;i++){terrainColor(p.getX(i),p.getZ(i),p.getY(i),1-nm.getY(i),c);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const grain=canvasTex(256,256,(x,w,h)=>{const id=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=128+((fbm(i*.08,j*.08,4)*.6+hash(i,j)*.4)-.5)*110,k=(j*w+i)*4;id.data[k]=id.data[k+1]=id.data[k+2]=v;id.data[k+3]=255;}x.putImageData(id,0,0);},90,false);
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,metalness:0,bumpMap:grain,bumpScale:2.2}));
+ m.receiveShadow=true;m.frustumCulled=false;scene.add(m);worldObjs.push(m);return m;
+}
+function buildSky(){
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(2500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{uSun:{value:SUN_DIR.clone()}},
+  vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vD;uniform vec3 uSun;void main(){float h=clamp(vD.y,0.,1.);vec3 hor=vec3(.80,.72,.55),zen=vec3(.22,.42,.72);vec3 c=mix(hor,zen,pow(h,.5));
+   float s=max(dot(normalize(vD),normalize(uSun)),0.);c+=vec3(1.,.82,.5)*pow(s,20.)*.45+vec3(1.,.92,.75)*pow(s,700.)*4.;
+   float cl=smoothstep(.55,.8,sin(vD.x*6.+sin(vD.z*4.)*2.)*sin(vD.z*5.+vD.x*2.)*.5+.5)*smoothstep(.05,.25,vD.y)*.25;c=mix(c,vec3(.95,.9,.82),cl);
+   if(vD.y<0.)c=hor*.9;gl_FragColor=vec4(c,1.);}`}));
+ sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);worldObjs.push(sky);return sky;
+}
+const WU={uT:{value:0},uFD:{value:.003},uFog:{value:new V3(...FOGC)},uCam:{value:new V3()},uSun:{value:SUN_DIR.clone()},uDraw:{value:500}};
+function buildWater(){
+ const N=220,pos=[],uv=[],idx=[];
+ for(let i=0;i<=N;i++){const z=-248+i*496/N,cx=riverX(z);for(const sg of[-1,1]){pos.push(cx+sg*30,WATER_Y,z);uv.push(sg<0?0:1,i/N);}}
+ for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,fog:false,uniforms:WU,
+  vertexShader:`varying vec3 vW;varying float vE;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vE=abs(uv.x-.5)*2.;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uT,uFD;uniform vec3 uFog,uCam,uSun;varying vec3 vW;varying float vE;
+   void main(){vec3 V=normalize(uCam-vW);vec2 p=vW.xz;float w1=sin(p.y*.6-uT*1.6+sin(p.x*.4)*2.),w2=sin(p.y*1.7-uT*2.4+p.x*1.1),w3=sin(p.x*.9+p.y*.7-uT*1.1);
+    vec3 N=normalize(vec3(-(w1*.05+w2*.04+w3*.03),1.,-(w1*.1+w2*.06)));float fr=pow(1.-max(dot(N,V),0.),3.)*.85+.1;
+    vec3 sky=mix(vec3(.80,.72,.55),vec3(.3,.5,.78),clamp(reflect(-V,N).y,0.,1.));vec3 base=mix(vec3(.05,.2,.22),vec3(.3,.42,.32),smoothstep(.5,1.,vE));
+    vec3 c=mix(base,sky,fr);vec3 R=reflect(-normalize(uSun),N);c+=vec3(1.,.9,.7)*pow(max(dot(R,V),0.),90.)*1.4;
+    float d=length(uCam-vW);float f=1.-exp(-uFD*uFD*d*d);c=mix(c,uFog,clamp(f,0.,1.));gl_FragColor=vec4(c,.94-.3*smoothstep(.6,1.,vE));}`}));
+ m.renderOrder=2;m.frustumCulled=false;scene.add(m);worldObjs.push(m);return m;
+}
+// ---- vegetation (rebuilt when settings change) ----
+let vegObjs=[];
+const GU={uT:{value:0},uFD:{value:.003},uFog:{value:new V3(...FOGC)},uDraw:{value:500}};
+function bladeMat(c1,c2){return new THREE.ShaderMaterial({side:THREE.DoubleSide,fog:false,uniforms:Object.assign({uC1:{value:new V3(...c1)},uC2:{value:new V3(...c2)}},GU),
+ vertexShader:`uniform float uT;varying float vY;varying float vR;varying float vD;void main(){vY=uv.y;vec4 wp=instanceMatrix*vec4(position,1.);vR=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5);
+  float w=sin(uT*1.6+wp.x*.35+wp.z*.27)*.18+sin(uT*3.1+wp.x*1.3)*.05;wp.x+=w*vY*vY;wp.z+=w*.5*vY*vY;vec4 mv=viewMatrix*wp;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 uC1,uC2,uFog;uniform float uFD,uDraw;varying float vY;varying float vR;varying float vD;
+  void main(){if(vD>uDraw*.7)discard;vec3 c=mix(uC1,uC2,vY);c=mix(c,uC2*1.25+vec3(.08,.06,0.),vR*vY*.6);c*=.8+.5*vY;float f=1.-exp(-uFD*uFD*vD*vD);gl_FragColor=vec4(mix(c,uFog,clamp(f,0.,1.)),1.);}`});}
+function clearVeg(){for(const o of vegObjs){scene.remove(o);o.geometry&&o.geometry.dispose();}vegObjs=[];}
+function buildVegetation(){
+ clearVeg();const bladeGeo=new THREE.PlaneGeometry(.13,.9,1,4);bladeGeo.translate(0,.45,0);
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),pos=new V3(),sc=new V3();
+ const N=Math.floor(110000*SET.veg),gm=new THREE.InstancedMesh(bladeGeo,bladeMat([.22,.19,.07],[.62,.56,.24]),Math.max(N,1));let n=0,tries=0;
+ while(n<N&&tries<N*3){tries++;const x=rr(-200,195),z=rr(-200,200),h=hFn(x,z);if(h<-.3||h>14||slopeAt(x,z)>.6)continue;
+  if(roadDist(x,z)<2.5||Math.hypot(x-QARQAR.x,z-QARQAR.z)<17)continue;
+  e.set(0,rnd()*Math.PI,(rnd()-.5)*.3);q.setFromEuler(e);const s=.5+rnd()*1.1;pos.set(x,h,z);sc.set(1,s,1);m4.compose(pos,q,sc);gm.setMatrixAt(n++,m4);}
+ gm.count=n;gm.frustumCulled=false;scene.add(gm);vegObjs.push(gm);
+ const RN=Math.floor(7000*SET.veg),rm=new THREE.InstancedMesh(bladeGeo,bladeMat([.08,.13,.04],[.38,.5,.16]),Math.max(RN,1));n=0;
+ for(let i=0;i<RN*3&&n<RN;i++){const z=rr(-240,240),x=riverX(z)+(rnd()<.5?-1:1)*(7+rnd()*rnd()*16),h=hFn(x,z);if(h>3||h<-2.3)continue;
+  e.set(0,rnd()*Math.PI,(rnd()-.5)*.25);q.setFromEuler(e);pos.set(x,h,z);sc.set(1.7,2.4+rnd()*2.2,1.7);m4.compose(pos,q,sc);rm.setMatrixAt(n++,m4);}
+ rm.count=n;rm.frustumCulled=false;scene.add(rm);vegObjs.push(rm);
+ // trees: poplars along river, olive-like orchard trees, tamarisk shrubs
+ const tm=new THREE.MeshStandardMaterial({color:0x5a4330,roughness:.95}),cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});
+ const trunkG=new THREE.CylinderGeometry(.16,.3,3,6).translate(0,1.5,0),crownG=new THREE.IcosahedronGeometry(1,1);
+ const list=[];const TN=SET.veg;
+ for(let i=0;i<Math.floor(120*TN);i++){const z=rr(-235,235),x=riverX(z)+(rnd()<.5?-1:1)*rr(11,30),h=hFn(x,z);if(h<-.2||h>8)continue;list.push({x,z,h,kind:'pop',s:rr(1.3,2)});}
+ for(const o of ORCHARDS){const step=Math.max(4.5,7/Math.sqrt(Math.max(TN,.25)));for(let gx=-o.w/2+2;gx<o.w/2;gx+=step)for(let gz=-o.d/2+2;gz<o.d/2;gz+=step){const x=o.x+gx+rr(-.6,.6),z=o.z+gz+rr(-.6,.6);list.push({x,z,h:hFn(x,z),kind:'oli',s:rr(.9,1.25)});}}
+ for(let i=0;i<Math.floor(180*TN);i++){const x=rr(-190,190),z=rr(-200,200),h=hFn(x,z);if(h<.2||h>10||roadDist(x,z)<4||Math.hypot(x-QARQAR.x,z-QARQAR.z)<20)continue;list.push({x,z,h,kind:'tam',s:rr(.8,1.4)});}
+ const T=new THREE.InstancedMesh(trunkG,tm,list.length+1),C=new THREE.InstancedMesh(crownG,cm,list.length+1);
+ list.forEach((t,i)=>{const s=t.s;e.set(0,rnd()*6,0);q.setFromEuler(e);
+  if(t.kind==='pop'){pos.set(t.x,t.h,t.z);sc.set(s,s*2.2,s);m4.compose(pos,q,sc);T.setMatrixAt(i,m4);pos.set(t.x,t.h+6.2*s,t.z);sc.set(1.3*s,4.6*s,1.3*s);m4.compose(pos,q,sc);C.setMatrixAt(i,m4);C.setColorAt(i,new THREE.Color().setHSL(.24+rnd()*.03,.38,.22+rnd()*.08));}
+  else if(t.kind==='oli'){pos.set(t.x,t.h,t.z);sc.set(s,s*.8,s);m4.compose(pos,q,sc);T.setMatrixAt(i,m4);pos.set(t.x,t.h+2.9*s,t.z);sc.set(2.1*s,1.5*s,2.1*s);m4.compose(pos,q,sc);C.setMatrixAt(i,m4);C.setColorAt(i,new THREE.Color().setHSL(.2+rnd()*.03,.22,.34+rnd()*.06));}
+  else{pos.set(t.x,t.h,t.z);sc.set(.5*s,.4*s,.5*s);m4.compose(pos,q,sc);T.setMatrixAt(i,m4);pos.set(t.x,t.h+1.3*s,t.z);sc.set(1.7*s,1.2*s,1.7*s);m4.compose(pos,q,sc);C.setMatrixAt(i,m4);C.setColorAt(i,new THREE.Color().setHSL(.22+rnd()*.04,.28,.3+rnd()*.07));}});
+ T.count=C.count=list.length;for(const o of[T,C]){o.castShadow=true;o.frustumCulled=false;scene.add(o);vegObjs.push(o);}
+ const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x8a7f6e,roughness:1,flatShading:true}),120);n=0;
+ for(let i=0;i<400&&n<120;i++){const x=rr(-210,200),z=rr(-210,210),h=hFn(x,z);if(h<.2||Math.hypot(x-QARQAR.x,z-QARQAR.z)<20||roadDist(x,z)<3)continue;const s=rr(.4,1.8);e.set(rnd()*3,rnd()*6,rnd()*3);q.setFromEuler(e);pos.set(x,h+s*.2,z);sc.set(s*1.3,s*.8,s);m4.compose(pos,q,sc);rocks.setMatrixAt(n++,m4);}
+ rocks.count=n;rocks.castShadow=true;rocks.frustumCulled=false;scene.add(rocks);vegObjs.push(rocks);
+}
+// ---- Qarqar and villages ----
+function uvScale(g,sx,sy){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*sx,uv.getY(i)*sy);return g;}
+let MAT={};
+function makeMats(){
+ const brick=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#c4a272';x.fillRect(0,0,w,h);for(let j=0;j<8;j++)for(let i=0;i<4;i++){const ox=(j%2)*32;x.fillStyle=`rgb(${185+rnd()*35|0},${145+rnd()*30|0},${100+rnd()*25|0})`;x.fillRect(ox+i*64+2,j*32+2,60,28);}
+  for(let k=0;k<1800;k++){x.fillStyle=`rgba(${60+rnd()*60|0},${45+rnd()*40|0},30,${rnd()*.18})`;x.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*3);}},1);
+ const stone=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#8a8478';x.fillRect(0,0,w,h);for(let j=0;j<5;j++){let xx=0;while(xx<w){const bw=30+rnd()*50,sh=110+rnd()*40|0;x.fillStyle=`rgb(${sh},${sh-6},${sh-16})`;x.fillRect(xx+1,j*51+1,bw-2,48);xx+=bw;}}
+  for(let k=0;k<1500;k++){x.fillStyle=`rgba(40,35,30,${rnd()*.2})`;x.fillRect(rnd()*w,rnd()*h,2,2);}},1);
+ const wood=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#5a3c20';x.fillRect(0,0,w,h);for(let i=0;i<60;i++){x.fillStyle=`rgba(${30+rnd()*40|0},${20+rnd()*20|0},10,${.2+rnd()*.3})`;x.fillRect(rnd()*w,0,1+rnd()*2,h);}},1);
+ MAT.brick=new THREE.MeshStandardMaterial({map:brick,bumpMap:brick,bumpScale:1.5,roughness:.95});
+ MAT.stone=new THREE.MeshStandardMaterial({map:stone,bumpMap:stone,bumpScale:1.5,roughness:.95});
+ MAT.wood=new THREE.MeshStandardMaterial({map:wood,roughness:.85});
+ MAT.dark=new THREE.MeshStandardMaterial({color:0x1e140a,roughness:.9});
+ MAT.plaster=new THREE.MeshStandardMaterial({color:0xd8c79e,roughness:.95});
+}
+function bxm(w,h,d,mat,x,y,z,par){const g=uvScale(new THREE.BoxGeometry(w,h,d),Math.max(w,d)/3,h/3),m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m;}
+function house(par,x,z,w,d,h,yaw,yBase){const y0=yBase!==undefined?yBase:hFn(x,z),g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=yaw;par.add(g);
+ bxm(w,h+1.6,d,MAT.brick,0,y0+(h+1.6)/2-1.6,0,g);bxm(w+.3,.3,d+.3,MAT.brick,0,y0+h+.15,0,g);bxm(.75,1.55,.1,MAT.dark,0,y0+.78,d/2+.02,g);
+ if(rnd()<.6)bxm(.5,.4,.4,MAT.brick,w*.3,y0+h+.5,d*.2,g);return g;}
+function watchtower(par,x,z){const y0=hFn(x,z),g=new THREE.Group();g.position.set(x,y0,z);par.add(g);
+ for(const sx of[-1,1])for(const sz of[-1,1])bxm(.25,7,.25,MAT.wood,sx*1.3,3.5,sz*1.3,g);
+ bxm(3.4,.3,3.4,MAT.wood,0,6.3,0,g);for(let i=0;i<3;i++)bxm(3,.15,.15,MAT.wood,0,1.5+i*2,1.3,g);
+ bxm(3.6,.25,3.6,MAT.wood,0,8.2,0,g);for(const sx of[-1,1])for(const sz of[-1,1])bxm(.2,1.8,.2,MAT.wood,sx*1.5,7.3,sz*1.5,g);}
+function buildQarqar(){
+ makeMats();const grp=new THREE.Group();scene.add(grp);worldObjs.push(grp);
+ const cx=QARQAR.x,cz=QARQAR.z,Y=6.5,W=5.5,loc=new THREE.Group();loc.position.set(cx,Y,cz);grp.add(loc);
+ const gt=[13.4,4.6],th0=Math.atan2(gt[1],gt[0]),M=19,pts=[[gt[0],gt[1]]];
+ for(let j=1;j<M;j++){const th=th0+j*(Math.PI*2-2*th0)/M,r=12.6+.6*Math.cos(th)+.5*Math.sin(3*th);pts.push([Math.cos(th)*r,Math.sin(th)*r]);}
+ pts.push([gt[0],-gt[1]]);
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ry=Math.atan2(dx,dz),g=new THREE.Group();g.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);g.rotation.y=ry;loc.add(g);
+  bxm(2,1.3,L+.3,MAT.stone,0,.35,0,g);bxm(1.6,W-1,L+.3,MAT.brick,0,1+(W-1)/2,0,g);
+  const nm=Math.max(2,Math.floor(L/1.7));for(let k=0;k<nm;k++)bxm(1.7,.8,.7,MAT.brick,0,W+.4,-L/2+(k+.5)*L/nm,g);
+  if(i%3===0&&i>0&&i<pts.length-2){bxm(3.2,W+3.5,3.2,MAT.brick,a[0],(W+3.5)/2,a[1],loc).rotation.y=ry;bxm(3.7,.5,3.7,MAT.brick,a[0],W+3.75,a[1],loc).rotation.y=ry;}}
+ for(const sz of[-1,1]){const z=sz*gt[1];bxm(6.4,10,3.6,MAT.brick,gt[0],5,z,loc);bxm(6.8,.6,4,MAT.brick,gt[0],10.3,z,loc);bxm(6.8,1.3,4,MAT.stone,gt[0],.5,z,loc);
+  for(const xx of[gt[0]-1.6,gt[0]+1.6])bxm(.6,4.2,.6,MAT.stone,xx,2.1,sz*2.5,loc);bxm(2.2,3.6,.18,MAT.wood,gt[0]-2.2,1.8,sz*2.6,loc);}
+ bxm(6.4,.8,5.6,MAT.brick,gt[0],5.4,0,loc);
+ const pal=new THREE.Group();pal.position.set(-3.3,0,0);pal.rotation.y=Math.PI/2;loc.add(pal);
+ bxm(8,.6,8.4,MAT.stone,0,.3,0,pal);bxm(7,5,6,MAT.brick,0,3.1,-1.2,pal);bxm(7.4,.4,6.4,MAT.brick,0,5.8,-1.2,pal);bxm(3.6,2.6,4.4,MAT.brick,0,7.3,-1.9,pal);
+ for(const sx of[-1,1]){const cg=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,.6,12),MAT.stone.clone());cg.position.set(sx*1.5,.9,3.4);pal.add(cg);const cl=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,3.3,12),MAT.wood);cl.position.set(sx*1.5,2.85,3.4);cl.castShadow=true;pal.add(cl);}
+ bxm(4.8,.5,2.6,MAT.wood,0,4.7,3.1,pal);bxm(1.4,2.6,.1,MAT.dark,0,1.9,1.82,pal);
+ for(let k=0;k<9;k++){const th=.95+k*.56;if(th>5.35)continue;const hx=Math.cos(th)*10.2,hz=Math.sin(th)*10.2;house(loc,hx,hz,2.8,2.6,2.4,Math.atan2(-hx,-hz),0);}
+ const well=new THREE.Mesh(new THREE.CylinderGeometry(.9,1,.9,14),MAT.stone);well.position.set(5,.45,6);loc.add(well);
+ // lower town and villages
+ for(const v of[[-195,-55,7],[-178,48,6],[-120,-60,5],[-70,60,5],[95,-62,6],[105,58,5]]){for(let i=0;i<v[2];i++){const x=v[0]+rr(-14,14),z=v[1]+rr(-14,14);if(hFn(x,z)<.2||Math.hypot(x-QARQAR.x,z-QARQAR.z)<24)continue;house(grp,x,z,rr(2.4,3.4),rr(2.2,3),rr(2,2.7),rr(0,6.28));}}
+ watchtower(grp,riverX(0)-24,-14);watchtower(grp,riverX(0)-24,16);watchtower(grp,-60,-36);watchtower(grp,-60,38);
+ for(let i=0;i<6;i++){const z=-60+i*24,x=riverX(z)-11;if(hFn(x,z)<-.5)continue;const pg=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,3.2,6),MAT.wood);pg.position.set(x,hFn(x,z)+1.6,z);pg.castShadow=true;grp.add(pg);}
+ return grp;
+}
+// ---- banners / emblems ----
+const EMB={};
+function emblem(f,col,trim){if(EMB[f])return EMB[f];const t=canvasTex(128,192,(x,w,h)=>{const C=n=>'#'+new THREE.Color(n).getHexString();x.fillStyle=C(col);x.fillRect(0,0,w,h);x.strokeStyle=C(trim);x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);x.fillStyle=C(trim);x.strokeStyle=C(trim);x.lineWidth=5;
+  if(f==='ass'){x.beginPath();x.arc(64,80,20,0,7);x.fill();x.lineWidth=4;for(let i=0;i<4;i++){x.beginPath();x.moveTo(44,80+i*7-10);x.quadraticCurveTo(14,70+i*8,8,95+i*6);x.stroke();x.beginPath();x.moveTo(84,80+i*7-10);x.quadraticCurveTo(114,70+i*8,120,95+i*6);x.stroke();}x.beginPath();x.moveTo(52,108);x.lineTo(64,150);x.lineTo(76,108);x.fill();}
+  else if(f==='dam'){for(let i=0;i<3;i++){x.beginPath();x.moveTo(20,50+i*34);x.lineTo(64,82+i*34);x.lineTo(108,50+i*34);x.stroke();}}
+  else if(f==='ham'){x.beginPath();x.arc(64,80,26,0,7);x.fill();x.fillRect(16,122,96,14);x.fillRect(16,40,96,10);}
+  else if(f==='isr'){x.fillRect(22,44,84,12);x.fillRect(22,84,84,12);x.fillRect(22,124,84,12);x.beginPath();x.arc(64,90,12,0,7);x.fill();}
+  else if(f==='ara'){x.beginPath();x.moveTo(24,130);x.lineTo(64,50);x.lineTo(104,130);x.closePath();x.fill();x.fillRect(60,30,8,24);}
+  else if(f==='pho'){x.beginPath();x.moveTo(18,110);x.quadraticCurveTo(64,150,110,110);x.lineTo(104,100);x.lineTo(24,100);x.fill();x.fillRect(61,40,6,62);x.beginPath();x.moveTo(67,44);x.lineTo(100,92);x.lineTo(67,92);x.fill();}
+  else if(f==='irq'){x.fillRect(58,30,12,120);x.fillRect(30,60,68,12);x.fillRect(30,100,68,12);}
+  else if(f==='shi'){x.beginPath();x.arc(64,96,30,0,7);x.stroke();x.beginPath();x.arc(64,96,10,0,7);x.fill();}
+  else if(f==='amm'){x.beginPath();x.moveTo(64,40);x.lineTo(104,96);x.lineTo(64,152);x.lineTo(24,96);x.closePath();x.stroke();}
+  else{x.beginPath();x.arc(64,96,26,0,7);x.stroke();x.fillRect(58,60,12,72);}
+ },1);EMB[f]=t;return t;}
+const BU={uT:{value:0}};
+function flagMesh(f,col,trim,scale=1){const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,5*scale,6),new THREE.MeshStandardMaterial({color:0x3b2412}));pole.position.y=2.5*scale;pole.castShadow=true;g.add(pole);
+ const pg=new THREE.PlaneGeometry(1.5*scale,2.2*scale,6,8);pg.translate(.75*scale,0,0);const mat=new THREE.MeshStandardMaterial({map:emblem(f,col,trim),side:THREE.DoubleSide,roughness:.9});
+ mat.onBeforeCompile=sh=>{sh.uniforms.uT=BU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z+=sin(uT*2.2+transformed.y*2.+transformed.x*3.)*.14*uv.x;');};
+ const fl=new THREE.Mesh(pg,mat);fl.position.y=3.9*scale;fl.castShadow=true;g.add(fl);return g;}
+
+// ================= CHARACTER / VEHICLE GEOMETRY =================
+const Yv=new V3(0,1,0),Zv=new V3(0,0,1);
+function G_(geo,color,o={}){
+ const g=geo.index?geo.toNonIndexed():geo.clone();g.deleteAttribute('uv');
+ const q=o.q||new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.rot||[0,0,0])));
+ g.applyMatrix4(new THREE.Matrix4().compose(new V3(...(o.pos||[0,0,0])),q,new V3(...(o.sc||[1,1,1]))));
+ const n=g.attributes.position.count,c=new THREE.Color(color),col=new Float32Array(n*3),part=new Float32Array(n).fill(o.part||0),piv=new Float32Array(n*4),pv=o.piv||[0,0,0,0];
+ for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;piv[i*4]=pv[0];piv[i*4+1]=pv[1];piv[i*4+2]=pv[2];piv[i*4+3]=pv[3];}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('aPart',new THREE.BufferAttribute(part,1));g.setAttribute('aPiv',new THREE.BufferAttribute(piv,4));return g;}
+function seg(a,b,r1,r2,color,o={}){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),L=Math.max(d.length(),1e-3);
+ return G_(new THREE.CylinderGeometry(r2,r1,L,o.rs||8),color,Object.assign({},o,{pos:[(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2],q:new THREE.Quaternion().setFromUnitVectors(Yv,d.normalize())}));}
+const SPH=(r,ws=12,hs=8)=>new THREE.SphereGeometry(r,ws,hs),BOX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CYL=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
+const SK=[0xe0b890,0xc79a70,0xb08660,0x9a7450];
+const FAC={
+ ass:{name:'Neo-Assyrian Empire',short:'Assyria',side:'A',col:0x9a3a2a,trim:0xd4a017,head:'cone',beard:'long',weapon:'spear',shield:'wicker',cloak:0x7a1a14,ruler:'Shalmaneser III'},
+ dam:{name:'Aram-Damascus',short:'Damascus',side:'C',col:0xb8572a,trim:0xe8c070,head:'cap',beard:'short',weapon:'spear',shield:'round',cloak:0x8a3a1a,ruler:'Hadadezer (Adad-idri)'},
+ ham:{name:'Hamath',short:'Hamath',side:'C',col:0x1f8a8a,trim:0xe8e0c0,head:'band',beard:'short',weapon:'spear',shield:'tall',cloak:0x16605f,ruler:'Irhuleni'},
+ isr:{name:'Kingdom of Israel',short:'Israel',side:'C',col:0x3a6ac0,trim:0xf0e6d0,head:'cloth',beard:'short',weapon:'sword',shield:'round',cloak:0x26468a,ruler:'Ahab'},
+ ara:{name:'Arabian contingent',short:'Arabia',side:'C',col:0xd2b06a,trim:0x5a3a1a,head:'keff',beard:'short',weapon:'spear',shield:null,cloak:0x9a7a3a,ruler:'Gindibu'},
+ pho:{name:'Coastal kingdoms (Arwad, Gu\'a)',short:'Coast',side:'C',col:0x7a2a8a,trim:0xe8d8a0,head:'pointed',beard:'short',weapon:'sword',shield:'round',cloak:0x4a1a5a,ruler:'Matinu-baal of Arwad'},
+ irq:{name:'Irqanata and Usanata',short:'Irqanata',side:'C',col:0x6a7a3a,trim:0xe0d090,head:'cap',beard:'short',weapon:'spear',shield:'round',cloak:0x4a5a2a,ruler:'-'},
+ shi:{name:'Shianu',short:'Shianu',side:'C',col:0x2a5a7a,trim:0xe0d090,head:'band',beard:'short',weapon:'spear',shield:'round',cloak:0x1a3a5a,ruler:'Adunu-baal'},
+ amm:{name:'Ammon / Beth-Rehob',short:'Ammon',side:'C',col:0x4a7a3a,trim:0xe0c080,head:'band',beard:'short',weapon:'axe',shield:'round',cloak:0x2a5a2a,ruler:'Ba\'asa'},
+ mus:{name:'Musri (identification disputed)',short:'Musri',side:'C',col:0xe8e2cc,trim:0xc9a227,head:'wig',beard:'none',weapon:'khopesh',shield:'egy',cloak:0xffffff,ruler:'-',optional:true}
+};
+const HORSE_COATS={ass:{body:0x4a3020,mane:0x1a1008,blank:0x8a1a14},dam:{body:0x8a5a30,mane:0x2a1a0a,blank:0xb8572a},ham:{body:0x6a4a2a,mane:0x1a1008,blank:0x1f8a8a},isr:{body:0x9a6a3a,mane:0x3a2410,blank:0x3a6ac0},ara:{body:0xc8b090,mane:0x4a3a2a,blank:0xd2b06a},pho:{body:0x5a4030,mane:0x1a1008,blank:0x7a2a8a},irq:{body:0x7a5a3a,mane:0x2a1a0a,blank:0x6a7a3a},shi:{body:0x6a5a4a,mane:0x1a1008,blank:0x2a5a7a},amm:{body:0x7a6a50,mane:0x2a1a0a,blank:0x4a7a3a},mus:{body:0xa08a6a,mane:0x3a2a1a,blank:0xc9a227}};
+function soldierSpec(f,type,v){const F=FAC[f],r=(+v||0);
+ const sp={skin:SK[r%4],tunic:F.col,trim:F.trim,boot:0x5a3a20,belt:0x3a2612,hair:[0x1a1208,0x2a1a10,0x3a2818][r%3],beard:F.beard,head:F.head,headCol:F.col,armor:null,armorCol:0x9aa0a8,shield:null,weapon:'spear',cloak:null,mounted:false,crest:false,greave:null,quiver:false,big:1};
+ switch(type){
+  case'inf':sp.weapon=F.weapon;sp.shield=F.shield;break;
+  case'arm':sp.weapon=F.weapon;sp.shield=F.shield;sp.armor='scale';sp.greave=0x8a6a3a;break;
+  case'shd':sp.weapon='sword';sp.shield=F.shield||'round';sp.armor='leather';sp.armorCol=0x6a4a2a;break;
+  case'arc':sp.weapon='bow';sp.quiver=true;if(f==='ass'&&r%2)sp.armor='scale';break;
+  case'guard':sp.weapon=F.weapon;sp.shield=F.shield;sp.armor='scale';sp.crest=true;sp.cloak=F.trim;sp.greave=0x8a6a3a;break;
+  case'cmd':sp.weapon='sword';sp.shield=F.shield;sp.armor='scale';sp.crest=true;sp.cloak=F.cloak;sp.big=1.06;sp.greave=0x8a6a3a;break;
+  case'rid':sp.mounted=true;sp.weapon=f==='ara'?'spear':F.weapon==='axe'?'axe':'spear';sp.shield=F.shield;sp.armor=(f==='ass')?'scale':null;break;
+  case'crew':sp.weapon=r%2?'bow':'spear';sp.shield=r%2?null:F.shield;sp.quiver=!!(r%2);break;
+ }
+ return sp;}
+function buildSoldier(sp){
+ const L=[],S=sp,hand=[-.3,1.02,.25];
+ const legPiv=sd=>[sd*.1,.92,0,.75];
+ for(const sd of[-1,1]){const part=sd<0?1:2;
+  if(S.mounted){L.push(seg([sd*.16,.95,0],[sd*.36,.62,.06],.075,.06,S.skin),seg([sd*.36,.62,.06],[sd*.4,.3,.04],.06,.05,S.skin),G_(BOX(.1,.07,.22),S.boot,{pos:[sd*.4,.26,.1]}));}
+  else{L.push(seg([sd*.1,.92,0],[sd*.1,.1,0],.075,.055,S.skin,{part,piv:legPiv(sd)}));L.push(G_(BOX(.12,.07,.27),S.boot,{pos:[sd*.1,.04,.05],part,piv:legPiv(sd)}));
+   if(S.greave)L.push(seg([sd*.1,.5,.01],[sd*.1,.14,.01],.08,.065,S.greave,{part,piv:legPiv(sd)}));}}
+ L.push(seg([0,.68,0],[0,1.2,0],.27,.2,S.tunic,{rs:14}));L.push(G_(CYL(.28,.28,.05,14),S.trim,{pos:[0,.7,0]}));
+ L.push(G_(CYL(.22,.2,.52,14),S.armor?(S.armor==='scale'?S.armorCol:S.tunic):S.tunic,{pos:[0,1.33,0],sc:[1,1,.8]}));
+ if(S.armor==='scale')for(let k=0;k<4;k++)L.push(G_(CYL(.235-k*.004,.23-k*.004,.13,14),k%2?0x7a8088:S.armorCol,{pos:[0,1.12+k*.13,0],sc:[1,1,.82]}));
+ else if(S.armor==='leather')for(let k=0;k<3;k++)L.push(G_(CYL(.23,.225,.16,14),k%2?0x5a3a20:0x7a5a30,{pos:[0,1.16+k*.16,0],sc:[1,1,.82]}));
+ L.push(G_(CYL(.225,.225,.06,14),S.belt,{pos:[0,1.02,0],sc:[1,1,.85]}));
+ for(const sd of[-1,1])L.push(G_(SPH(.09),S.armor==='scale'?S.armorCol:S.tunic,{pos:[sd*.24,1.55,0]}));
+ L.push(seg([0,1.58,0],[0,1.68,0],.055,.05,S.skin));
+ L.push(G_(SPH(.115,14,10),S.skin,{pos:[0,1.75,0],sc:[1,1.1,1.02]}));L.push(G_(CYL(.012,.028,.06,4),S.skin,{pos:[0,1.73,.115],rot:[Math.PI/2,0,0]}));
+ for(const sd of[-1,1])L.push(G_(SPH(.013,6,4),0x100a06,{pos:[sd*.04,1.77,.105]}));
+ L.push(G_(SPH(.12,12,8),S.hair,{pos:[0,1.79,-.025],sc:[1.03,.88,1.05]}));
+ if(S.beard==='long'){L.push(G_(BOX(.2,.3,.08),S.hair,{pos:[0,1.6,.095]}));for(let k=0;k<3;k++)L.push(G_(SPH(.065,8,6),S.hair,{pos:[0,1.67-k*.085,.115],sc:[1.6,.7,.8]}));L.push(G_(BOX(.24,.26,.08),S.hair,{pos:[0,1.66,-.1]}));}
+ else if(S.beard==='short')L.push(G_(SPH(.1,10,8),S.hair,{pos:[0,1.67,.07],sc:[1.05,.65,.8]}));
+ const hg=S.head,hc=S.headCol;
+ if(hg==='cone'){L.push(seg([0,1.84,0],[0,2.14,0],.135,.012,0x9aa0a8,{rs:12}),G_(CYL(.135,.135,.04,12),0x7a8088,{pos:[0,1.84,0]}));for(const sd of[-1,1])L.push(G_(BOX(.02,.12,.1),0x9aa0a8,{pos:[sd*.115,1.75,.0]}));}
+ else if(hg==='cap')L.push(G_(new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI/2),0xb0793a,{pos:[0,1.79,0]}));
+ else if(hg==='band'){L.push(G_(CYL(.125,.125,.05,12),S.trim,{pos:[0,1.83,0]}));}
+ else if(hg==='cloth'){L.push(G_(SPH(.14),hc,{pos:[0,1.84,0],sc:[1,.72,1.02]}),G_(new THREE.TorusGeometry(.125,.016,6,14).rotateX(Math.PI/2),0x2a1a0a,{pos:[0,1.82,0]}));}
+ else if(hg==='keff'){L.push(G_(SPH(.145),0xe8dcc0,{pos:[0,1.84,0],sc:[1,.75,1.03]}),G_(BOX(.3,.36,.05),0xe8dcc0,{pos:[0,1.66,-.12]}),G_(new THREE.TorusGeometry(.13,.02,6,14).rotateX(Math.PI/2),0x1a1208,{pos:[0,1.85,0]}));}
+ else if(hg==='wig'){L.push(G_(SPH(.135),0x14100c,{pos:[0,1.8,0],sc:[1,.95,1.05]}),G_(new THREE.TorusGeometry(.12,.014,6,14).rotateX(Math.PI/2),0xc9a227,{pos:[0,1.83,0]}));for(const sd of[-1,1])L.push(G_(BOX(.05,.3,.1),0x14100c,{pos:[sd*.125,1.62,0]}));}
+ else if(hg==='pointed')L.push(seg([0,1.82,-.01],[0,2.08,-.05],.115,.012,hc,{rs:10}));
+ if(S.crest)L.push(G_(BOX(.04,.2,.3),S.trim,{pos:[0,2.02+(hg==='cone'?.1:0),-.02]}));
+ if(S.cloak)L.push(G_(BOX(.52,.95,.05),S.cloak,{pos:[0,1.15,-.21],rot:[.08,0,0]}));
+ const sh=[-.26,1.5,0],armP=[-.26,1.5,0,0];
+ const wDir=new V3(0,.3,.95).normalize();
+ L.push(seg(sh,hand,.06,.05,S.armor==='scale'?S.armorCol:S.tunic,{part:3,piv:armP}),G_(SPH(.05),S.skin,{pos:hand,part:3,piv:armP}));
+ const W=(a,b,r1,r2,c,o)=>L.push(seg(a,b,r1,r2,c,Object.assign({part:3,piv:armP},o)));
+ const P=(d,t)=>[hand[0]+d.x*t,hand[1]+d.y*t,hand[2]+d.z*t];
+ if(S.weapon==='spear'){W(P(wDir,-.7),P(wDir,1.55),.022,.02,0x6b4a2b);W(P(wDir,1.55),P(wDir,1.92),.05,.004,0x9aa0a8);}
+ else if(S.weapon==='sword'){const d=new V3(0,.55,.83).normalize();W(P(d,0),P(d,.72),.028,.01,0xb0793a);L.push(G_(BOX(.22,.04,.04),0xd4a017,{pos:P(d,.02),part:3,piv:armP}));W(P(d,-.14),P(d,0),.02,.02,0x3a2612);}
+ else if(S.weapon==='axe'){const d=new V3(0,.6,.8).normalize();W(P(d,-.2),P(d,.85),.025,.022,0x6b4a2b);L.push(G_(BOX(.04,.24,.2),0xb0793a,{pos:P(d,.8),part:3,piv:armP}));}
+ else if(S.weapon==='khopesh'){const d=new V3(0,.5,.85).normalize();W(P(d,-.12),P(d,0),.02,.02,0x3a2612);W(P(d,0),P(d,.55),.03,.02,0xb0793a);const e2=P(d,.55);W(e2,[e2[0],e2[1]-.16,e2[2]+.22],.022,.01,0xb0793a);}
+ else if(S.weapon==='bow'){W([-.3,1.02,.25],[-.3,1.1,.55],.02,.02,0x8a8a7a);}
+ const oarm=[.26,1.5,0,0],ohand=[.3,1.05,.2];
+ L.push(seg([.26,1.5,0],ohand,.06,.05,S.armor==='scale'?S.armorCol:S.tunic,{part:4,piv:oarm}),G_(SPH(.05),S.skin,{pos:ohand,part:4,piv:oarm}));
+ if(S.weapon==='bow'){const tg=new THREE.TorusGeometry(.48,.02,6,16,Math.PI).rotateZ(-Math.PI/2).rotateY(-Math.PI/2);L.push(G_(tg,0x5a3a1a,{pos:[.3,1.12,.35],part:4,piv:oarm}),seg([.3,.64,.35],[.3,1.6,.35],.006,.006,0xe8e0c8,{part:4,piv:oarm}));}
+ const sp4={part:4,piv:oarm},rim=0xb0793a;
+ if(S.shield==='round'){L.push(G_(CYL(.36,.36,.06,22).rotateX(Math.PI/2),S.tunic,Object.assign({pos:[.34,1.18,.3]},sp4)),G_(new THREE.TorusGeometry(.36,.025,6,22),rim,Object.assign({pos:[.34,1.18,.33]},sp4)),G_(SPH(.08),rim,Object.assign({pos:[.34,1.18,.35],sc:[1,1,.6]},sp4)));}
+ else if(S.shield==='wicker'){L.push(G_(BOX(.6,1.15,.07),0xb8965a,Object.assign({pos:[.33,1.12,.3]},sp4)));for(const y of[-.4,0,.4])L.push(G_(BOX(.62,.05,.09),0x5a3a1a,Object.assign({pos:[.33,1.12+y,.3]},sp4)));for(const x of[-.2,.2])L.push(G_(BOX(.05,1.17,.09),0x5a3a1a,Object.assign({pos:[.33+x,1.12,.3]},sp4)));L.push(G_(BOX(.62,.1,.09),S.tunic,Object.assign({pos:[.33,1.62,.3]},sp4)));}
+ else if(S.shield==='tall'){L.push(G_(BOX(.5,1.0,.07),S.tunic,Object.assign({pos:[.33,1.1,.3]},sp4)),G_(BOX(.54,.06,.09),rim,Object.assign({pos:[.33,1.6,.3]},sp4)),G_(BOX(.54,.06,.09),rim,Object.assign({pos:[.33,.6,.3]},sp4)),G_(SPH(.07),rim,Object.assign({pos:[.33,1.1,.35]},sp4)));}
+ else if(S.shield==='egy'){L.push(G_(BOX(.5,.85,.06),S.tunic,Object.assign({pos:[.33,1.0,.3]},sp4)),G_(CYL(.25,.25,.06,16).rotateX(Math.PI/2),S.tunic,Object.assign({pos:[.33,1.42,.3]},sp4)),G_(BOX(.05,1.1,.08),0x5a3a1a,Object.assign({pos:[.33,1.1,.33]},sp4)));}
+ if(S.quiver){L.push(seg([.1,1.05,-.22],[.16,1.55,-.2],.08,.07,0x4a2e18),seg([.16,1.55,-.2],[.17,1.78,-.2],.012,.012,0xe8e0c8),seg([.13,1.55,-.2],[.13,1.76,-.2],.012,.012,0xe8e0c8));}
+ return mergeGeometries(L,false);
+}
+function buildHorse(cc){const L=[],B=cc.body,M=cc.mane;
+ L.push(G_(SPH(1,18,14),B,{pos:[0,1.18,0],sc:[.34,.38,.82]}),G_(SPH(1,14,10),B,{pos:[0,1.24,.5],sc:[.33,.4,.36]}),G_(SPH(1,14,10),B,{pos:[0,1.24,-.5],sc:[.35,.41,.38]}));
+ L.push(seg([0,1.3,.55],[0,1.95,.97],.17,.1,B,{rs:10}),seg([0,1.95,.97],[0,1.6,1.32],.1,.06,B,{rs:10}),G_(SPH(.075,10,8),B,{pos:[0,1.57,1.34]}));
+ for(const sd of[-1,1]){L.push(seg([sd*.05,2.0,.93],[sd*.06,2.2,.92],.03,.008,B),G_(SPH(.02,6,4),0x100a06,{pos:[sd*.07,1.86,1.1]}));}
+ for(let k=0;k<7;k++)L.push(seg([0,1.5+k*.07,.56+k*.065],[0,1.42+k*.07,.47+k*.065],.03,.025,M));
+ L.push(seg([0,1.3,-.78],[0,.62,-1.05],.06,.025,M,{part:6,piv:[0,1.3,-.78,0]}));
+ const legs=[[.16,.55,1],[-.16,.55,2],[.16,-.55,2],[-.16,-.55,1]];
+ for(const [x,z,p] of legs){const pv=[x,1.05,z,.85];L.push(seg([x,1.08,z],[x,.13,z],.075,.045,B,{part:p,piv:pv}),G_(CYL(.05,.06,.12,8),0x1a1008,{pos:[x,.06,z],part:p,piv:pv}));}
+ L.push(G_(BOX(.72,.05,.62),cc.blank,{pos:[0,1.55,-.02]}),G_(new THREE.TorusGeometry(.33,.02,6,16).rotateY(Math.PI/2),0x3a1a10,{pos:[0,1.2,.42],sc:[1,1,1]}));
+ L.push(seg([0,1.76,1.08],[0,1.6,1.28],.075,.06,0x4a1a10,{rs:8}));
+ return mergeGeometries(L,false);}
+function buildCamel(){const L=[],B=0xc8a26a,D=0xa8824a;
+ L.push(G_(SPH(1,18,14),B,{pos:[0,1.55,0],sc:[.4,.46,.95]}),G_(SPH(1,12,10),B,{pos:[0,2.05,-.1],sc:[.3,.36,.32]}),G_(SPH(1,12,10),B,{pos:[0,1.6,-.7],sc:[.3,.33,.3]}));
+ L.push(seg([0,1.7,.8],[0,2.35,1.22],.18,.11,B),seg([0,2.35,1.22],[0,2.75,1.48],.11,.09,B),seg([0,2.75,1.48],[0,2.6,1.9],.09,.06,B),G_(SPH(.065,8,6),D,{pos:[0,2.58,1.92]}),G_(SPH(.02,6,4),0x100a06,{pos:[.06,2.72,1.58]}),G_(SPH(.02,6,4),0x100a06,{pos:[-.06,2.72,1.58]}));
+ L.push(seg([0,1.6,-.9],[0,1.0,-1.05],.04,.02,D,{part:6,piv:[0,1.6,-.9,0]}));
+ for(const [x,z,p] of[[.3,.6,1],[-.3,.6,2],[.3,-.6,2],[-.3,-.6,1]]){const pv=[x,1.35,z,.7];L.push(seg([x,1.38,z],[x,.1,z],.1,.05,B,{part:p,piv:pv}),G_(SPH(.09,8,6),D,{pos:[x,.7,z+.05],part:p,piv:pv}),G_(CYL(.07,.09,.1,8),0x5a4a3a,{pos:[x,.05,z],part:p,piv:pv}));}
+ L.push(G_(BOX(.8,.06,.7),0xb8572a,{pos:[0,1.98,-.1]}));
+ return mergeGeometries(L,false);}
+function buildCart(f){const L=[],W=0x6b4a2b,DK=0x3b2412,F=FAC[f],Fc=F.col,Ft=F.trim;
+ L.push(G_(BOX(1.3,.1,1.1),W,{pos:[0,.62,0]}),G_(BOX(1.3,.55,.08),W,{pos:[0,.95,.55]}),G_(BOX(.08,.55,1.1),W,{pos:[.65,.95,0]}),G_(BOX(.08,.55,1.1),W,{pos:[-.65,.95,0]}),G_(BOX(1.3,.15,.06),W,{pos:[0,.72,-.55]}));
+ L.push(G_(BOX(.09,.36,.7),Fc,{pos:[.69,.95,0]}),G_(BOX(.09,.36,.7),Fc,{pos:[-.69,.95,0]}),G_(BOX(1.3,.08,.1),Ft,{pos:[0,1.24,.55]}));
+ L.push(seg([-.95,.5,0],[.95,.5,0],.05,.05,DK));
+ for(const sd of[-1,1]){const pv=[sd*.9,.5,0,0],o={part:5,piv:pv};L.push(G_(new THREE.TorusGeometry(.5,.05,6,22).rotateY(Math.PI/2),DK,Object.assign({pos:[sd*.9,.5,0]},o)),G_(CYL(.08,.08,.16,8).rotateZ(Math.PI/2),0x8a6a3a,Object.assign({pos:[sd*.92,.5,0]},o)));
+  for(let k=0;k<3;k++)L.push(G_(BOX(.04,1,.04),W,Object.assign({pos:[sd*.9,.5,0],rot:[k*Math.PI/3,0,0]},o)));}
+ L.push(seg([0,.7,.5],[0,.98,2.75],.05,.04,W),seg([-.62,1.02,2.7],[.62,1.02,2.7],.04,.04,W));
+ if(f==='ass'){L.push(G_(SPH(.14),0xd4a017,{pos:[0,1.25,-.66]}),G_(CYL(.02,.08,.22,6),0xd4a017,{pos:[.1,1.4,-.66]}),G_(CYL(.02,.08,.22,6),0xd4a017,{pos:[-.1,1.4,-.66]}));}
+ else if(f==='ham'){for(const sd of[-1,1])L.push(seg([sd*.55,1.0,-.56],[sd*.55,1.4,-.56],.03,.03,DK),G_(SPH(.1),0xd4a017,{pos:[sd*.55,1.46,-.56]}));}
+ else L.push(seg([0,.95,-.6],[0,1.6,-.6],.025,.025,DK),G_(CYL(.12,.12,.03,12).rotateX(Math.PI/2),Ft,{pos:[0,1.62,-.6]}));
+ L.push(seg([.55,.95,-.3],[.62,1.35,-.25],.06,.06,0x4a2e18));
+ return mergeGeometries(L,false);}
+// ================= INSTANCE POOLS =================
+const UT={value:0};
+const ANIM_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.1});
+ANIM_MAT.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aPiv;attribute float aPart;attribute vec4 aAnim;').replace('#include <begin_vertex>',`#include <begin_vertex>
+ float ph=aAnim.x,mv=aAnim.y,at=aAnim.z;float ang=0.;
+ if(aPart>.5&&aPart<1.5)ang=sin(ph)*aPiv.w*mv;
+ else if(aPart>1.5&&aPart<2.5)ang=-sin(ph)*aPiv.w*mv;
+ else if(aPart>2.5&&aPart<3.5)ang=-sin(ph)*.35*mv-sin(at*3.14159)*1.7;
+ else if(aPart>3.5&&aPart<4.5)ang=sin(ph)*.3*mv;
+ else if(aPart>4.5&&aPart<5.5)ang=ph;
+ else if(aPart>5.5&&aPart<6.5)ang=sin(ph*.5)*.25*mv;
+ if(aPart>.5){float c=cos(ang),s=sin(ang);vec2 r=transformed.yz-aPiv.yz;transformed.yz=aPiv.yz+vec2(c*r.x-s*r.y,s*r.x+c*r.y);}
+ transformed.y+=abs(sin(ph))*aAnim.w*mv;`);};
+const POOL={},CAP=1400,GEOC={};
+function buildGeo(key){const [k,a,b,c]=key.split(':');if(GEOC[key])return GEOC[key];let g;
+ if(k==='sol')g=buildSoldier(soldierSpec(a,b,c));else if(k==='horse')g=buildHorse(HORSE_COATS[a]);else if(k==='camel')g=buildCamel();else g=buildCart(a);
+ GEOC[key]=g;return g;}
+function poolFor(key){let p=POOL[key];if(p)return p;const geo=buildGeo(key),anim=new THREE.InstancedBufferAttribute(new Float32Array(CAP*4),4);anim.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('aAnim',anim);
+ const mesh=new THREE.InstancedMesh(geo,ANIM_MAT,CAP);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ p={mesh,used:0,anim,key};POOL[key]=p;return p;}
+function acquire(key){const p=poolFor(key);if(p.used>=CAP)return null;const i=p.used++;p.mesh.count=p.used;return{p,i};}
+function resetPools(){for(const k in POOL){const p=POOL[k];for(let i=0;i<p.used;i++)p.mesh.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;p.used=0;p.mesh.count=0;}}
+
+// ================= SIMULATION =================
+const STAT={
+ inf:{hp:100,dmg:13,rng:2.4,spd:5,cd:1.1,arm:.12,rad:.55,name:'Infantry'},
+ arm:{hp:135,dmg:14,rng:2.4,spd:4.6,cd:1.15,arm:.3,rad:.55,name:'Armoured infantry'},
+ shd:{hp:125,dmg:9,rng:2.3,spd:4.8,cd:1.1,arm:.35,rad:.6,name:'Shield-bearers'},
+ arc:{hp:70,dmg:10,rng:42,spd:5.2,cd:2.3,arm:.05,rad:.55,name:'Archers',ranged:true},
+ guard:{hp:170,dmg:17,rng:2.5,spd:4.8,cd:1.0,arm:.35,rad:.6,name:'Royal guard'},
+ cmd:{hp:220,dmg:20,rng:2.6,spd:5,cd:.95,arm:.35,rad:.6,name:'Commander'},
+ cav:{hp:125,dmg:17,rng:2.8,spd:12,cd:1.0,arm:.15,rad:1.1,name:'Cavalry',mounted:true},
+ cam:{hp:135,dmg:14,rng:3.2,spd:9.5,cd:1.2,arm:.12,rad:1.3,name:'Camel riders',mounted:true},
+ cha:{hp:170,dmg:20,rng:3.2,spd:12.5,cd:1.2,arm:.2,rad:1.9,name:'Chariots',vehicle:true,r2:{rng:26,dmg:7,cd:2.6}},
+ kch:{hp:260,dmg:24,rng:3.4,spd:11.5,cd:1.1,arm:.3,rad:2,name:'Royal chariot',vehicle:true,r2:{rng:28,dmg:9,cd:2.2}}
+};
+const XAX=new V3(1,0,0),DEAD_LIFE=45;
+const units=[],groups=[];let GID=0,UID=0;
+const G={sim:false,paused:false,speed:1,time:0,player:'C',mission:null,sel:new Set(),active:false,fightT:0};
+function unitVisuals(f,type,v){const sk=t=>`sol:${f}:${t}:${v}`,T=(x,y,z,yw=0)=>{const m=new THREE.Matrix4().makeTranslation(x,y,z);if(yw)m.multiply(new THREE.Matrix4().makeRotationY(yw));return m;};
+ if(type==='cav')return[{k:`horse:${f}`,m:T(0,0,0),bob:.04},{k:sk('rid'),m:T(0,.62,-.05),st:1}];
+ if(type==='cam')return[{k:'camel:x',m:T(0,0,0),bob:.05},{k:sk('rid'),m:T(0,1.08,.3),st:1}];
+ if(type==='cha'||type==='kch'){const a=[{k:`cart:${f}`,m:T(0,0,0),wheel:1},{k:`horse:${f}`,m:T(.5,0,2.9),bob:.04},{k:`horse:${f}`,m:T(-.5,0,2.9),bob:.04,mirror:1}];
+  a.push({k:sk(type==='kch'?'cmd':'crew'),m:T(.25,.62,-.1),st:1},{k:sk('crew'),m:T(-.25,.62,-.1),st:1});return a;}
+ return[{k:sk(type),m:T(0,0,0),bob:.03}];}
+const Vcol=new THREE.Color();
+function makeVisuals(u,v){const list=unitVisuals(u.f,u.type,v);
+ for(const d of list){const key=d.k;let kk=key;const a=acquire(kk);if(!a)continue;const c=Vcol.setRGB(1,1,1).multiplyScalar(rr(.9,1.08));c.r*=rr(.97,1.03);a.p.mesh.setColorAt(a.i,c);if(a.p.mesh.instanceColor)a.p.mesh.instanceColor.needsUpdate=true;
+  u.vis.push({p:a.p,i:a.i,local:d.m,bob:d.bob||0,st:!!d.st,wheel:!!d.wheel});}}
+const _Mu=new THREE.Matrix4(),_Ml=new THREE.Matrix4(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v1=new V3(),_sc=new V3();
+function syncUnit(u){let fall=0;if(!u.alive)fall=Math.min(1,u.deadT/.8);
+ _q1.setFromAxisAngle(Yv,u.yaw);if(fall>0){_q2.setFromAxisAngle(u.st.vehicle?Zv:XAX,fall*(u.st.vehicle?.4:1.45));_q1.multiply(_q2);}
+ _v1.copy(u.pos);if(fall>0)_v1.y-=fall*(u.st.vehicle?.1:.12);
+ const s=(!u.alive&&u.deadT>DEAD_LIFE)?0:u.scl;_sc.set(s,s,s);_Mu.compose(_v1,_q1,_sc);
+ const at=u.atkT>0?1-u.atkT:0;
+ for(const vs of u.vis){_Ml.multiplyMatrices(_Mu,vs.local);vs.p.mesh.setMatrixAt(vs.i,_Ml);const a=vs.p.anim.array,o=vs.i*4;a[o]=vs.wheel?u.wheel:u.ph;a[o+1]=vs.st?0:u.mv;a[o+2]=at;a[o+3]=vs.bob;}}
+function formationSlots(n,type,wm=1){const st=type;let sx=1.75,sz=1.9,w=Math.max(3,Math.ceil(Math.sqrt(n*1.7)));
+ if(st==='arc'){sx=2.0;sz=2.2;w=Math.max(4,Math.ceil(Math.sqrt(n*2.6)));}
+ if(st==='cav'){sx=3.2;sz=3.8;w=Math.max(3,Math.ceil(n/2));}
+ if(st==='cam'){sx=3.6;sz=4.4;w=Math.max(3,Math.ceil(n/2));}
+ if(st==='cha'||st==='kch'){sx=5.2;sz=7;w=Math.max(2,Math.ceil(n/2));}
+ w=Math.max(2,Math.round(w*wm));const all=[];for(let i=0;i<n;i++){const row=Math.floor(i/w),col=i%w;all.push({x:(col-(w-1)/2)*sx,z:-row*sz});}
+ const c=Math.floor((Math.min(w,n)-1)/2),cs=all.splice(c,1)[0];return[cs,...all];}
+function slotWorld(g,u){const s=u.slotXZ,sy=Math.sin(g.yaw),cy=Math.cos(g.yaw);return[g.anchor.x+cy*s.x+sy*s.z,g.anchor.z-sy*s.x+cy*s.z];}
+function createGroup(f,type,n,x,z,yaw,name,opts={}){
+ const g={id:GID++,f,type,side:FAC[f].side,name:name||FAC[f].short+' '+STAT[type].name,units:[],yaw,anchor:new V3(x,0,z),order:{type:'hold'},morale:100,routed:false,routT:0,initial:n,alive:n,center:new V3(x,0,z),
+  ai:{role:opts.role||'line',reserve:!!opts.reserve,activate:opts.activate||60,start:opts.start||3,flank:opts.flank||1,state:'wait',t:0,st:0},banner:null,leader:null,lastMsg:-99,baseSpeed:5,compactT:0,player:false};
+ const slots=formationSlots(n,type),v0=Math.floor(rnd()*4);
+ for(let i=0;i<n;i++){const isC=i===0&&(opts.cmd||opts.cmdType);let ut=type;if(i===0&&opts.cmdType)ut=opts.cmdType;else if(i===0&&opts.cmd&&(type==='inf'||type==='arm'||type==='shd'||type==='arc'))ut='cmd';
+  const u={id:UID++,g,f,type:ut,st:STAT[ut],side:g.side,pos:new V3(x,0,z),yaw,hp:0,maxhp:0,alive:true,deadT:0,cd:rnd(),rcd:rnd()*2,atkT:0,mv:0,ph:rnd()*6,wheel:0,sta:1,tgt:null,scanT:rnd()*.4,slotXZ:slots[i],slotIdx:i,scl:rr(.96,1.05),vis:[],isCmd:!!isC||(i===0&&!!opts.cmd),speed:0,shield:false,tmul:1,tmT:rnd()*.3,curSpd:0,lastHit:-99};
+  u.hp=u.maxhp=u.st.hp*(u.isCmd?1.2:1);u.speed=u.st.spd*rr(.94,1.06);u.shield=!!soldierSpec(f,ut==='cha'||ut==='kch'?'crew':ut==='cav'||ut==='cam'?'rid':ut,v0+(i%3)).shield&&ut!=='arc';
+  const [sx,sz]=slotWorld(g,u);u.pos.set(sx,hFn(sx,sz),sz);makeVisuals(u,v0+(i%3));g.units.push(u);units.push(u);}
+ g.leader=g.units[0];g.banner=flagMesh(f,FAC[f].col,FAC[f].trim,type==='cha'||type==='cav'?.8:.85);scene.add(g.banner);
+ groups.push(g);return g;}
+const CELL=8,HASH={A:new Map(),C:new Map()};
+const hk=(ix,iz)=>(ix+80)*256+(iz+80);
+function buildHash(){HASH.A.clear();HASH.C.clear();for(const u of units){if(!u.alive)continue;const m=HASH[u.side],k=hk(Math.floor(u.pos.x/CELL),Math.floor(u.pos.z/CELL));let a=m.get(k);if(!a){a=[];m.set(k,a);}a.push(u);}}
+function nearestEnemy(u,R){const m=HASH[u.side==='A'?'C':'A'],cx=Math.floor(u.pos.x/CELL),cz=Math.floor(u.pos.z/CELL),r=Math.ceil(R/CELL);let best=null,bd=R*R;
+ for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const a=m.get(hk(cx+i,cz+j));if(!a)continue;for(const e of a){const dx=e.pos.x-u.pos.x,dz=e.pos.z-u.pos.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=e;}}}return best;}
+function terrainMul(u){const p=u.pos,h=hFn(p.x,p.z),st=u.st;let m=1;const sl=slopeAt(p.x,p.z);
+ if(h<WATER_Y+.15)m*=.5;else if(Math.abs(p.x-riverX(p.z))<16&&h<.5)m*=.7;
+ if(st.vehicle){if(sl>.55)return .05;m*=1-sl*.9;for(const f of FIELDS)if(Math.abs(p.x-f.x)<f.w/2&&Math.abs(p.z-f.z)<f.d/2){m*=.7;break;}for(const o of ORCHARDS)if(Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.z-o.z)<o.d/2){m*=.4;break;}}
+ else if(st.mounted){if(sl>.8)return .1;m*=1-sl*(st.name==='Camel riders'?.4:.7);for(const o of ORCHARDS)if(Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.z-o.z)<o.d/2){m*=.7;break;}}
+ else m*=1-Math.min(sl,.8)*.6;return Math.max(m,.05);}
+const PN=1800,PP={pos:new Float32Array(PN*3),siz:new Float32Array(PN),alp:new Float32Array(PN),vel:new Float32Array(PN*3),life:new Float32Array(PN),max:new Float32Array(PN),i:0};
+let partMesh=null;
+function buildParticles(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(PP.pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aSize',new THREE.BufferAttribute(PP.siz,1).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aAlpha',new THREE.BufferAttribute(PP.alp,1).setUsage(THREE.DynamicDrawUsage));
+ const tex=canvasTex(64,64,(x,w,h)=>{const gr=x.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);},1,false);
+ partMesh=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{tex:{value:tex},uH:{value:innerHeight},uFog:WU.uFog,uFD:WU.uFD},
+  vertexShader:`attribute float aSize;attribute float aAlpha;varying float vA;varying float vD;uniform float uH;void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_PointSize=aSize*uH*.9/max(-mv.z,1.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform sampler2D tex;uniform vec3 uFog;uniform float uFD;varying float vA;varying float vD;void main(){float a=texture2D(tex,gl_PointCoord).a*vA;if(a<.01)discard;vec3 c=vec3(.66,.58,.42);float f=1.-exp(-uFD*uFD*vD*vD);gl_FragColor=vec4(mix(c,uFog,clamp(f,0.,1.)),a);}`}));
+ partMesh.frustumCulled=false;partMesh.renderOrder=3;scene.add(partMesh);}
+function emit(x,y,z,n=1,size=1.4,life=1.6){for(let k=0;k<n;k++){const i=PP.i=(PP.i+1)%PN;PP.pos[i*3]=x+rr(-.5,.5);PP.pos[i*3+1]=y+.2;PP.pos[i*3+2]=z+rr(-.5,.5);PP.vel[i*3]=rr(-.4,.4)+.3;PP.vel[i*3+1]=rr(.4,1.1);PP.vel[i*3+2]=rr(-.4,.4);PP.life[i]=PP.max[i]=life*rr(.7,1.2);PP.siz[i]=size*rr(.7,1.3);}}
+function updateParticles(dt){for(let i=0;i<PN;i++){if(PP.life[i]<=0){PP.alp[i]=0;continue;}PP.life[i]-=dt;PP.pos[i*3]+=PP.vel[i*3]*dt;PP.pos[i*3+1]+=PP.vel[i*3+1]*dt;PP.pos[i*3+2]+=PP.vel[i*3+2]*dt;PP.vel[i*3+1]*=.98;PP.alp[i]=Math.max(0,PP.life[i]/PP.max[i])*.35;PP.siz[i]+=dt*.35;}
+ const g=partMesh.geometry;g.attributes.position.needsUpdate=g.attributes.aSize.needsUpdate=g.attributes.aAlpha.needsUpdate=true;}
+const AR=[],ARN=600;let arrowMesh=null;
+function buildArrows(){arrowMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.018,.018,.9,4).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0xd8c8a0,roughness:.8}),ARN);arrowMesh.count=0;arrowMesh.frustumCulled=false;scene.add(arrowMesh);}
+const _am=new THREE.Matrix4(),_aq=new THREE.Quaternion(),_ap=new V3(),_as=new V3(1,1,1),_ad=new V3();
+function fireArrow(u,t,sec){if(AR.length>=ARN-1)return;const c=sec?u.st.r2:u.st,d=Math.hypot(t.pos.x-u.pos.x,t.pos.z-u.pos.z),dur=Math.max(.3,d/46),lead=dur*(t.curSpd||0);
+ const sc=Math.max(.5,d*.04);
+ AR.push({sx:u.pos.x,sy:u.pos.y+(u.st.mounted?2.4:u.st.vehicle?1.8:1.6),sz:u.pos.z,ex:t.pos.x+Math.sin(t.yaw)*lead+rr(-sc,sc),ez:t.pos.z+Math.cos(t.yaw)*lead+rr(-sc,sc),t:0,dur,att:u,dmg:c.dmg});
+ u.atkT=sec?0:1;u.cd=c.cd*rr(.9,1.15);if(sec)u.rcd=c.cd*rr(.9,1.2);G.fightT=G.time;}
+function updateArrows(dt){let n=0;for(let i=AR.length-1;i>=0;i--){const a=AR[i];a.t+=dt/a.dur;if(a.t>=1){const ex=a.ex,ez=a.ez,m=HASH[a.att.side==='A'?'C':'A'],cx=Math.floor(ex/CELL),cz=Math.floor(ez/CELL);let hit=null,bd=1.5;
+   for(let x=-1;x<=1&&!hit;x++)for(let z=-1;z<=1;z++){const l=m.get(hk(cx+x,cz+z));if(!l)continue;for(const e of l){const d=Math.hypot(e.pos.x-ex,e.pos.z-ez);if(d<bd){bd=d;hit=e;}}}
+   if(hit)applyDamage(a.att,hit,a.dmg,'arrow');else emit(ex,hFn(ex,ez),ez,1,.5,.6);AR.splice(i,1);}}
+ for(const a of AR){const k=a.t,x=lerp(a.sx,a.ex,k),z=lerp(a.sz,a.ez,k),gy=hFn(a.ex,a.ez),y=lerp(a.sy,gy+.3,k)+Math.sin(k*Math.PI)*Math.hypot(a.ex-a.sx,a.ez-a.sz)*.12,k2=Math.min(1,k+.04);
+  _ad.set(lerp(a.sx,a.ex,k2)-x,lerp(a.sy,gy+.3,k2)+Math.sin(k2*Math.PI)*Math.hypot(a.ex-a.sx,a.ez-a.sz)*.12-y,lerp(a.sz,a.ez,k2)-z);if(_ad.lengthSq()>1e-8)_aq.setFromUnitVectors(Zv,_ad.normalize());_ap.set(x,y,z);_am.compose(_ap,_aq,_as);arrowMesh.setMatrixAt(n++,_am);}
+ arrowMesh.count=n;arrowMesh.instanceMatrix.needsUpdate=true;}
+function toast(t,ms=3200){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.opacity=0,ms);}
+function applyDamage(att,def,dmg,kind){if(!def.alive)return;const dx=att.pos.x-def.pos.x,dz=att.pos.z-def.pos.z,d=Math.hypot(dx,dz)||1,fx=Math.sin(def.yaw),fz=Math.cos(def.yaw),front=(dx*fx+dz*fz)/d;
+ dmg*=1-def.st.arm;if(kind==='arrow'&&def.shield&&front>.3)dmg*=.45;let m=.12;if(kind==='arrow')m=.05;if(front<-.25){dmg*=1.3;m*=2.2;}
+ def.hp-=dmg;def.lastHit=G.time;def.g.morale=Math.max(0,def.g.morale-m);G.fightT=G.time;
+ if(def.hp<=0)killUnit(def,att);}
+function killUnit(u,by){u.alive=false;u.deadT=0;const g=u.g;g.morale=Math.max(0,g.morale-2.4-(u.isCmd?14:0));emit(u.pos.x,u.pos.y,u.pos.z,3,1.1,1.2);
+ for(const o of groups){if(o===g||o.side!==g.side||o.alive<=0)continue;if(Math.hypot(o.center.x-g.center.x,o.center.z-g.center.z)<45)o.morale=Math.max(0,o.morale-(u.isCmd?5:.35));}
+ if(u.isCmd&&G.time-g.lastMsg>5){g.lastMsg=G.time;toast(`${g.name}: the commander has fallen!`);}}
+function meleeHit(u,t){let dmg=u.st.dmg;const sp=u.curSpd;
+ if((u.st.mounted||u.st.vehicle)&&sp>u.st.spd*.55)dmg*=1.8;
+ if((t.st.mounted||t.st.vehicle)&&!(u.st.mounted||u.st.vehicle)&&FAC[u.f].weapon==='spear')dmg*=1.6;
+ dmg*=.75+.25*Math.min(1,u.sta*2);u.atkT=1;u.cd=u.st.cd*rr(.9,1.15);u.sta=Math.max(0,u.sta-.01);
+ applyDamage(u,t,dmg*rr(.8,1.2),'melee');if(rnd()<.2)emit(t.pos.x,t.pos.y,t.pos.z,1,.7,.7);}
+function groupCenter(g){let x=0,z=0,n=0;for(const u of g.units)if(u.alive){x+=u.pos.x;z+=u.pos.z;n++;}g.alive=n;if(n){g.center.set(x/n,0,z/n);}return n;}
+function reslot(g){const al=g.units.filter(u=>u.alive);if(!al.length)return;al.sort((a,b)=>a.slotIdx-b.slotIdx);let ci=al.findIndex(u=>u.isCmd);if(ci>0){const c=al.splice(ci,1)[0];al.unshift(c);}
+ const slots=formationSlots(al.length,g.type,g.wm||1);al.forEach((u,i)=>{u.slotXZ=slots[i];u.slotIdx=i;});}
+function setOrder(g,o){
+ if((o.type==='move'||o.type==='attackmove'||o.type==='retreat')&&o.x!==undefined){const dx=o.x-g.center.x,dz=o.z-g.center.z;if(Math.hypot(dx,dz)>4)g.yaw=o.yaw!==undefined?o.yaw:Math.atan2(dx,dz);g.anchor.set(g.center.x,0,g.center.z);}
+ else if(o.type==='regroup'||o.type==='stop'||o.type==='defend'||o.type==='hold'){g.anchor.set(g.center.x,0,g.center.z);}
+ g.order=o;if(o.type!=='retreat'&&g.routed&&g.morale>30)g.routed=false;reslot(g);}
+function updateGroup(g,dt){
+ const n=groupCenter(g);if(!n){if(g.banner){g.banner.visible=false;}return;}
+ let fighting=0,minSp=1e9;for(const u of g.units){if(!u.alive)continue;if(u.tgt&&u.tgt.alive&&Math.hypot(u.tgt.pos.x-u.pos.x,u.tgt.pos.z-u.pos.z)<(u.st.ranged?u.st.rng:6))fighting++;minSp=Math.min(minSp,u.speed);}
+ g.baseSpeed=minSp*.92;g.fighting=fighting;
+ const o=g.order;let dest=null,mul=1;
+ if(!g.routed){
+  if(o.type==='move'||o.type==='attackmove'||o.type==='retreat'){dest=[o.x,o.z];if(o.type==='retreat')mul=1.2;}
+  else if(o.type==='attack'){let tg=o.target;if(!tg||tg.alive<=0){tg=o.target=nearestGroup(g);if(!tg){g.order={type:'hold'};}}if(tg){const dx=tg.center.x-g.center.x,dz=tg.center.z-g.center.z,d=Math.hypot(dx,dz);const stop=g.type==='arc'?30:8;if(d>stop)dest=[tg.center.x-dx/d*stop,tg.center.z-dz/d*stop];else{g.yaw=Math.atan2(dx,dz);}}}
+  if(dest){const dx=dest[0]-g.anchor.x,dz=dest[1]-g.anchor.z,d=Math.hypot(dx,dz);
+   if(d<1.5){if(o.type==='move'||o.type==='retreat'||o.type==='attackmove')g.order={type:'hold'};}
+   else if(!(fighting>g.alive*.3&&o.type!=='move'&&o.type!=='retreat')){let ang=Math.atan2(dx,dz);const sp=g.baseSpeed*mul*dt;let ok=false;
+    for(const da of[0,.5,-.5,1,-1,1.5,-1.5]){const a=ang+da,nx=g.anchor.x+Math.sin(a)*sp,nz=g.anchor.z+Math.cos(a)*sp;if(passable(nx,nz)){g.anchor.x=nx;g.anchor.z=nz;ang=a;ok=true;break;}}
+    if(ok&&d>4)g.yaw+=clamp(angDiff(g.yaw,ang),-1.5*dt,1.5*dt);}}
+ }
+ g.anchor.y=hFn(g.anchor.x,g.anchor.z);
+ let enemyNear=false;for(const u of g.units){if(u.alive&&u.tgt){enemyNear=true;break;}}
+ if(!enemyNear&&!g.routed)g.morale=Math.min(100,g.morale+dt*1.1);
+ if(g.leader&&g.leader.alive&&!g.routed)g.morale=Math.min(100,g.morale+dt*.15);
+ const str=n/g.initial;if(str<.5&&fighting>0)g.morale=Math.max(0,g.morale-dt*.25*(1-str));
+ if(!g.routed&&g.morale<20){g.routed=true;g.routT=0;toast(`${g.name} is routing!`);}
+ if(g.routed){g.routT+=dt;if(fighting===0&&!enemyNear)g.morale=Math.min(100,g.morale+dt*3);if(g.morale>45&&g.routT>8){g.routed=false;g.order={type:'hold'};g.anchor.set(g.center.x,0,g.center.z);reslot(g);toast(`${g.name} has rallied.`);}}
+ g.compactT+=dt;if(g.compactT>6){g.compactT=0;if(n<g.units.length)reslot(g);}
+ let L=g.units.find(u=>u.alive&&u.isCmd)||g.units.find(u=>u.alive);g.leader=L;g.banner.visible=true;
+ const by=L.pos.y+(L.st.vehicle?2.2:L.st.mounted?1.8:.35);g.banner.position.set(L.pos.x,by,L.pos.z);g.banner.rotation.y=-L.yaw+Math.PI/2;g.banner.scale.setScalar(g.routed?.6:1);
+}
+function nearestGroup(g){let b=null,bd=1e9;for(const o of groups){if(o.side===g.side||o.alive<=0)continue;const d=Math.hypot(o.center.x-g.center.x,o.center.z-g.center.z);if(d<bd){bd=d;b=o;}}return b;}
+function stepUnit(u,gx,gz,mul,dt){const p=u.pos,dx=gx-p.x,dz=gz-p.z,d=Math.hypot(dx,dz);if(d<.15){u.curSpd=0;return 0;}
+ let sp=u.speed*mul*u.tmul*(.65+.35*Math.min(1,u.sta*2));const want=Math.atan2(dx,dz),df=angDiff(u.yaw,want),turn=(u.st.vehicle?1.6:u.st.mounted?2.4:5)*dt;
+ if(u.st.vehicle||u.st.mounted){if(Math.abs(df)>.9)sp*=.35;}
+ u.yaw+=clamp(df,-turn,turn);const step=Math.min(d,sp*dt),mvx=Math.sin(u.yaw),mvz=Math.cos(u.yaw),free=Math.abs(df)<1.2||!(u.st.vehicle);
+ const dirx=free?dx/d:mvx,dirz=free?dz/d:mvz;let nx=p.x+dirx*step,nz=p.z+dirz*step;
+ if(passable(nx,nz)){p.x=nx;p.z=nz;}else if(passable(nx,p.z)){p.x=nx;}else if(passable(p.x,nz)){p.z=nz;}else{u.curSpd=0;return 0;}
+ u.curSpd=step/dt;return step;}
+function updateUnit(u,dt){
+ if(!u.alive){u.deadT+=dt;return;}
+ const g=u.g,p=u.pos,st=u.st;u.cd-=dt;u.rcd-=dt;if(u.atkT>0)u.atkT=Math.max(0,u.atkT-dt*2.2);u.scanT-=dt;u.tmT-=dt;
+ if(u.tmT<=0){u.tmT=.3;u.tmul=terrainMul(u);}
+ const o=g.order;let moved=0,fast=false;
+ if(g.routed){if(u.scanT<=0){u.scanT=.5;u.tgt=nearestEnemy(u,45);}
+  let fx=p.x-(u.tgt?u.tgt.pos.x:p.x+(u.side==='C'?-1:1)*10),fz=p.z-(u.tgt?u.tgt.pos.z:p.z),fd=Math.hypot(fx,fz)||1;
+  const bx=u.side==='C'?QARQAR.x+15:150,bz=u.side==='C'?QARQAR.z:0;fx=fx/fd*.6+(bx-p.x)*.004;fz=fz/fd*.6+(bz-p.z)*.004;moved=stepUnit(u,p.x+fx*20,p.z+fz*20,1.15,dt);fast=true;}
+ else{
+  let R=0;if(o.type==='attack'||o.type==='attackmove')R=st.ranged?st.rng:22;else if(o.type==='defend'||o.type==='hold'||o.type==='stop'||o.type==='regroup')R=st.ranged?st.rng:10;
+  if(u.scanT<=0){u.scanT=.3+rnd()*.3;u.tgt=R>0?nearestEnemy(u,R):null;}
+  if(u.tgt&&!u.tgt.alive)u.tgt=null;
+  const t=u.tgt;let handled=false;
+  if(t){const dx=t.pos.x-p.x,dz=t.pos.z-p.z,d=Math.hypot(dx,dz),[sx,sz]=slotWorld(g,u),off=Math.hypot(p.x-sx,p.z-sz);
+   const leash=(o.type==='hold'||o.type==='defend'||o.type==='stop'||o.type==='regroup')?(st.ranged?1e9:22):1e9;
+   if(off<leash){
+    if(st.ranged){if(d<st.rng*.95){if(d>2.5){u.yaw+=clamp(angDiff(u.yaw,Math.atan2(dx,dz)),-6*dt,6*dt);if(u.cd<=0)fireArrow(u,t,false);}else if(u.cd<=0){meleeHit(u,t);}handled=true;}else{moved=stepUnit(u,t.pos.x,t.pos.z,1,dt);handled=true;}}
+    else{if(d>st.rng+.2){moved=stepUnit(u,t.pos.x,t.pos.z,1.05,dt);fast=true;}else{u.yaw+=clamp(angDiff(u.yaw,Math.atan2(dx,dz)),-6*dt,6*dt);if(u.cd<=0)meleeHit(u,t);}handled=true;}
+    if(st.r2&&d<st.r2.rng&&u.rcd<=0&&d>4)fireArrow(u,t,true);
+   }}
+  if(!handled){const [sx,sz]=slotWorld(g,u),d=Math.hypot(sx-p.x,sz-p.z);const mul=(o.type==='retreat')?1.25:(d>4?1.1:1);moved=stepUnit(u,sx,sz,Math.min(mul+(d>8?.2:0),1.4),dt);fast=d>6;
+   if(d<.6){const want=g.yaw;u.yaw+=clamp(angDiff(u.yaw,want),-3*dt,3*dt);}}
+ }
+ if(moved>0){u.ph+=moved*(st.vehicle?1.3:st.mounted?1.4:2.2);u.wheel+=moved/.5;if((st.vehicle||st.mounted)&&rnd()<dt*7&&moved/dt>st.spd*.5)emit(p.x,p.y,p.z,1,1.2,1.4);
+  if(moved/dt>u.speed*.85)u.sta=Math.max(0,u.sta-dt*.012);}
+ else u.sta=Math.min(1,u.sta+dt*.04);if(u.atkT>.05)u.sta=Math.max(0,u.sta-dt*.02);
+ u.mv+=((moved>0?1:0)-u.mv)*Math.min(1,dt*8);
+ const cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL);
+ for(const side of['A','C']){const m=HASH[side];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=m.get(hk(cx+i,cz+j));if(!a)continue;for(const v of a){if(v===u)continue;const dx=p.x-v.pos.x,dz=p.z-v.pos.z,rs=(u.st.rad+v.st.rad)*.95,d2=dx*dx+dz*dz;if(d2<rs*rs&&d2>1e-6){const d=Math.sqrt(d2),k=(rs-d)*.35;p.x+=dx/d*k;p.z+=dz/d*k;}}}}
+ p.y=hFn(p.x,p.z);
+}
+
+// ================= AI, ARMIES, MISSIONS =================
+const sideStr=s=>{let a=0,i=0;for(const g of groups){if(g.side!==s)continue;a+=g.alive;i+=g.initial;}return i?a/i:0;};
+const sideCount=s=>{let a=0;for(const g of groups)if(g.side===s)a+=g.alive;return a;};
+function armyCenter(s){let x=0,z=0,n=0;for(const g of groups){if(g.side!==s||g.alive<=0)continue;x+=g.center.x*g.alive;z+=g.center.z*g.alive;n+=g.alive;}return n?new V3(x/n,0,z/n):new V3(0,0,0);}
+const cX=x=>clamp(x,-225,225),cZ=z=>clamp(z,-225,225);
+function weakest(foes,c){let b=null,bs=1e9;for(const f of foes){if(f.type!=='arc'&&f.type!=='shd')continue;const d=Math.hypot(f.center.x-c.x,f.center.z-c.z),s=d*(.5+f.alive/f.initial);if(s<bs){bs=s;b=f;}}return b;}
+function pickLine(g,foes){let b=null,bd=1e9;for(const f of foes){if(f.type==='cav'||f.type==='cha'||f.type==='cam'||f.type==='kch')continue;const d=Math.hypot(f.center.x-g.center.x,f.center.z-g.center.z);if(d<bd){bd=d;b=f;}}return b;}
+function aiTick(side){
+ const foes=groups.filter(x=>x.side!==side&&x.alive>0);if(!foes.length)return;const mine=groups.filter(x=>x.side===side&&x.alive>0&&!x.player),myStr=sideStr(side);
+ const base=side==='C'?[QARQAR.x+16,QARQAR.z]:[riverX(0)-10,0];
+ for(const g of mine){const ai=g.ai,c=g.center;let near=null,nd=1e9;for(const f of foes){const d=Math.hypot(f.center.x-c.x,f.center.z-c.z);if(d<nd){nd=d;near=f;}}
+  if(g.routed)continue;const str=g.alive/g.initial;
+  if(ai.reserve&&G.time<ai.activate&&myStr>.75)continue;
+  if((str<.3||g.morale<28)&&g.order.type!=='retreat'){setOrder(g,{type:'retreat',x:base[0]+rr(-8,8),z:base[1]+rr(-25,25)});ai.rt=G.time;continue;}
+  if(g.order.type==='retreat'){if(G.time-(ai.rt||0)>14&&g.morale>55){setOrder(g,{type:'regroup'});}else continue;}
+  if(G.time<ai.start)continue;
+  if(ai.role==='line'){const tg=pickLine(g,foes)||near;if(tg&&!(g.order.type==='attack'&&g.order.target&&g.order.target.alive>0&&G.time-ai.t<7)){setOrder(g,{type:'attack',target:tg});ai.t=G.time;}}
+  else if(ai.role==='support'){let line=null,ld=1e9;for(const m of mine){if(m.ai.role!=='line'||m.type==='arc')continue;const d=Math.hypot(m.center.x-c.x,m.center.z-c.z);if(d<ld){ld=d;line=m;}}
+   if(near){const dx=near.center.x-c.x,dz=near.center.z-c.z,d=Math.hypot(dx,dz)||1;
+    if(d>STAT.arc.rng*.85){if(g.order.type!=='attackmove'||G.time-ai.t>5){const tx=line?line.center.x-dx/d*13:c.x+dx/d*12,tz=line?line.center.z-dz/d*13:c.z+dz/d*12;setOrder(g,{type:'attackmove',x:cX(tx),z:cZ(tz)});ai.t=G.time;}}
+    else if(g.order.type!=='defend'){g.yaw=Math.atan2(dx,dz);setOrder(g,{type:'defend'});}}}
+  else if(ai.role==='flank'){const ctr=armyCenter(side==='A'?'C':'A');
+   if(ai.state==='wait'){if(G.time>ai.start+(ai.wait||20)){ai.state='swing';ai.t=G.time;const px=-(ctr.z-c.z),pz=ctr.x-c.x,pl=Math.hypot(px,pz)||1;ai.fx=cX(ctr.x+px/pl*70*ai.flank);ai.fz=cZ(ctr.z+pz/pl*70*ai.flank);setOrder(g,{type:'move',x:ai.fx,z:ai.fz});}}
+   else if(ai.state==='swing'){if(Math.hypot(c.x-ai.fx,c.z-ai.fz)<24||G.time-ai.t>24||g.order.type==='hold'){ai.state='charge';ai.t=G.time;setOrder(g,{type:'attack',target:weakest(foes,c)||near});}}
+   else if(ai.state==='charge'){if(str<.55||G.time-ai.t>45){ai.state='wait';ai.start=G.time;ai.wait=10;setOrder(g,{type:'retreat',x:base[0],z:base[1]+rr(-30,30)});ai.rt=G.time;}else if(g.order.type==='hold'){setOrder(g,{type:'attack',target:weakest(foes,c)||near});}}}
+  else if(ai.role==='king'){if(near&&g.order.type==='hold'&&G.time>ai.start+40){setOrder(g,{type:'attackmove',x:(c.x+near.center.x)/2,z:(c.z+near.center.z)/2});}}
+ }}
+const A=(f,type,n,name,o)=>({f,type,n,name,o:o||{}});
+function armyDefs(side,style){
+ if(side==='A'){
+  if(style==='mobile')return[A('ass','cha',6,'Assyrian chariots I',{role:'flank',flank:1,wait:6}),A('ass','cha',6,'Assyrian chariots II',{role:'flank',flank:-1,wait:10}),A('ass','cha',6,'Assyrian chariots III',{role:'flank',flank:1,wait:16}),A('ass','cha',6,'Assyrian chariots IV',{role:'flank',flank:-1,wait:22}),A('ass','cav',8,'Assyrian cavalry I',{role:'flank',flank:1,wait:8}),A('ass','cav',8,'Assyrian cavalry II',{role:'flank',flank:-1,wait:14}),A('ass','cav',8,'Assyrian cavalry III',{role:'flank',flank:1,wait:20}),A('ass','arc',10,'Assyrian archers',{cmd:1,role:'support'}),A('ass','guard',6,'Royal Guard of Shalmaneser III',{cmdType:'kch',role:'king',reserve:true,activate:50,start:8})];
+  const d=[A('ass','guard',8,'Royal Guard of Shalmaneser III',{cmdType:'kch',role:'king',reserve:true,activate:70,start:10})];
+  for(const r of['I','II','III','IV'])d.push(A('ass','inf',16,'Assyrian spearmen '+r,{cmd:1}));
+  for(const r of['I','II'])d.push(A('ass','shd',12,'Assyrian shield-bearers '+r,{cmd:1}));
+  d.push(A('ass','arm',12,'Armoured infantry I',{cmd:1}),A('ass','arm',12,'Armoured infantry II',{cmd:1}),A('ass','arm',12,'Armoured infantry III',{cmd:1,reserve:true,activate:80}));
+  for(const r of['I','II','III','IV'])d.push(A('ass','arc',14,'Assyrian archers '+r,{cmd:1,role:'support'}));
+  d.push(A('ass','cav',8,'Assyrian cavalry I',{role:'flank',flank:1,wait:25}),A('ass','cav',8,'Assyrian cavalry II',{role:'flank',flank:-1,wait:35}),A('ass','cav',8,'Assyrian cavalry III',{role:'flank',flank:1,wait:60,reserve:true,activate:60}),A('ass','cha',6,'Assyrian chariots I',{role:'flank',flank:-1,wait:15}),A('ass','cha',6,'Assyrian chariots II',{role:'flank',flank:1,wait:45}));
+  return d;}
+ if(style==='mobile')return[A('dam','cha',6,'Damascus chariots I',{role:'flank',flank:1,wait:6}),A('dam','cha',6,'Damascus chariots II',{role:'flank',flank:-1,wait:12}),A('isr','cha',8,'Israelite chariots I',{role:'flank',flank:1,wait:8}),A('isr','cha',8,'Israelite chariots II',{role:'flank',flank:-1,wait:16}),A('ham','cha',6,'Hamath chariots',{role:'flank',flank:1,wait:18}),A('dam','cav',8,'Damascus horsemen',{role:'flank',flank:-1,wait:10}),A('ham','cav',6,'Hamath horsemen',{role:'flank',flank:1,wait:14}),A('ara','cam',8,'Arabian camel riders I',{role:'flank',flank:-1,wait:12}),A('ara','cam',8,'Arabian camel riders II',{role:'flank',flank:1,wait:20}),A('dam','arc',10,'Damascus archers',{cmd:1,role:'support'}),A('dam','guard',6,"Hadadezer's command",{cmdType:'kch',role:'king',reserve:true,activate:50,start:8})];
+ const d=[A('dam','guard',6,"Hadadezer's command",{cmdType:'kch',role:'king',reserve:true,activate:70,start:10}),A('isr','guard',6,"Ahab's royal command",{cmdType:'kch',role:'king',reserve:true,activate:70,start:10})];
+ for(const r of['I','II','III'])d.push(A('dam','inf',14,'Damascus spearmen '+r,{cmd:1}));
+ d.push(A('dam','arc',12,'Damascus archers',{cmd:1,role:'support'}),A('dam','cha',6,'Damascus chariots I',{role:'flank',flank:1,wait:20}),A('dam','cha',6,'Damascus chariots II',{role:'flank',flank:-1,wait:40}),A('dam','cav',8,'Damascus horsemen',{role:'flank',flank:-1,wait:30}));
+ d.push(A('ham','inf',14,'Hamath infantry I',{cmd:1}),A('ham','inf',14,'Hamath infantry II',{cmd:1}),A('ham','arc',10,'Hamath archers',{cmd:1,role:'support'}),A('ham','cha',6,'Hamath chariots',{role:'flank',flank:1,wait:25}),A('ham','cav',6,'Hamath horsemen',{role:'flank',flank:1,wait:45}));
+ d.push(A('isr','inf',14,'Israelite infantry I',{cmd:1}),A('isr','inf',14,'Israelite infantry II',{cmd:1}),A('isr','arc',10,'Israelite archers',{cmd:1,role:'support'}),A('isr','cha',8,'Israelite chariots I',{role:'flank',flank:-1,wait:18}),A('isr','cha',8,'Israelite chariots II',{role:'flank',flank:1,wait:38}));
+ d.push(A('ara','cam',8,'Arabian camel riders I',{role:'flank',flank:-1,wait:20}),A('ara','cam',8,'Arabian camel riders II',{role:'flank',flank:1,wait:40}));
+ d.push(A('pho','inf',14,"Coastal infantry (Arwad, Gu'a)",{cmd:1}),A('irq','inf',14,'Irqanata infantry',{cmd:1}),A('irq','cha',3,'Irqanata chariots',{role:'flank',flank:1,wait:30}),A('shi','inf',8,'Shianu infantry',{cmd:1}),A('shi','cha',3,'Shianu chariots',{role:'flank',flank:-1,wait:30}),A('amm','inf',8,'Ammonite infantry',{cmd:1}),A('amm','arc',6,'Ammonite archers',{cmd:1,role:'support'}));
+ if(G.scn&&G.scn.mus)d.push(A('mus','inf',10,'Musri contingent (uncertain)',{cmd:1}));
+ return d;}
+function crowdN(n,type){const k=SET.crowd*((G.scn&&G.scn.scale)||1);const m=Math.round(n*k);const mn=(type==='cha'||type==='kch'||type==='cam')?2:type==='cav'?3:5;return Math.max(mn,m);}
+function placeArmy(side,defs,fx){
+ const east=side==='A',yaw=east?-Math.PI/2:Math.PI/2,back=east?1:-1,ORD=['pho','irq','shi','ham','dam','isr','amm','mus','ara','ass'];
+ const isF=d=>d.type==='inf'||d.type==='arm'||d.type==='shd',isS=d=>d.type==='arc',isK=d=>d.type==='guard',isM=d=>d.type==='cav'||d.type==='cha'||d.type==='cam';
+ const width=d=>{const n=crowdN(d.n,d.type),s=formationSlots(n,d.type).map(q=>q.x);return Math.max(...s)-Math.min(...s)+4;};
+ const front=defs.filter(isF).sort((a,b)=>ORD.indexOf(a.f)-ORD.indexOf(b.f)),sup=defs.filter(isS).sort((a,b)=>ORD.indexOf(a.f)-ORD.indexOf(b.f)),kings=defs.filter(isK),mob=defs.filter(isM);
+ let total=0;for(const d of front)total+=width(d);if(!front.length)total=60;let z0=-total/2;const placed=[];
+ for(const d of front){const w=width(d);placed.push({d,x:fx,z:z0+w/2});z0+=w;}
+ sup.forEach((d,i)=>{const idx=front.length?Math.round(i*(front.length-1)/Math.max(1,sup.length-1)):0,ref=placed[idx];placed.push({d,x:fx+back*16,z:ref?ref.z:(i-sup.length/2)*20});});
+ kings.forEach((d,i)=>placed.push({d,x:fx+back*34,z:(i-(kings.length-1)/2)*30}));
+ let up=0,dn=0;mob.forEach((d,i)=>{const w=width(d),s=i%2?1:-1;const off=total/2+16+(s<0?up:dn)+w/2;if(s<0)up+=w+4;else dn+=w+4;placed.push({d,x:fx+back*8,z:s*off*(front.length?1:.5)});});
+ for(const p of placed){const d=p.d,n=crowdN(d.n,d.type),o=Object.assign({},d.o);if(o.role==='flank'&&o.wait===undefined)o.wait=20;const g=createGroup(d.f,d.type,n,cX(p.x),cZ(p.z),yaw,d.name,o);g.ai.wait=o.wait;g.initFx=fx;}}
+function clearScenario(){for(const g of groups){if(g.banner){scene.remove(g.banner);}}units.length=0;groups.length=0;AR.length=0;G.sel.clear();resetPools();if(arrowMesh)arrowMesh.count=0;for(let i=0;i<PN;i++)PP.life[i]=0;}
+
+const MISSIONS=[
+ {id:1,title:'The Arrival of the Armies',sides:['A','C'],brief:'The armies gather on the Orontes plain. Select groups to inspect the different peoples and their equipment. No fighting yet.',cfg:{style:'full',fxA:95,fxC:-95,ai:false}},
+ {id:2,title:'Deployment at Qarqar',sides:['A','C'],brief:'Organise your army: move all infantry, shield-bearer and archer groups into the marked deployment zone, then begin the battle.',cfg:{style:'full',fxA:125,fxC:-125,ai:false,deploy:true}},
+ {id:3,title:'The Battle of Qarqar',sides:['A','C'],brief:'The main battle. Rout or destroy the enemy army. The outcome is not fixed by history.',cfg:{style:'full',fxA:48,fxC:-42,ai:true}},
+ {id:4,title:'The River Valley',sides:['A','C'],brief:'Control the ford of the Orontes. Hold the marked zone for two minutes while keeping your formations together.',cfg:{style:'full',scale:.7,fxA:178,fxC:102,ai:true,ford:true}},
+ {id:5,title:'The Chariot Clash',sides:['A','C'],brief:'Only chariots, cavalry and camels. Use flanking and charges, and avoid orchards and ploughed fields.',cfg:{style:'mobile',fxA:55,fxC:-50,ai:true}},
+ {id:6,title:'The Coalition Command',sides:['C'],brief:'Command the whole coalition. Each kingdom fights with its own troops. Keep at least three contingents in the field while you break the Assyrians.',cfg:{style:'full',fxA:55,fxC:-48,ai:true,mus:true}},
+ {id:7,title:'The Assyrian Imperial Campaign',sides:['A'],brief:'You are Shalmaneser III. Break the coalition and hold the approach to Qarqar for 45 seconds.',cfg:{style:'full',fxA:20,fxC:-100,ai:true,gate:true}}
+];
+const MENU={side:'A',mission:null};
+G.aiOn=false;G.ai=0;G.ms=null;G.scn=null;G.amMode=false;G.idx=0;
+const zones=[];let zoneGroup=null;
+function makeZone(kind,cx,cz,a,b,col){if(!zoneGroup){zoneGroup=new THREE.Group();scene.add(zoneGroup);}const pts=[];
+ if(kind==='rect'){const hx=a/2,hz=b/2,pp=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];for(let e=0;e<4;e++){const p=pp[e],q=pp[(e+1)%4],L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.ceil(L/4);for(let i=0;i<n;i++){const t=i/n;const x=cx+lerp(p[0],q[0],t),z=cz+lerp(p[1],q[1],t);pts.push(new V3(x,hFn(x,z)+.8,z));}}}
+ else{for(let i=0;i<64;i++){const t=i/64*Math.PI*2,x=cx+Math.cos(t)*a,z=cz+Math.sin(t)*a;pts.push(new V3(x,hFn(x,z)+.8,z));}}
+ const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col,fog:false}));l.frustumCulled=false;zoneGroup.add(l);zones.push({kind,cx,cz,a,b});}
+function clearZones(){if(zoneGroup){while(zoneGroup.children.length)zoneGroup.remove(zoneGroup.children[0]);}zones.length=0;}
+const inZone=(z,x,zz)=>z.kind==='rect'?Math.abs(x-z.cx)<z.a/2&&Math.abs(zz-z.cz)<z.b/2:Math.hypot(x-z.cx,zz-z.cz)<z.a;
+function startScenario(idx,side){
+ const m=MISSIONS[idx];endScenario(true);G.idx=idx;G.player=side;G.mission=m;G.scn=m.cfg;G.time=0;G.paused=false;G.speed=1;G.sim=true;G.aiOn=!!m.cfg.ai;G.ai=0;G.ms={hold:0,inspected:new Set(),begun:!!m.cfg.ai,done:false,graceT:0,ready:false};
+ resetPools();clearZones();
+ placeArmy('C',armyDefs('C',m.cfg.style),m.cfg.fxC);placeArmy('A',armyDefs('A',m.cfg.style),m.cfg.fxA);
+ for(const g of groups)g.player=g.side===side;
+ if(m.cfg.deploy){if(side==='C')makeZone('rect',-42,0,36,110,0xffe070);else makeZone('rect',42,0,36,110,0xffe070);}
+ if(m.cfg.ford)makeZone('circle',riverX(0)-4,0,26,0,0xffe070);
+ if(m.cfg.gate)makeZone('circle',QARQAR.x+30,QARQAR.z,24,0,0xffe070);
+ const c=armyCenter(side),e=armyCenter(side==='A'?'C':'A');CAM.tgt.set(c.x,0,c.z);CAM.yaw=Math.atan2(c.x-e.x,c.z-e.z);CAM.dist=130;CAM.pitch=.95;setCam('strategic');CAM.snap=true;
+ $('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('end').classList.add('hidden');$('pause').classList.add('hidden');
+ toast(m.title+' - '+(side==='A'?'You command the Assyrians':'You command the coalition'),4500);setTimeout(()=>toast('Press H at any time for instructions',4000),4800);AUD.start();
+}
+function endScenario(keepMenu){G.sim=false;clearScenario();clearZones();G.ms=null;if(!keepMenu){$('hud').classList.add('hidden');}}
+function missionTick(dt){
+ const m=G.mission,ms=G.ms,me=G.player,en=me==='A'?'C':'A',myS=sideStr(me),enS=sideStr(en);if(ms.done)return[];
+ const lines=[];let win=false,lose=false,msg='';
+ const L=(ok,t)=>lines.push(`<div class="${ok?'ok':''}">${ok?'[x]':'[ ]'} ${t}</div>`);
+ if(m.id===1){L(ms.inspected.size>=6,`Inspect 6 different contingents by selecting their groups (${Math.min(6,ms.inspected.size)}/6)`);if(ms.inspected.size>=6){win=true;msg='You have inspected the armies. Mission 2 lets you deploy them.';}}
+ else if(m.id===2){
+  if(!ms.begun){const z=zones[0];let tot=0,ok=0;for(const g of groups){if(g.side!==me||g.alive<=0)continue;if(['inf','arm','shd','arc','guard'].includes(g.type)){tot++;if(inZone(z,g.center.x,g.center.z))ok++;}}
+   ms.ready=ok===tot;L(ms.ready,`Move infantry and archer groups into the marked zone (${ok}/${tot})`);lines.push(`<button id="bBegin" ${ms.ready?'':'disabled'}>Begin battle</button>`);}
+  else{L(enS<.2,'Rout or destroy the enemy army');L(myS>=.15,'Keep your army above 15%');if(enS<.2){win=true;msg='The enemy army is broken.';}}}
+ else{
+  if(m.id===4||m.id===7){const z=zones[0];let a=0,b=0;for(const u of units){if(!u.alive)continue;if(inZone(z,u.pos.x,u.pos.z)){if(u.side===me)a++;else b++;}}
+   const need=m.id===4?120:45;if(a>=5&&a>b)ms.hold+=dt;L(ms.hold>=need,`Hold the marked zone for ${need} s (${Math.floor(ms.hold)}/${need} s) - yours ${a}, enemy ${b}`);if(ms.hold>=need){win=true;msg='You held the ground.';}}
+  L(enS<(m.id===4?.15:.2),'Rout or destroy the enemy army'+(m.id===4||m.id===7?' (alternative)':''));if(enS<(m.id===4?.15:.2)){win=true;msg='The enemy army is broken.';}
+  if(m.id===6){const fs=new Set();for(const g of groups)if(g.side==='C'&&g.alive>0&&!g.routed&&g.alive/g.initial>.25)fs.add(g.f);ms.graceT+=dt;L(fs.size>=3,`Keep 3+ contingents in the field (${fs.size})`);if(fs.size<3&&ms.graceT>30){lose=true;msg='The coalition has fallen apart.';}}
+  L(myS>=.15,'Keep your army above 15%');}
+ if(myS<.15&&G.time>5&&!(m.id===1)){lose=true;msg=msg||'Your army has been destroyed.';}
+ if(win&&!lose){ms.done=true;endGame(true,m.id===1?'Inspection complete':'Victory',msg);}
+ else if(lose){ms.done=true;endGame(false,'Defeat',msg);}
+ return lines;}
+function endGame(win,title,msg){G.paused=true;$('endT').textContent=title;
+ const note='Historical note: the Assyrian king claimed victory at Qarqar, but historians regard the battle as inconclusive - the Assyrian advance was halted for a time and the kings of Aram-Damascus and Hamath kept their thrones. The outcome in this game is your own.';
+ $('endP').innerHTML=msg+'<br><br><span class="small">'+note+'</span>';const nb=$('eNext');nb.classList.toggle('hidden',!(win&&G.idx<MISSIONS.length-1));$('end').classList.remove('hidden');}
+// ================= CAMERA =================
+const CAM={mode:'strategic',tgt:new V3(),yaw:-Math.PI/2,dist:120,pitch:.95,look:new V3(),free:{pos:new V3(0,50,0),yaw:0,pitch:-.4},orbit:0,tp:{yaw:0},snap:true,keys:{}};
+const CAMS=[['strategic','1 Strategic'],['cinematic','2 Cinematic'],['third','3 Third-person'],['commander','4 Commander'],['overview','5 Overview'],['free','6 Free']];
+function setCam(m){if(m==='free'){CAM.free.pos.copy(camera.position);const d=CAM.look.clone().sub(camera.position);CAM.free.yaw=Math.atan2(d.x,d.z);CAM.free.pitch=Math.asin(clamp(d.y/(d.length()||1),-1,1));}CAM.mode=m;document.querySelectorAll('#cams button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));}
+function firstSel(){for(const g of G.sel)if(g.alive>0)return g;return null;}
+function playerFirst(){for(const g of groups)if(g.player&&g.alive>0)return g;return null;}
+function combatFocus(){let x=0,z=0,n=0;for(const u of units){if(u.alive&&u.tgt&&u.atkT>0){x+=u.pos.x;z+=u.pos.z;n++;}}if(n>3)return new V3(x/n,0,z/n);const g=firstSel()||playerFirst();return g?g.center:new V3(0,0,0);}
+const PV={x:0,z:-175};
+function updateCamera(dt){const dp=new V3(),dl=new V3();
+ if(CAM.mode==='preview'){CAM.orbit+=dt*.35;const h=hFn(PV.x,PV.z),r=CAM.pvR||10;dl.set(PV.x,h+1.3,PV.z-2);dp.set(PV.x+Math.sin(CAM.orbit*.5)*r*.45,h+2.4,PV.z-r*.85);}
+ else if(CAM.mode==='strategic'){const k=CAM.keys,sp=CAM.dist*.9*dt;let fx=0,fz=0;if(k.ArrowUp)fz-=1;if(k.ArrowDown)fz+=1;if(k.ArrowLeft)fx-=1;if(k.ArrowRight)fx+=1;
+  const sy=Math.sin(CAM.yaw),cy=Math.cos(CAM.yaw);CAM.tgt.x+=(-sy*fz+cy*fx)*sp;CAM.tgt.z+=(-cy*fz-sy*fx)*sp;if(k.KeyQ)CAM.yaw-=dt*1.2;if(k.KeyE)CAM.yaw+=dt*1.2;
+  CAM.tgt.x=clamp(CAM.tgt.x,-235,235);CAM.tgt.z=clamp(CAM.tgt.z,-235,235);const h=hFn(CAM.tgt.x,CAM.tgt.z);dl.set(CAM.tgt.x,h,CAM.tgt.z);const c=Math.cos(CAM.pitch);dp.set(dl.x+Math.sin(CAM.yaw)*c*CAM.dist,dl.y+Math.sin(CAM.pitch)*CAM.dist,dl.z+Math.cos(CAM.yaw)*c*CAM.dist);}
+ else if(CAM.mode==='overview'){const t=G.time*.02+performance.now()*.00003;dp.set(QARQAR.x+16,52,QARQAR.z-62+Math.sin(t)*20);dl.set(10,0,Math.sin(t*1.3)*10);}
+ else if(CAM.mode==='cinematic'){const f=combatFocus();CAM.orbit+=dt*.08;const r=34+Math.sin(CAM.orbit*.7)*8,h=hFn(f.x,f.z);dl.set(f.x,h+1.6,f.z);dp.set(f.x+Math.cos(CAM.orbit)*r,h+3.2+Math.sin(CAM.orbit*.5)*1.6,f.z+Math.sin(CAM.orbit)*r);}
+ else if(CAM.mode==='third'||CAM.mode==='commander'){const g=firstSel()||playerFirst();if(g&&g.leader){const Lr=g.leader,th=CAM.mode==='third',yaw=Lr.yaw+CAM.tp.yaw,back=th?13:5,up=th?6.5:2.7;
+   dl.set(Lr.pos.x+(th?0:Math.sin(yaw)*20),Lr.pos.y+(th?2:1.8),Lr.pos.z+(th?0:Math.cos(yaw)*20));dp.set(Lr.pos.x-Math.sin(yaw)*back+(th?0:Math.cos(yaw)*1.1),Lr.pos.y+up,Lr.pos.z-Math.cos(yaw)*back-(th?0:Math.sin(yaw)*1.1));}else{dp.copy(camera.position);dl.copy(CAM.look);}}
+ else if(CAM.mode==='free'){const f=CAM.free,k=CAM.keys,sp=(k.ShiftLeft?90:30)*dt,fw=new V3(Math.sin(f.yaw)*Math.cos(f.pitch),Math.sin(f.pitch),Math.cos(f.yaw)*Math.cos(f.pitch)),rt=new V3(Math.cos(f.yaw),0,-Math.sin(f.yaw));
+  if(k.KeyW||k.ArrowUp)f.pos.addScaledVector(fw,sp);if(k.KeyS||k.ArrowDown)f.pos.addScaledVector(fw,-sp);if(k.KeyD||k.ArrowRight)f.pos.addScaledVector(rt,sp);if(k.KeyA||k.ArrowLeft)f.pos.addScaledVector(rt,-sp);if(k.KeyE)f.pos.y+=sp;if(k.KeyQ)f.pos.y-=sp;
+  f.pos.x=clamp(f.pos.x,-240,240);f.pos.z=clamp(f.pos.z,-240,240);dp.copy(f.pos);dl.copy(f.pos).add(fw);}
+ const kk=CAM.snap?1:1-Math.exp(-dt*(CAM.mode==='free'||CAM.mode==='strategic'?12:4.2));CAM.snap=false;camera.position.lerp(dp,kk);CAM.look.lerp(dl,kk);
+ const gy=hFn(camera.position.x,camera.position.z)+1.7;if(camera.position.y<gy)camera.position.y=gy;camera.lookAt(CAM.look);}
+// ================= PREVIEW (menu, encyclopedia) =================
+let pvUnits=[];
+function clearPreview(){pvUnits=[];resetPools();}
+function showPreview(list,spread=3.4){clearPreview();let i=0;const n=list.length,cols=Math.min(n,8);
+ for(const [f,type] of list){const row=Math.floor(i/cols),col=i%cols,st=STAT[type]||STAT.inf,sp=(type==='cha'||type==='kch')?6:(type==='cam'||type==='cav')?4:spread,x=PV.x+(col-(Math.min(cols,n-row*cols)-1)/2)*sp,z=PV.z-row*(sp+2.5);
+  const u={f,type,st,pos:new V3(x,hFn(x,z),z),yaw:Math.PI+rr(-.15,.15),ph:rr(0,6),wheel:0,mv:0,atkT:0,alive:true,deadT:0,scl:1,vis:[]};makeVisuals(u,i%4);pvUnits.push(u);i++;}
+ CAM.pvR=Math.max(8,Math.min(n,8)*spread*.55+5);CAM.mode='preview';CAM.orbit=0;CAM.snap=false;}
+function pvTick(dt){const t=performance.now()/1000;pvUnits.forEach((u,i)=>{u.ph+=dt*.6;u.atkT=((t+i*.7)%5<.5)?1-((t+i*.7)%5)/.5:0;syncUnit(u);});flushPools();}
+function flushPools(){for(const k in POOL){const p=POOL[k];if(p.used>0){p.mesh.instanceMatrix.needsUpdate=true;p.anim.needsUpdate=true;}}}
+
+// ================= INPUT & ORDERS =================
+const ray=new THREE.Raycaster(),_ndc=new THREE.Vector2(),_pv=new V3();
+const INP={drag:null,rot:null};
+function groundAt(cx,cy){_ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(_ndc,camera);const o=ray.ray.origin,d=ray.ray.direction;let prev=0;
+ for(let t=2;t<2600;t+=4){const y=o.y+d.y*t;if(y<hFn(o.x+d.x*t,o.z+d.z*t)){let lo=prev,hi=t;for(let i=0;i<12;i++){const m=(lo+hi)/2;if(o.y+d.y*m<hFn(o.x+d.x*m,o.z+d.z*m))hi=m;else lo=m;}const tt=(lo+hi)/2;return new V3(o.x+d.x*tt,0,o.z+d.z*tt);}prev=t;}return null;}
+function toScreen(p,yo){_pv.set(p.x,p.y+yo,p.z).project(camera);return[(_pv.x*.5+.5)*innerWidth,(-_pv.y*.5+.5)*innerHeight,_pv.z];}
+function pickUnit(cx,cy,pred,maxPx=28){let best=null,bd=maxPx*maxPx;for(const u of units){if(!u.alive||!pred(u))continue;const s=toScreen(u.pos,1.1);if(s[2]>1)continue;const d=(s[0]-cx)**2+(s[1]-cy)**2;if(d<bd){bd=d;best=u;}}return best;}
+function selectGroup(g,add){if(!add)G.sel.clear();if(g){if(add&&G.sel.has(g))G.sel.delete(g);else G.sel.add(g);if(G.ms&&G.ms.inspected)G.ms.inspected.add(g.f);}}
+function selGroups(){return[...G.sel].filter(g=>g.alive>0&&g.player);}
+const marker=new THREE.Mesh(new THREE.RingGeometry(1.2,1.6,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x7fe07f,transparent:true,depthWrite:false,fog:false}));marker.visible=false;marker.renderOrder=5;scene.add(marker);let markerT=0;
+function ping(p){marker.position.set(p.x,hFn(p.x,p.z)+.5,p.z);marker.visible=true;markerT=1;}
+function orderMove(pt,am){const gs=selGroups();if(!gs.length||!pt)return;let cx=0,cz=0;for(const g of gs){cx+=g.center.x;cz+=g.center.z;}cx/=gs.length;cz/=gs.length;
+ for(const g of gs){const tx=cX(pt.x+g.center.x-cx),tz=cZ(pt.z+g.center.z-cz);setOrder(g,{type:am?'attackmove':'move',x:tx,z:tz});}ping(pt);}
+function orderAttack(tg){for(const g of selGroups())setOrder(g,{type:'attack',target:tg});}
+function doOrder(k){const gs=selGroups();if(k==='attackmove'){G.amMode=true;$('tip').textContent='Attack-move: click the destination';return;}
+ for(const g of gs){if(k==='defend')setOrder(g,{type:'defend'});else if(k==='stop')setOrder(g,{type:'stop'});else if(k==='regroup')setOrder(g,{type:'regroup'});
+  else if(k==='retreat'){const b=g.side==='C'?[QARQAR.x+18,QARQAR.z]:[riverX(0)-12,0];setOrder(g,{type:'retreat',x:b[0]+rr(-6,6),z:b[1]+rr(-20,20)});}
+  else if(k==='formation'){g.wm=g.wm===1.6?.6:g.wm===.6?1:1.6;if(!g.wm)g.wm=1.6;g.anchor.set(g.center.x,0,g.center.z);reslot(g);toast(`${g.name}: ${g.wm===1.6?'wide line':g.wm===.6?'deep column':'standard formation'}`,1500);}}}
+function boxSelect(x0,y0,x1,y1,add){const xa=Math.min(x0,x1),xb=Math.max(x0,x1),ya=Math.min(y0,y1),yb=Math.max(y0,y1);if(!add)G.sel.clear();
+ for(const g of groups){if(g.alive<=0||!g.player)continue;let inn=0;for(const u of g.units){if(!u.alive)continue;const s=toScreen(u.pos,1);if(s[2]<1&&s[0]>=xa&&s[0]<=xb&&s[1]>=ya&&s[1]<=yb)inn++;}if(inn>=Math.max(1,g.alive*.25))G.sel.add(g);}}
+canvas.addEventListener('mousedown',e=>{if(!G.sim||G.paused)return;if(e.button===0)INP.drag={x:e.clientX,y:e.clientY,moved:false,add:e.shiftKey};else if(e.button===2)INP.rot={x:e.clientX,y:e.clientY,moved:0};});
+addEventListener('mousemove',e=>{if(INP.drag){const d=INP.drag,dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>8)d.moved=true;
+  if(d.moved&&(CAM.mode==='strategic'||CAM.mode==='overview'||CAM.mode==='cinematic')){const b=$('selbox');b.style.display='block';b.style.left=Math.min(d.x,e.clientX)+'px';b.style.top=Math.min(d.y,e.clientY)+'px';b.style.width=Math.abs(dx)+'px';b.style.height=Math.abs(dy)+'px';}
+  else if(d.moved&&CAM.mode==='free'){CAM.free.yaw-=(e.movementX||0)*.003;CAM.free.pitch=clamp(CAM.free.pitch-(e.movementY||0)*.003,-1.4,1.4);}}
+ if(INP.rot){const r=INP.rot,mx=e.movementX||0,my=e.movementY||0;r.moved+=Math.abs(mx)+Math.abs(my);if(r.moved>8){if(CAM.mode==='strategic'){CAM.yaw-=mx*.005;CAM.pitch=clamp(CAM.pitch+my*.004,.25,1.35);}else if(CAM.mode==='free'){CAM.free.yaw-=mx*.003;CAM.free.pitch=clamp(CAM.free.pitch-my*.003,-1.4,1.4);}else if(CAM.mode==='third'||CAM.mode==='commander'){CAM.tp.yaw=clamp(CAM.tp.yaw-mx*.004,-2.5,2.5);}}}});
+addEventListener('mouseup',e=>{if(!G.sim)return;$('selbox').style.display='none';
+ if(e.button===0&&INP.drag){const d=INP.drag;INP.drag=null;if(G.paused)return;
+  if(d.moved&&(CAM.mode==='strategic'||CAM.mode==='overview'||CAM.mode==='cinematic'))boxSelect(d.x,d.y,e.clientX,e.clientY,d.add);
+  else if(!d.moved){if(G.amMode){G.amMode=false;$('tip').textContent='';orderMove(groundAt(e.clientX,e.clientY),true);}
+   else{const m1=G.mission&&G.mission.id===1,u=pickUnit(e.clientX,e.clientY,u=>m1||u.g.player,30);if(u)selectGroup(u.g,d.add);else if(!d.add)G.sel.clear();}}}
+ if(e.button===2&&INP.rot){const r=INP.rot;INP.rot=null;if(r.moved<=8&&!G.paused){if(G.amMode){G.amMode=false;$('tip').textContent='';return;}
+  const en=pickUnit(e.clientX,e.clientY,u=>!u.g.player,30);if(en&&selGroups().length)orderAttack(en.g);else orderMove(groundAt(e.clientX,e.clientY),false);}}});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{if(!G.sim||G.paused)return;if(CAM.mode==='strategic')CAM.dist=clamp(CAM.dist*(1+Math.sign(e.deltaY)*.1),22,300);else if(CAM.mode==='free')CAM.free.pos.addScaledVector(new V3(Math.sin(CAM.free.yaw),0,Math.cos(CAM.free.yaw)),-Math.sign(e.deltaY)*8);},{passive:true});
+function togglePause(){if(!G.sim)return;G.paused=!G.paused;$('pause').classList.toggle('hidden',!G.paused);}
+addEventListener('keydown',e=>{CAM.keys[e.code]=true;if(!G.sim)return;if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(e.code==='KeyH'){toggleHelp();return;}if(e.code==='Escape'){if(!$('helpOv').classList.contains('hidden')){toggleHelp();return;}if(G.amMode){G.amMode=false;$('tip').textContent='';}else togglePause();return;}
+ if(G.paused)return;const free=CAM.mode==='free';
+ if(e.code==='Space')togglePause();
+ const dm=e.code.match(/^Digit([1-6])$/);if(dm)setCam(CAMS[+dm[1]-1][0]);
+ if(e.code==='Equal'||e.code==='NumpadAdd')G.speed=Math.min(4,G.speed*2);if(e.code==='Minus'||e.code==='NumpadSubtract')G.speed=Math.max(.25,G.speed/2);
+ if(e.code==='Tab'){const pg=groups.filter(g=>g.player&&g.alive>0);if(pg.length){const cur=firstSel(),i=pg.indexOf(cur);selectGroup(pg[(i+1)%pg.length],false);const g=firstSel();if(g&&CAM.mode==='strategic'){CAM.tgt.set(g.center.x,0,g.center.z);}}}
+ if(!free){const map={KeyA:'attackmove',KeyD:'defend',KeyR:'retreat',KeyG:'regroup',KeyS:'stop',KeyF:'formation'};if(map[e.code])doOrder(map[e.code]);}});
+addEventListener('keyup',e=>{CAM.keys[e.code]=false;});
+$('orders').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(b&&G.sim&&!G.paused)doOrder(b.dataset.o);});
+$('objs').addEventListener('click',e=>{if(e.target.id==='bBegin'&&G.ms&&G.ms.ready){G.ms.begun=true;G.aiOn=true;toast('The battle begins!');}});
+$('bPause').onclick=togglePause;$('bSlow').onclick=()=>G.speed=Math.max(.25,G.speed/2);$('bFast').onclick=()=>G.speed=Math.min(4,G.speed*2);
+$('bMenu').onclick=()=>{if(!G.paused)togglePause();};
+$('pResume').onclick=togglePause;$('pRestart').onclick=()=>startScenario(G.idx,G.player);$('pMain').onclick=()=>{endScenario();$('pause').classList.add('hidden');$('end').classList.add('hidden');toMain();};
+(()=>{const b=document.createElement('button');b.id='eNext';b.textContent='Next mission';b.className='hidden';$('eRestart').before(b);b.onclick=()=>{const n=G.idx+1;const nm=MISSIONS[n];const side=nm.sides.includes(G.player)?G.player:nm.sides[0];startScenario(n,side);};})();
+$('eRestart').onclick=()=>startScenario(G.idx,G.player);$('eMain').onclick=()=>{endScenario();$('end').classList.add('hidden');toMain();};
+$('cams').innerHTML=CAMS.map(c=>`<button data-m="${c[0]}">${c[1]}</button>`).join('');
+$('cams').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)setCam(b.dataset.m);});
+let rings=null;
+function buildRings(){rings=new THREE.InstancedMesh(new THREE.RingGeometry(.75,.95,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x7fe07f,transparent:true,opacity:.9,depthWrite:false,fog:false}),1800);rings.count=0;rings.frustumCulled=false;rings.renderOrder=4;scene.add(rings);}
+const _rm=new THREE.Matrix4(),_rq=new THREE.Quaternion(),_rp=new V3(),_rs=new V3();
+function updateRings(){let n=0;for(const g of G.sel){if(g.alive<=0)continue;for(const u of g.units){if(!u.alive||n>=1800)continue;const s=u.st.rad*1.25;_rp.set(u.pos.x,u.pos.y+.1,u.pos.z);_rs.set(s,1,s);_rm.compose(_rp,_rq,_rs);rings.setMatrixAt(n++,_rm);}}rings.count=n;rings.instanceMatrix.needsUpdate=true;
+ if(markerT>0){markerT-=.02;marker.scale.setScalar(1+(1-markerT)*1.5);marker.material.opacity=markerT;if(markerT<=0)marker.visible=false;}}
+// ================= HUD =================
+let hudT=0,lastObj='',miniBg=null;
+function buildMinimap(){const c=document.createElement('canvas');c.width=c.height=100;const x=c.getContext('2d'),id=x.createImageData(100,100);
+ for(let j=0;j<100;j++)for(let i=0;i<100;i++){const wx=(i+.5)/100*500-250,wz=(j+.5)/100*500-250,h=hFn(wx,wz);let r,g,b;if(h<WATER_Y){r=60;g=110;b=130;}else if(h>30){r=150;g=140;b=120;}else if(h>10){r=130;g=130;b=90;}else{const f=fbm(wx*.03,wz*.03,2);r=140+f*30;g=135+f*25;b=80+f*20;}const k=(j*100+i)*4;id.data[k]=r;id.data[k+1]=g;id.data[k+2]=b;id.data[k+3]=255;}
+ x.putImageData(id,0,0);miniBg=c;}
+$('mini').addEventListener('click',e=>{if(!G.sim||CAM.mode!=='strategic')return;const r=e.target.getBoundingClientRect();CAM.tgt.set((e.clientX-r.left)/200*500-250,0,(e.clientY-r.top)/200*500-250);});
+function hex(c){return '#'+new THREE.Color(c).getHexString();}
+function drawMini(){const c=$('mini').getContext('2d');c.imageSmoothingEnabled=true;c.drawImage(miniBg,0,0,200,200);const P=(x,z)=>[(x+250)/500*200,(z+250)/500*200];
+ c.strokeStyle='#ffe070';c.lineWidth=1;for(const z of zones){if(z.kind==='rect'){const a=P(z.cx-z.a/2,z.cz-z.b/2);c.strokeRect(a[0],a[1],z.a/2.5,z.b/2.5);}else{const a=P(z.cx,z.cz);c.beginPath();c.arc(a[0],a[1],z.a/2.5,0,7);c.stroke();}}
+ let q=P(QARQAR.x,QARQAR.z);c.fillStyle='#d8c090';c.fillRect(q[0]-4,q[1]-4,8,8);
+ for(const u of units){if(!u.alive)continue;const p=P(u.pos.x,u.pos.z);c.fillStyle=u.side==='A'?'#d23':'#39f';c.fillRect(p[0]-1,p[1]-1,2,2);}
+ for(const g of G.sel){if(g.alive<=0)continue;const p=P(g.center.x,g.center.z);c.strokeStyle='#7fe07f';c.strokeRect(p[0]-4,p[1]-4,8,8);}
+ const p=P(CAM.look.x,CAM.look.z),cp=P(camera.position.x,camera.position.z);c.strokeStyle='#fff';c.beginPath();c.moveTo(cp[0],cp[1]);c.lineTo(p[0],p[1]);c.stroke();}
+function updateHud(dt){hudT-=dt;if(hudT>0)return;hudT=.25;const m=G.mission;if(!m)return;
+ const t=Math.floor(G.time);$('mname').textContent='Mission '+m.id+': '+m.title;$('mtimer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');$('mspeed').textContent=G.paused?'PAUSED':'x'+G.speed;
+ const me=G.player,en=me==='A'?'C':'A';$('mstat').textContent=`Your army ${Math.round(sideStr(me)*100)}% | Enemy ${Math.round(sideStr(en)*100)}%`;
+ const html=`<b>${m.title}</b><div class="small">${m.brief}</div><hr>`+(G.lines||[]).join('');if(html!==lastObj){lastObj=html;$('objs').innerHTML=html;}
+ const ct=new Map();for(const g of groups){if(g.side!==me)continue;let o=ct.get(g.f);if(!o){o={f:g.f,a:0,i:0,mo:0,n:0,gs:[]};ct.set(g.f,o);}o.a+=g.alive;o.i+=g.initial;o.mo+=g.morale*g.alive;o.n+=g.alive;o.gs.push(g);}
+ let h='';for(const o of ct.values()){const s=o.i?o.a/o.i:0,mo=o.n?o.mo/o.n:0,sel=o.gs.some(g=>G.sel.has(g));h+=`<div class="arow ${sel?'sel':''}" data-f="${o.f}"><i style="background:${hex(FAC[o.f].col)}"></i><span style="width:92px">${FAC[o.f].short}</span><div class="bar"><div style="width:${s*100}%;background:#8fc06a"></div></div><div class="bar" style="flex:.5"><div style="width:${mo}%;background:#d8b45a"></div></div><span>${o.a}</span></div>`;}
+ h+=`<hr><div class="small">Enemy: ${sideCount(en)} soldiers in ${groups.filter(g=>g.side===en&&g.alive>0).length} groups</div><div class="small">bars: strength (green), morale (gold)</div>`;$('armies').innerHTML=h;
+ const sg=selGroups();let s='';if(!sg.length)s='<i>No group selected. Click a unit or drag a box. Right-click to move, right-click an enemy to attack.</i>';
+ else{const g=sg[0],cnt={};let hp=0,mh=0,sta=0;for(const u of g.units){if(!u.alive)continue;cnt[u.st.name]=(cnt[u.st.name]||0)+1;hp+=u.hp;mh+=u.maxhp;sta+=u.sta;}
+  s=sg.length>1?`<b>${sg.length} groups selected</b><br>`:'';s+=`<b>${g.name}</b> (${FAC[g.f].name})<br>`+Object.entries(cnt).map(([k,v])=>`${v} ${k}`).join(', ')+`<br>Strength ${g.alive}/${g.initial} | Health ${Math.round(hp/mh*100)}% | Morale ${Math.round(g.morale)}% | Stamina ${Math.round(sta/g.alive*100)}%<br>Order: <b>${g.routed?'ROUTING':g.order.type}</b> | Commander: ${g.leader&&g.leader.isCmd?'present':'none'}`;}
+ $('sel').innerHTML=s;drawMini();}
+$('armies').addEventListener('click',e=>{const r=e.target.closest('.arow');if(!r||!G.sim)return;const f=r.dataset.f;G.sel.clear();for(const g of groups)if(g.f===f&&g.side===G.player&&g.alive>0)G.sel.add(g);const g=firstSel();if(g&&CAM.mode==='strategic')CAM.tgt.set(g.center.x,0,g.center.z);});
+// ================= AUDIO =================
+const AUD={ctx:null,on:false,start(){if(this.on)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();this.on=true;const c=this.ctx,m=this.m=c.createGain();m.gain.value=.5;m.connect(c.destination);
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;
+  const mk=(f,q,g)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;const gn=c.createGain();gn.gain.value=g;s.connect(b);b.connect(gn);gn.connect(m);s.start();return{gn,b};};
+  this.wind=mk(380,.6,.05);this.hoof=mk(120,1.2,0);this.roar=mk(700,.5,0);
+  this.tmr=setInterval(()=>this.tick(),1200);}catch(e){}},
+ tick(){if(!this.on||!G.sim||G.paused)return;const c=this.ctx;if(c.state==='suspended')c.resume();const now=c.currentTime;let mounted=0,fight=0;const cp=camera.position;
+  for(const u of units){if(!u.alive)continue;const d=Math.hypot(u.pos.x-cp.x,u.pos.z-cp.z);if(d>140)continue;if((u.st.mounted||u.st.vehicle)&&u.mv>.5)mounted++;if(u.atkT>0)fight++;}
+  const near=clamp(1-(cp.y-hFn(cp.x,cp.z))/300,.3,1);this.wind.gn.gain.setTargetAtTime(.04+Math.random()*.03,now,.5);this.hoof.gn.gain.setTargetAtTime(Math.min(.2,mounted*.004)*near,now,.4);this.roar.gn.gain.setTargetAtTime(Math.min(.14,fight*.003)*near,now,.4);
+  if(G.ms&&G.ms.begun!==false&&G.aiOn){const k=c.createOscillator(),g=c.createGain();k.frequency.setValueAtTime(90,now);k.frequency.exponentialRampToValueAtTime(42,now+.35);g.gain.setValueAtTime(.35*near,now);g.gain.exponentialRampToValueAtTime(.001,now+.5);k.connect(g);g.connect(this.m);k.start(now);k.stop(now+.55);
+   if(Math.random()<.12){const o=c.createOscillator(),gg=c.createGain(),f=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=150+Math.random()*30;f.type='lowpass';f.frequency.value=520;gg.gain.setValueAtTime(0,now);gg.gain.linearRampToValueAtTime(.12*near,now+.5);gg.gain.linearRampToValueAtTime(0,now+2.2);o.connect(f);f.connect(gg);gg.connect(this.m);o.start(now);o.stop(now+2.3);}}
+  if(Math.random()<.5){const o=c.createOscillator(),g=c.createGain(),f=2200+Math.random()*1800;o.frequency.setValueAtTime(f,now);o.frequency.linearRampToValueAtTime(f*1.25,now+.12);g.gain.setValueAtTime(.018*near,now);g.gain.linearRampToValueAtTime(0,now+.16);o.connect(g);g.connect(this.m);o.start(now);o.stop(now+.18);}}};
+
+// ================= HELP =================
+function helpHTML(ov){return `<h1>How to Play</h1><h2>COMMAND AN ANCIENT ARMY</h2>
+<p class="small"><b>Goal:</b> each mission shows its objective on the left of the screen. In most missions you win by routing or destroying the enemy army (below 20%). You lose if your own army falls below 15%.</p>
+<table>
+<tr><th colspan="2">Selecting troops</th></tr>
+<tr><td>Click a soldier</td><td>Select that group (a block of soldiers with one banner)</td></tr>
+<tr><td>Drag a box</td><td>Select every group inside the box (hold Shift to add)</td></tr>
+<tr><td>Tab</td><td>Jump to the next group</td></tr>
+<tr><td>Army panel (right)</td><td>Click a kingdom to select all its groups</td></tr>
+<tr><th colspan="2">Giving orders</th></tr>
+<tr><td>Right-click the ground</td><td>Move. The group marches there and keeps its formation</td></tr>
+<tr><td>Right-click an enemy</td><td>Attack that enemy group</td></tr>
+<tr><td>A, then click</td><td>Attack-move: advance and fight anything met on the way</td></tr>
+<tr><td>D</td><td>Defend: hold the spot and fight what comes close</td></tr>
+<tr><td>R / G / S / F</td><td>Retreat / Regroup / Stop / cycle Formation (wide, deep, standard)</td></tr>
+<tr><th colspan="2">Camera</th></tr>
+<tr><td>1 to 6</td><td>Strategic, Cinematic, Third-person, Commander, Overview, Free</td></tr>
+<tr><td>Strategic: arrow keys, Q/E, wheel</td><td>Pan, rotate, zoom. Right-drag rotates and tilts</td></tr>
+<tr><td>Free camera</td><td>W A S D move, Q/E down and up, Shift fast, drag to look</td></tr>
+<tr><td>Mini-map</td><td>Click to jump the camera</td></tr>
+<tr><th colspan="2">Game</th></tr>
+<tr><td>Space or Esc</td><td>Pause</td></tr>
+<tr><td>+ / -</td><td>Simulation speed</td></tr>
+<tr><td>H</td><td>Show or hide this help</td></tr>
+</table>
+<p class="small"><b>Reading the screen:</b> the left panel shows your objectives, the right panel shows each kingdom's strength (green bar) and morale (gold bar), and the bottom panel shows the selected group. Green rings mark selected soldiers.</p>
+<p class="small"><b>Tactics:</b> spearmen and shield-bearers stop cavalry and chariots. Archers do most damage from range, so keep them behind your infantry. Chariots and cavalry hit hard when charging but are slowed by slopes, ploughed fields, orchards and water, so use open ground and strike archers and flanks. Attacking from the side or behind hurts morale. A group whose morale collapses routes and runs; keep its commander alive and give it time to rally. Tired soldiers fight and move worse, so do not make long runs before a fight.</p>
+<p class="small"><b>Missions:</b> 1 Arrival (inspect 6 contingents) - 2 Deployment (fill the yellow zone, then press Begin battle) - 3 The battle - 4 The river ford (hold the circle for 2 minutes) - 5 Chariot clash - 6 Coalition command (play the coalition) - 7 Assyrian campaign (play Shalmaneser III).</p>
+${ov?'<button id="helpClose">Close (H)</button>':'<button data-go="main">Back</button>'}`;}
+function renderHelp(){$('s-help').innerHTML=helpHTML(false);}
+function toggleHelp(){if(!G.sim)return;const o=$('helpOv'),open=o.classList.contains('hidden');if(open){$('helpBody').innerHTML=helpHTML(true);if(!G.paused)togglePause();}else{if(G.paused)togglePause();}o.classList.toggle('hidden',!open);}
+$('bHelp').onclick=toggleHelp;$('helpOv').addEventListener('click',e=>{if(e.target.id==='helpClose')toggleHelp();});
+// ================= MENUS =================
+const ENC=[
+ {t:'Shalmaneser III',txt:'King of Assyria (reigned 859-824 BC). His inscriptions, including the Kurkh Monolith, describe the campaign to the west that led to Qarqar. He claimed a great victory, yet he returned to fight the same kings in later years.',unc:'His account is royal propaganda; claimed losses are unreliable. Reign dates are from general reference works.',rel:'Commander of the Assyrian army in every mission.',pv:[['ass','cmd'],['ass','kch'],['ass','guard']]},
+ {t:'Hadadezer of Aram-Damascus',txt:'Called Adad-idri in Assyrian. The inscription credits him with 1,200 chariots, 1,200 horsemen and 20,000 infantry, the largest contingent. He ruled Damascus until at least 841 BC.',unc:'The identification with the biblical Ben-Hadad II is possible, not certain.',rel:'Leader of the coalition.',pv:[['dam','cmd'],['dam','kch'],['dam','cha'],['dam','inf']]},
+ {t:'Ahab of Israel',txt:'King of Israel, named in the Assyrian inscription as a coalition member with 2,000 chariots and 10,000 soldiers.',unc:'The chariot figure is disputed; some scholars propose a much smaller number. No standard Israelite uniform is documented.',rel:'Commands the Israelite contingent.',pv:[['isr','cmd'],['isr','kch'],['isr','cha'],['isr','inf']]},
+ {t:'Irhuleni of Hamath',txt:'King of the Luwian state of Hamath. Qarqar lay in his territory. The inscription lists 700 chariots, 700 horsemen and 10,000 soldiers. Shalmaneser plundered Hamath\'s palaces and cities on his way.',unc:'Details of Hamathite dress here are informed reconstruction.',rel:'Co-leader of the coalition.',pv:[['ham','cmd'],['ham','cha'],['ham','inf'],['ham','arc']]},
+ {t:'Gindibu and ancient Arabia',txt:'Gindibu the Arab is credited with 1,000 camels, one of the earliest mentions of Arabs in an Assyrian inscription. The Assyria Living Archive lists him as Gindibu of Qedar.',unc:'Weapons, armour and clothing are plausible reconstructions only.',rel:'Camel-mounted contingent with its own movement rules.',pv:[['ara','cam'],['ara','inf'],['ara','cam']]},
+ {t:'The Assyrian Empire',txt:'The heartland lay in a triangle between Assur, Nineveh and Arbela on the middle Tigris, in land where rain-fed farming was possible. Kalhu (Nimrud) was the royal seat in the 9th century BC.',unc:'The exact size of the army at Qarqar is unknown.',rel:'The principal imperial army: spearmen, archers behind shield-bearers, cavalry and chariots.',pv:[['ass','inf'],['ass','arm'],['ass','shd'],['ass','arc'],['ass','cav'],['ass','cha']]},
+ {t:'Aram-Damascus',txt:'A wealthy Aramean kingdom around the oasis city of Damascus. Its army at Qarqar was the largest in the alliance according to the Assyrian account.',unc:'No unique Damascene uniform or colours are documented.',rel:'Leading coalition faction.',pv:[['dam','inf'],['dam','arc'],['dam','cav'],['dam','cha']]},
+ {t:'Kingdom of Israel',txt:'The northern Israelite kingdom under Ahab, with its capital at Samaria. In the game the army wears Iron Age Levantine clothing and bronze equipment, not later or modern symbols.',unc:'Banner emblems are artistic inventions.',rel:'Chariot-heavy coalition contingent.',pv:[['isr','inf'],['isr','arc'],['isr','cha']]},
+ {t:'Hamath',txt:'A fortified Orontes river state with Syro-Hittite traditions. One reference text describes Hamathite chariots with ball-shaped rear ornaments and Assyrian chariots with lion-head ornaments, based on the Balawat Gates reliefs; the game follows that description.',unc:'I could not independently verify the ornament detail.',rel:'Qarqar was in Hamath\'s territory.',pv:[['ham','cha'],['ass','cha']]},
+ {t:'Phoenician and coastal kingdoms',txt:'Arwad, Usanata, Shianu, Irqanata and others sent small contingents. The inscription entry usually read as Byblos (Gu\'a) may refer to another place.',unc:'Identification of Gu\'a is debated; some read it as Hiyawa (Que). Musri is often read as Egypt but this is disputed, so the Musri contingent is optional and marked uncertain.',rel:'Small, separate contingents with their own colours.',pv:[['pho','inf'],['irq','inf'],['shi','inf'],['amm','inf'],['mus','inf']]},
+ {t:'The Orontes River and the Ghab',txt:'The battlefield lies in the Ghab plain, a fertile depression formerly swampy, with the Ansariyah mountains to the west and the lower Zawiyah to the east. Reeds, poplars, tamarisk and orchards grew along the river.',unc:'The exact battlefield is unknown; the layout here is a plausible reconstruction.',rel:'The setting of every mission; the ford is the centre of Mission 4.',pv:[['ass','inf']]},
+ {t:'Qarqar (Tell Qarqur)',txt:'Qarqar is usually identified with Tell Qarqur, a large mound beside the Orontes in Hama Governorate. Excavations found stone-built fortification walls and Iron Age houses.',unc:'The identification and the town plan in the game are not certain; I found no published plan of the town in 853 BC.',rel:'The fortified town behind the coalition line.',pv:[['dam','inf']]},
+ {t:'Assyrian military technology',txt:'Assyria fielded archers with composite bows, spearmen with large shields, cavalry, chariots and siege rams, with iron and bronze weapons and scale armour for better-equipped troops.',unc:'Detailed 9th century equipment is reconstructed from reliefs; some features seen in later reliefs may be anachronistic.',rel:'Explains the unit roles.',pv:[['ass','arm'],['ass','arc'],['ass','shd']]},
+ {t:'Chariots and cavalry',txt:'Chariots were central at Qarqar. In the game they are fast but fragile on rough ground: slopes, ploughed fields and orchards slow them heavily.',unc:'Crew sizes are simplified; Assyrian four-man chariots may belong to later periods.',rel:'Mission 5 is built around them.',pv:[['ass','cha'],['dam','cha'],['isr','cha'],['ham','cha'],['ass','cav'],['ara','cam']]},
+ {t:'Military standards',txt:'Assyrian armies carried divine standards. The Kurkh Stela shows emblems of gods beside the king, including the winged disk associated with Ashur.',unc:'Coalition banners in the game are artistic inventions.',rel:'Each group carries a banner.',pv:[['ass','guard']]},
+ {t:'The Kurkh Monolith',txt:'The Assyrian stela that lists the kings of the alliance and their troop numbers, found at Kurkh and now in the British Museum.',unc:'The numbers are the Assyrian king\'s claims, not verified counts.',rel:'Source of the contingent sizes shown in the game.',pv:[]},
+ {t:'The Balawat Gates',txt:'Bronze gate bands from the reign of Shalmaneser III that show Assyrian soldiers, chariots and siege scenes. They are an important reference for the look of the army.',unc:'Relief style simplifies details such as colours.',rel:'Visual reference for Assyrian and Hamathite chariots.',pv:[]}
+];
+const SCR=['main','faction','mission','enc','settings','controls','help'];
+function go(s){for(const x of SCR)$('s-'+x).classList.toggle('hidden',x!==s);$('menu').classList.remove('hidden');
+ if(s==='faction')renderFaction();else if(s==='mission')renderMission();else if(s==='enc')renderEnc();else if(s==='settings')renderSettings();else if(s==='controls')renderControls();else if(s==='help')renderHelp();
+ if(s==='main'||s==='mission'||s==='settings'||s==='controls'||s==='help'){clearPreview();CAM.mode='overview';CAM.snap=false;}}
+function toMain(){G.sim=false;$('hud').classList.add('hidden');go('main');}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
+const PVL={A:[['ass','cmd'],['ass','inf'],['ass','arm'],['ass','shd'],['ass','arc'],['ass','guard'],['ass','cav'],['ass','kch'],['ass','cha']],C:[['dam','inf'],['ham','inf'],['isr','inf'],['pho','inf'],['irq','inf'],['shi','inf'],['amm','inf'],['mus','inf'],['dam','arc'],['ara','cam'],['dam','cha'],['isr','cha']]};
+function renderFaction(){const el=$('s-faction'),s=MENU.side;const cnt=side=>armyDefs(side,'full').reduce((a,d)=>a+crowdN(d.n,d.type),0);
+ const rep=s==='A'?`<table><tr><th>Reported force</th><th>Figure</th></tr><tr><td>Modern estimates of the Assyrian army</td><td>about 35,000 (20,000 infantry, 12,000 cavalry, 1,200 chariots)</td></tr></table>`
+  :`<table><tr><th>Kingdom</th><th>Figures in the Assyrian inscription</th></tr><tr><td>Aram-Damascus (Hadadezer)</td><td>1,200 chariots, 1,200 horsemen, 20,000 infantry</td></tr><tr><td>Hamath (Irhuleni)</td><td>700 chariots, 700 horsemen, 10,000 infantry</td></tr><tr><td>Israel (Ahab)</td><td>2,000 chariots (disputed), 10,000 infantry</td></tr><tr><td>Arabia (Gindibu)</td><td>1,000 camels</td></tr><tr><td>Gu'a (identification debated)</td><td>500 soldiers</td></tr><tr><td>Musri (disputed, possibly Egypt)</td><td>1,000 soldiers</td></tr><tr><td>Irqanata</td><td>10 chariots, 10,000 soldiers</td></tr><tr><td>Arwad / Usanata</td><td>200 soldiers each</td></tr><tr><td>Shianu</td><td>30 chariots</td></tr><tr><td>Ammon / Beth-Rehob</td><td>figures differ between sources</td></tr></table>`;
+ el.innerHTML=`<h1>Choose your civilization</h1><h2>SELECT A SIDE</h2>
+ <div class="card ${s==='A'?'sel':''}" data-side="A"><h3>Neo-Assyrian Empire</h3><div class="small">Ruler: Shalmaneser III. A disciplined professional imperial army with conical helmets, wicker shields, archers behind shield-bearers, cavalry and chariots. Playable army: about ${cnt('A')} soldiers at the current crowd setting.</div></div>
+ <div class="card ${s==='C'?'sel':''}" data-side="C"><h3>The Coalition of Kings</h3><div class="small">Led by Hadadezer of Aram-Damascus and Irhuleni of Hamath with Ahab of Israel, Gindibu's camel riders and several smaller kingdoms. Each contingent has its own look. Playable army: about ${cnt('C')} soldiers.</div></div>
+ <div class="small"><b>Units:</b> ${s==='A'?'Spearmen, armoured infantry, shield-bearers, archers, cavalry, chariots, royal guard, commanders, Shalmaneser\'s royal chariot':'Infantry, archers, chariots, horsemen, camel riders, royal guards and commanders from ten contingents'}.</div>${rep}
+ <p class="small warn">Numbers are claims in the Assyrian royal inscription or modern estimates, not verified troop counts. Clothing and colours are informed reconstruction.</p>
+ <button data-go="main">Back</button><button id="fNext">Choose mission</button>`;
+ el.querySelectorAll('.card').forEach(c=>c.onclick=()=>{MENU.side=c.dataset.side;renderFaction();});$('fNext').onclick=()=>go('mission');showPreview(PVL[s],s==='A'?3.4:3.2);}
+function renderMission(){const el=$('s-mission');el.innerHTML=`<h1>Campaign</h1><h2>${MENU.side==='A'?'NEO-ASSYRIAN EMPIRE':'THE COALITION'}</h2>`+MISSIONS.map((m,i)=>{const ok=m.sides.includes(MENU.side);return`<div class="card" data-i="${i}" style="${ok?'':'opacity:.4;cursor:default'}"><h3>Mission ${m.id}: ${m.title}</h3><div class="small">${m.brief}${ok?'':' <span class="warn">(not available for this side)</span>'}</div></div>`;}).join('')+`<button data-go="faction">Back</button>`;
+ el.querySelectorAll('.card').forEach(c=>{const i=+c.dataset.i;if(MISSIONS[i].sides.includes(MENU.side))c.onclick=async()=>{$('menu').classList.add('hidden');$('loading').classList.remove('hidden');await stage('Deploying armies...',60);try{startScenario(i,MENU.side);}catch(e){showErr('START: '+(e.stack||e));$('menu').classList.remove('hidden');}$('loading').classList.add('hidden');};});}
+function renderEnc(){const el=$('s-enc');el.innerHTML=`<h1>Encyclopedia</h1><h2>HISTORICAL NOTES</h2><div>`+ENC.map((e,i)=>`<button data-e="${i}">${e.t}</button>`).join('')+`</div><div id="encd" class="card"></div><button data-go="main">Back</button>`;
+ const show=i=>{const e=ENC[i];$('encd').innerHTML=`<h3>${e.t}</h3><div>${e.txt}</div><p class="small warn">Uncertainty: ${e.unc}</p><p class="small">In the game: ${e.rel}</p>`;if(e.pv.length)showPreview(e.pv,3.4);else{clearPreview();CAM.mode='overview';}};
+ el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>show(+b.dataset.e));show(0);}
+function renderSettings(){const el=$('s-settings');el.innerHTML=`<h1>Graphics</h1><h2>SETTINGS</h2><div>${['low','medium','high','ultra'].map(q=>`<button data-q="${q}" class="${SET.q===q?'on':''}">${q}</button>`).join('')}</div>
+ <label>Render resolution <span id="v-res">${SET.res}</span><br><input type="range" id="i-res" min=".5" max="2" step=".25" value="${SET.res}"></label>
+ <label>Shadow quality<br><select id="i-sh">${[[0,'Off'],[1024,'Medium'],[2048,'High'],[4096,'Ultra']].map(o=>`<option value="${o[0]}" ${SET.shadow==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+ <label>Vegetation density <span id="v-veg">${SET.veg}</span><br><input type="range" id="i-veg" min="0" max="1.5" step=".25" value="${SET.veg}"></label>
+ <label>Crowd density (next battle) <span id="v-cr">${SET.crowd}</span><br><input type="range" id="i-cr" min=".4" max="2.5" step=".1" value="${SET.crowd}"></label>
+ <label>Draw distance <span id="v-dr">${SET.draw}</span><br><input type="range" id="i-dr" min="200" max="1000" step="50" value="${SET.draw}"></label>
+ <label>Antialiasing<br><select id="i-aa"><option value="1" ${SET.aa!==2?'selected':''}>Standard (MSAA)</option><option value="2" ${SET.aa===2?'selected':''}>Supersampled (1.25x)</option></select></label>
+ <p class="small">4K rendering: raise render resolution on a 4K display. Screen-space ambient occlusion is not implemented.</p>
+ <button id="sApply">Apply</button><button data-go="main">Back</button>`;
+ el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{SET=Object.assign(SET,{q:b.dataset.q},PRESETS[b.dataset.q]);renderSettings();});
+ for(const [i,v] of[['i-res','v-res'],['i-veg','v-veg'],['i-cr','v-cr'],['i-dr','v-dr']])$(i).oninput=()=>$(v).textContent=$(i).value;
+ $('sApply').onclick=()=>{SET.res=+$('i-res').value;SET.shadow=+$('i-sh').value;SET.veg=+$('i-veg').value;SET.crowd=+$('i-cr').value;SET.draw=+$('i-dr').value;SET.aa=+$('i-aa').value;SET.q='custom';applySettings();buildVegetation();$('sApply').textContent='Applied';setTimeout(()=>{if($('sApply'))$('sApply').textContent='Apply';},900);};}
+function renderControls(){$('s-controls').innerHTML=`<h1>Controls</h1><h2>QUICK REFERENCE</h2><table>
+ <tr><td>Left click / drag</td><td>Select a group / select groups in a box (Shift adds)</td></tr><tr><td>Right click ground</td><td>Move (keeps formation)</td></tr><tr><td>Right click enemy</td><td>Attack that group</td></tr>
+ <tr><td>A then click</td><td>Attack-move</td></tr><tr><td>D / R / G / S / F</td><td>Defend / Retreat / Regroup / Stop / change Formation</td></tr><tr><td>Arrow keys, Q/E, wheel</td><td>Pan, rotate, zoom (strategic camera)</td></tr>
+ <tr><td>Right drag</td><td>Rotate and tilt camera</td></tr><tr><td>1-6</td><td>Strategic, Cinematic, Third-person, Commander, Overview, Free camera</td></tr><tr><td>Free camera</td><td>WASD move, Q/E down/up, Shift fast, drag to look</td></tr>
+ <tr><td>Tab</td><td>Next group</td></tr><tr><td>Space / Esc</td><td>Pause</td></tr><tr><td>+ / -</td><td>Simulation speed</td></tr><tr><td>H</td><td>Help</td></tr></table><button data-go="help">Full instructions</button><button data-go="main">Back</button>`;}
+// ================= MAIN LOOP =================
+const clock=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clock.getDelta(),.06),t=clock.elapsedTime;
+ GU.uT.value=t;WU.uT.value=t;BU.uT.value=t;WU.uCam.value.copy(camera.position);WU.uFD.value=scene.fog.density;GU.uFD.value=scene.fog.density;GU.uDraw.value=SET.draw;
+ if(G.sim){const sdt=G.paused?0:dt*G.speed;
+  if(sdt>0){G.time+=sdt;buildHash();for(const g of groups)updateGroup(g,sdt);for(const u of units)updateUnit(u,sdt);updateArrows(sdt);updateParticles(sdt);
+   if(G.aiOn){G.ai-=sdt;if(G.ai<=0){G.ai=1.4;aiTick('A');aiTick('C');}}G.lines=missionTick(sdt);}
+  for(const u of units)syncUnit(u);flushPools();updateRings();updateHud(dt);}
+ else if(pvUnits.length)pvTick(dt);
+ updateCamera(dt);
+ const f=CAM.look;sun.position.set(f.x+SUN_DIR.x*160,f.y+SUN_DIR.y*160,f.z+SUN_DIR.z*160);sun.target.position.copy(f);sun.target.updateMatrixWorld();
+ renderer.render(scene,camera);}
+function frame(){requestAnimationFrame(frame);try{loop();}catch(e){if(!window._le){window._le=1;showErr('loop: '+(e.stack||e));}}}
+async function init(){
+ try{
+  if(!renderer.capabilities.isWebGL2)showErr('Warning: WebGL 2 is not available; the game may not run.');
+  await stage('Preparing renderer',3);applySettings();
+  await stage('Sky and atmosphere',10);buildSky();
+  await stage('Terrain of the Orontes valley',22);buildTerrain();
+  await stage('River',38);buildWater();
+  await stage('Vegetation, orchards and fields',52);buildVegetation();
+  await stage('Qarqar and villages',68);buildQarqar();
+  await stage('Effects and interface',82);buildParticles();buildArrows();buildRings();buildMinimap();
+  await stage('Character and vehicle models',92);for(const k of['sol:ass:inf:0','horse:ass','camel:x','cart:ass'])buildGeo(k);
+  await stage('Ready',100);
+  $('tip').textContent='';$('loading').classList.add('hidden');CAM.mode='overview';CAM.snap=true;go('main');window.__qReady=true;window.__Q={G,groups,units,MISSIONS,MENU,startScenario,CAM,setCam};frame();
+ }catch(e){showErr('INIT: '+(e.stack||e));$('ltxt').textContent='Error: '+e.message+' (see the red panel below)';}
+}
+init();
+</script></body></html>
