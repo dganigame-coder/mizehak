@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AERO-STRIKE // Military Combat Flight Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #040812; color: #e2e8f0; font-family: 'Inter', sans-serif;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .glass {
+      background: rgba(8, 15, 28, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .accent-text { color: #38bdf8; }
+    .select-card {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.65);
+      transition: all 0.18s ease;
+    }
+    .select-card:hover { border-color: rgba(56, 189, 248, 0.6); transform: translateY(-1px); }
+    .select-card.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Command Hub / Pre-Flight Menu -->
+  <div id="command-hub" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass w-full max-w-4xl rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-sky-500/20 pb-3">
+        <div>
+          <div class="mono text-[10px] sm:text-xs tracking-[0.25em] text-sky-400" id="hub-mode-label">AIR SUPERIORITY</div>
+          <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white">AERO-STRIKE <span class="text-sky-400">GLOBAL</span></h1>
+        </div>
+        <div id="hub-ac-badge" class="mono text-[10px] sm:text-xs px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">
+          🇺🇸 F-22 RAPTOR
+        </div>
+      </div>
+
+      <!-- Tab Navigation & Search -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex gap-1.5 mono text-[10px] sm:text-xs" id="hub-tabs">
+          <button type="button" data-tab="aircraft" class="hub-tab px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-bold">AIRCRAFT</button>
+          <button type="button" data-tab="world" class="hub-tab px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 border border-white/10 hover:bg-slate-700">WORLD MAP</button>
+        </div>
+        <input id="hub-search" type="text" placeholder="Search aircraft or city..." class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-sky-500/30 text-xs text-white placeholder-slate-400 outline-none focus:border-sky-400" />
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="mono text-[10px] sm:text-[11px] tracking-widest text-sky-400">SELECT AIRCRAFT</div>
+        <input id="hub-search" type="text" placeholder="Search aircraft..." class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-sky-500/30 text-xs text-white placeholder-slate-400 outline-none focus:border-sky-400" />
+      </div>
+
+      <!-- Scrollable Aircraft Selection -->
+      <div id="tab-aircraft" class="max-h-56 overflow-y-auto pr-1 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="mono text-[10px] sm:text-[11px] tracking-widest text-slate-400">FILTER BY NATION</div>
+          <div class="flex flex-wrap gap-1 mono text-[9px]" id="nation-filters">
+            <button type="button" data-nation="ALL" class="nation-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold">ALL</button>
+            <button type="button" data-nation="USA" class="nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10">USA</button>
+            <button type="button" data-nation="ISRAEL" class="nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10">ISRAEL</button>
+            <button type="button" data-nation="EUROPE" class="nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10">EUROPE</button>
+            <button type="button" data-nation="RUSSIA" class="nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10">RUSSIA</button>
+            <button type="button" data-nation="CHINA" class="nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10">CHINA</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ac-grid">
+          <button type="button" data-ac="f22" data-nation="USA" data-search="f22 f-22 raptor usa" class="select-card active rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 F-22 Raptor</div>
+            <div class="mono text-[9px] text-sky-300 mt-0.5">AIR SUPERIORITY</div>
+          </button>
+          <button type="button" data-ac="fa18" data-nation="USA" data-search="fa18 f/a-18e hornet carrier cvn81 usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 F/A-18E</div>
+            <div class="mono text-[9px] text-amber-300 mt-0.5">CARRIER MULTIROLE</div>
+          </button>
+          <button type="button" data-ac="f35i" data-nation="ISRAEL" data-search="f35 f-35i adir israel" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇮🇱 F-35I Adir</div>
+            <div class="mono text-[9px] text-emerald-300 mt-0.5">STEALTH STRIKE</div>
+          </button>
+          <button type="button" data-ac="f15i" data-nation="ISRAEL" data-search="f15 f-15i raam israel" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇮🇱 F-15I Ra'am</div>
+            <div class="mono text-[9px] text-emerald-300 mt-0.5">HEAVY STRIKE</div>
+          </button>
+          <button type="button" data-ac="euro" data-nation="EUROPE" data-search="typhoon eurofighter europe" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇪🇺 Typhoon</div>
+            <div class="mono text-[9px] text-indigo-300 mt-0.5">INTERCEPTOR</div>
+          </button>
+          <button type="button" data-ac="rafale" data-nation="EUROPE" data-search="rafale france europe" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇫🇷 Rafale</div>
+            <div class="mono text-[9px] text-indigo-300 mt-0.5">OMNIROLE</div>
+          </button>
+          <button type="button" data-ac="su57" data-nation="RUSSIA" data-search="su57 su-57 felon russia" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇷🇺 Su-57 Felon</div>
+            <div class="mono text-[9px] text-rose-300 mt-0.5">STEALTH FIGHTER</div>
+          </button>
+          <button type="button" data-ac="j20" data-nation="CHINA" data-search="j20 j-20 mighty dragon china" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇨🇳 J-20 Dragon</div>
+            <div class="mono text-[9px] text-red-300 mt-0.5">STEALTH INTERCEPTOR</div>
+          </button>
+          <button type="button" data-ac="f16" data-nation="USA" data-search="f16 f-16 f16c fighting falcon viper usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 F-16C Falcon</div>
+            <div class="mono text-[9px] text-sky-300 mt-0.5">LIGHTWEIGHT FIGHTER</div>
+          </button>
+          <button type="button" data-ac="f16i" data-nation="ISRAEL" data-search="f16i f-16i sufa israel" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇮🇱 F-16I Sufa</div>
+            <div class="mono text-[9px] text-emerald-300 mt-0.5">MULTIROLE STRIKE</div>
+          </button>
+          <button type="button" data-ac="f15" data-nation="USA" data-search="f15 f-15 f15e strike eagle usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 F-15E Eagle</div>
+            <div class="mono text-[9px] text-sky-300 mt-0.5">STRIKE FIGHTER</div>
+          </button>
+          <button type="button" data-ac="b2" data-nation="USA" data-search="b2 b-2 spirit stealth bomber flying wing usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 B-2 Spirit</div>
+            <div class="mono text-[9px] text-amber-300 mt-0.5">STEALTH BOMBER</div>
+          </button>
+          <button type="button" data-ac="b1b" data-nation="USA" data-search="b1 b-1b lancer bomber usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 B-1B Lancer</div>
+            <div class="mono text-[9px] text-amber-300 mt-0.5">SUPERSONIC BOMBER</div>
+          </button>
+          <button type="button" data-ac="b52" data-nation="USA" data-search="b52 b-52 stratofortress heavy bomber usa" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇺🇸 B-52 Stratofortress</div>
+            <div class="mono text-[9px] text-amber-300 mt-0.5">HEAVY BOMBER</div>
+          </button>
+          <button type="button" data-ac="su35" data-nation="RUSSIA" data-search="su35 su-35 flanker russia" class="select-card rounded-xl p-2.5 text-left">
+            <div class="font-bold text-xs sm:text-sm text-white">🇷🇺 Su-35 Flanker</div>
+            <div class="mono text-[9px] text-rose-300 mt-0.5">AIR SUPERIORITY</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Launch & Controls -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-sky-500/20 pt-4">
+        <div class="mono text-[10px] sm:text-[11px] text-slate-300 leading-relaxed text-center sm:text-left">
+          <span class="text-sky-400">MOBILE:</span> Drag Throttle right → Hold <span class="text-emerald-400">UP</span> to take off<br />
+          <span class="text-sky-400">DESKTOP:</span> <span class="text-white">SHIFT/CTRL</span> Thr · <span class="text-white">W/S/A/D</span> Fly · <span class="text-white">SPACE</span> Fire · <span class="text-white">B</span> Bomb · <span class="text-white">R</span> Fuel · <span class="text-white">J</span> Eject
+        </div>
+        <button id="launch-btn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold tracking-wide shadow-lg shadow-sky-500/30 transition active:scale-95">
+          LAUNCH SORTIE ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Flight HUD -->
+  <div id="flight-hud" class="fixed inset-0 pointer-events-none z-20 hidden">
+    <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 p-2.5 sm:p-4">
+      <div class="mono text-[9px] sm:text-xs space-y-0.5 drop-shadow min-w-0 max-w-[68%] sm:max-w-none">
+        <div class="font-bold text-white" id="hud-ac">F-22 RAPTOR</div>
+        <div class="accent-text" id="hud-mission-name">GLOBAL AIR SUPERIORITY</div>
+        <div class="text-slate-200">THR <span id="hud-thr" class="text-white">0%</span> · FUEL <span id="hud-fuel" class="text-emerald-400">100%</span> · GEAR <span id="hud-gear" class="text-amber-300">DOWN</span> · HP <span id="hud-hp" class="text-emerald-400">100%</span></div>
+        <div class="text-sky-300 truncate">AIRSPACE: <span id="hud-country" class="text-white font-bold">FRIENDLY (HOME BASE)</span></div>
+        <div class="text-[8px] sm:text-[10px] text-emerald-300 truncate">GPS <span id="hud-gps" class="text-white">36.24°N 115.03°W</span> · <span id="hud-city" class="text-amber-200">🇺🇸 LAS VEGAS (USA)</span></div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-0.5 pointer-events-auto">
+          <select id="nav-continent" class="bg-slate-900/90 border border-sky-400/40 text-emerald-300 rounded px-1.5 py-0.5 text-[8px] sm:text-[10px] outline-none">
+            <option value="ALL">ALL CONTINENTS</option>
+            <option value="MIDDLE EAST">MIDDLE EAST</option>
+            <option value="EUROPE">EUROPE</option>
+            <option value="NORTH AMERICA">NORTH AMERICA</option>
+            <option value="ASIA">ASIA</option>
+            <option value="AFRICA">AFRICA</option>
+            <option value="SOUTH AMERICA">SOUTH AMERICA</option>
+            <option value="OCEANIA">OCEANIA</option>
+          </select>
+          <select id="nav-dest" class="bg-slate-900/90 border border-sky-400/40 text-sky-200 rounded px-1.5 py-0.5 text-[8px] sm:text-[10px] outline-none">
+            <option value="">SET DESTINATION...</option>
+          </select>
+          <span id="nav-readout" class="text-[8px] sm:text-[10px] text-amber-300 font-bold"></span>
+        </div>
+      </div>
+
+      <!-- Right HUD Telemetry & Live World Radar -->
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+        <div class="mono text-[9px] sm:text-xs text-right space-y-0.5 drop-shadow">
+          <div class="text-white font-bold"><span id="hud-spd">0</span> KT · <span id="hud-alt">0</span> FT · <span id="hud-hdg">000°</span></div>
+          <div class="text-amber-300">TGT <span id="hud-obj">4</span> · SCR <span id="hud-score">0</span> · <span id="hud-timer">0s</span></div>
+        </div>
+        <canvas id="world-minimap" width="180" height="90" class="rounded-lg border border-sky-400/40 bg-slate-950/90 shadow-lg w-[128px] sm:w-[180px] h-auto"></canvas>
+      </div>
+    </div>
+
+    <!-- Center Banner & Reticle -->
+    <div class="fixed inset-x-0 top-20 flex justify-center pointer-events-none px-3">
+      <div id="hud-banner" class="mono text-[10px] sm:text-xs font-bold tracking-wider text-amber-300 bg-slate-950/60 px-3 py-1 rounded-lg"></div>
+    </div>
+    <div class="fixed inset-0 flex items-center justify-center pointer-events-none">
+      <div class="w-10 h-10 rounded-full border border-sky-400/50 flex items-center justify-center">
+        <div class="w-1.5 h-1.5 rounded-full bg-sky-400"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls & Mobile Action Bar -->
+    <div class="fixed bottom-2.5 inset-x-2.5 sm:inset-x-4 flex flex-col gap-2 pointer-events-none">
+      <div class="flex flex-wrap justify-center sm:justify-end gap-1.5 pointer-events-auto mono text-[9px] sm:text-[10px]">
+        <button id="mob-fire" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-600/90 border border-rose-300/40 text-white font-bold">FIRE</button>
+        <button id="mob-bomb" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/90 border border-amber-200/40 text-slate-950 font-bold">BOMB</button>
+        <button id="mob-gear" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/15 text-white font-bold">GEAR</button>
+        <button id="mob-cam" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-white/15 text-white font-bold">CAM</button>
+        <button id="mob-fuel" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/90 border border-emerald-300/40 text-white font-bold">FUEL</button>
+        <button id="mob-eject" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-rose-400/40 text-rose-300 font-bold">EJECT</button>
+        <button id="return-hub-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/90 border border-sky-200/40 text-slate-950 font-bold">HUB</button>
+      </div>
+      <div class="flex items-end justify-between gap-2 pointer-events-none">
+        <div class="glass rounded-2xl px-3 py-2 pointer-events-auto flex flex-col items-center gap-1">
+          <div class="mono text-[9px] accent-text font-bold">THROTTLE</div>
+          <input id="mob-throttle" type="range" min="0" max="100" value="0" class="w-28 accent-sky-400" />
+        </div>
+        <div class="glass rounded-2xl p-1.5 pointer-events-auto grid grid-cols-3 gap-1 w-[124px]">
+          <div></div>
+          <button type="button" data-key="KeyW" class="mob-hold h-9 rounded-lg bg-slate-800/90 border border-white/15 text-white mono text-[9px] font-bold active:bg-sky-500 active:text-slate-950">DN</button>
+          <div></div>
+          <button type="button" data-key="KeyA" class="mob-hold h-9 rounded-lg bg-slate-800/90 border border-white/15 text-white mono text-[10px] font-bold active:bg-sky-500 active:text-slate-950">◀</button>
+          <button type="button" data-key="KeyS" class="mob-hold h-9 rounded-lg bg-emerald-600/90 border border-emerald-300/40 text-white mono text-[9px] font-extrabold active:bg-emerald-400 active:text-slate-950">UP</button>
+          <button type="button" data-key="KeyD" class="mob-hold h-9 rounded-lg bg-slate-800/90 border border-white/15 text-white mono text-[10px] font-bold active:bg-sky-500 active:text-slate-950">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sortie Debrief Modal -->
+  <div id="debrief-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-sm rounded-2xl p-6 text-center space-y-4">
+      <div class="mono text-xs tracking-widest text-sky-400">SORTIE DEBRIEF</div>
+      <h2 id="debrief-title" class="text-2xl font-extrabold text-white">MISSION COMPLETE</h2>
+      <div class="mono text-xs text-slate-300" id="debrief-reason"></div>
+      <div class="flex gap-3 pt-2">
+        <button id="debrief-relaunch" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">RELAUNCH</button>
+        <button id="debrief-hub" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold">HUB</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AIRCRAFT = {
+        f22:    { name: 'F-22 RAPTOR',    badge: '🇺🇸 F-22 RAPTOR',    color: 0x64748b, maxSpeed: 215, accel: 2.2, agility: 1.45, carrier: false, lat: 36.2362, lon: -115.0343, city: '🇺🇸 LAS VEGAS (USA)' },
+        fa18:   { name: 'F/A-18E HORNET', badge: '🇺🇸 F/A-18E',        color: 0x6b7c8d, maxSpeed: 185, accel: 1.9, agility: 1.38, carrier: true,  lat: 32.7157, lon: -117.1611, city: '🇺🇸 SAN DIEGO (CVN-81)' },
+        f35i:   { name: 'F-35I ADIR',     badge: '🇮🇱 F-35I ADIR',     color: 0x475569, maxSpeed: 200, accel: 2.0, agility: 1.4,  carrier: false, lat: 31.8389, lon: 34.8217,   city: '🇮🇱 TEL AVIV (ISRAEL)' },
+        f15i:   { name: "F-15I RA'AM",    badge: "🇮🇱 F-15I RA'AM",    color: 0x576359, maxSpeed: 210, accel: 2.1, agility: 1.35, carrier: false, lat: 31.2333, lon: 34.6625,   city: '🇮🇱 HATZERIM (ISRAEL)' },
+        f15:    { name: 'F-15E EAGLE',    badge: '🇺🇸 F-15E EAGLE',    color: 0x4f5d6b, maxSpeed: 212, accel: 2.1, agility: 1.36, carrier: false, lat: 35.3490, lon: -77.9606,  city: '🇺🇸 SEYMOUR JOHNSON (USA)' },
+        f16:    { name: 'F-16C FALCON',   badge: '🇺🇸 F-16C FALCON',   color: 0x6b7a8c, maxSpeed: 196, accel: 2.05, agility: 1.5, carrier: false, lat: 33.5350, lon: -112.3830, city: '🇺🇸 LUKE AFB (USA)' },
+        f16i:   { name: 'F-16I SUFA',     badge: '🇮🇱 F-16I SUFA',     color: 0x7a735c, maxSpeed: 198, accel: 2.05, agility: 1.48, carrier: false, lat: 30.7764, lon: 34.6667,   city: '🇮🇱 RAMON (ISRAEL)' },
+        euro:   { name: 'TYPHOON',        badge: '🇪🇺 TYPHOON',        color: 0x7c8ea0, maxSpeed: 205, accel: 2.0, agility: 1.42, carrier: false, lat: 49.4369, lon: 7.6003,    city: '🇩🇪 RAMSTEIN (EUROPE)' },
+        rafale: { name: 'RAFALE',         badge: '🇫🇷 RAFALE',         color: 0x708090, maxSpeed: 198, accel: 1.95, agility: 1.44, carrier: false, lat: 43.5228, lon: 4.9242,    city: '🇫🇷 ISTRES (EUROPE)' },
+        su35:   { name: 'SU-35 FLANKER',  badge: '🇷🇺 SU-35 FLANKER',  color: 0x5c7388, maxSpeed: 216, accel: 2.15, agility: 1.52, carrier: false, lat: 50.6064, lon: 137.0819,  city: '🇷🇺 KOMSOMOLSK (RUSSIA)' },
+        su57:   { name: 'SU-57 FELON',    badge: '🇷🇺 SU-57 FELON',    color: 0x52657a, maxSpeed: 220, accel: 2.25, agility: 1.48, carrier: false, lat: 55.6119, lon: 36.6500,   city: '🇷🇺 KUBINKA (RUSSIA)' },
+        j20:    { name: 'J-20 DRAGON',    badge: '🇨🇳 J-20 DRAGON',    color: 0x3b444f, maxSpeed: 218, accel: 2.2, agility: 1.4,  carrier: false, lat: 38.4044, lon: 116.9383,  city: '🇨🇳 CANGZHOU (CHINA)' },
+        b2:     { name: 'B-2 SPIRIT',     badge: '🇺🇸 B-2 SPIRIT',     color: 0x2c3440, maxSpeed: 165, accel: 1.4, agility: 0.72, carrier: false, lat: 38.7303, lon: -93.5479,  city: '🇺🇸 WHITEMAN AFB (USA)' },
+        b1b:    { name: 'B-1B LANCER',    badge: '🇺🇸 B-1B LANCER',    color: 0x3d4652, maxSpeed: 190, accel: 1.65, agility: 0.88, carrier: false, lat: 32.4208, lon: -99.8546,  city: '🇺🇸 DYESS AFB (USA)' },
+        b52:    { name: 'B-52 STRATO',    badge: '🇺🇸 B-52 STRATO',    color: 0x555d66, maxSpeed: 145, accel: 1.2, agility: 0.55, carrier: false, lat: 32.5018, lon: -93.6627,  city: '🇺🇸 BARKSDALE AFB (USA)' }
+      };
+
+      const REAL_CITIES = [
+        // MIDDLE EAST
+        { name: 'TEL AVIV (ISRAEL)', flag: '🇮🇱', lat: 32.0853, lon: 34.7818, cont: 'MIDDLE EAST' },
+        { name: 'JERUSALEM (ISRAEL)', flag: '🇮🇱', lat: 31.7683, lon: 35.2137, cont: 'MIDDLE EAST' },
+        { name: 'DUBAI (UAE)', flag: '🇦🇪', lat: 25.2048, lon: 55.2708, cont: 'MIDDLE EAST' },
+        { name: 'ABU DHABI (UAE)', flag: '🇦🇪', lat: 24.4539, lon: 54.3773, cont: 'MIDDLE EAST' },
+        { name: 'RIYADH (SAUDI ARABIA)', flag: '🇸🇦', lat: 24.7136, lon: 46.6753, cont: 'MIDDLE EAST' },
+        { name: 'DOHA (QATAR)', flag: '🇶🇦', lat: 25.2854, lon: 51.5310, cont: 'MIDDLE EAST' },
+        { name: 'AMMAN (JORDAN)', flag: '🇯🇴', lat: 31.9454, lon: 35.9284, cont: 'MIDDLE EAST' },
+        { name: 'BEIRUT (LEBANON)', flag: '🇱🇧', lat: 33.8938, lon: 35.5018, cont: 'MIDDLE EAST' },
+        { name: 'DAMASCUS (SYRIA)', flag: '🇸🇾', lat: 33.5138, lon: 36.2765, cont: 'MIDDLE EAST' },
+        { name: 'BAGHDAD (IRAQ)', flag: '🇮🇶', lat: 33.3152, lon: 44.3661, cont: 'MIDDLE EAST' },
+        { name: 'TEHRAN (IRAN)', flag: '🇮🇷', lat: 35.6892, lon: 51.3890, cont: 'MIDDLE EAST' },
+        { name: 'KUWAIT CITY (KUWAIT)', flag: '🇰🇼', lat: 29.3759, lon: 47.9774, cont: 'MIDDLE EAST' },
+        { name: 'MANAMA (BAHRAIN)', flag: '🇧🇭', lat: 26.2285, lon: 50.5860, cont: 'MIDDLE EAST' },
+        { name: 'MUSCAT (OMAN)', flag: '🇴🇲', lat: 23.5880, lon: 58.3829, cont: 'MIDDLE EAST' },
+        { name: 'SANAA (YEMEN)', flag: '🇾🇪', lat: 15.3694, lon: 44.1910, cont: 'MIDDLE EAST' },
+        { name: 'ANKARA (TURKEY)', flag: '🇹🇷', lat: 39.9334, lon: 32.8597, cont: 'MIDDLE EAST' },
+        { name: 'NICOSIA (CYPRUS)', flag: '🇨🇾', lat: 35.1856, lon: 33.3823, cont: 'MIDDLE EAST' },
+        { name: 'RAMALLAH (PALESTINE)', flag: '🇵🇸', lat: 31.9038, lon: 35.2034, cont: 'MIDDLE EAST' },
+
+        // EUROPE
+        { name: 'LONDON (UK)', flag: '🇬🇧', lat: 51.5072, lon: -0.1276, cont: 'EUROPE' },
+        { name: 'PARIS (FRANCE)', flag: '🇫🇷', lat: 48.8566, lon: 2.3522, cont: 'EUROPE' },
+        { name: 'BERLIN (GERMANY)', flag: '🇩🇪', lat: 52.5200, lon: 13.4050, cont: 'EUROPE' },
+        { name: 'ROME (ITALY)', flag: '🇮🇹', lat: 41.9028, lon: 12.4964, cont: 'EUROPE' },
+        { name: 'MADRID (SPAIN)', flag: '🇪🇸', lat: 40.4168, lon: -3.7038, cont: 'EUROPE' },
+        { name: 'LISBON (PORTUGAL)', flag: '🇵🇹', lat: 38.7223, lon: -9.1393, cont: 'EUROPE' },
+        { name: 'AMSTERDAM (NETHERLANDS)', flag: '🇳🇱', lat: 52.3676, lon: 4.9041, cont: 'EUROPE' },
+        { name: 'BRUSSELS (BELGIUM)', flag: '🇧🇪', lat: 50.8503, lon: 4.3517, cont: 'EUROPE' },
+        { name: 'BERN (SWITZERLAND)', flag: '🇨🇭', lat: 46.9480, lon: 7.4474, cont: 'EUROPE' },
+        { name: 'VIENNA (AUSTRIA)', flag: '🇦🇹', lat: 48.2082, lon: 16.3738, cont: 'EUROPE' },
+        { name: 'WARSAW (POLAND)', flag: '🇵🇱', lat: 52.2297, lon: 21.0122, cont: 'EUROPE' },
+        { name: 'PRAGUE (CZECHIA)', flag: '🇨🇿', lat: 50.0755, lon: 14.4378, cont: 'EUROPE' },
+        { name: 'BUDAPEST (HUNGARY)', flag: '🇭🇺', lat: 47.4979, lon: 19.0402, cont: 'EUROPE' },
+        { name: 'ATHENS (GREECE)', flag: '🇬🇷', lat: 37.9838, lon: 23.7275, cont: 'EUROPE' },
+        { name: 'STOCKHOLM (SWEDEN)', flag: '🇸🇪', lat: 59.3293, lon: 18.0686, cont: 'EUROPE' },
+        { name: 'OSLO (NORWAY)', flag: '🇳🇴', lat: 59.9139, lon: 10.7522, cont: 'EUROPE' },
+        { name: 'HELSINKI (FINLAND)', flag: '🇫🇮', lat: 60.1699, lon: 24.9384, cont: 'EUROPE' },
+        { name: 'COPENHAGEN (DENMARK)', flag: '🇩🇰', lat: 55.6761, lon: 12.5683, cont: 'EUROPE' },
+        { name: 'DUBLIN (IRELAND)', flag: '🇮🇪', lat: 53.3498, lon: -6.2603, cont: 'EUROPE' },
+        { name: 'REYKJAVIK (ICELAND)', flag: '🇮🇸', lat: 64.1466, lon: -21.9426, cont: 'EUROPE' },
+        { name: 'MOSCOW (RUSSIA)', flag: '🇷🇺', lat: 55.7558, lon: 37.6173, cont: 'EUROPE' },
+        { name: 'KYIV (UKRAINE)', flag: '🇺🇦', lat: 50.4501, lon: 30.5234, cont: 'EUROPE' },
+        { name: 'MINSK (BELARUS)', flag: '🇧🇾', lat: 53.9006, lon: 27.5590, cont: 'EUROPE' },
+        { name: 'BUCHAREST (ROMANIA)', flag: '🇷🇴', lat: 44.4268, lon: 26.1025, cont: 'EUROPE' },
+        { name: 'SOFIA (BULGARIA)', flag: '🇧🇬', lat: 42.6977, lon: 23.3219, cont: 'EUROPE' },
+        { name: 'BELGRADE (SERBIA)', flag: '🇷🇸', lat: 44.7866, lon: 20.4489, cont: 'EUROPE' },
+        { name: 'ZAGREB (CROATIA)', flag: '🇭🇷', lat: 45.8150, lon: 15.9819, cont: 'EUROPE' },
+        { name: 'LJUBLJANA (SLOVENIA)', flag: '🇸🇮', lat: 46.0569, lon: 14.5058, cont: 'EUROPE' },
+        { name: 'BRATISLAVA (SLOVAKIA)', flag: '🇸🇰', lat: 48.1486, lon: 17.1077, cont: 'EUROPE' },
+        { name: 'TALLINN (ESTONIA)', flag: '🇪🇪', lat: 59.4370, lon: 24.7536, cont: 'EUROPE' },
+        { name: 'RIGA (LATVIA)', flag: '🇱🇻', lat: 56.9496, lon: 24.1052, cont: 'EUROPE' },
+        { name: 'VILNIUS (LITHUANIA)', flag: '🇱🇹', lat: 54.6872, lon: 25.2797, cont: 'EUROPE' },
+        { name: 'LUXEMBOURG (LUXEMBOURG)', flag: '🇱🇺', lat: 49.6116, lon: 6.1319, cont: 'EUROPE' },
+        { name: 'MONACO (MONACO)', flag: '🇲🇨', lat: 43.7384, lon: 7.4246, cont: 'EUROPE' },
+        { name: 'VALLETTA (MALTA)', flag: '🇲🇹', lat: 35.8989, lon: 14.5146, cont: 'EUROPE' },
+        { name: 'ANDORRA LA VELLA (ANDORRA)', flag: '🇦🇩', lat: 42.5063, lon: 1.5218, cont: 'EUROPE' },
+        { name: 'VADUZ (LIECHTENSTEIN)', flag: '🇱🇮', lat: 47.1410, lon: 9.5209, cont: 'EUROPE' },
+        { name: 'SAN MARINO (SAN MARINO)', flag: '🇸🇲', lat: 43.9424, lon: 12.4578, cont: 'EUROPE' },
+        { name: 'VATICAN CITY', flag: '🇻🇦', lat: 41.9029, lon: 12.4534, cont: 'EUROPE' },
+        { name: 'TIRANA (ALBANIA)', flag: '🇦🇱', lat: 41.3275, lon: 19.8187, cont: 'EUROPE' },
+        { name: 'SARAJEVO (BOSNIA)', flag: '🇧🇦', lat: 43.8563, lon: 18.4131, cont: 'EUROPE' },
+        { name: 'PODGORICA (MONTENEGRO)', flag: '🇲🇪', lat: 42.4304, lon: 19.2594, cont: 'EUROPE' },
+        { name: 'SKOPJE (NORTH MACEDONIA)', flag: '🇲🇰', lat: 41.9973, lon: 21.4280, cont: 'EUROPE' },
+        { name: 'CHISINAU (MOLDOVA)', flag: '🇲🇩', lat: 47.0105, lon: 28.8638, cont: 'EUROPE' },
+
+        // NORTH AMERICA
+        { name: 'WASHINGTON D.C. (USA)', flag: '🇺🇸', lat: 38.9072, lon: -77.0369, cont: 'NORTH AMERICA' },
+        { name: 'LAS VEGAS (USA)', flag: '🇺🇸', lat: 36.1699, lon: -115.1398, cont: 'NORTH AMERICA' },
+        { name: 'NEW YORK (USA)', flag: '🇺🇸', lat: 40.7128, lon: -74.0060, cont: 'NORTH AMERICA' },
+        { name: 'SAN DIEGO (USA)', flag: '🇺🇸', lat: 32.7157, lon: -117.1611, cont: 'NORTH AMERICA' },
+        { name: 'OTTAWA (CANADA)', flag: '🇨🇦', lat: 45.4215, lon: -75.6972, cont: 'NORTH AMERICA' },
+        { name: 'MEXICO CITY (MEXICO)', flag: '🇲🇽', lat: 19.4326, lon: -99.1332, cont: 'NORTH AMERICA' },
+        { name: 'HAVANA (CUBA)', flag: '🇨🇺', lat: 23.1136, lon: -82.3666, cont: 'NORTH AMERICA' },
+        { name: 'KINGSTON (JAMAICA)', flag: '🇯🇲', lat: 17.9714, lon: -76.7931, cont: 'NORTH AMERICA' },
+        { name: 'NASSAU (BAHAMAS)', flag: '🇧🇸', lat: 25.0443, lon: -77.3504, cont: 'NORTH AMERICA' },
+        { name: 'PANAMA CITY (PANAMA)', flag: '🇵🇦', lat: 8.9824, lon: -79.5199, cont: 'NORTH AMERICA' },
+        { name: 'SAN JOSE (COSTA RICA)', flag: '🇨🇷', lat: 9.9281, lon: -84.0907, cont: 'NORTH AMERICA' },
+        { name: 'GUATEMALA CITY (GUATEMALA)', flag: '🇬🇹', lat: 14.6349, lon: -90.5069, cont: 'NORTH AMERICA' },
+        { name: 'BELMOPAN (BELIZE)', flag: '🇧🇿', lat: 17.2510, lon: -88.7590, cont: 'NORTH AMERICA' },
+        { name: 'TEGUCIGALPA (HONDURAS)', flag: '🇭🇳', lat: 14.0723, lon: -87.1921, cont: 'NORTH AMERICA' },
+        { name: 'SAN SALVADOR (EL SALVADOR)', flag: '🇸🇻', lat: 13.6929, lon: -89.2182, cont: 'NORTH AMERICA' },
+        { name: 'MANAGUA (NICARAGUA)', flag: '🇳🇮', lat: 12.1150, lon: -86.2362, cont: 'NORTH AMERICA' },
+        { name: 'SANTO DOMINGO (DOMINICAN REP)', flag: '🇩🇴', lat: 18.4861, lon: -69.9312, cont: 'NORTH AMERICA' },
+        { name: 'PORT-AU-PRINCE (HAITI)', flag: '🇭🇹', lat: 18.5944, lon: -72.3074, cont: 'NORTH AMERICA' },
+        { name: 'BRIDGETOWN (BARBADOS)', flag: '🇧🇧', lat: 13.1132, lon: -59.5988, cont: 'NORTH AMERICA' },
+        { name: 'PORT OF SPAIN (TRINIDAD)', flag: '🇹🇹', lat: 10.6596, lon: -61.5086, cont: 'NORTH AMERICA' },
+        { name: 'ST. JOHN\'S (ANTIGUA)', flag: '🇦🇬', lat: 17.1274, lon: -61.8468, cont: 'NORTH AMERICA' },
+        { name: 'ROSEAU (DOMINICA)', flag: '🇩🇲', lat: 15.3092, lon: -61.3794, cont: 'NORTH AMERICA' },
+        { name: 'ST. GEORGE\'S (GRENADA)', flag: '🇬🇩', lat: 12.0561, lon: -61.7488, cont: 'NORTH AMERICA' },
+        { name: 'BASSETERRE (ST. KITTS)', flag: '🇰🇳', lat: 17.3026, lon: -62.7177, cont: 'NORTH AMERICA' },
+        { name: 'CASTRIES (ST. LUCIA)', flag: '🇱🇨', lat: 14.0101, lon: -60.9875, cont: 'NORTH AMERICA' },
+        { name: 'KINGSTOWN (ST. VINCENT)', flag: '🇻🇨', lat: 13.1579, lon: -61.2248, cont: 'NORTH AMERICA' },
+
+        // SOUTH AMERICA
+        { name: 'BRASILIA (BRAZIL)', flag: '🇧🇷', lat: -15.8267, lon: -47.9218, cont: 'SOUTH AMERICA' },
+        { name: 'RIO DE JANEIRO (BRAZIL)', flag: '🇧🇷', lat: -22.9068, lon: -43.1729, cont: 'SOUTH AMERICA' },
+        { name: 'BUENOS AIRES (ARGENTINA)', flag: '🇦🇷', lat: -34.6037, lon: -58.3816, cont: 'SOUTH AMERICA' },
+        { name: 'SANTIAGO (CHILE)', flag: '🇨🇱', lat: -33.4489, lon: -70.6693, cont: 'SOUTH AMERICA' },
+        { name: 'BOGOTA (COLOMBIA)', flag: '🇨🇴', lat: 4.7110, lon: -74.0721, cont: 'SOUTH AMERICA' },
+        { name: 'LIMA (PERU)', flag: '🇵🇪', lat: -12.0464, lon: -77.0428, cont: 'SOUTH AMERICA' },
+        { name: 'CARACAS (VENEZUELA)', flag: '🇻🇪', lat: 10.4806, lon: -66.9036, cont: 'SOUTH AMERICA' },
+        { name: 'QUITO (ECUADOR)', flag: '🇪🇨', lat: -0.1807, lon: -78.4678, cont: 'SOUTH AMERICA' },
+        { name: 'LA PAZ (BOLIVIA)', flag: '🇧🇴', lat: -16.4897, lon: -68.1193, cont: 'SOUTH AMERICA' },
+        { name: 'ASUNCION (PARAGUAY)', flag: '🇵🇾', lat: -25.2637, lon: -57.5759, cont: 'SOUTH AMERICA' },
+        { name: 'MONTEVIDEO (URUGUAY)', flag: '🇺🇾', lat: -34.9011, lon: -56.1645, cont: 'SOUTH AMERICA' },
+        { name: 'GEORGETOWN (GUYANA)', flag: '🇬🇾', lat: 6.8013, lon: -58.1551, cont: 'SOUTH AMERICA' },
+        { name: 'PARAMARIBO (SURINAME)', flag: '🇸🇷', lat: 5.8520, lon: -55.2038, cont: 'SOUTH AMERICA' },
+
+        // ASIA
+        { name: 'TOKYO (JAPAN)', flag: '🇯🇵', lat: 35.6762, lon: 139.6503, cont: 'ASIA' },
+        { name: 'SEOUL (SOUTH KOREA)', flag: '🇰🇷', lat: 37.5665, lon: 126.9780, cont: 'ASIA' },
+        { name: 'PYONGYANG (NORTH KOREA)', flag: '🇰🇵', lat: 39.0392, lon: 125.7625, cont: 'ASIA' },
+        { name: 'BEIJING (CHINA)', flag: '🇨🇳', lat: 39.9042, lon: 116.4074, cont: 'ASIA' },
+        { name: 'NEW DELHI (INDIA)', flag: '🇮🇳', lat: 28.6139, lon: 77.2090, cont: 'ASIA' },
+        { name: 'ISLAMABAD (PAKISTAN)', flag: '🇵🇰', lat: 33.6844, lon: 73.0479, cont: 'ASIA' },
+        { name: 'KABUL (AFGHANISTAN)', flag: '🇦🇫', lat: 34.5553, lon: 69.2075, cont: 'ASIA' },
+        { name: 'DHAKA (BANGLADESH)', flag: '🇧🇩', lat: 23.8103, lon: 90.4125, cont: 'ASIA' },
+        { name: 'COLOMBO (SRI LANKA)', flag: '🇱🇰', lat: 6.9271, lon: 79.8612, cont: 'ASIA' },
+        { name: 'KATHMANDU (NEPAL)', flag: '🇳🇵', lat: 27.7172, lon: 85.3240, cont: 'ASIA' },
+        { name: 'THIMPHU (BHUTAN)', flag: '🇧🇹', lat: 27.4728, lon: 89.6393, cont: 'ASIA' },
+        { name: 'MALE (MALDIVES)', flag: '🇲🇻', lat: 4.1755, lon: 73.5093, cont: 'ASIA' },
+        { name: 'BANGKOK (THAILAND)', flag: '🇹🇭', lat: 13.7563, lon: 100.5018, cont: 'ASIA' },
+        { name: 'HANOI (VIETNAM)', flag: '🇻🇳', lat: 21.0278, lon: 105.8342, cont: 'ASIA' },
+        { name: 'SINGAPORE (SINGAPORE)', flag: '🇸🇬', lat: 1.3521, lon: 103.8198, cont: 'ASIA' },
+        { name: 'KUALA LUMPUR (MALAYSIA)', flag: '🇲🇾', lat: 3.1390, lon: 101.6869, cont: 'ASIA' },
+        { name: 'JAKARTA (INDONESIA)', flag: '🇮🇩', lat: -6.2088, lon: 106.8456, cont: 'ASIA' },
+        { name: 'MANILA (PHILIPPINES)', flag: '🇵🇭', lat: 14.5995, lon: 120.9842, cont: 'ASIA' },
+        { name: 'PHNOM PENH (CAMBODIA)', flag: '🇰🇭', lat: 11.5564, lon: 104.9282, cont: 'ASIA' },
+        { name: 'VIENTIANE (LAOS)', flag: '🇱🇦', lat: 17.9757, lon: 102.6331, cont: 'ASIA' },
+        { name: 'NAYPYIDAW (MYANMAR)', flag: '🇲🇲', lat: 19.7633, lon: 96.0785, cont: 'ASIA' },
+        { name: 'BANDAR SERI BEGAWAN (BRUNEI)', flag: '🇧🇳', lat: 4.9031, lon: 114.9398, cont: 'ASIA' },
+        { name: 'DILI (TIMOR-LESTE)', flag: '🇹🇱', lat: -8.5569, lon: 125.5603, cont: 'ASIA' },
+        { name: 'ULAANBAATAR (MONGOLIA)', flag: '🇲🇳', lat: 47.8864, lon: 106.9057, cont: 'ASIA' },
+        { name: 'ASTANA (KAZAKHSTAN)', flag: '🇰🇿', lat: 51.1605, lon: 71.4704, cont: 'ASIA' },
+        { name: 'TASHKENT (UZBEKISTAN)', flag: '🇺🇿', lat: 41.2995, lon: 69.2401, cont: 'ASIA' },
+        { name: 'ASHGABAT (TURKMENISTAN)', flag: '🇹🇲', lat: 37.9601, lon: 58.3261, cont: 'ASIA' },
+        { name: 'BISHKEK (KYRGYZSTAN)', flag: '🇰🇬', lat: 42.8746, lon: 74.5698, cont: 'ASIA' },
+        { name: 'DUSHANBE (TAJIKISTAN)', flag: '🇹🇯', lat: 38.5598, lon: 68.7870, cont: 'ASIA' },
+        { name: 'BAKU (AZERBAIJAN)', flag: '🇦🇿', lat: 40.4093, lon: 49.8671, cont: 'ASIA' },
+        { name: 'YEREVAN (ARMENIA)', flag: '🇦🇲', lat: 40.1792, lon: 44.4991, cont: 'ASIA' },
+        { name: 'TBILISI (GEORGIA)', flag: '🇬🇪', lat: 41.7151, lon: 44.8271, cont: 'ASIA' },
+
+        // AFRICA
+        { name: 'CAIRO (EGYPT)', flag: '🇪🇬', lat: 30.0444, lon: 31.2357, cont: 'AFRICA' },
+        { name: 'CAPE TOWN (SOUTH AFRICA)', flag: '🇿🇦', lat: -33.9249, lon: 18.4241, cont: 'AFRICA' },
+        { name: 'PRETORIA (SOUTH AFRICA)', flag: '🇿🇦', lat: -25.7479, lon: 28.2293, cont: 'AFRICA' },
+        { name: 'RABAT (MOROCCO)', flag: '🇲🇦', lat: 34.0209, lon: -6.8416, cont: 'AFRICA' },
+        { name: 'ALGIERS (ALGERIA)', flag: '🇩🇿', lat: 36.7538, lon: 3.0588, cont: 'AFRICA' },
+        { name: 'TUNIS (TUNISIA)', flag: '🇹🇳', lat: 36.8065, lon: 10.1815, cont: 'AFRICA' },
+        { name: 'TRIPOLI (LIBYA)', flag: '🇱🇾', lat: 32.8872, lon: 13.1913, cont: 'AFRICA' },
+        { name: 'KHARTOUM (SUDAN)', flag: '🇸🇩', lat: 15.5007, lon: 32.5599, cont: 'AFRICA' },
+        { name: 'JUBA (SOUTH SUDAN)', flag: '🇸🇸', lat: 4.8594, lon: 31.5713, cont: 'AFRICA' },
+        { name: 'ADDIS ABABA (ETHIOPIA)', flag: '🇪🇹', lat: 9.0320, lon: 38.7469, cont: 'AFRICA' },
+        { name: 'NAIROBI (KENYA)', flag: '🇰🇪', lat: -1.2921, lon: 36.8219, cont: 'AFRICA' },
+        { name: 'KAMPALA (UGANDA)', flag: '🇺🇬', lat: 0.3476, lon: 32.5825, cont: 'AFRICA' },
+        { name: 'DODOMA (TANZANIA)', flag: '🇹🇿', lat: -6.1630, lon: 35.7516, cont: 'AFRICA' },
+        { name: 'KIGALI (RWANDA)', flag: '🇷🇼', lat: -1.9441, lon: 30.0619, cont: 'AFRICA' },
+        { name: 'GITEGA (BURUNDI)', flag: '🇧🇮', lat: -3.4271, lon: 29.9246, cont: 'AFRICA' },
+        { name: 'MOGADISHU (SOMALIA)', flag: '🇸🇴', lat: 2.0469, lon: 45.3182, cont: 'AFRICA' },
+        { name: 'DJIBOUTI (DJIBOUTI)', flag: '🇩🇯', lat: 11.5721, lon: 43.1456, cont: 'AFRICA' },
+        { name: 'ASMARA (ERITREA)', flag: '🇪🇷', lat: 15.3229, lon: 38.9251, cont: 'AFRICA' },
+        { name: 'ABUJA (NIGERIA)', flag: '🇳🇬', lat: 9.0765, lon: 7.3986, cont: 'AFRICA' },
+        { name: 'ACCRA (GHANA)', flag: '🇬🇭', lat: 5.6037, lon: -0.1870, cont: 'AFRICA' },
+        { name: 'DAKAR (SENEGAL)', flag: '🇸🇳', lat: 14.7167, lon: -17.4677, cont: 'AFRICA' },
+        { name: 'YAMOUSSOUKRO (IVORY COAST)', flag: '🇨🇮', lat: 6.8276, lon: -5.2893, cont: 'AFRICA' },
+        { name: 'BAMAKO (MALI)', flag: '🇲🇱', lat: 12.6392, lon: -8.0029, cont: 'AFRICA' },
+        { name: 'NIAMEY (NIGER)', flag: '🇳🇪', lat: 13.5116, lon: 2.1254, cont: 'AFRICA' },
+        { name: 'N\'DJAMENA (CHAD)', flag: '🇹🇩', lat: 12.1348, lon: 15.0557, cont: 'AFRICA' },
+        { name: 'YAOUNDE (CAMEROON)', flag: '🇨🇲', lat: 3.8480, lon: 11.5021, cont: 'AFRICA' },
+        { name: 'KINSHASA (DR CONGO)', flag: '🇨🇩', lat: -4.4419, lon: 15.2663, cont: 'AFRICA' },
+        { name: 'BRAZZAVILLE (CONGO)', flag: '🇨🇬', lat: -4.2634, lon: 15.2429, cont: 'AFRICA' },
+        { name: 'LIBREVILLE (GABON)', flag: '🇬🇦', lat: 0.4162, lon: 9.4673, cont: 'AFRICA' },
+        { name: 'MALABO (EQ. GUINEA)', flag: '🇬🇶', lat: 3.7504, lon: 8.7371, cont: 'AFRICA' },
+        { name: 'BANGUI (CENTRAL AFRICAN REP)', flag: '🇨🇫', lat: 4.3947, lon: 18.5582, cont: 'AFRICA' },
+        { name: 'LUANDA (ANGOLA)', flag: '🇦🇴', lat: -8.8390, lon: 13.2894, cont: 'AFRICA' },
+        { name: 'LUSAKA (ZAMBIA)', flag: '🇿🇲', lat: -15.3875, lon: 28.3228, cont: 'AFRICA' },
+        { name: 'HARARE (ZIMBABWE)', flag: '🇿🇼', lat: -17.8252, lon: 31.0335, cont: 'AFRICA' },
+        { name: 'MAPUTO (MOZAMBIQUE)', flag: '🇲🇿', lat: -25.9692, lon: 32.5732, cont: 'AFRICA' },
+        { name: 'LILONGWE (MALAWI)', flag: '🇲🇼', lat: -13.9626, lon: 33.7741, cont: 'AFRICA' },
+        { name: 'GABORONE (BOTSWANA)', flag: '🇧🇼', lat: -24.6282, lon: 25.9231, cont: 'AFRICA' },
+        { name: 'WINDHOEK (NAMIBIA)', flag: '🇳🇦', lat: -22.5609, lon: 17.0658, cont: 'AFRICA' },
+        { name: 'ANTANANARIVO (MADAGASCAR)', flag: '🇲🇬', lat: -18.8792, lon: 47.5079, cont: 'AFRICA' },
+        { name: 'PORT LOUIS (MAURITIUS)', flag: '🇲🇺', lat: -20.1609, lon: 57.5012, cont: 'AFRICA' },
+        { name: 'VICTORIA (SEYCHELLES)', flag: '🇸🇨', lat: -4.6191, lon: 55.4513, cont: 'AFRICA' },
+        { name: 'MORONI (COMOROS)', flag: '🇰🇲', lat: -11.7172, lon: 43.2473, cont: 'AFRICA' },
+        { name: 'MASERU (LESOTHO)', flag: '🇱🇸', lat: -29.3167, lon: 27.4833, cont: 'AFRICA' },
+        { name: 'MBABANE (ESWATINI)', flag: '🇸🇿', lat: -26.3054, lon: 31.1367, cont: 'AFRICA' },
+        { name: 'OUAGADOUGOU (BURKINA FASO)', flag: '🇧🇫', lat: 12.3714, lon: -1.5197, cont: 'AFRICA' },
+        { name: 'CONAKRY (GUINEA)', flag: '🇬🇳', lat: 9.6412, lon: -13.5784, cont: 'AFRICA' },
+        { name: 'BISSAU (GUINEA-BISSAU)', flag: '🇬🇼', lat: 11.8817, lon: -15.6178, cont: 'AFRICA' },
+        { name: 'FREETOWN (SIERRA LEONE)', flag: '🇸🇱', lat: 8.4657, lon: -13.2317, cont: 'AFRICA' },
+        { name: 'MONROVIA (LIBERIA)', flag: '🇱🇷', lat: 6.3156, lon: -10.8074, cont: 'AFRICA' },
+        { name: 'BANJUL (GAMBIA)', flag: '🇬🇲', lat: 13.4549, lon: -16.5790, cont: 'AFRICA' },
+        { name: 'NOUAKCHOTT (MAURITANIA)', flag: '🇲🇷', lat: 18.0735, lon: -15.9582, cont: 'AFRICA' },
+        { name: 'PRAIA (CABO VERDE)', flag: '🇨🇻', lat: 14.9331, lon: -23.5133, cont: 'AFRICA' },
+        { name: 'PORTO-NOVO (BENIN)', flag: '🇧🇯', lat: 6.4969, lon: 2.6289, cont: 'AFRICA' },
+        { name: 'LOME (TOGO)', flag: '🇹🇬', lat: 6.1725, lon: 1.2314, cont: 'AFRICA' },
+        { name: 'SAO TOME (SAO TOME)', flag: '🇸🇹', lat: 0.3365, lon: 6.7273, cont: 'AFRICA' },
+
+        // OCEANIA
+        { name: 'CANBERRA (AUSTRALIA)', flag: '🇦🇺', lat: -35.2809, lon: 149.1300, cont: 'OCEANIA' },
+        { name: 'SYDNEY (AUSTRALIA)', flag: '🇦🇺', lat: -33.8688, lon: 151.2093, cont: 'OCEANIA' },
+        { name: 'WELLINGTON (NEW ZEALAND)', flag: '🇳🇿', lat: -41.2865, lon: 174.7762, cont: 'OCEANIA' },
+        { name: 'SUVA (FIJI)', flag: '🇫🇯', lat: -18.1416, lon: 178.4419, cont: 'OCEANIA' },
+        { name: 'PORT MORESBY (PAPUA NEW GUINEA)', flag: '🇵🇬', lat: -9.4438, lon: 147.1803, cont: 'OCEANIA' },
+        { name: 'HONIARA (SOLOMON ISLANDS)', flag: '🇸🇧', lat: -9.4456, lon: 159.9729, cont: 'OCEANIA' },
+        { name: 'PORT VILA (VANUATU)', flag: '🇻🇺', lat: -17.7333, lon: 168.3273, cont: 'OCEANIA' },
+        { name: 'APIA (SAMOA)', flag: '🇼🇸', lat: -13.8507, lon: -171.7514, cont: 'OCEANIA' },
+        { name: 'NUKU\'ALOFA (TONGA)', flag: '🇹🇴', lat: -21.1394, lon: -175.2049, cont: 'OCEANIA' },
+        { name: 'TARAWA (KIRIBATI)', flag: '🇰🇮', lat: 1.4518, lon: 172.9717, cont: 'OCEANIA' },
+        { name: 'MAJURO (MARSHALL ISLANDS)', flag: '🇲🇭', lat: 7.1315, lon: 171.1845, cont: 'OCEANIA' },
+        { name: 'PALIKIR (MICRONESIA)', flag: '🇫🇲', lat: 6.9248, lon: 158.1611, cont: 'OCEANIA' },
+        { name: 'NGERULMUD (PALAU)', flag: '🇵🇼', lat: 7.5004, lon: 134.6243, cont: 'OCEANIA' },
+        { name: 'FUNAFUTI (TUVALU)', flag: '🇹🇻', lat: -8.5211, lon: 179.1962, cont: 'OCEANIA' },
+        { name: 'YAREN (NAURU)', flag: '🇳🇷', lat: -0.5477, lon: 166.9209, cont: 'OCEANIA' }
+      ];
+
+      let selectedAc = 'f22';
+      let activeNation = 'ALL';
+      let gameState = 'hub';
+      let camMode = 0;
+      let missionTime = 0;
+      let score = 0;
+      let bannerTimer = 0;
+      let refuelCharges = 3;
+      const keys = {};
+      const projectiles = [];
+      const targets = [];
+      const explosions = [];
+      const enemies = [];
+      const samMissiles = [];
+      const HOSTILE_KEYWORDS = ['IRAN', 'SYRIA', 'LEBANON', 'IRAQ', 'RUSSIA', 'CHINA', 'NORTH KOREA', 'YEMEN', 'BELARUS', 'CUBA', 'VENEZUELA'];
+      let isHostile = false;
+      let samCooldown = 0;
+      let enemySpawnCooldown = 0;
+      let tanker = null;
+      let lockedTarget = null;
+      let navDest = null;
+
+      // Built-in Web Audio API Sound Engine (no external files)
+      let audioCtx = null;
+      let engineOsc = null;
+      let engineGain = null;
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 55;
+            filter.type = 'lowpass';
+            filter.frequency.value = 180;
+            gain.gain.value = 0.0;
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            engineOsc = osc;
+            engineGain = gain;
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {}
+      }
+      function playSound(type) {
+        if (!audioCtx) return;
+        try {
+          const t = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          if (type === 'fire') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(520, t);
+            osc.frequency.exponentialRampToValueAtTime(110, t + 0.09);
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + 0.09);
+          } else if (type === 'explosion') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, t);
+            osc.frequency.exponentialRampToValueAtTime(24, t + 0.65);
+            g.gain.setValueAtTime(0.22, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + 0.65);
+          } else if (type === 'warn') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(980, t);
+            osc.frequency.setValueAtTime(720, t + 0.12);
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + 0.28);
+          }
+        } catch (e) {}
+      }
+
+      const flight = {
+        spec: AIRCRAFT.f22,
+        pos: new THREE.Vector3(0, 14, 420),
+        quat: new THREE.Quaternion(),
+        speed: 0,
+        throttle: 0,
+        fuel: 100,
+        hp: 100,
+        gearDown: true,
+        onGround: true,
+        fireCooldown: 0,
+        originLat: 36.2362,
+        originLon: -115.0343
+      };
+
+      // Three.js Setup
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x6fa3d4);
+      scene.fog = new THREE.FogExp2(0x8db4d8, 0.00018);
+
+      const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 18000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.95));
+      const sun = new THREE.DirectionalLight(0xfff5e4, 1.3);
+      sun.position.set(600, 900, -800);
+      scene.add(sun);
+
+      // Ocean & Terrain
+      const ocean = new THREE.Mesh(
+        new THREE.PlaneGeometry(16000, 16000),
+        new THREE.MeshStandardMaterial({ color: 0x0b4a6f, roughness: 0.4, metalness: 0.2 })
+      );
+      ocean.rotation.x = -Math.PI / 2;
+      scene.add(ocean);
+
+      const land = new THREE.Mesh(
+        new THREE.PlaneGeometry(4600, 4200),
+        new THREE.MeshStandardMaterial({ color: 0x485e44, roughness: 0.9 })
+      );
+      land.rotation.x = -Math.PI / 2;
+      land.position.set(0, 10, -800);
+      scene.add(land);
+
+      // Runway
+      const runway = new THREE.Mesh(
+        new THREE.BoxGeometry(72, 1.2, 1200),
+        new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 })
+      );
+      runway.position.set(0, 11.2, 100);
+      scene.add(runway);
+      for (let z = -420; z <= 620; z += 75) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 30), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+        stripe.position.set(0, 11.9, z);
+        scene.add(stripe);
+      }
+
+      // Carrier CVN-81
+      const carrier = new THREE.Group();
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(88, 22, 420), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      deck.position.y = 11;
+      carrier.add(deck);
+      const island = new THREE.Mesh(new THREE.BoxGeometry(16, 28, 52), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      island.position.set(32, 34, -40);
+      carrier.add(island);
+      carrier.position.set(-520, 0, 420);
+      scene.add(carrier);
+
+      // Clouds
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+      for (let i = 0; i < 28; i++) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(55 + Math.random() * 55, 8, 6), cloudMat);
+        c.scale.set(1.8, 0.4, 1.3);
+        c.position.set((Math.random() - 0.5) * 4200, 560 + Math.random() * 220, (Math.random() - 0.5) * 4200 - 600);
+        scene.add(c);
+      }
+
+      // Targets
+      function spawnTargets() {
+        targets.forEach(t => scene.remove(t.mesh));
+        targets.length = 0;
+        const coords = [[0, -1400], [-360, -1650], [420, -1550], [180, -1950]];
+        coords.forEach(([x, z]) => {
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(34, 24, 34),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.4 })
+          );
+          m.position.set(x, 22, z);
+          scene.add(m);
+          targets.push({ mesh: m, pos: m.position, alive: true });
+        });
+      }
+
+      // Aircraft builder
+      let jetGroup = new THREE.Group();
+      let activeFlames = [];
+      let activeFlameUniforms = null;
+      scene.add(jetGroup);
+
+      function createAircraftTexture(hexColor) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#' + hexColor.toString(16).padStart(6, '0');
+        ctx.fillRect(0, 0, 256, 256);
+        // Panel lines
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 256; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+        }
+        // Subtle rivet dots
+        ctx.fillStyle = 'rgba(255,255,255,0.09)';
+        for (let y = 8; y < 256; y += 32) {
+          for (let x = 8; x < 256; x += 32) ctx.fillRect(x, y, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function buildJet(spec) {
+        scene.remove(jetGroup);
+        jetGroup = new THREE.Group();
+        activeFlames = [];
+        const key = selectedAc || 'f22';
+        const skinTex = createAircraftTexture(spec.color);
+        const bodyMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: skinTex },
+            uBaseColor: { value: new THREE.Color(spec.color) },
+            uSunDir: { value: new THREE.Vector3(0.45, 0.55, -0.7).normalize() }
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vNormalW;
+            varying vec3 vViewDir;
+            void main() {
+              vUv = uv;
+              vec4 worldPos = modelMatrix * vec4(position, 1.0);
+              vNormalW = normalize(mat3(modelMatrix) * normal);
+              vViewDir = normalize(cameraPosition - worldPos.xyz);
+              gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uMap;
+            uniform vec3 uBaseColor;
+            uniform vec3 uSunDir;
+            varying vec2 vUv;
+            varying vec3 vNormalW;
+            varying vec3 vViewDir;
+            void main() {
+              vec3 n = normalize(vNormalW);
+              vec3 v = normalize(vViewDir);
+              vec3 l = normalize(uSunDir);
+              vec3 tex = texture2D(uMap, vUv).rgb;
+              vec3 albedo = mix(uBaseColor, tex, 0.55);
+              float diff = max(dot(n, l), 0.0);
+              vec3 h = normalize(l + v);
+              float spec = pow(max(dot(n, h), 0.0), 42.0);
+              float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.2);
+              vec3 skyBounce = mix(vec3(0.18, 0.24, 0.30), vec3(0.58, 0.76, 0.96), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+              vec3 col = albedo * (0.34 + 0.78 * diff) + skyBounce * fresnel * 0.55 + vec3(1.0, 0.96, 0.88) * spec * 0.75;
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.32 });
+        const intakeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.45 });
+        const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.88, roughness: 0.22 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.95, roughness: 0.08, transparent: true, opacity: 0.68 });
+
+        // Shape flags per real-world airframe
+        const isFlyingWing = key === 'b2';
+        const isHeavyBomber = key === 'b1b' || key === 'b52';
+        const isCanard = key === 'euro' || key === 'rafale' || key === 'j20';
+        const isTwinTail = key === 'f22' || key === 'fa18' || key === 'f35i' || key === 'f15i' || key === 'f15' || key === 'su35' || key === 'su57' || key === 'j20';
+        const isCantedTail = key === 'f22' || key === 'fa18' || key === 'f35i' || key === 'su57' || key === 'j20';
+        const isSingleEngine = key === 'f35i' || key === 'f16' || key === 'f16i';
+        const is2DNozzle = key === 'f22';
+
+        const fuseLen = isHeavyBomber ? 18.0 : (isFlyingWing ? 6.5 : (key === 'j20' ? 13.0 : (key === 'su57' || key === 'su35' ? 12.2 : (key === 'euro' || key === 'rafale' ? 10.2 : 11.2))));
+        const fuseWidth = isFlyingWing ? 4.4 : (key === 'su57' ? 2.6 : (key === 'f22' ? 2.4 : (key === 'f15i' || key === 'f15' ? 2.3 : 2.0)));
+        const wingSpan = isFlyingWing ? 22.0 : (key === 'b52' ? 24.0 : (key === 'b1b' ? 18.5 : (key === 'su57' ? 14.0 : (key === 'f22' ? 13.2 : (key === 'j20' ? 12.8 : (key === 'euro' || key === 'rafale' ? 10.8 : 12.2))))));
+
+        function makeExtrudedWing(pts, thickness, mat) {
+          const s = new THREE.Shape();
+          s.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+          s.closePath();
+          const geo = new THREE.ExtrudeGeometry(s, { depth: thickness, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+          geo.rotateX(Math.PI / 2);
+          return new THREE.Mesh(geo, mat);
+        }
+
+        // B-2 Spirit Flying Wing (no vertical tail, sawtooth trailing edge)
+        if (isFlyingWing) {
+          const b2Pts = [[0, -4.6], [11.0, 2.2], [9.2, 4.1], [5.8, 2.8], [3.0, 4.2], [0, 2.9]];
+          const b2R = makeExtrudedWing(b2Pts, 0.42, bodyMat);
+          const b2L = b2R.clone();
+          b2L.scale.x = -1;
+          const b2Canopy = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10), glassMat);
+          b2Canopy.scale.set(1.6, 0.55, 1.5);
+          b2Canopy.position.set(0, 0.45, -2.5);
+          jetGroup.add(b2R, b2L, b2Canopy);
+          scene.add(jetGroup);
+          return;
+        }
+
+        // Fuselage & nose
+        const fuse = new THREE.Mesh(new THREE.BoxGeometry(fuseWidth, 1.25, fuseLen), bodyMat);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(fuseWidth * 0.46, key === 'j20' ? 4.8 : 4.2, 8), trimMat);
+        nose.rotation.x = -Math.PI / 2;
+        nose.position.set(0, -0.05, -fuseLen / 2 - 2.0);
+        jetGroup.add(fuse, nose);
+
+        // Conformal Fuel Tanks (CFTs) for F-15I Ra'am, F-15E Eagle & F-16I Sufa
+        if (key === 'f15i' || key === 'f15' || key === 'f16i') {
+          [-fuseWidth * 0.52, fuseWidth * 0.52].forEach(x => {
+            const cft = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, key === 'f16i' ? 4.8 : 6.2), bodyMat);
+            cft.position.set(x, 0.1, 0.2);
+            jetGroup.add(cft);
+          });
+        }
+
+        // Sculpted side air intakes with dark vents (skip for F-16 chin-intake jets)
+        if (key !== 'f16' && key !== 'f16i') {
+          [-fuseWidth * 0.56, fuseWidth * 0.56].forEach(x => {
+            const intake = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 4.4), trimMat);
+            intake.position.set(x, -0.1, -1.6);
+            const vent = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.14), intakeMat);
+            vent.position.set(x, -0.1, -3.82);
+            jetGroup.add(intake, vent);
+          });
+        } else {
+          // Iconic F-16 / F-16I single chin belly intake
+          const f16Intake = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 3.6), trimMat);
+          f16Intake.position.set(0, -0.86, -2.1);
+          const f16Vent = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.48, 0.16), intakeMat);
+          f16Vent.position.set(0, -0.86, -3.92);
+          jetGroup.add(f16Intake, f16Vent);
+        }
+
+        // Enlarged dorsal avionics spine for F-16I Sufa
+        if (key === 'f16i') {
+          const sufaSpine = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.62, 5.4), bodyMat);
+          sufaSpine.position.set(0, 0.88, 1.4);
+          jetGroup.add(sufaSpine);
+        }
+
+        // Swept real-world extruded main wings (left & right mirror)
+        const halfSpan = wingSpan * 0.5;
+        let wingPts;
+        if (isCanard) {
+          wingPts = [[0.6, -2.0], [halfSpan, 2.2], [halfSpan, 3.2], [0.6, 3.8]];
+        } else if (key === 'f22' || key === 'f35i' || key === 'su57') {
+          wingPts = [[0.7, -2.2], [halfSpan, 0.6], [halfSpan, 1.9], [0.7, 3.0]];
+        } else {
+          wingPts = [[0.7, -1.8], [halfSpan, 0.8], [halfSpan, 1.8], [0.7, 2.4]];
+        }
+        const wingR = makeExtrudedWing(wingPts, 0.18, bodyMat);
+        wingR.position.set(0, -0.02, isCanard ? 0.6 : 0.2);
+        const wingL = wingR.clone();
+        wingL.scale.x = -1;
+        jetGroup.add(wingR, wingL);
+
+        // Leading-Edge Extensions (LEX) for F/A-18E Hornet
+        if (key === 'fa18') {
+          const lexPts = [[0.65, -3.6], [1.45, -1.4], [0.65, -0.8]];
+          const lexR = makeExtrudedWing(lexPts, 0.14, bodyMat);
+          const lexL = lexR.clone();
+          lexL.scale.x = -1;
+          jetGroup.add(lexR, lexL);
+        }
+
+        // Forward canards for Eurofighter Typhoon, Rafale, and J-20
+        if (isCanard) {
+          const cSpan = key === 'j20' ? 2.6 : 2.1;
+          const canPts = [[0.6, -0.8], [cSpan, 0.2], [cSpan, 0.9], [0.6, 0.8]];
+          const canR = makeExtrudedWing(canPts, 0.12, bodyMat);
+          canR.position.set(0, 0.1, -3.2);
+          const canL = canR.clone();
+          canL.scale.x = -1;
+          jetGroup.add(canR, canL);
+        } else {
+          // Swept horizontal stabilizers
+          const hPts = [[0.6, -0.8], [3.2, 0.6], [3.2, 1.4], [0.6, 1.4]];
+          const hR = makeExtrudedWing(hPts, 0.14, bodyMat);
+          hR.position.set(0, 0.12, fuseLen / 2 - 1.4);
+          const hL = hR.clone();
+          hL.scale.x = -1;
+          jetGroup.add(hR, hL);
+        }
+
+        // Vertical tail fin(s) with swept leading edge
+        function makeVerticalFin(height, chord) {
+          const s = new THREE.Shape();
+          s.moveTo(0, 0);
+          s.lineTo(chord, 0);
+          s.lineTo(chord * 0.62, height);
+          s.lineTo(chord * 0.18, height);
+          s.closePath();
+          const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: false });
+          geo.rotateY(Math.PI / 2);
+          return new THREE.Mesh(geo, bodyMat);
+        }
+        if (isTwinTail) {
+          const cant = isCantedTail ? (key === 'j20' ? 0.42 : 0.34) : 0.04;
+          const tailH = key === 'f22' || key === 'f15i' ? 2.8 : 2.3;
+          [-1, 1].forEach(side => {
+            const fin = makeVerticalFin(tailH, 2.4);
+            fin.position.set(side * (fuseWidth * 0.48 + (isCantedTail ? 0.35 : 0)), 0.3, fuseLen / 2 - 0.1);
+            fin.rotation.z = -side * cant;
+            jetGroup.add(fin);
+          });
+        } else {
+          const fin = makeVerticalFin(3.1, 2.6);
+          fin.position.set(-0.09, 0.35, fuseLen / 2 + 0.1);
+          jetGroup.add(fin);
+        }
+
+        // Engine exhaust nozzle(s) & animated Mach-diamond afterburners
+        activeFlameUniforms = { uTime: { value: 0 }, uBurner: { value: 0 } };
+        const flameMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: activeFlameUniforms,
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uBurner;
+            varying vec2 vUv;
+            void main() {
+              float tip = clamp(vUv.y, 0.0, 1.0);
+              float shock = 0.5 + 0.5 * sin(tip * 28.0 - uTime * 36.0);
+              vec3 col = mix(vec3(0.22, 0.74, 1.0), vec3(1.0, 0.62, 0.14), clamp(uBurner, 0.0, 1.0));
+              col += vec3(1.0, 0.96, 0.90) * shock * 0.45 * (1.0 - tip);
+              float alpha = (1.0 - tip) * (0.45 + 0.55 * uBurner);
+              gl_FragColor = vec4(col, alpha);
+            }
+          `
+        });
+        const nozzleXs = isSingleEngine ? [0] : [-0.62, 0.62];
+        nozzleXs.forEach(x => {
+          const nozzle = is2DNozzle
+            ? new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 1.1), nozzleMat)
+            : new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.38, 1.1, 10), nozzleMat);
+          if (!is2DNozzle) nozzle.rotation.x = Math.PI / 2;
+          nozzle.position.set(x, 0, fuseLen / 2 + 0.45);
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.36, 4.4, 12, 1, true), flameMat);
+          flame.rotation.x = Math.PI / 2;
+          flame.position.set(x, 0, fuseLen / 2 + 2.4);
+          jetGroup.add(nozzle, flame);
+          activeFlames.push(flame);
+        });
+
+        // Cockpit canopy, pilot helmet & HUD combiner glass
+        const isStealthGlass = key === 'f22' || key === 'f35i' || key === 'j20';
+        const canopyMat = new THREE.MeshStandardMaterial({
+          color: isStealthGlass ? 0x6b5a2b : 0x0f172a,
+          metalness: 0.96,
+          roughness: 0.06,
+          transparent: true,
+          opacity: isStealthGlass ? 0.78 : 0.68
+        });
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.92, 16, 12), canopyMat);
+        canopy.scale.set(0.9, 0.72, key === 'j20' || key === 'f15i' ? 2.5 : 2.15);
+        canopy.position.set(0, 0.92, -fuseLen * 0.24);
+        const pilotHelmet = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        );
+        pilotHelmet.position.set(0, 0.92, -fuseLen * 0.24 - 0.1);
+        const hudGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(0.6, 0.4, 0.04),
+          new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.32 })
+        );
+        hudGlass.position.set(0, 1.14, -fuseLen * 0.24 - 1.05);
+        hudGlass.rotation.x = -0.35;
+        jetGroup.add(canopy, pilotHelmet, hudGlass);
+
+        // Dorsal spine fairing & wingtip navigation lights
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.38, fuseLen * 0.56), trimMat);
+        spine.position.set(0, 0.78, fuseLen * 0.08);
+        const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        navRed.position.set(-halfSpan, 0.05, isCanard ? 3.2 : 2.2);
+        const navGreen = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        navGreen.position.set(halfSpan, 0.05, isCanard ? 3.2 : 2.2);
+        jetGroup.add(spine, navRed, navGreen);
+
+        // EOTS chin targeting prism for F-35I Adir
+        if (key === 'f35i') {
+          const eots = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.28, 0),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.95, roughness: 0.05 })
+          );
+          eots.position.set(0, -0.78, -fuseLen * 0.45);
+          jetGroup.add(eots);
+        }
+
+        // Fixed refueling probe for Dassault Rafale
+        if (key === 'rafale') {
+          const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.8, 6), trimMat);
+          probe.rotation.x = Math.PI / 2 - 0.15;
+          probe.position.set(0.45, 0.42, -fuseLen * 0.48 - 0.6);
+          jetGroup.add(probe);
+        }
+
+        // Chin twin-box intake splitter for Eurofighter Typhoon
+        if (key === 'euro') {
+          const chinIntake = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.56, 2.2), intakeMat);
+          chinIntake.position.set(0, -0.82, -fuseLen * 0.28);
+          const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.58, 2.3), trimMat);
+          splitter.position.set(0, -0.82, -fuseLen * 0.28);
+          jetGroup.add(chinIntake, splitter);
+        }
+
+        // Twin ventral tail strakes for Chengdu J-20 Mighty Dragon
+        if (key === 'j20') {
+          [-0.95, 0.95].forEach(vx => {
+            const vStrake = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 2.2), bodyMat);
+            vStrake.position.set(vx, -0.78, fuseLen * 0.36);
+            vStrake.rotation.z = vx > 0 ? 0.38 : -0.38;
+            jetGroup.add(vStrake);
+          });
+        }
+
+        // Carrier arrestor tailhook for F/A-18E Super Hornet
+        if (key === 'fa18') {
+          const hook = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.4), trimMat);
+          hook.position.set(0, -0.58, fuseLen * 0.46);
+          hook.rotation.x = 0.22;
+          jetGroup.add(hook);
+        }
+
+        // 4 twin-engine underwing pods for B-52 Stratofortress
+        if (key === 'b52') {
+          [-8.2, -4.6, 4.6, 8.2].forEach(px => {
+            const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 1.8), trimMat);
+            pylon.position.set(px, -0.55, 0.6);
+            const pod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 2.8), nozzleMat);
+            pod.position.set(px, -1.05, 0.4);
+            jetGroup.add(pylon, pod);
+          });
+        }
+
+        // Underwing weapon pylons & missiles (non-stealth external loadouts)
+        if (!isStealthGlass && key !== 'su57') {
+          const missileMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.35 });
+          [-2.8, 2.8, -4.4, 4.4].forEach(px => {
+            const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 1.3), trimMat);
+            pylon.position.set(px, -0.28, 1.0);
+            const msl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.4, 8), missileMat);
+            msl.rotation.x = Math.PI / 2;
+            msl.position.set(px, -0.5, 1.1);
+            jetGroup.add(pylon, msl);
+          });
+        }
+
+        // Retractable landing gear (nose + main gear)
+        const gearGrp = new THREE.Group();
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+        const strutMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 });
+        [[0, -0.95, -fuseLen * 0.38], [-1.75, -0.95, 1.0], [1.75, -0.95, 1.0]].forEach(([gx, gy, gz]) => {
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 6), strutMat);
+          strut.position.set(gx, gy + 0.35, gz);
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 10), tireMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(gx, gy - 0.18, gz);
+          gearGrp.add(strut, wheel);
+        });
+        gearGrp.name = 'landingGear';
+        jetGroup.add(gearGrp);
+
+        scene.add(jetGroup);
+      }
+
+      function showBanner(msg) {
+        const el = document.getElementById('hud-banner');
+        if (el) el.textContent = msg;
+        bannerTimer = 2.8;
+      }
+
+      function launchSortie() {
+        initAudio();
+        const spec = AIRCRAFT[selectedAc] || AIRCRAFT.f22;
+        flight.spec = spec;
+        flight.originLat = spec.lat;
+        flight.originLon = spec.lon;
+        buildJet(spec);
+        spawnTargets();
+
+        if (spec.carrier) {
+          flight.pos.set(-520, 23.2, 560);
+        } else {
+          flight.pos.set(0, 13.5, 480);
+        }
+        flight.quat.setFromEuler(new THREE.Euler(0, 0, 0, 'YXZ'));
+        flight.speed = 0;
+        flight.throttle = 0;
+        flight.fuel = 100;
+        flight.hp = 100;
+        flight.gearDown = true;
+        flight.onGround = true;
+        refuelCharges = 3;
+        missionTime = 0;
+        score = 0;
+
+        const mobThr = document.getElementById('mob-throttle');
+        if (mobThr) mobThr.value = '0';
+
+        document.getElementById('hud-ac').textContent = spec.name;
+        document.getElementById('command-hub').classList.add('hidden');
+        document.getElementById('debrief-modal').classList.add('hidden');
+        document.getElementById('debrief-modal').classList.remove('flex');
+        document.getElementById('flight-hud').classList.remove('hidden');
+        gameState = 'playing';
+        showBanner('SET THROTTLE 100% → HOLD UP (S) AT 60+ KT');
+      }
+
+      function endSortie(title, reason) {
+        if (gameState !== 'playing') return;
+        gameState = 'ended';
+        document.getElementById('debrief-title').textContent = title;
+        document.getElementById('debrief-reason').textContent = reason;
+        const modal = document.getElementById('debrief-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function fireWeapon(isBomb) {
+        if (gameState !== 'playing') return;
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat);
+        let m;
+        if (isBomb) {
+          // Realistic streamlined JDAM / Mk-82 bomb with HE bands & cruciform tail fins
+          m = new THREE.Group();
+          const bBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.46, 0.42, 3.1, 12),
+            new THREE.MeshStandardMaterial({ color: 0x3b4736, metalness: 0.45, roughness: 0.55 })
+          );
+          bBody.rotation.x = Math.PI / 2;
+          const bBandMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+          const bBand1 = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.18, 12), bBandMat);
+          bBand1.rotation.x = Math.PI / 2;
+          bBand1.position.z = -0.95;
+          const bBand2 = bBand1.clone();
+          bBand2.position.z = -0.6;
+          const bNose = new THREE.Mesh(
+            new THREE.ConeGeometry(0.46, 1.25, 12),
+            new THREE.MeshStandardMaterial({ color: 0x2f3a2c, metalness: 0.55, roughness: 0.4 })
+          );
+          bNose.rotation.x = -Math.PI / 2;
+          bNose.position.z = -2.15;
+          const bTip = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8 })
+          );
+          bTip.position.z = -2.75;
+          const finMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
+          const finH = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.85), finMat);
+          finH.position.z = 1.25;
+          const finV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.75, 0.85), finMat);
+          finV.position.z = 1.25;
+          m.add(bBody, bBand1, bBand2, bNose, bTip, finH, finV);
+          m.quaternion.copy(flight.quat);
+        } else {
+          m = new THREE.Mesh(
+            new THREE.BoxGeometry(0.35, 0.35, 3.2),
+            new THREE.MeshBasicMaterial({ color: lockedTarget ? 0xf97316 : 0xfef08a })
+          );
+          m.quaternion.copy(flight.quat);
+        }
+        m.position.copy(flight.pos).addScaledVector(forward, isBomb ? 2 : 8);
+        scene.add(m);
+        projectiles.push({
+          mesh: m,
+          isBomb,
+          target: !isBomb ? lockedTarget : null,
+          vel: isBomb
+            ? forward.clone().multiplyScalar(flight.speed * 0.85).add(new THREE.Vector3(0, -10, 0))
+            : forward.clone().multiplyScalar(flight.speed + 400),
+          age: 0
+        });
+        playSound(isBomb ? 'warn' : 'fire');
+        if (isBomb) showBanner('BOMB RELEASED');
+      }
+
+      function spawnExplosion(pos, scale) {
+        playSound('explosion');
+        // Core fireball
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(5.5 * scale, 14, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffedd5, transparent: true, opacity: 1.0 })
+        );
+        mesh.position.copy(pos);
+        scene.add(mesh);
+        explosions.push({ mesh, age: 0, maxAge: 0.9, type: 'fire' });
+
+        // Secondary orange blast shell
+        const fire = new THREE.Mesh(
+          new THREE.SphereGeometry(7.2 * scale, 14, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.92 })
+        );
+        fire.position.copy(pos);
+        scene.add(fire);
+        explosions.push({ mesh: fire, age: 0, maxAge: 1.15, type: 'fire' });
+
+        // Expanding ground shockwave ring
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(2.5 * scale, 4.8 * scale, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(pos.x, Math.max(11.4, pos.y - 2), pos.z);
+        scene.add(ring);
+        explosions.push({ mesh: ring, age: 0, maxAge: 0.95, type: 'ring' });
+
+        // Rising black smoke plume
+        const smoke = new THREE.Mesh(
+          new THREE.SphereGeometry(6.5 * scale, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.72 })
+        );
+        smoke.position.set(pos.x, pos.y + 4, pos.z);
+        scene.add(smoke);
+        explosions.push({ mesh: smoke, age: 0, maxAge: 3.4, type: 'smoke' });
+
+        // Persistent scorch crater on the ground
+        if (scale >= 2.0) {
+          const crater = new THREE.Mesh(
+            new THREE.CircleGeometry(14 * (scale / 2.2), 18),
+            new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.82 })
+          );
+          crater.rotation.x = -Math.PI / 2;
+          crater.position.set(pos.x, 11.45, pos.z);
+          scene.add(crater);
+        }
+      }
+
+      function aerialRefuel() {
+        if (gameState !== 'playing') return;
+        if (refuelCharges <= 0) { showBanner('NO TANKER CHARGES LEFT'); return; }
+        if (flight.fuel > 85) { showBanner('FUEL ALREADY ABOVE 85%'); return; }
+        refuelCharges--;
+        if (tanker) scene.remove(tanker);
+        // Spawn a 3D KC-135 Air Refueler Tanker ahead of the player
+        tanker = new THREE.Group();
+        const tMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.55 });
+        const tBody = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 18, 12), tMat);
+        tBody.rotation.x = Math.PI / 2;
+        const tWing = new THREE.Mesh(new THREE.BoxGeometry(22, 0.35, 3.6), tMat);
+        tWing.position.set(0, 0.2, 0.5);
+        const tTail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.8, 3.2), tMat);
+        tTail.position.set(0, 2.4, 8.0);
+        const tBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 6.5, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        tBoom.rotation.x = Math.PI / 3;
+        tBoom.position.set(0, -1.8, 10.5);
+        tanker.add(tBody, tWing, tTail, tBoom);
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat);
+        tanker.position.copy(flight.pos).addScaledVector(fwd, 95).add(new THREE.Vector3(0, 8, 0));
+        tanker.quaternion.copy(flight.quat);
+        scene.add(tanker);
+        flight.fuel = Math.min(100, flight.fuel + 35);
+        showBanner('TANKER INBOUND! FLY CLOSE TO FILL TO 100% (' + refuelCharges + ' LEFT)');
+      }
+
+      function ejectPilot() {
+        if (gameState !== 'playing') return;
+        endSortie('EJECTED SAFELY', 'PILOT RECOVERED BY SEARCH & RESCUE');
+      }
+
+      // UI Events
+      function applyHubFilters() {
+        const q = (document.getElementById('hub-search').value || '').trim().toLowerCase();
+        document.querySelectorAll('#ac-grid .select-card').forEach(card => {
+          const hay = (card.dataset.search || card.textContent).toLowerCase();
+          const matchSearch = q === '' || hay.includes(q);
+          const matchNation = activeNation === 'ALL' || card.dataset.nation === activeNation;
+          card.classList.toggle('hidden', !(matchSearch && matchNation));
+        });
+      }
+
+      document.querySelectorAll('.nation-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeNation = btn.dataset.nation;
+          document.querySelectorAll('.nation-btn').forEach(b => {
+            const on = b.dataset.nation === activeNation;
+            b.className = on
+              ? 'nation-btn px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold'
+              : 'nation-btn px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-white/10';
+          });
+          applyHubFilters();
+        });
+      });
+
+      document.querySelectorAll('#hub-search').forEach(inp => {
+        inp.addEventListener('input', applyHubFilters);
+      });
+
+      // Populate Destination GPS selector with Continent filter
+      const navCont = document.getElementById('nav-continent');
+      const navSelect = document.getElementById('nav-dest');
+      function populateNavDestinations() {
+        if (!navSelect) return;
+        const cont = navCont ? navCont.value : 'ALL';
+        navSelect.innerHTML = '<option value="">SET DESTINATION...</option>';
+        navDest = null;
+        const nr = document.getElementById('nav-readout');
+        if (nr) nr.textContent = '';
+        REAL_CITIES.forEach((c, idx) => {
+          if (cont !== 'ALL' && c.cont !== cont) return;
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = c.flag + ' ' + c.name;
+          navSelect.appendChild(opt);
+        });
+      }
+      if (navCont) navCont.addEventListener('change', populateNavDestinations);
+      if (navSelect) {
+        populateNavDestinations();
+        navSelect.addEventListener('change', () => {
+          navDest = navSelect.value === '' ? null : REAL_CITIES[Number(navSelect.value)];
+          if (navDest) showBanner('NAV SET // ' + navDest.flag + ' ' + navDest.name);
+        });
+      }
+
+      document.querySelectorAll('#ac-grid .select-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#ac-grid .select-card').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedAc = btn.dataset.ac;
+          document.getElementById('hub-ac-badge').textContent = AIRCRAFT[selectedAc].badge;
+        });
+      });
+
+      document.getElementById('launch-btn').addEventListener('click', launchSortie);
+      document.getElementById('debrief-relaunch').addEventListener('click', launchSortie);
+      const backToHub = () => {
+        document.getElementById('debrief-modal').classList.add('hidden');
+        document.getElementById('debrief-modal').classList.remove('flex');
+        document.getElementById('flight-hud').classList.add('hidden');
+        document.getElementById('command-hub').classList.remove('hidden');
+        gameState = 'hub';
+      };
+      document.getElementById('debrief-hub').addEventListener('click', backToHub);
+      document.getElementById('return-hub-btn').addEventListener('click', backToHub);
+
+      // Mobile Touch Bindings
+      const mobThr = document.getElementById('mob-throttle');
+      mobThr.addEventListener('input', () => { flight.throttle = Number(mobThr.value) / 100; });
+      document.getElementById('mob-gear').addEventListener('click', () => { flight.gearDown = !flight.gearDown; showBanner(flight.gearDown ? 'GEAR DOWN' : 'GEAR UP'); });
+      document.getElementById('mob-cam').addEventListener('click', () => { camMode = (camMode + 1) % 3; });
+      document.getElementById('mob-fuel').addEventListener('click', aerialRefuel);
+      document.getElementById('mob-eject').addEventListener('click', ejectPilot);
+      document.getElementById('mob-fire').addEventListener('click', () => fireWeapon(false));
+      document.getElementById('mob-bomb').addEventListener('click', () => fireWeapon(true));
+
+      document.querySelectorAll('.mob-hold').forEach(btn => {
+        const k = btn.dataset.key;
+        const down = e => { e.preventDefault(); keys[k] = true; };
+        const up = e => { e.preventDefault(); keys[k] = false; };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('pointercancel', up);
+      });
+
+      // Keyboard Bindings
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (gameState !== 'playing') return;
+        if (e.code === 'KeyB') fireWeapon(true);
+        if (e.code === 'KeyG') { flight.gearDown = !flight.gearDown; showBanner(flight.gearDown ? 'GEAR DOWN' : 'GEAR UP'); }
+        if (e.code === 'KeyC') camMode = (camMode + 1) % 3;
+        if (e.code === 'KeyR') aerialRefuel();
+        if (e.code === 'KeyJ') ejectPilot();
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      // Viewport Resize
+      const handleViewportResize = () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      };
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 120));
+
+      // Main Loop
+      let lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, ((now || performance.now()) - lastTime) / 1000);
+        lastTime = now || performance.now();
+
+        if (gameState === 'hub') {
+          const t = lastTime * 0.0002;
+          camera.position.set(Math.sin(t) * 650, 190, 260 + Math.cos(t) * 650);
+          camera.lookAt(0, 15, 100);
+        } else if (gameState === 'playing') {
+          missionTime += dt;
+          if (bannerTimer > 0) {
+            bannerTimer -= dt;
+            if (bannerTimer <= 0) document.getElementById('hud-banner').textContent = '';
+          }
+
+          if (keys['ShiftLeft'] || keys['ShiftRight']) {
+            flight.throttle = Math.min(1, flight.throttle + dt * 0.55);
+            mobThr.value = String(Math.round(flight.throttle * 100));
+          }
+          if (keys['ControlLeft'] || keys['ControlRight']) {
+            flight.throttle = Math.max(0, flight.throttle - dt * 0.55);
+            mobThr.value = String(Math.round(flight.throttle * 100));
+          }
+
+          const pitchIn = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+          const rollIn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
+
+          if (flight.fuel > 0) {
+            flight.fuel = Math.max(0, flight.fuel - dt * (0.2 + flight.throttle * 0.9));
+            const targetSpd = flight.throttle * flight.spec.maxSpeed;
+            flight.speed = THREE.MathUtils.lerp(flight.speed, targetSpd, dt * 0.85);
+          } else {
+            flight.speed = Math.max(0, flight.speed - dt * 18);
+            flight.pos.y -= dt * 22;
+            showBanner('FUEL EMPTY! PRESS EJECT (J)');
+          }
+
+          const onRunway = Math.abs(flight.pos.x) < 40 && flight.pos.z > -500 && flight.pos.z < 700;
+          const onCarrier = Math.abs(flight.pos.x + 520) < 46 && flight.pos.z > 210 && flight.pos.z < 630;
+          const groundY = onCarrier ? 23.2 : (onRunway ? 13.5 : 12.0);
+
+          if (flight.onGround) {
+            flight.pos.y = groundY;
+            if (flight.speed >= 58 && pitchIn > 0.1) {
+              flight.onGround = false;
+              const lift = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0, 0, 'YXZ'));
+              flight.quat.multiply(lift).normalize();
+              showBanner('AIRBORNE!');
+            }
+          } else {
+            const dq = new THREE.Quaternion().setFromEuler(
+              new THREE.Euler(pitchIn * flight.spec.agility * dt, 0, rollIn * flight.spec.agility * 1.4 * dt, 'YXZ')
+            );
+            flight.quat.multiply(dq).normalize();
+          }
+
+          const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat);
+          flight.pos.addScaledVector(forward, flight.speed * dt);
+
+          // Target Lock-On System
+          lockedTarget = null;
+          let bestDist = Infinity;
+          for (const t of targets) {
+            if (!t.alive) continue;
+            const toT = t.pos.clone().sub(flight.pos);
+            const dist = toT.length();
+            if (dist < 3200 && forward.dot(toT.normalize()) > 0.78 && dist < bestDist) {
+              bestDist = dist;
+              lockedTarget = t;
+            }
+          }
+          const reticle = document.querySelector('#flight-hud .rounded-full');
+          if (reticle) {
+            reticle.style.borderColor = lockedTarget ? '#ef4444' : 'rgba(56,189,248,0.5)';
+            reticle.style.boxShadow = lockedTarget ? '0 0 12px rgba(239,68,68,0.8)' : 'none';
+          }
+          if (lockedTarget && bannerTimer <= 0) {
+            document.getElementById('hud-banner').textContent = 'LOCKED ON // ' + Math.round(bestDist) + 'm';
+          }
+
+          flight.fireCooldown = Math.max(0, flight.fireCooldown - dt);
+          if (keys['Space'] && flight.fireCooldown <= 0) {
+            fireWeapon(false);
+            flight.fireCooldown = 0.12;
+          }
+
+          // Update Projectiles
+          for (let i = projectiles.length - 1; i >= 0; i--) {
+            const p = projectiles[i];
+            p.age += dt;
+            if (p.isBomb) {
+              p.vel.y -= 28 * dt;
+              p.mesh.lookAt(p.mesh.position.clone().add(p.vel));
+            } else if (p.target && p.target.alive) {
+              const desired = p.target.pos.clone().sub(p.mesh.position).normalize().multiplyScalar(p.vel.length());
+              p.vel.lerp(desired, Math.min(1, dt * 6));
+            }
+            p.mesh.position.addScaledVector(p.vel, dt);
+            let remove = p.age > 4.5 || p.mesh.position.y < 10;
+            if (p.mesh.position.y < 10 && p.isBomb) {
+              spawnExplosion(p.mesh.position, 2.2);
+            }
+            for (const t of targets) {
+              if (t.alive && p.mesh.position.distanceTo(t.pos) < (p.isBomb ? 95 : 32)) {
+                t.alive = false;
+                t.mesh.visible = false;
+                spawnExplosion(t.pos, p.isBomb ? 2.8 : 1.6);
+                score += 250;
+                showBanner('TARGET DESTROYED (+250)');
+                remove = true;
+                break;
+              }
+            }
+            if (remove) {
+              scene.remove(p.mesh);
+              projectiles.splice(i, 1);
+            }
+          }
+
+          // Update Explosions
+          for (let i = explosions.length - 1; i >= 0; i--) {
+            const ex = explosions[i];
+            ex.age += dt;
+            const k = ex.age / ex.maxAge;
+            if (ex.type === 'ring') {
+              ex.mesh.scale.setScalar(1 + k * 7.5);
+              ex.mesh.material.opacity = Math.max(0, (1 - k) * 0.85);
+            } else if (ex.type === 'smoke') {
+              ex.mesh.position.y += 18 * dt;
+              ex.mesh.scale.setScalar(1 + k * 2.8);
+              ex.mesh.material.opacity = Math.max(0, (1 - k) * 0.7);
+            } else {
+              ex.mesh.scale.setScalar(1 + k * 2.6);
+              ex.mesh.material.opacity = Math.max(0, 1 - k);
+            }
+            if (ex.age >= ex.maxAge) {
+              scene.remove(ex.mesh);
+              explosions.splice(i, 1);
+            }
+          }
+
+          jetGroup.position.copy(flight.pos);
+          jetGroup.quaternion.copy(flight.quat);
+          const gearObj = jetGroup.getObjectByName('landingGear');
+          if (gearObj) gearObj.visible = flight.gearDown;
+          if (activeFlameUniforms) {
+            activeFlameUniforms.uTime.value = now * 0.001;
+            activeFlameUniforms.uBurner.value = flight.throttle > 0.85 ? 1.0 : flight.throttle * 0.4;
+          }
+          activeFlames.forEach(f => {
+            const s = flight.throttle > 0.85 ? 1.35 + Math.random() * 0.3 : 0.15 + flight.throttle * 0.7;
+            f.scale.set(1, s, 1);
+          });
+
+          const up = new THREE.Vector3(0, 1, 0).applyQuaternion(flight.quat);
+          if (camMode === 0) {
+            const desired = flight.pos.clone().addScaledVector(forward, -22).addScaledVector(up, 6.5);
+            camera.position.lerp(desired, Math.min(1, dt * 8));
+            camera.lookAt(flight.pos.clone().addScaledVector(forward, 30));
+          } else if (camMode === 1) {
+            camera.position.copy(flight.pos).addScaledVector(up, 1.15).addScaledVector(forward, 2.2);
+            camera.lookAt(flight.pos.clone().addScaledVector(forward, 90));
+          } else {
+            camera.position.copy(flight.pos).addScaledVector(forward, -38).addScaledVector(up, 14);
+            camera.lookAt(flight.pos);
+          }
+
+          // HUD Updates
+          const euler = new THREE.Euler().setFromQuaternion(flight.quat, 'YXZ');
+          const hdg = Math.round((((-euler.y * 180) / Math.PI) % 360 + 360) % 360);
+          document.getElementById('hud-thr').textContent = Math.round(flight.throttle * 100) + '%';
+          const fuelEl = document.getElementById('hud-fuel');
+          fuelEl.textContent = Math.round(flight.fuel) + '%';
+          fuelEl.className = flight.fuel < 25 ? 'text-rose-400 font-bold' : (flight.fuel < 50 ? 'text-amber-300' : 'text-emerald-400');
+          document.getElementById('hud-gear').textContent = flight.gearDown ? 'DOWN' : 'UP';
+          document.getElementById('hud-hp').textContent = Math.round(flight.hp) + '%';
+          document.getElementById('hud-spd').textContent = Math.round(flight.speed * 1.94);
+          document.getElementById('hud-alt').textContent = Math.max(0, Math.round(flight.pos.y * 3.28));
+          document.getElementById('hud-hdg').textContent = String(hdg).padStart(3, '0') + '°';
+          document.getElementById('hud-obj').textContent = String(targets.filter(t => t.alive).length);
+          document.getElementById('hud-score').textContent = String(score);
+          document.getElementById('hud-timer').textContent = Math.round(missionTime) + 's';
+
+          // Real Earth GPS readout
+          const lat = flight.originLat - (flight.pos.z - 420) * 0.00015;
+          const lon = flight.originLon + flight.pos.x * 0.00015;
+          const latStr = Math.abs(lat).toFixed(2) + (lat >= 0 ? '°N' : '°S');
+          const lonStr = Math.abs(lon).toFixed(2) + (lon >= 0 ? '°E' : '°W');
+          document.getElementById('hud-gps').textContent = latStr + ' ' + lonStr;
+          document.getElementById('hud-country').textContent = flight.onGround ? 'FRIENDLY (HOME BASE)' : 'ACTIVE AIRSPACE';
+
+          let nearest = REAL_CITIES[0];
+          let bestD = Infinity;
+          for (const c of REAL_CITIES) {
+            const d = Math.hypot(lat - c.lat, lon - c.lon);
+            if (d < bestD) { bestD = d; nearest = c; }
+          }
+          document.getElementById('hud-city').textContent = nearest.flag + ' ' + nearest.name;
+
+          // Friendly vs Hostile Airspace Check
+          isHostile = HOSTILE_KEYWORDS.some(k => nearest.name.toUpperCase().includes(k));
+          const cEl = document.getElementById('hud-country');
+          if (cEl) {
+            if (isHostile) {
+              cEl.textContent = 'HOSTILE (' + nearest.name + ')';
+              cEl.className = 'text-rose-400 font-bold animate-pulse';
+            } else {
+              cEl.textContent = flight.onGround ? 'FRIENDLY (HOME BASE)' : 'FRIENDLY (' + nearest.name + ')';
+              cEl.className = 'text-emerald-300 font-bold';
+            }
+          }
+
+          // Land to refuel & repair in friendly country
+          if (flight.onGround && !isHostile && flight.speed < 25) {
+            if (flight.fuel < 99 || flight.hp < 99) {
+              flight.fuel = Math.min(100, flight.fuel + dt * 28);
+              flight.hp = Math.min(100, flight.hp + dt * 22);
+              if (bannerTimer <= 0) showBanner('FRIENDLY BASE: REFUELING & REPAIRING...');
+            }
+          }
+
+          // Air Refueler Tanker update
+          if (tanker) {
+            const tFwd = new THREE.Vector3(0, 0, -1).applyQuaternion(tanker.quaternion);
+            tanker.position.addScaledVector(tFwd, Math.max(45, flight.speed * 0.65) * dt);
+            if (flight.pos.distanceTo(tanker.position) < 55) {
+              flight.fuel = Math.min(100, flight.fuel + dt * 38);
+              if (bannerTimer <= 0) showBanner('REFUELING FROM KC-135 TANKER... ' + Math.round(flight.fuel) + '%');
+            }
+          }
+
+          // Hostile Airspace: Spawn enemy interceptors & AA/SAM missiles
+          if (isHostile && !flight.onGround) {
+            enemySpawnCooldown -= dt;
+            if (enemies.length < 2 && enemySpawnCooldown <= 0) {
+              const eMesh = new THREE.Group();
+              const eMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+              const eFuse = new THREE.Mesh(new THREE.BoxGeometry(2, 1.1, 10), eMat);
+              const eWing = new THREE.Mesh(new THREE.BoxGeometry(11, 0.2, 2.8), eMat);
+              const eTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 2.2), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+              eTail.position.set(0, 1.2, 4.2);
+              eMesh.add(eFuse, eWing, eTail);
+              const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(flight.quat);
+              eMesh.position.copy(flight.pos).addScaledVector(fwd, 520).add(new THREE.Vector3((Math.random() - 0.5) * 260, 40, 0));
+              scene.add(eMesh);
+              enemies.push({ mesh: eMesh, hp: 2, fireCd: 1.5 });
+              enemySpawnCooldown = 6.0;
+              showBanner('WARNING: HOSTILE AIRSPACE — ENEMY INTERCEPTORS!');
+            }
+            samCooldown -= dt;
+            if (samCooldown <= 0 && flight.pos.y < 360) {
+              const sMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35, 0.35, 3.8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+              );
+              sMesh.rotation.x = Math.PI / 2;
+              sMesh.position.set(flight.pos.x + (Math.random() - 0.5) * 220, 14, flight.pos.z - 220);
+              scene.add(sMesh);
+              samMissiles.push({ mesh: sMesh, age: 0, speed: 155 });
+              samCooldown = 4.2;
+              playSound('warn');
+              showBanner('ALERT: SAM LAUNCH DETECTED!');
+            }
+          }
+
+          // Update engine sound with throttle
+          if (engineOsc && engineGain && audioCtx) {
+            const t = audioCtx.currentTime;
+            engineOsc.frequency.setTargetAtTime(48 + flight.throttle * 115, t, 0.08);
+            engineGain.gain.setTargetAtTime(gameState === 'playing' ? 0.015 + flight.throttle * 0.065 : 0, t, 0.1);
+          }
+
+          // Update enemy interceptors
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const en = enemies[i];
+            en.mesh.lookAt(flight.pos);
+            const dir = flight.pos.clone().sub(en.mesh.position).normalize();
+            en.mesh.position.addScaledVector(dir, 128 * dt);
+            en.fireCd -= dt;
+            if (en.fireCd <= 0 && en.mesh.position.distanceTo(flight.pos) < 380) {
+              flight.hp = Math.max(0, flight.hp - 6);
+              en.fireCd = 2.2;
+              if (flight.hp <= 0) endSortie('SHOT DOWN', 'INTERCEPTED IN HOSTILE AIRSPACE');
+            }
+          }
+
+          // Update AA / SAM missiles
+          for (let i = samMissiles.length - 1; i >= 0; i--) {
+            const s = samMissiles[i];
+            s.age += dt;
+            const dir = flight.pos.clone().sub(s.mesh.position).normalize();
+            s.mesh.position.addScaledVector(dir, s.speed * dt);
+            s.mesh.lookAt(flight.pos);
+            if (s.mesh.position.distanceTo(flight.pos) < 12) {
+              flight.hp = Math.max(0, flight.hp - 18);
+              spawnExplosion(flight.pos, 1.4);
+              scene.remove(s.mesh);
+              samMissiles.splice(i, 1);
+              if (flight.hp <= 0) endSortie('SHOT DOWN', 'HIT BY SURFACE-TO-AIR MISSILE');
+            } else if (s.age > 5.0) {
+              scene.remove(s.mesh);
+              samMissiles.splice(i, 1);
+            }
+          }
+
+          // Destination Heading, Distance & ETA calculation
+          const navReadout = document.getElementById('nav-readout');
+          if (navReadout) {
+            if (navDest) {
+              const dLat = (navDest.lat - lat) * Math.PI / 180;
+              const dLon = (navDest.lon - lon) * Math.PI / 180;
+              const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat * Math.PI / 180) * Math.cos(navDest.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+              const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+              const y = Math.sin(dLon) * Math.cos(navDest.lat * Math.PI / 180);
+              const x = Math.cos(lat * Math.PI / 180) * Math.sin(navDest.lat * Math.PI / 180) - Math.sin(lat * Math.PI / 180) * Math.cos(navDest.lat * Math.PI / 180) * Math.cos(dLon);
+              const brg = Math.round(((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360);
+              const spdKmh = Math.max(120, flight.speed * 3.6);
+              const etaHrs = distKm / spdKmh;
+              const etaH = Math.floor(etaHrs);
+              const etaM = Math.round((etaHrs - etaH) * 60);
+              navReadout.textContent = `BRG ${String(brg).padStart(3, '0')}° · ${Math.round(distKm)} km · ETA ${etaH}h ${etaM}m`;
+            } else {
+              navReadout.textContent = '';
+            }
+          }
+
+          // Draw Live Mini World Map
+          const mm = document.getElementById('world-minimap');
+          if (mm && mm.getContext) {
+            const mctx = mm.getContext('2d');
+            const w = mm.width, h = mm.height;
+            mctx.fillStyle = '#041224';
+            mctx.fillRect(0, 0, w, h);
+            // Subtle latitude/longitude grid
+            mctx.strokeStyle = 'rgba(56,189,248,0.12)';
+            mctx.lineWidth = 0.5;
+            for (let gx = 0; gx < w; gx += 30) { mctx.beginPath(); mctx.moveTo(gx, 0); mctx.lineTo(gx, h); mctx.stroke(); }
+            for (let gy = 0; gy < h; gy += 24) { mctx.beginPath(); mctx.moveTo(0, gy); mctx.lineTo(w, gy); mctx.stroke(); }
+            // Stylized continents
+            mctx.fillStyle = '#1e3a5f';
+            const cont = [
+              [[12,18],[46,16],[52,32],[42,46],[28,44],[16,32]], // North America
+              [[44,50],[58,52],[54,78],[46,84],[42,66]],         // South America
+              [[82,16],[104,14],[106,30],[84,32]],               // Europe
+              [[84,34],[108,34],[114,56],[98,74],[88,58]],       // Africa
+              [[106,14],[158,16],[162,40],[136,48],[108,36]],    // Asia
+              [[140,62],[162,62],[160,76],[142,76]]              // Australia
+            ];
+            cont.forEach(poly => {
+              mctx.beginPath();
+              mctx.moveTo(poly[0][0], poly[0][1]);
+              for (let i = 1; i < poly.length; i++) mctx.lineTo(poly[i][0], poly[i][1]);
+              mctx.closePath();
+              mctx.fill();
+            });
+            // Plot major cities
+            mctx.fillStyle = '#38bdf8';
+            for (const c of REAL_CITIES) {
+              const cx = ((c.lon + 180) / 360) * w;
+              const cy = ((90 - c.lat) / 180) * h;
+              mctx.fillRect(cx - 1, cy - 1, 2, 2);
+            }
+            // Plot player aircraft
+            const px = ((lon + 180) / 360) * w;
+            const py = ((90 - lat) / 180) * h;
+            // Draw route line to selected destination
+            if (navDest) {
+              const dx = ((navDest.lon + 180) / 360) * w;
+              const dy = ((90 - navDest.lat) / 180) * h;
+              mctx.save();
+              mctx.strokeStyle = '#facc15';
+              mctx.lineWidth = 1.2;
+              mctx.setLineDash([3, 3]);
+              mctx.beginPath();
+              mctx.moveTo(px, py);
+              mctx.lineTo(dx, dy);
+              mctx.stroke();
+              mctx.restore();
+              mctx.fillStyle = '#facc15';
+              mctx.beginPath();
+              mctx.arc(dx, dy, 2.5, 0, Math.PI * 2);
+              mctx.fill();
+            }
+            mctx.fillStyle = '#ef4444';
+            mctx.beginPath();
+            mctx.arc(px, py, 3, 0, Math.PI * 2);
+            mctx.fill();
+            mctx.strokeStyle = '#ffffff';
+            mctx.lineWidth = 1;
+            mctx.stroke();
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
